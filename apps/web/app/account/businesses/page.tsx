@@ -15,6 +15,7 @@ import { readNeonAuthConfig } from '@corridra/config';
 import { CustomerShell } from '../../../components/customer-shell';
 import { neonAuth } from '../../../lib/neon-auth';
 import { uxSwitchOn } from '../../../lib/ux-switches';
+import { AccountSection, AccountWord } from '../../../components/ux/account-word';
 import { CustomerWorkspaces } from '../customer-workspaces';
 import { BusinessRequests } from './business-requests';
 
@@ -43,7 +44,13 @@ export default async function Page() {
   return (
     <CustomerShell tab="more" eyebrow="MORE" title="My Businesses">
       {issuer ? (
-        <Suspense fallback={<p role="status">Loading your businesses…</p>}>
+        <Suspense
+          fallback={
+            <p role="status">
+              <AccountWord k="home.v44.acct.biz.loading" />
+            </p>
+          }
+        >
           <div id="customer-workspaces" tabIndex={-1}>
             <CustomerWorkspaces
               key={`${issuer}:${data.user.id}`}
@@ -62,36 +69,51 @@ export default async function Page() {
           </div>
         </Suspense>
       ) : (
-        <p role="status">Your businesses are unavailable right now.</p>
+        <p role="status">
+          <AccountWord k="home.v44.acct.biz.unavailable" />
+        </p>
       )}
       {issuer && (
-        <Suspense fallback={<p role="status">Loading requests for your businesses…</p>}>
+        <Suspense
+          fallback={
+            <p role="status">
+              <AccountWord k="home.v44.acct.biz.requests.loading" />
+            </p>
+          }
+        >
           <BusinessRequests subject={data.user.id} issuer={issuer} />
         </Suspense>
       )}
-      <section className="ux-rows guide-area" aria-label="Coming soon">
+      <AccountSection k="home.v44.acct.soon" className="ux-rows guide-area">
         <ul>
           <li className="ux-row">
             <div className="ux-row-link" aria-disabled="true">
-              <span className="ux-row-title">Invite by email</span>
-              <span className="ux-row-cell">
-                Until then, the owner issues an invitation code from Manage Team.
+              <span className="ux-row-title">
+                <AccountWord k="home.v44.acct.biz.invite" />
               </span>
-              <span className="ux-badge">Coming soon</span>
+              <span className="ux-row-cell">
+                <AccountWord k="home.v44.acct.biz.invite.note" />
+              </span>
+              <span className="ux-badge">
+                <AccountWord k="home.v44.acct.soon" />
+              </span>
             </div>
           </li>
           <li className="ux-row">
             <div className="ux-row-link" aria-disabled="true">
-              <span className="ux-row-title">Requests owned by the business</span>
-              <span className="ux-row-cell">
-                A request list the whole team shares. Each request is still visible to the person
-                who sent it.
+              <span className="ux-row-title">
+                <AccountWord k="home.v44.acct.biz.owned" />
               </span>
-              <span className="ux-badge">Coming soon</span>
+              <span className="ux-row-cell">
+                <AccountWord k="home.v44.acct.biz.owned.note" />
+              </span>
+              <span className="ux-badge">
+                <AccountWord k="home.v44.acct.soon" />
+              </span>
             </div>
           </li>
         </ul>
-      </section>
+      </AccountSection>
     </CustomerShell>
   );
 }

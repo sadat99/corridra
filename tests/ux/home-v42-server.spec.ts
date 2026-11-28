@@ -118,3 +118,27 @@ test('with V42 on and V43 unset the header, home page and footer are exactly tho
       expect(css, `${sheet} ${rule}`).not.toContain(rule);
   }
 });
+
+// Restored from tests/browser/footer-option-b.spec.ts (deleted when home v4.4 became live): with V42 on and
+// CORRIDRA_UX_HOME_V44 off, the real page carries the trimmed footer, now checked on this build instead of a fixture.
+test('with V42 on and V44 off the trimmed footer drops its four repeats, keeps the rest and still fits 844 px at 390', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(origin + '/');
+  const trimmed = page.locator('footer.guide-footer-trim');
+  await expect(trimmed.locator('details.guide-footer-details').first()).toHaveAttribute('open', '');
+  await expect(
+    trimmed.locator('.guide-footer-promise, .guide-footer-trust, .guide-footer-routes'),
+  ).toHaveCount(0);
+  await expect(trimmed.getByRole('link', { name: 'Start a Request', exact: true })).toHaveCount(0);
+  await expect(trimmed.getByRole('link', { name: 'Sign In', exact: true })).toHaveCount(1);
+  await expect(trimmed.locator('details.guide-footer-details')).toHaveCount(4);
+  await expect(trimmed.locator('.guide-footer-copy')).toHaveText('© 2026 Corridra');
+  expect((await trimmed.boundingBox())!.height).toBeLessThanOrEqual(844);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    ),
+  ).toBe(0);
+});

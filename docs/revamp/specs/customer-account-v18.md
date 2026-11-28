@@ -1,6 +1,6 @@
 # Customer account v18 (canvas Home_V18_Account, 28 Nov 2026)
 
-No switch: this is the customer account for everyone once merged (owner, 28 Nov 2026: "removing it is best"). Presentation over existing pages; no new server command, migration or permission.
+Live by default; set CORRIDRA_UX_ACCOUNT_V18 to exactly "false" and the earlier account comes back (owner, 28 Nov 2026: new designs ship live and keep an off switch). Presentation over existing pages; no new server command, migration or permission.
 
 ## Built
 
