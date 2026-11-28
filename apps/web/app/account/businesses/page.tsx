@@ -19,6 +19,17 @@ import { AccountSection, AccountWord } from '../../../components/ux/account-word
 import { CustomerWorkspaces } from '../customer-workspaces';
 import { BusinessRequests } from './business-requests';
 
+// The catalogue keys these words use, written whole so the catalogue usage check finds each one.
+const WORDS = {
+  'biz.invite': 'home.v44.acct.biz.invite',
+  'biz.invite.note': 'home.v44.acct.biz.invite.note',
+  'biz.loading': 'home.v44.acct.biz.loading',
+  'biz.owned': 'home.v44.acct.biz.owned',
+  'biz.owned.note': 'home.v44.acct.biz.owned.note',
+  'biz.requests.loading': 'home.v44.acct.biz.requests.loading',
+  'biz.unavailable': 'home.v44.acct.biz.unavailable',
+  soon: 'home.v44.acct.soon',
+} as const;
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 export const metadata = {
@@ -47,7 +58,7 @@ export default async function Page() {
         <Suspense
           fallback={
             <p role="status">
-              <AccountWord k="home.v44.acct.biz.loading" />
+              <AccountWord k={WORDS['biz.loading']} />
             </p>
           }
         >
@@ -70,45 +81,45 @@ export default async function Page() {
         </Suspense>
       ) : (
         <p role="status">
-          <AccountWord k="home.v44.acct.biz.unavailable" />
+          <AccountWord k={WORDS['biz.unavailable']} />
         </p>
       )}
       {issuer && (
         <Suspense
           fallback={
             <p role="status">
-              <AccountWord k="home.v44.acct.biz.requests.loading" />
+              <AccountWord k={WORDS['biz.requests.loading']} />
             </p>
           }
         >
           <BusinessRequests subject={data.user.id} issuer={issuer} />
         </Suspense>
       )}
-      <AccountSection k="home.v44.acct.soon" className="ux-rows guide-area">
+      <AccountSection k={WORDS['soon']} className="ux-rows guide-area">
         <ul>
           <li className="ux-row">
             <div className="ux-row-link" aria-disabled="true">
               <span className="ux-row-title">
-                <AccountWord k="home.v44.acct.biz.invite" />
+                <AccountWord k={WORDS['biz.invite']} />
               </span>
               <span className="ux-row-cell">
-                <AccountWord k="home.v44.acct.biz.invite.note" />
+                <AccountWord k={WORDS['biz.invite.note']} />
               </span>
               <span className="ux-badge">
-                <AccountWord k="home.v44.acct.soon" />
+                <AccountWord k={WORDS['soon']} />
               </span>
             </div>
           </li>
           <li className="ux-row">
             <div className="ux-row-link" aria-disabled="true">
               <span className="ux-row-title">
-                <AccountWord k="home.v44.acct.biz.owned" />
+                <AccountWord k={WORDS['biz.owned']} />
               </span>
               <span className="ux-row-cell">
-                <AccountWord k="home.v44.acct.biz.owned.note" />
+                <AccountWord k={WORDS['biz.owned.note']} />
               </span>
               <span className="ux-badge">
-                <AccountWord k="home.v44.acct.soon" />
+                <AccountWord k={WORDS['soon']} />
               </span>
             </div>
           </li>

@@ -9,6 +9,10 @@ import type { MessageKey } from '../../../lib/i18n/messages';
 import { CustomerShell } from '../../../components/customer-shell';
 import { uxSwitchOn } from '../../../lib/ux-switches';
 
+// The catalogue keys these words use, written whole so the catalogue usage check finds each one.
+const WORDS = {
+  soon: 'home.v44.acct.soon',
+} as const;
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 export const metadata = {
@@ -77,7 +81,7 @@ export default function Page() {
                     <AccountWord k={choice.words} />
                   </span>
                   <span className="ux-badge">
-                    <AccountWord k="home.v44.acct.soon" />
+                    <AccountWord k={WORDS['soon']} />
                   </span>
                 </div>
               )}
