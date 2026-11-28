@@ -691,6 +691,14 @@
       "bytes": 10162,
       "sha256": "cf2facffa3378c813eb4666b7fb02572430993b5862f1e80704fc92c2be2bc73",
       "meaning": "Exact active ledger at main 2882b1c0 plus the G70 records, before the 27 Nov 2026 G71 records for PR 689 (ADR-093 Phase 3 PR2b, main 97bc2bbd) rewrote the Resume and next action lines (shorter, same owner decisions) to keep the always-read guides within 36 KiB. Historical evidence and recovery references remain preserved; not current acceptance."
+    },
+    {
+      "sourcePath": "docs/V3_LEDGER.md",
+      "sourceCommit": "fc113b6a",
+      "archive": "docs/v3/history/ledger-before-g76-records-709-2026-11-28.md",
+      "bytes": 10326,
+      "sha256": "a04d008973a8de927e165a0328878c2d0c21445cc8bb290c6961a13ae7368ff8",
+      "meaning": "Exact active ledger at main fc113b6a, before the 28 Nov 2026 G75 records for PR 709 shortened the ADR-093 install and owner-words detail in the Resume line to keep the always-read guides within 36 KiB. Historical evidence and recovery references remain preserved; not current acceptance."
     }
   ],
   "productVision": "docs/product/corridra-product-vision-v2.1.md",
