@@ -163,6 +163,21 @@ describe('the request page checks the membership again', () => {
     expect(html).toContain('Private request access for this workspace could not be confirmed.');
     expect(html).not.toContain('data-intake');
   });
+  it('refuses an archived business the person belongs to, says how to reopen it and shows no form', async () => {
+    const html = await open(archived);
+    expect(html).toContain('This business is archived. Restore it to start a request.');
+    expect(html).toContain('href="/account/businesses"');
+    expect(html).toContain('Return to My Businesses');
+    expect(html).not.toContain('data-intake');
+  });
+  it('opens the request form again once the business is restored', async () => {
+    listed = listed.map((business) =>
+      business.id === archived ? { ...business, archived: false } : business,
+    );
+    const html = await open(archived);
+    expect(html).toContain(`data-intake="${archived}"`);
+    expect(html).not.toContain('This business is archived.');
+  });
   it('refuses a person whose request access the server does not admit', async () => {
     admitted = false;
     const html = await open(member);
