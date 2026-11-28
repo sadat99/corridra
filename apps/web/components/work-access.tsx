@@ -103,7 +103,7 @@ export function WorkAccess({
               Forgot password?
             </Link>
             <Link prefetch={false} href={w.setup}>
-              {tab === 'helper' ? 'Set up invited helper access' : 'Set up invited operator access'}
+              {tab === 'helper' ? 'Set up invited helper access' : 'Set Up Invited Access'}
             </Link>
           </p>
           {interestForm && (
