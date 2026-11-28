@@ -46,7 +46,7 @@ export function OverflowMenu({
   const focusFirst = useRef(false);
 
   const items = () =>
-    [...(panel.current?.querySelectorAll<HTMLElement>(rows) ?? [])].filter(
+    Array.from(panel.current?.querySelectorAll<HTMLElement>(rows) ?? []).filter(
       (el) => !el.hasAttribute('disabled') && el.offsetParent !== null,
     );
 
