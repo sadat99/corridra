@@ -1654,6 +1654,11 @@
       "use": "Exact hashed ledger after the G70 records (main 2882b1c0), before the 27 Nov 2026 G71 records for PR 689 (ADR-093 Phase 3 PR2b) shortened the Resume and next action lines; use the current ledger for live state."
     },
     {
+      "path": "docs/v3/history/ledger-before-g76-records-709-2026-11-28.md",
+      "classification": "Historical evidence snapshot",
+      "use": "Exact hashed ledger at main fc113b6a, before the 28 Nov 2026 G75 records for PR 709 shortened the Resume line; holds the 27 Nov owner words to G69 and G70; use the current ledger for live state."
+    },
+    {
       "path": "docs/v3/history/ledger-before-w1-records-2026-11-19.md",
       "classification": "Historical evidence snapshot",
       "use": "Exact hashed ledger at 626d2f8 (the PR 571 merge), before the 19 Nov W1 records recorded merges 560 to 571, the 19 Nov verification and the PR 573 diagnosis; preserves the Guardian 28 Main bullet and the 547 to 559 merge list; use the current ledger for live state."

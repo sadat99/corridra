@@ -6116,7 +6116,7 @@ Checks at f236a8f0, all exit 0:
 
 - PR 703 merged as 1dc5ee94501b67f652e9e92732af4c8bb10e64c8. Production deploy dpl_DbZvbqHLk42Tt9ci8aL6frgd9ojw READY.
 - PR 705 (records) is 7cc9933d. Deploy dpl_AoY15wEQK8rXDa5M4AxGMkHU8Qvs READY.
-- PR 704 merged as 0fbeeff6e0238ec5537a6935906599f0dab42661, squash at exact head abcc4fb57202785688f7b96b2829507ddd8d3e7f. Class A. An address naming a dashboard tab by #dash-* opens that tab via ?tab=. Opus reviewer READY, 0 blocking. Checks: 23 success, plus CodeQL neutral (a configuration warning only: the security.yml analyze config was not found on the PR ref). The CodeQL review thread is resolved and outdated. Production deploy dpl_GzXry32xNwRF5XnfEyPFkoJ5mZAU READY.
+- PR 704 merged as 0fbeeff6e0238ec5537a6935906599f0dab42661, squash at exact head abcc4fb57202785688f7b96b2829507ddd8d3e7f. Class A. An address naming a dashboard tab by #dash-\* opens that tab via ?tab=. Opus reviewer READY, 0 blocking. Checks: 23 success, plus CodeQL neutral (a configuration warning only: the security.yml analyze config was not found on the PR ref). The CodeQL review thread is resolved and outdated. Production deploy dpl_GzXry32xNwRF5XnfEyPFkoJ5mZAU READY.
 - The follow-up "#dash-money is never opened" (PR 645) is closed in code by PR 704. It is not listed in the current ledger; older ledger snapshots are frozen.
 - The remote branch claude/dash-money-address could not be deleted (the session's deletion was denied). Added to the owner branch-cleanup item in the ledger.
 
@@ -6152,3 +6152,29 @@ Checks at f236a8f0, all exit 0:
 **Preserved.** Native language review gate OPEN; Phase 4 not started; real-operation gates unchanged; every owner decision line kept.
 
 **Not verified.** Any signed-in production journey; the route pack editor in production; the AI-researched route facts.
+
+## 28 Nov 2026 - records: PR 709 merged, Option D selected, hand over to G76 (scribe, for Guardian G75)
+
+**Request.** Records after Guardian G75 merged PR 709. Branch claude/g75-records-709 from origin/main fc113b6a; authority stamp auth-a9fd31491377. Docs only. No requirement moves to VERIFIED.
+
+**Why.** Owner, 28 Nov 2026: "we will always update this way, like live ... although we will keep switch, in case we ever need" (new designs live by default with an off switch). Owner approved raising tests/v4-1-guard-baseline.json place names by +28 lines in 5 files. Owner selected Operator OS Option D from the owner's handoff package (not stored in the repo).
+
+**Outcome (as relayed by G75, verified by G75 on 28 Nov).**
+
+- PR 709 merged as fc113b6a: home v4.4, access windows (signin v11, work signin v12, plan v10, start v13) and customer account v18, each live by default with an off switch at exactly "false" (CORRIDRA_UX_HOME_V44, \_ACCESS_WINDOW_V11, \_WORK_SIGNIN_V12, \_PLAN_V10, \_START_V13, \_ACCOUNT_V18). The new footer replaces the footer on every page, signed-in pages included, behind HOME_V44. Exact-head CI green on f8c953a0; two Opus reviews, must-fix fixed. Deploy dpl_Bn7THA8t7JJLRpkbpy7Jgp9yt3SR for fc113b6a (state in the PR).
+- Vercel production read 28 Nov: CORRIDRA_UX_TEAM_DESK_V41 = "true", CORRIDRA_UX_HOME_V43 = "true"; none of the six new switches is set, so all are live. This repaired the ui-direction.md team desk line that said off by default, production value NOT VERIFIED.
+- Open owner decisions: the list of public-copy and design rule breaks (Inter font, headline size, capsule controls and pillControls rises, non Title Case board labels, hardcoded English, travelling map dots, authenticator example, Listen removed from signed-in menus) is in the PR 709 body.
+- Installer report run 46164098551 (28 Nov, owner approved, nothing written): all customer modules installed including withdrawals, workspace lifecycle (10), problem reports, programme lifecycle, billing and billing real; customer_real_intake_owner not installed; 0 requests whose author is no longer a member. Module control open or closed state not reported.
+- Route packs: PR 707 merged earlier (MANUAL default). Owner still to import reconciled-import.csv (195 MANUAL rows), Check, Save, send a screenshot; never the 568-row file. 2a and 2b installed, 2c code only.
+- Option D: Phase 0 authority brief done. It amends only team-desk-v4-1.md decision 1; decisions 2 to 5 and Preserve list stay. Package CHANGE decisions 5, 8, 9, 10, 12, 14, 17, 26, 30 need separate owner approval; decision 29 conflicts with the 28 Nov off-switch rule. Four owner questions are open before Phase 1 code (ledger).
+- Owner cleanup: remote branch claude/home-v44 (PR 687 to be closed as superseded by 709) and claude/dash-money-address; G75 cannot delete branches.
+
+**Next action.** G76: after the owner answers the four questions, Option D Phase 0 (inventory and spec PR). Route pack import stays pending. Native review gate OPEN, real payments closed, no production install or switch without the owner.
+
+**Verification.** G75 receipts as relayed; not re-read by this scribe run. This PR: node scripts/authority.mjs check, node scripts/v3-context.mjs verify, prettier --check; exit codes in the final report.
+
+**Changed files.** docs/V3_LEDGER.md (Resume main line, 709, three new bullets, next action for G76, branch list); docs/PLAN_STATUS.md (Option D row WAITING OWNER, UI/UX.v4 row note, header line); docs/agents/ui-direction.md (28 Nov live-by-default section with the full-site footer, team desk line repaired); this entry. No code, tests, ADR, switch or install. customer-account-v18.md "No switch" was already fixed.
+
+**Preserved.** Native language review gate OPEN; real-operation gates unchanged; owner decision lines kept; older v4.2 and v4.3 words stay as history, with the new section marking them superseded for new designs.
+
+**Not verified.** Any signed-in production journey; the PR 709 deploy state (G75 fills); Option D scope until the owner answers.
