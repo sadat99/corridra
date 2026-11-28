@@ -779,7 +779,7 @@ export const switchRegistry: SwitchEntry[] = [
   {
     name: 'CORRIDRA_UX_HOME_V44',
     label: 'Home page v4.4',
-    line: 'While the home page v4.3 is also on, the public home page shows the redesigned home: the route chooser with maps, How it works, the request sheet, the questions and its own footer. Every address, form and payload stays the same. On unless set to false. Setting it to false and redeploying shows the v4.3 home unchanged.',
+    line: 'Every page, signed-in pages included, shows the new footer. While the home page v4.3 is also on, the public home page also shows the redesigned home: the route chooser with maps, How it works, the request sheet and the questions. Every address, form and payload stays the same. On unless set to false. Setting it to false and redeploying gives back the v4.3 home and every earlier footer unchanged.',
     group: 'Accounts and requests',
     kind: 'flagDefaultOn',
   },

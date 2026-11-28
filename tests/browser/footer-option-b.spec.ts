@@ -318,7 +318,64 @@ test('at 390 the closed footer fits one 844 px screen, and 768 and 1440 do not g
   expect(heights[1440], 'footer height at 1440').toBeLessThanOrEqual(575);
 });
 
-test('inside a signed-in workspace the footer is one quiet line with How We Label Facts, the copyright and the privacy notice', async ({
+// A signed-in page draws the quiet line of the new footer inside the same shell. The default server draws no signed-in
+// page, so the case swaps the footer of a short page (the not-found page) for the quiet line and measures the real
+// shell and its real stylesheet (ui-direction L14). The signed-in pages themselves are covered by the verification suite.
+for (const size of [
+  { width: 1908, height: 831 },
+  { width: 390, height: 844 },
+])
+  test(`the quiet signed-in footer sits at the bottom of a short page at ${size.width} x ${size.height}, with no scrollbar added`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await page.goto('/this-page-does-not-exist');
+    // After hydration, so the page does not put its own footer back.
+    await page.waitForLoadState('networkidle');
+    await page.evaluate(() => {
+      const full = document.querySelector('.site-shell > footer')!;
+      const quiet = document.createElement('footer');
+      quiet.className = 'hv7-footer hv7-footer-quiet';
+      quiet.dataset.footer = 'v44';
+      quiet.innerHTML =
+        '<span><a href="/trust">How We Label Facts</a></span><span>\u00a9 2026 Corridra</span><span><a href="/privacy">Privacy and request notice</a></span>';
+      full.replaceWith(quiet);
+    });
+    const box = await page.locator('footer.hv7-footer-quiet').boundingBox();
+    const scrollHeight = await page.evaluate(() => document.documentElement.scrollHeight);
+    expect(
+      scrollHeight,
+      'the page is shorter than the window, so no scrollbar',
+    ).toBeLessThanOrEqual(size.height);
+    expect(
+      box!.y + box!.height,
+      'the footer ends at the bottom of the window',
+    ).toBeGreaterThanOrEqual(size.height - 1);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(size.height + 1);
+    // The page column keeps the width it had (the shell's content width), not the width of its words, and the quiet
+    // line spans that width less its own inset margins (the new footer's rule line sits inside the page margins).
+    const { columns, footerSpan } = await page.evaluate(() => {
+      const kids = [...document.querySelector('.site-shell')!.children].filter(
+        (child) => getComputedStyle(child).position !== 'fixed',
+      );
+      const quiet = document.querySelector('footer.hv7-footer-quiet')!;
+      const style = getComputedStyle(quiet);
+      return {
+        columns: kids
+          .filter((child) => child !== quiet)
+          .map((child) => Math.round(child.getBoundingClientRect().width)),
+        footerSpan: Math.round(
+          quiet.getBoundingClientRect().width +
+            parseFloat(style.marginLeft) +
+            parseFloat(style.marginRight),
+        ),
+      };
+    });
+    expect(new Set(columns).size, `column widths ${columns.join(', ')}`).toBe(1);
+    expect(footerSpan, 'the quiet line spans the column, less its inset margins').toBe(columns[0]);
+  });
+
+test('a public page never draws the quiet footer: How We Label Facts, the copyright and the privacy notice stay in the full footer', async ({
   page,
 }) => {
   // The signed-in shell draws it only behind the signed-in switch, which the default server leaves off, so this case

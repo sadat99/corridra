@@ -45,7 +45,7 @@ export const uxSwitchNames = [
   'CORRIDRA_UX_HOME_V42',
   // Home page v4.3 (owner, 26 Nov 2026, via the Guardian: "update as per attachment 100% correctly"): the light hero with a photo, one page of contextual examples and the pack footer. On only when exactly "true" and wins over V42; read at build time, so a change needs a redeploy. Presentation only.
   'CORRIDRA_UX_HOME_V43',
-  // Home page v4.4 (owner, 27 Nov 2026, decision 4 "keep mine"): the redesigned home of the canvas board. It refines the v4.3 home, so it takes effect only while CORRIDRA_UX_HOME_V43 is also on. Live by default (liveByDefaultSwitches); exactly "false" shows the v4.3 home unchanged. Read at build time, so a change needs a redeploy. Presentation only.
+  // Home page v4.4 (owner, 27 Nov 2026, decision 4 "keep mine"): the redesigned home of the canvas board. The home itself refines the v4.3 home, so the v4.4 home shows only while CORRIDRA_UX_HOME_V43 is also on; the v4.4 footer replaces the footer on every page (owner, 28 Nov 2026: "across full site") whatever V43 is. Live by default (liveByDefaultSwitches); exactly "false" gives back the v4.3 home and every earlier footer unchanged. Read at build time, so a change needs a redeploy. Presentation only.
   'CORRIDRA_UX_HOME_V44',
   // One job per page for the home, /how-it-works and /trust (owner, 26 Nov 2026, first hand to Guardian G66: "yes to all three, build it"): the home shows a short summary of the process and of trust, each linking to its page, and the two pages carry the full process and the full proof. Takes effect only while CORRIDRA_UX_HOME_V43 is also on; read at build time, so a change needs a redeploy. Presentation only.
   'CORRIDRA_UX_HOW_TRUST_V43',

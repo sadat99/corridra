@@ -385,17 +385,19 @@ h1 {
    footer takes the free space above it (min-height, never position: fixed, so a long page still scrolls and the
    footer follows its content). The shell and its children are matched with :where() so this adds no specificity:
    every page rule that sizes its own column wins, and a column that sized itself by auto margins and a max-width
-   keeps that width. Only a shell that holds the quiet footer changes; public pages are untouched. */
-:where(.site-shell:has(> .site-footer)) {
+   keeps that width. Only a shell that holds the quiet footer (the earlier one or the v4.4 quiet line) changes; public
+   pages are untouched. */
+:where(.site-shell:has(> :is(.site-footer, .hv7-footer-quiet))) {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
   min-height: 100dvh;
 }
-:where(.site-shell:has(> .site-footer)) > :where(:not(.site-footer, .corner-dock)) {
+:where(.site-shell:has(> :is(.site-footer, .hv7-footer-quiet)))
+  > :where(:not(.site-footer, .hv7-footer-quiet, .corner-dock)) {
   width: 100%;
 }
-.site-shell:has(> .site-footer) > .site-footer {
+.site-shell:has(> :is(.site-footer, .hv7-footer-quiet)) > :is(.site-footer, .hv7-footer-quiet) {
   margin-top: auto;
 }
 
