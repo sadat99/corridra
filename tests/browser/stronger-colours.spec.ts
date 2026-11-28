@@ -199,9 +199,13 @@ for (const way of ['the saved choice', 'the device setting'] as const) {
         await open(page, path, width);
         // The footer groups are closed on a phone: their summaries are focusable and measured as they are.
         const { rings } = await measureColours(page, navyRegions);
-        expect(rings.length, `${path} has focusable elements in the navy regions`).toBeGreaterThan(
-          5,
-        );
+        // Since home v4.4 (28 Nov 2026) only the home still has navy regions with focusable elements; the other pages
+        // have none (their footer is on the light surface). Whatever navy region a page does have is still measured.
+        if (path === '/')
+          expect(
+            rings.length,
+            `${path} has focusable elements in the navy regions`,
+          ).toBeGreaterThan(5);
         expect(weakRings(rings), `${path} at ${width}`).toEqual([]);
         found.push(...rings.map((row) => row.element));
         if (path === '/') {
@@ -226,7 +230,7 @@ for (const way of ['the saved choice', 'the device setting'] as const) {
           }
         }
       }
-      expect(found.length).toBeGreaterThan(50);
+      expect(found.length).toBeGreaterThan(5);
     });
   }
 }

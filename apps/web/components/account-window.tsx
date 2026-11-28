@@ -92,8 +92,8 @@ export function AccountWindow({
             ))}
           </div>
           <ul className="aw-ticks">
-            <li>See every request you have sent</li>
-            <li>Read replies and shared missions</li>
+            <li>See every request you have sent.</li>
+            <li>Read replies and shared missions.</li>
           </ul>
         </aside>
         <div className="aw-main">
@@ -105,14 +105,18 @@ export function AccountWindow({
           <h1 className="aw-title">{title}</h1>
           <p className="aw-lead">{lead}</p>
           {children}
-          <p className="aw-foot">
-            Team member? <a href={operatorSignInPage}>Team access</a>
-            <br />
-            Opening a private link?{' '}
-            <Link prefetch={false} href="/access/link">
-              Private Link Access
-            </Link>
-          </p>
+          <div className="aw-foot">
+            <p>
+              Team member? <a href={operatorSignInPage}>Team access</a>
+            </p>
+            <p>
+              Got a private link?{' '}
+              <Link prefetch={false} href="/access/link">
+                Private Link Access
+              </Link>
+              .
+            </p>
+          </div>
         </div>
       </div>
     </main>

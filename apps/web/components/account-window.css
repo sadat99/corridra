@@ -202,6 +202,9 @@
   line-height: 1.5;
   text-align: center;
 }
+.aw-foot p {
+  margin: 0;
+}
 .aw-foot a {
   color: var(--cv-brand);
   font-weight: 600;
