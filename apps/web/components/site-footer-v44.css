@@ -323,3 +323,13 @@
     min-block-size: 24px;
   }
 }
+
+/* The language list opens upwards from the end of the footer and stays inside the window: it is never laid out beside
+   the quiet line, where its width (12 rem) would run past the edge of a narrow screen. */
+.hv7-footer .lang-switcher ul {
+  position: absolute;
+  inset-block: auto 100%;
+  inset-inline: auto 0;
+  min-inline-size: min(12rem, 80vw);
+  margin: 0 0 var(--space-1);
+}

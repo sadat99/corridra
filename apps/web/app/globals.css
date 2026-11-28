@@ -8822,6 +8822,12 @@ samp {
   gap: var(--space-6);
   padding-block: 0 var(--space-6);
 }
+/* From 1024 px the More links are one line each (name, then what it holds), so the settings page keeps its length. */
+@media (min-width: 64rem) {
+  .ux-customer .ux-account-settings > .ux-rows .ux-row-link {
+    grid-template-columns: minmax(10rem, 16rem) minmax(0, 1fr);
+  }
+}
 .ux-customer .ux-account-groups > .ux-account-tabs {
   gap: var(--space-6);
   max-width: var(--account-column);

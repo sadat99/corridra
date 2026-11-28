@@ -104,7 +104,7 @@ for (const width of [320, 390, 768]) {
     // at its own centre once the page is scrolled to its end.
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     const clear = await page.evaluate(() => {
-      const link = document.querySelector('footer.site-footer a')!;
+      const link = document.querySelector('footer.hv7-footer-quiet a')!;
       const box = link.getBoundingClientRect();
       const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
       return box.bottom <= window.innerHeight && !!top && link.contains(top);

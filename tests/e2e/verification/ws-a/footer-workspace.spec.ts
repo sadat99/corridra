@@ -29,9 +29,16 @@ test('public pages and the staff sign-in page keep the full footer', async ({ pa
     await page.goto(path);
     const footer = page.locator('footer[data-footer="v44"]');
     await expect(footer, path).toHaveCount(1);
-    // On the request page the four link groups are folded into one disclosure to open.
-    for (const summary of await footer.locator('details.hv7-footer-fold > summary').all())
-      if (!(await summary.evaluate((node) => (node.parentElement as HTMLDetailsElement).open)))
+    // On the request page the four link groups are folded into one disclosure to open, and on a phone each group is a
+    // closed disclosure (the page keeps its length); every destination is one tap away in the footer's full form.
+    for (const summary of await footer
+      .locator('details:is(.hv7-footer-fold, .hv7-footer-group) > summary')
+      .all())
+      // From 701 px the groups show open and their summaries are hidden: only a visible summary is a control to use.
+      if (
+        (await summary.isVisible()) &&
+        !(await summary.evaluate((node) => (node.parentElement as HTMLDetailsElement).open))
+      )
         await summary.click();
     for (const href of ['/workspace', '/trust', '/about', '/network', '/institutions', '/privacy'])
       await expect(footer.locator(`a[href="${href}"]`).first(), `${path} ${href}`).toBeVisible();

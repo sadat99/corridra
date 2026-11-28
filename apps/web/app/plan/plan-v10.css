@@ -100,7 +100,7 @@
 }
 .pv-main .intake-form {
   display: grid;
-  gap: 18px;
+  gap: var(--space-3);
   max-inline-size: none;
   padding: 0;
   background: none;
@@ -147,7 +147,7 @@
 }
 .pv-step {
   display: flex;
-  gap: 10px;
+  gap: 6px;
   align-items: center;
   min-block-size: 44px;
   min-inline-size: 44px;
@@ -195,7 +195,7 @@
   flex: 1;
   min-inline-size: 8px;
   block-size: 2px;
-  margin-inline: 12px;
+  margin-inline: 6px;
   background: var(--cv-line);
 }
 .pv-step-line[data-done] {
