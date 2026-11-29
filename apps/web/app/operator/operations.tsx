@@ -29,6 +29,7 @@ import {
   type ReactNode,
 } from 'react';
 import { formatMoney, currency } from '@corridra/domain/opportunities';
+import { wsLane4En } from '../../lib/i18n/ws/ws-lane4';
 import {
   DEFERRED_LABEL,
   LIVE_STATE,
@@ -1753,6 +1754,8 @@ export function Operations({
         <h3 className={deskV41 ? 'sr-only' : undefined} data-page-title="ops-health">
           Recovery and health
         </h3>
+        <p lang="en">{wsLane4En['wsl4.status.healthNote']}</p>
+        <p lang="en">{wsLane4En['wsl4.status.deferred']}</p>
         {deskV41 ? (
           // Team desk v4.1: the rule in plain words first; the engineering note stays, behind one fold.
           <>

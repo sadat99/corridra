@@ -15,6 +15,7 @@ import { wsBEn } from './ws/ws-b';
 import { wsCEn } from './ws/ws-c';
 import { wsDEn } from './ws/ws-d';
 import { wsEEn } from './ws/ws-e';
+import { wsLane4En } from './ws/ws-lane4';
 
 /**
  * Trip view words (Room, GAP-034). English placeholder until native review (D16): every catalog carries
@@ -171,6 +172,7 @@ export const en = {
   ...wsCEn,
   ...wsDEn,
   ...wsEEn,
+  ...wsLane4En,
   skip: 'Skip to content',
   'header.home': 'Corridra home',
   'header.menu': 'Menu',
