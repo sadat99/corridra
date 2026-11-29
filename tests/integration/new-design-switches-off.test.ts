@@ -181,9 +181,11 @@ describe('customer account v18 switch', () => {
     expect(read('apps/web/app/account/move/page.tsx')).toContain(
       "accountV18={uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18')}",
     );
-    expect(read('apps/web/app/account/delegations/page.tsx')).toMatch(
-      /\{uxSwitchOn\('CORRIDRA_UX_ACCOUNT_V18'\) && \(\s*<p>Join with an invitation code/,
-    );
+    // Join or continue (customer account v18, gap spec 10.1): the title, tab and helper are the earlier ones when off.
+    const participate = read('apps/web/app/account/delegations/page.tsx');
+    expect(participate).toContain("const v18 = uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18');");
+    expect(participate).toContain("title={v18 ? joinTitle : 'Delegation registrations'}");
+    expect(participate).toContain(': { helper: registrationsHelper() }');
   });
   it('off, New Request keeps its earlier address; unset, one workspace opens at once', () => {
     const rail = read('apps/web/components/ux/customer-rail.tsx');

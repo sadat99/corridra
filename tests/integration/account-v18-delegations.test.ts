@@ -33,6 +33,28 @@ vi.doMock(web.resolve('next/navigation'), () => ({
   useSearchParams: () => new URLSearchParams(),
   usePathname: () => '/',
 }));
+const participant = vi.hoisted(() => ({
+  registrations: [] as Record<string, unknown>[],
+}));
+vi.mock('../../apps/web/app/account/delegations/participant-client', () => ({
+  useParticipantView: () => ({
+    status: 'ready',
+    visible: true,
+    busy: false,
+    pending: null,
+    notice: '',
+    result: null,
+    data: {
+      registrations: participant.registrations,
+      invitations: [],
+      nextRegistrationAfter: null,
+      nextInvitationAfter: null,
+    },
+    load: () => {},
+    send: () => {},
+    deny: () => {},
+  }),
+}));
 const load = async (path: string) => await import(/* @vite-ignore */ `../../apps/web/${path}`);
 const render = (type: unknown, props: Record<string, unknown> = {}) =>
   renderToStaticMarkup(createElement(type, props));
@@ -228,5 +250,277 @@ describe('the hub page', () => {
     const css = source('app/account/delegation-hub/delegation-hub.css');
     expect(css).toContain('@container deleg18 (min-width: 64rem)');
     expect(css).toContain('grid-template-columns: repeat(3, minmax(0, 1fr));');
+  });
+});
+
+// ---- Participate: Join or continue (gap spec 10.1 to 10.5) ----
+
+const place = (status: string, over: Record<string, unknown> = {}) => ({
+  registrationId: regId,
+  enrolment: { status, position: null, reasons: [] },
+  terms: { feesApply: true },
+  placesAvailable: true,
+  waitlist: false,
+  tasks: [],
+  ...over,
+});
+const fees = (outstandingMinor: string | null) => ({
+  amounts:
+    outstandingMinor === null
+      ? []
+      : [
+          {
+            currency: 'BDT',
+            exponent: 2,
+            dueMinor: '6000000',
+            recordedMinor: '0',
+            outstandingMinor,
+          },
+        ],
+});
+
+describe('the way in', () => {
+  it("names a step only when the registration's own place and fee reads say so", async () => {
+    const { wayIn } = await load('app/account/delegations/participant-home-model.ts');
+    // Nothing read yet, or the registration ended: no step is claimed.
+    expect(wayIn(null, null)).toBeNull();
+    expect(wayIn(place('NOT_ELIGIBLE'), null)).toBeNull();
+    expect(wayIn(place('CANCELLED'), null)).toBeNull();
+    expect(wayIn(place('NOT_APPLIED'), null)).toEqual({
+      step: 4,
+      name: 'Confirm your place',
+      next: 'Fee and payment',
+    });
+    expect(wayIn(place('NOT_APPLIED', { terms: { feesApply: false } }), null)).toEqual({
+      step: 4,
+      name: 'Confirm your place',
+      next: 'Take part and results',
+    });
+    expect(wayIn(place('WAITLISTED'), null)).toEqual({
+      step: 4,
+      name: 'Confirm your place',
+      next: null,
+    });
+    expect(wayIn(place('PLACED'), fees('6000000'))).toEqual({
+      step: 5,
+      name: 'Fee and payment',
+      next: 'Take part and results',
+    });
+    expect(wayIn(place('PLACED'), fees('0'))).toEqual({
+      step: 6,
+      name: 'Take part and results',
+      next: null,
+    });
+    expect(wayIn(place('PLACED', { terms: { feesApply: false } }), null)).toMatchObject({
+      step: 6,
+    });
+    // Fees apply but the fee read is missing: nothing is said about this step.
+    expect(wayIn(place('PLACED'), null)).toBeNull();
+  });
+
+  it('is drawn as "Step N of 6: Name · Next: Name" with a six segment bar that is decoration only', async () => {
+    const { WayInLine } = await load('app/account/delegations/join-cards-v18.tsx');
+    const html = render(WayInLine, {
+      way: { step: 4, name: 'Confirm your place', next: 'Fee and payment' },
+    });
+    expect(html).toContain('Step 4 of 6: Confirm your place · Next: Fee and payment');
+    expect(html).toContain('class="join18-bar" aria-hidden="true"');
+    expect(html.match(/<i /g)).toHaveLength(6);
+    expect(html.match(/data-state="done"/g)).toHaveLength(3);
+    expect(
+      render(WayInLine, { way: { step: 6, name: 'Take part and results', next: null } }),
+    ).not.toContain('Next:');
+  });
+});
+
+describe('Join or continue, on', () => {
+  const props = { subject: 's', issuer: 'i', framed: true };
+  const onProps = {
+    ...props,
+    v18: { acting: 'Acme Textiles', startRequestHref: '/account/request/abc' },
+  };
+
+  it('draws the invitation code card (the existing field and command), the link card and the Acting for card', async () => {
+    const { ParticipantAccount } = await load('app/account/delegations/participant-account.tsx');
+    participant.registrations = [];
+    const html = render(ParticipantAccount, onProps);
+    expect(html).toContain('I have an invitation code');
+    expect(html).toContain('placeholder="Paste the code"');
+    expect(html).toMatch(/Find the (Sample )?Programme/);
+    expect(html).toContain('I have a link');
+    expect(html).toContain(
+      'Open the organiser&#x27;s public page. You can read everything before applying.',
+    );
+    expect(html).toContain('Acting for');
+    expect(html).toContain('Now <strong dir="auto">Acme Textiles</strong>');
+    expect(html).toContain('>Change</a>');
+    expect(html).toContain('<h2> Continue </h2>');
+    // The disclosure of the earlier page is not drawn; a person with no registration sees no step.
+    expect(html).not.toContain('<details');
+    expect(html).not.toContain('Step ');
+    expect(html).not.toContain('No account is needed');
+    expect(html).not.toMatch(/not signed in/i);
+    expect(html).not.toMatch(/ — | – /);
+  });
+
+  it('draws no Acting for card when the person has no business to change', async () => {
+    const { ParticipantAccount } = await load('app/account/delegations/participant-account.tsx');
+    const html = render(ParticipantAccount, {
+      ...props,
+      v18: { acting: null, startRequestHref: '/plan' },
+    });
+    expect(html).not.toContain('Acting for');
+    expect(html).toContain('I have a link');
+  });
+
+  it('keeps the registration with its label editor, details and the Withdraw menu', async () => {
+    const { ParticipantAccount } = await load('app/account/delegations/participant-account.tsx');
+    participant.registrations = [
+      {
+        id: regId,
+        programmeId: '33333333-3333-4333-8333-333333333333',
+        status: 'REGISTERED',
+        name: 'Dhaka buyers programme',
+        reportingPurpose: 'Meet buyers in Dhaka',
+        displayLabel: 'Rahim Textiles',
+        consentedAt: '2026-11-05T09:00:00Z',
+      },
+    ];
+    const html = render(ParticipantAccount, onProps);
+    expect(html).toContain('Dhaka buyers programme');
+    expect(html).toContain(`id="registration-${regId}"`);
+    expect(html).toContain('Programme details, objectives and results');
+    expect(html).toContain('More actions for Dhaka buyers programme');
+    participant.registrations = [];
+  });
+
+  it('with a registration, adds the "Start a Request" link card to the New Request address', async () => {
+    const { ParticipantAccount } = await load('app/account/delegations/participant-account.tsx');
+    participant.registrations = [
+      {
+        id: regId,
+        programmeId: '33333333-3333-4333-8333-333333333333',
+        status: 'REGISTERED',
+        name: 'Dhaka buyers programme',
+        reportingPurpose: 'Meet buyers in Dhaka',
+        displayLabel: 'Rahim Textiles',
+        consentedAt: '2026-11-05T09:00:00Z',
+      },
+    ];
+    const withOne = render(ParticipantAccount, onProps);
+    expect(withOne).toContain('While you are on a programme');
+    expect(withOne).toMatch(/href="\/account\/request\/abc"[^>]*>Start a Request</);
+    participant.registrations = [];
+    // With no registration there is no programme to be on, so no card.
+    expect(render(ParticipantAccount, onProps)).not.toContain('Start a Request');
+  });
+
+  it('uses the place and fee reads the registration already makes, and reads nothing more', () => {
+    const account = source('app/account/delegations/participant-account.tsx');
+    expect(account).toContain(
+      'const placeRead = props.homeEnabled || v18 ? reads[r.id] : undefined;',
+    );
+    expect(account).toContain('wayIn(placeRead?.place ?? null, placeRead?.fees ?? null)');
+    expect(account).toContain('onRead={props.homeEnabled || v18 ? handRead : undefined}');
+    // The deadline is the next task's due date from the place read, never an invented one.
+    expect(account).toContain('placeRead.place.tasks[0]?.dueOn');
+  });
+});
+
+describe('Join or continue, off', () => {
+  it('draws the earlier page: the disclosure for the code, "Your sample registrations" and no card', async () => {
+    const { ParticipantAccount } = await load('app/account/delegations/participant-account.tsx');
+    participant.registrations = [];
+    const html = render(ParticipantAccount, { subject: 's', issuer: 'i', framed: true });
+    expect(html).toMatch(/Your (sample )?registrations/);
+    expect(html).toMatch(/Check an invitation|Inspect a sample invitation/);
+    expect(html).toMatch(/Preview (Sample )?Invitation/);
+    expect(html).not.toMatch(/join18|Paste the code|Find the (Sample )?Programme|Continue/);
+  });
+
+  it('the page keeps its earlier title, tab, helper and order when the switch is "false"', () => {
+    const page = source('app/account/delegations/page.tsx');
+    expect(page).toContain("const v18 = uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18');");
+    expect(page).toContain("tab={v18 ? 'delegations' : 'work'}");
+    expect(page).toContain("eyebrow={v18 ? 'DELEGATIONS' : 'REQUESTS'}");
+    expect(page).toContain("title={v18 ? joinTitle : 'Delegation registrations'}");
+    expect(page).toContain(': { helper: registrationsHelper() }');
+    expect(page).toContain('{v18 ? null : applications}');
+    expect(page).toContain(
+      'v18={v18 ? { ...(await actingFor()), apply: applications } : undefined}',
+    );
+    const programmes = source('app/account/delegations/programme-applications.tsx');
+    expect(programmes).toContain('{v18 && (\n                <dl className="join18-facts"');
+  });
+});
+
+describe('the Join or continue page, on', () => {
+  it('has the canvas title, the helper without the look-around line and the arrow context link', async () => {
+    const copy = source('app/account/frame-copy.ts');
+    expect(copy).toContain("export const joinTitle = 'Join or continue.';");
+    expect(copy).toContain(
+      "export const joinHelper = 'Start with a code or link, or pick up where you left off.';",
+    );
+    expect(copy).not.toContain('No account is needed to look around');
+    const { DelegationContext } = await load('app/account/delegations/context-line.tsx');
+    const html = render(DelegationContext, { here: 'Participate' });
+    expect(html).toContain('href="/account/delegation-hub"');
+    expect(html).toContain('corridra-icon');
+    expect(html).toMatch(/Delegations<\/a> · Participate/);
+    const frame = source('components/ux/page-frame.tsx');
+    expect(frame).toContain('context?: ReactNode;');
+    expect(frame).toContain('context={frame.context}');
+    expect(source('app/account/delegations/page.tsx')).toContain(
+      'context: <DelegationContext here="Participate" />',
+    );
+  });
+
+  it('the cards are three columns from 64rem of content width and one below', () => {
+    const css = source('app/account/delegations/join-v18.css');
+    expect(css).toContain('@container join18 (min-width: 64rem)');
+    expect(css).toContain('grid-template-columns: repeat(3, minmax(0, 1fr));');
+    expect(css).toContain('grid-template-columns: minmax(0, 1fr);');
+  });
+});
+
+describe('the apply card', () => {
+  const target = {
+    address: 'dhaka-buyers',
+    version: 1,
+    title: 'Dhaka buyers programme',
+    organiser: 'Dhaka Chamber',
+    open: true,
+  };
+  it('on, says what is shared and what is never shared; off, does not', async () => {
+    const { ProgrammeApplications } = await load(
+      'app/account/delegations/programme-applications.tsx',
+    );
+    const base = { subject: 's', issuer: 'i', target, asked: true };
+    const on = render(ProgrammeApplications, { ...base, v18: true });
+    expect(on).toContain('Shared with the organiser');
+    expect(on).toContain('The name and statement you write here');
+    expect(on).toContain('Never shared');
+    expect(on).toContain('Your private requests, contacts and prices');
+    expect(on).toContain('Send Application');
+    const off = render(ProgrammeApplications, base);
+    expect(off).not.toContain('Never shared');
+    expect(off).toContain('Send Application');
+  });
+
+  it('is true: the application sent carries only the name, the statement and the consent', () => {
+    const apply = source('app/account/delegations/programme-applications.tsx');
+    const start = apply.indexOf("kind: 'application',\n        action: 'apply',");
+    const body = `        ${apply.slice(start, apply.indexOf('},', start))}`;
+    const keys = [...body.matchAll(/^\s+(\w+):/gm)].map((match) => match[1]);
+    expect(keys).toEqual([
+      'kind',
+      'action',
+      'commandId',
+      'address',
+      'version',
+      'displayLabel',
+      'statement',
+      'consented',
+    ]);
   });
 });

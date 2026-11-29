@@ -38,7 +38,7 @@ export const companiesTitle = 'Companies.';
 export const companiesHelper =
   'Other companies Corridra has found or introduced for your requests: suppliers and buyers. Not your own company; that is under My Businesses.';
 // Customer account v18 (gap spec 8.1, 10.1, 11.1): the Delegations hub, Join or continue and Request assistance have the
-// canvas titles. The Join helper drops "No account is needed to look around.": the page is signed in.
+// canvas titles. The Join helper leaves out the canvas line about looking around without an account: the page is signed in.
 export const delegationsTitle = 'Delegations.';
 export const delegationsHelper =
   'Group trips and programmes. Organise your own, take part in one, or ask Corridra to run one for you.';
