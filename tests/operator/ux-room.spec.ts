@@ -164,6 +164,11 @@ type Options = {
   hintClosed?: boolean;
   unreadable?: boolean;
   reportCount?: number;
+  /**
+   * What the request page passes from CORRIDRA_UX_ACCOUNT_V18: false when the switch is exactly "false" (the Room as it was, which
+   * every test below that names no v18 holds unchanged), true otherwise (customer account v18).
+   */
+  accountV18?: boolean;
 };
 const props = (o: Options) => ({
   requestId,
@@ -179,6 +184,7 @@ const props = (o: Options) => ({
   hintClosed: o.hintClosed,
   unreadable: o.unreadable,
   reportCount: o.reportCount,
+  accountV18: o.accountV18 ?? false,
 });
 
 test.beforeAll(async () => {
@@ -196,7 +202,7 @@ test.beforeAll(async () => {
         q.get('mode')==='report'
           ? <SavedCommercialReport subject={props.subject} issuer={props.issuer} resourceId={q.get('resourceId')}/>
           : <LanguageProvider offered={offered}>
-              <WorkspaceShell eyebrow="ROOM" title="Your request, in one place.">
+              <WorkspaceShell eyebrow="ROOM" title={props.accountV18?null:"Your request, in one place."} quietTitle={props.accountV18?true:undefined}>
                 <RoomView {...props}/>
               </WorkspaceShell>
             </LanguageProvider>);`,
@@ -367,9 +373,6 @@ test('a selling request opens on its buyers and meetings, with the proposed meet
     'Buyers',
     'Meetings',
     'Evidence',
-    'Files',
-    'Messages',
-    'Details and changes',
   ]);
   const next = page.getByRole('region', { name: 'Your next step' });
   await expect(next).toContainText('Review the proposed meeting');
@@ -430,7 +433,7 @@ test('with no quotes yet the comparison says so and still opens the requirement 
     { body: detail({ original: { objective: 'Source suppliers', market: 'CN' } }) },
     { body },
   );
-  await lens(page, 'Suppliers').click();
+  await lens(page, 'Compare Quotes').click();
   await expect(page.getByText('No quotes on the current request yet.')).toBeVisible();
   await page
     .getByRole('button', { name: 'Show the Requirement, Shortlist and Every Offer' })
@@ -1038,18 +1041,11 @@ async function toCustomerFrame(page: Page) {
   });
 }
 
-test('without the switch the Room has exactly six lens buttons and no Trip words', async ({
+test('without the switch the Room has exactly three lens buttons and no Trip words', async ({
   page,
 }) => {
   await open(page);
-  await expect(page.locator('.room-lenses button')).toHaveText([
-    'Overview',
-    'Compare',
-    'Evidence',
-    'Files',
-    'Messages',
-    'Details and changes',
-  ]);
+  await expect(page.locator('.room-lenses button')).toHaveText(['Overview', 'Compare', 'Evidence']);
   await expect(page.getByRole('button', { name: 'Trip', exact: true })).toHaveCount(0);
   await expect(page.locator('.room-trip-list')).toHaveCount(0);
   // The switch cannot create a lens bar the lenses switch did not: no lenses, no bar.
@@ -1080,9 +1076,6 @@ test('with the switch Trip is the fourth lens, last, and Overview is still the o
     'Compare',
     'Evidence',
     'Trip',
-    'Files',
-    'Messages',
-    'Details and changes',
   ]);
   await expect(lens(page, 'Overview')).toHaveAttribute('aria-pressed', 'true');
   await expect(lens(page, 'Trip')).toHaveAttribute('aria-pressed', 'false');
@@ -1092,6 +1085,85 @@ test('with the switch Trip is the fourth lens, last, and Overview is still the o
   await lens(page, 'Trip').click();
   await expect(lens(page, 'Trip')).toHaveAttribute('aria-pressed', 'true');
   await expect(lens(page, 'Overview')).toHaveAttribute('aria-pressed', 'false');
+});
+
+// Customer account v18, Room row of ui-direction.md ("Customer account v18 amendment", owner ruling 1 relayed via G77, not
+// first hand): the lenses are underlined text tabs with real tab semantics in place of the segmented control (Overview,
+// Suppliers or Buyers, Meetings, Evidence, Files, Messages, Details and changes), the request's own title is the one h1 with
+// a back-arrow context line above it, and the stage is a horizontal six segment bar. Owner ruling 4 renames the buying
+// room's Trip lens Meetings. The tests above hold the Room with the switch at exactly "false".
+test.describe('customer account v18', () => {
+  const tabs = (page: Page) => page.getByRole('tablist', { name: 'Views of this request' });
+  const tab = (page: Page, name: string) => tabs(page).getByRole('tab', { name, exact: true });
+
+  test('draws one h1, a back link to My Work, the stage bar and the underlined tabs, and none of the earlier header or lens control', async ({
+    page,
+  }) => {
+    await open(
+      page,
+      { accountV18: true, trip: true },
+      { body: detail({ original: { objective: 'Source suppliers', market: 'CN' } }) },
+    );
+    await expect(page.locator('main h1')).toHaveText(/^Source suppliers/);
+    await expect(
+      page.locator('.room18-context').getByRole('link', { name: 'My Work' }),
+    ).toHaveAttribute('href', '/account?view=work');
+    await expect(tabs(page).getByRole('tab')).toHaveText([
+      'Overview',
+      'Suppliers',
+      'Meetings',
+      'Evidence',
+      'Files',
+      'Messages',
+      'Details and changes',
+    ]);
+    // The earlier header, the segmented lens control and the vertical timeline are not drawn.
+    await expect(page.locator('.room-head, .room-lenses, .room-stage--timeline')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Trip', exact: true })).toHaveCount(0);
+    await expect(tab(page, 'Compare Quotes')).toHaveCount(0);
+    const stage = page.locator('.room18-stage .mr-stage');
+    await expect(stage.locator('li')).toHaveCount(6);
+    await expect(stage.locator('[aria-current="step"]')).toContainText('Visit');
+    // A stage with no record is Not tracked yet, never Done, Later or not needed.
+    await expect(stage.getByText('Not tracked yet').first()).toBeVisible();
+    await expect(stage.getByText(/not needed/i)).toHaveCount(0);
+  });
+
+  test('the tabs are one tab stop, move with the arrow keys, Home and End, and name the one panel', async ({
+    page,
+  }) => {
+    await open(
+      page,
+      { accountV18: true },
+      { body: detail({ original: { objective: 'Source suppliers', market: 'CN' } }) },
+    );
+    await expect(tab(page, 'Overview')).toHaveAttribute('aria-selected', 'true');
+    await expect(tab(page, 'Overview')).toHaveAttribute('tabindex', '0');
+    await expect(tab(page, 'Evidence')).toHaveAttribute('tabindex', '-1');
+    await tab(page, 'Overview').focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(tab(page, 'Suppliers')).toBeFocused();
+    await expect(tab(page, 'Suppliers')).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('End');
+    await expect(tab(page, 'Details and changes')).toBeFocused();
+    await expect(tab(page, 'Details and changes')).toHaveAttribute('aria-selected', 'true');
+    const controls = await tab(page, 'Details and changes').getAttribute('aria-controls');
+    await expect(page.locator(`[id="${controls}"]`)).toHaveAttribute('role', 'tabpanel');
+    await page.keyboard.press('Home');
+    await expect(tab(page, 'Overview')).toBeFocused();
+    await expect(tab(page, 'Overview')).toHaveAttribute('aria-selected', 'true');
+  });
+
+  test('a selling request names its tab Buyers', async ({ page }) => {
+    await open(
+      page,
+      { accountV18: true, trip: true },
+      { body: detail({ original: { objective: 'Sell in a new market', market: 'ES' } }) },
+      { body: reportBody() },
+    );
+    await expect(tab(page, 'Buyers')).toBeVisible();
+    await expect(tab(page, 'Suppliers')).toHaveCount(0);
+  });
 });
 
 test('shows the reviewed meeting with its status, its time in the time zone of the place, and its place', async ({
@@ -1554,12 +1626,7 @@ test('works from the keyboard: lens, show all, show fewer and refresh, with a vi
   await expect(toggle).toBeVisible();
   await lens(page, 'Trip').focus();
   await expect(lens(page, 'Trip')).toBeFocused();
-  // In the page order the Trip button is followed by Files, Messages and Details and changes, then the toggle,
-  // then the refresh button.
-  for (const name of ['Files', 'Messages', 'Details and changes']) {
-    await page.keyboard.press('Tab');
-    await expect(lens(page, name)).toBeFocused();
-  }
+  // In the page order the Trip button is followed by the toggle, then the refresh button.
   await page.keyboard.press('Tab');
   await expect(toggle).toBeFocused();
   const ring = await toggle.evaluate((el) => {
@@ -2610,11 +2677,11 @@ test('in Arabic at 320 the Room reads right to left, keeps the new English words
   await expect(page.locator('.mr-stage-heading bdi[lang="en"]')).toHaveText(/^Step 4 of 6:$/);
   await expect(page.locator('.mr-stage-lines p').first()).toContainText('،');
   expect(await pillProblems(page)).toEqual([]);
-  // The six shapes keep one row; the six lens tabs take three rows of two at 320.
+  // The six shapes keep one row and the lens tabs stay one row above 23rem and two by two below it.
   const lensRows = await page
     .locator('.room-lenses button')
     .evaluateAll((els) => new Set(els.map((el) => Math.round(el.getBoundingClientRect().y))).size);
-  expect(lensRows).toBe(3);
+  expect(lensRows).toBe(2);
 });
 
 test('the pill stays tied to its icon on phones, and the odd third tab spans the 2 by 2 grid at 320', async ({
@@ -2630,7 +2697,7 @@ test('the pill stays tied to its icon on phones, and the odd third tab spans the
   const tabs = await page
     .locator('.room-lens')
     .evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().width)));
-  expect(tabs[2]).toBe(tabs[0]);
+  expect(tabs[2]).toBe(tabs[0] + tabs[1]);
   const label = await page.locator('.room-next-words small').boundingBox();
   const sentence = await page.locator('.room-next-words b').boundingBox();
   expect(sentence!.y).toBeGreaterThan(label!.y + label!.height - 1);
