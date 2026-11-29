@@ -448,7 +448,9 @@ const underlineOf = (page: Page, selector: string) =>
  */
 const sidebarReady = (page: Page) =>
   expect(
-    page.locator('nav.ux-team-sidebar details.ux-team-group > summary'),
+    // The owner's rows that a viewer never sees (Routes & Settings and Team & Access); they arrive with the role. At 800 wide
+    // the sidebar is a closed drawer, so the row is waited for as attached, not visible (a role query would skip it).
+    page.locator('nav.ux-team-sidebar a[title="Routes & Settings"]'),
     'the sidebar has its owner items',
   ).toBeAttached({ timeout: 30_000 });
 
@@ -475,9 +477,8 @@ for (const way of ways) {
         const current = document.querySelector('nav.ux-team-sidebar [aria-current]');
         return current ? getComputedStyle(current).boxShadow : 'none found';
       });
-      // At 800 the stripe is drawn, and it is white (cobalt on navy is 1.91 to 1); at 1440 the selected tile has none.
-      if (size.width === 800) expect(stripe).toBe('rgb(255, 255, 255) 3px 0px 0px 0px inset');
-      else expect(stripe).toBe('none');
+      // The selected row has a white stripe at both widths (cobalt on navy is 1.91 to 1, so the stripe carries it).
+      expect(stripe).toBe('rgb(255, 255, 255) 3px 0px 0px 0px inset');
     }
     // Leave the sign-in rate limit as this test found it, for the specs that sign in after it.
     await page.waitForTimeout(61_000);
@@ -499,13 +500,15 @@ test('with the workspace read held back the sidebar is half built at first, and 
   await page.goto('/operator');
   await expect(page.locator('nav.ux-team-sidebar')).toBeVisible();
   const early = await measureColours(page, 'nav.ux-team-sidebar');
+  // Before the role arrives only the rows every member sees are drawn (All Workspaces, Today, Missions, Meetings,
+  // Companies, Money, Reports, All Tools): eight links, against the owner's thirteen.
   expect(
     early.rings.length,
     'before the role arrives the sidebar has few links',
-  ).toBeLessThanOrEqual(5);
+  ).toBeLessThanOrEqual(8);
   await sidebarReady(page);
   const { rings } = await measureColours(page, 'nav.ux-team-sidebar');
-  expect(rings.length, 'once the role is known the sidebar has its links').toBeGreaterThan(5);
+  expect(rings.length, 'once the role is known the sidebar has its links').toBeGreaterThan(8);
   await page.waitForTimeout(61_000);
 });
 

@@ -151,7 +151,7 @@
   display: none;
   min-width: 0;
   flex: 0 1 auto;
-  max-width: min(24rem, 16vw);
+  max-width: min(24rem, 22vw);
   overflow: hidden;
   font-weight: 600;
   color: var(--text-2);
@@ -166,7 +166,7 @@
 }
 .ux-team-header .ux-team-breadcrumb li {
   min-width: 0;
-  flex: 0 10 auto;
+  flex: 0 1000 auto;
   overflow: hidden;
   text-overflow: ellipsis;
 }
