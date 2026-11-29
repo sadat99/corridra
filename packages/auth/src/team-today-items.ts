@@ -1,4 +1,5 @@
 import { missionTransitions, terminalMissionStatuses } from '@corridra/domain/missions';
+import type { AssignmentFlags, TodayAssignmentCounts } from './operator-assignment';
 
 // The projection behind GET /api/team-today (Option D, Lane 2, S01). It stores nothing and reads nothing:
 // the route hands it what the existing reads returned (the mission queue, the mission counts, the Team Today
@@ -10,7 +11,8 @@ export type TodayView = 'my' | 'team' | 'business';
 export const todayViews: readonly TodayView[] = ['my', 'team', 'business'];
 
 export type UnavailableReason = 'role' | 'not_installed' | 'needs_code' | 'failed';
-export type SourceName = 'missions' | 'totals' | 'counts' | 'meetings' | 'operations';
+export type SourceName =
+  'missions' | 'totals' | 'counts' | 'meetings' | 'operations' | 'assignment';
 /** `not_read` is a source this view never asked for: it is neither ok nor failed. */
 export type SourceState =
   { state: 'ok' } | { state: 'not_read' } | { state: 'unavailable'; reason: UnavailableReason };
@@ -80,6 +82,14 @@ export type MeetingsRead = {
   capped: { meetings: boolean; followups: boolean };
 };
 export type OperationsRead = { summary: Record<string, number | string | null> };
+/**
+ * The team assignment module (ADR-094): the count-only Today counts (team view) and the flags of the missions read.
+ * Each is null when the module is not installed, which is shown as "not installed", never as 0 or false.
+ */
+export type AssignmentRead = {
+  counts: TodayAssignmentCounts | null;
+  flags: AssignmentFlags[] | null;
+};
 
 export type TodayItem = {
   kind: 'mission' | 'meeting' | 'followup' | 'queue';
@@ -95,9 +105,11 @@ export type TodayItem = {
     overdue: boolean;
     held: boolean;
     unassigned: boolean;
-    /** Filled by the assignment module (a later change); null until it is installed. */
+    /** From the assignment module (ADR-094); null while it is not installed or was not read. */
     placeholder: boolean | null;
     targetBreached: boolean | null;
+    /** The customer withdrew the request behind this mission (count-only read, no detail); null when not known. */
+    withdrawalRequested?: boolean | null;
   };
   /** True when this item could not be limited to the person (a team-wide queue, or an owner who is not known). */
   teamWide: boolean;
@@ -127,6 +139,8 @@ export type TeamTodayAnswer = {
   /** The business view only: the operations summary as the dashboard gave it, with no money. */
   business: Record<string, number | string | null> | null;
   nextCursor: string | null;
+  /** The eligible owners the mission read returned (owner, admin, operator), for Assign Missions. */
+  owners: { user_id: string; name: string; role: string }[];
 };
 
 const manageRoles = ['owner', 'admin', 'operator'];
@@ -284,6 +298,8 @@ export type BuildInput = {
   counts: Read<CountsRead> | null;
   meetings: Read<MeetingsRead> | null;
   operations: Read<OperationsRead> | null;
+  /** The assignment module's reads (ADR-094); null when the view does not read them. */
+  assignment?: Read<AssignmentRead> | null;
 };
 
 /** The reason a count the Team Today read lists as unavailable cannot be read: the role, or not known. */
@@ -311,6 +327,26 @@ export function buildTeamToday(input: BuildInput): TeamTodayAnswer {
       else if (!Number.isNaN(due) && due <= now + WEEK) groups.upcoming.push(item);
       else groups.waiting.push(item);
     }
+  }
+  const assignment = input.assignment?.ok ? input.assignment.value : null;
+  if (assignment?.flags) {
+    const byId = new Map(assignment.flags.map((flag) => [flag.missionId, flag]));
+    const withdrawn = assignment.counts?.withdrawalSignals.ids
+      ? new Set(assignment.counts.withdrawalSignals.ids)
+      : null;
+    for (const group of Object.values(groups))
+      for (const item of group) {
+        const flag = item.kind === 'mission' ? byId.get(item.recordId) : undefined;
+        if (!flag) continue;
+        item.flags = {
+          ...item.flags,
+          // No eligible owner (the list's own test) or the intake placeholder: both are assignment exceptions.
+          unassigned: item.flags.unassigned || !flag.eligibleOwner,
+          placeholder: flag.intakePlaceholder,
+          targetBreached: flag.targetBreached,
+          withdrawalRequested: withdrawn ? withdrawn.has(item.recordId) : null,
+        };
+      }
   }
   const meetings = input.meetings?.ok ? input.meetings.value : null;
   // "Mine" limits meetings and follow-ups to the ones the person owns. Where the person is not known, nothing can
@@ -444,6 +480,26 @@ export function buildTeamToday(input: BuildInput): TeamTodayAnswer {
         ? count(input.totals.value[key])
         : { n: null, reason: input.totals.reason };
   }
+  if (input.assignment) {
+    const names = [
+      'placeholderMissions',
+      'targetBreaches',
+      'erasureOpen',
+      'problemReportsOpen',
+    ] as const;
+    const read = input.assignment;
+    for (const name of names) {
+      if (!read.ok) counts[name] = { n: null, reason: read.reason };
+      // Counts asked for only in the team view: no counts with flags means they were not asked for.
+      else if (!read.value.counts && read.value.flags) continue;
+      else if (!read.value.counts) counts[name] = { n: null, reason: 'not_installed' };
+      else {
+        const value = read.value.counts[name];
+        counts[name] =
+          value.n === null ? { n: null, reason: reasonOf(value.reason) } : count(value.n);
+      }
+    }
+  }
   for (const key of Object.keys(groups) as (keyof TodayGroups)[]) sortItems(groups[key]);
   const operations = input.operations?.ok ? input.operations.value : null;
   const total = read?.total ?? 0;
@@ -459,6 +515,10 @@ export function buildTeamToday(input: BuildInput): TeamTodayAnswer {
       counts: state(input.counts),
       meetings: state(input.meetings),
       operations: state(input.operations),
+      assignment:
+        input.assignment?.ok && !input.assignment.value.flags && !input.assignment.value.counts
+          ? { state: 'unavailable', reason: 'not_installed' }
+          : state(input.assignment),
     },
     groups,
     counts,
@@ -468,8 +528,17 @@ export function buildTeamToday(input: BuildInput): TeamTodayAnswer {
     },
     business: operations ? pickSummary(operations.summary) : null,
     nextCursor: read && shown < total ? String(shown) : null,
+    owners: (read?.owners ?? []).map((o) => ({
+      user_id: o.user_id,
+      name: o.name,
+      role: o.role ?? '',
+    })),
   };
 }
+
+const reasons: readonly UnavailableReason[] = ['role', 'not_installed', 'needs_code', 'failed'];
+const reasonOf = (value: string): UnavailableReason =>
+  reasons.find((reason) => reason === value) ?? 'failed';
 
 function value1(singular: string, plural: string, n: number) {
   return n === 1 ? singular : plural;

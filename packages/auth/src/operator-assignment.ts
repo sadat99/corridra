@@ -324,6 +324,18 @@ export class OperatorAssignmentService {
     });
   }
 
+  /**
+   * ADR-094 D4 and Guardian G76 Q7: whether the customer withdrew the request behind one mission, as a boolean only and
+   * with no authenticator check. Null when it cannot be said (module not installed, or a role that does not read it).
+   * The date and the detail stay behind the fresh check of the existing withdrawal read.
+   */
+  async withdrawalRequested(ctx: RequestContext, id: string): Promise<boolean | null> {
+    const mission = missionId.parse(id);
+    const counts = await this.todayCounts(ctx);
+    const ids = counts?.withdrawalSignals.ids;
+    return ids ? ids.includes(mission) : null;
+  }
+
   /** ADR-094 D1 and D4: whole-team counts for Today, with no authenticator check and no words or identities. */
   async todayCounts(ctx: RequestContext): Promise<TodayAssignmentCounts | null> {
     return withTenant(this.pool, ctx, 'missions.read', async ({ db }) => {

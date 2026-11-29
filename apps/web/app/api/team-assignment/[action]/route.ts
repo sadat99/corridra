@@ -13,6 +13,7 @@ export const dynamic = 'force-dynamic';
 //   POST /api/team-assignment/next-action  {tenant, commandId, missionId, expectedVersion, nextAction, dueAt, reason}
 //   GET  /api/team-assignment/history?tenant=&mission=
 //   GET  /api/team-assignment/flags?tenant=&ids=<uuid,... at most 100>
+//   GET  /api/team-assignment/withdrawal-flag?tenant=&mission=   a boolean only, no authenticator check (ADR-094 D4)
 // A partial bulk result is 200 with one outcome per mission. A stale version is 409 with the current record.
 const MAX_BODY = 16 * 1024;
 const tenant = z.uuid();
@@ -86,6 +87,16 @@ export async function GET(request: Request, { params }: { params: Promise<{ acti
       return Response.json(await s.assignment.history(ctx, z.uuid().parse(query.get('mission'))), {
         headers,
       });
+    if (action === 'withdrawal-flag')
+      return Response.json(
+        {
+          requested: await s.assignment.withdrawalRequested(
+            ctx,
+            z.uuid().parse(query.get('mission')),
+          ),
+        },
+        { headers },
+      );
     if (action === 'flags') {
       const ids = (query.get('ids') ?? '').split(',').filter(Boolean);
       const flags = await s.assignment.flags(ctx, ids);

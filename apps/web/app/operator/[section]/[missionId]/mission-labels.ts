@@ -42,6 +42,9 @@ const actions: Record<string, string> = {
   pause: 'Mission paused',
   resume: 'Mission resumed',
   cancel: 'Mission cancelled',
+  bulk_assign: 'Owner changed in a team assignment',
+  next_action: 'Next action changed',
+  service_target: 'Commitment set',
 };
 
 export function actionLabel(action: string) {

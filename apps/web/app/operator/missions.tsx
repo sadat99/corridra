@@ -1,4 +1,5 @@
 'use client';
+import { BulkAssign } from './team-assignment';
 import { DateTimeField } from '../../components/ux/date-time-input';
 import { PhoneFold } from '../../components/phone-fold';
 import { OperatorWorkbench, useFormChangeGuard } from '../../components/operator-workbench';
@@ -65,6 +66,9 @@ export type HistoryEntry = {
     dueAt: string;
     marketCode: string;
     targetProfile: string;
+    /** ADR-094 rows: a bulk assignment names the owner before it; a commitment names its time. */
+    previousOwnerId?: string;
+    targetAt?: string;
   };
   reason: string;
   actor_id?: string;
@@ -616,13 +620,29 @@ export function MissionHistory({ history, owners }: { history: HistoryEntry[]; o
           {formatDateTime(h.created_at)}
           <details>
             <summary>Recorded action details</summary>
-            <p>Owner: {ownerName(owners, h.details.ownerId)}</p>
-            <p>
-              Next action: {h.details.nextAction} · due {formatDateTime(h.details.dueAt)}
-            </p>
-            <p>
-              Market: {h.details.marketCode} · target profile: {h.details.targetProfile}
-            </p>
+            {h.action === 'service_target' ? (
+              // ADR-094: a commitment changes no other field, so only it is shown.
+              <p>Commitment: {formatDateTime(String(h.details.targetAt))}</p>
+            ) : h.action === 'bulk_assign' ? (
+              <p>
+                Owner: {ownerName(owners, String(h.details.previousOwnerId))} to{' '}
+                {ownerName(owners, h.details.ownerId)}
+              </p>
+            ) : h.action === 'next_action' ? (
+              <p>
+                Next action: {h.details.nextAction} · due {formatDateTime(h.details.dueAt)}
+              </p>
+            ) : (
+              <>
+                <p>Owner: {ownerName(owners, h.details.ownerId)}</p>
+                <p>
+                  Next action: {h.details.nextAction} · due {formatDateTime(h.details.dueAt)}
+                </p>
+                <p>
+                  Market: {h.details.marketCode} · target profile: {h.details.targetProfile}
+                </p>
+              </>
+            )}
           </details>
         </li>
       ))}
@@ -1025,6 +1045,28 @@ export function Missions({
             {queue.total} matching missions · showing {queue.missions.length ? offset + 1 : 0} to{' '}
             {offset + queue.missions.length}
           </p>
+          {/* ADR-094: owners and admins assign the open missions shown here, with a result for each. */}
+          {(queue.role === 'owner' || queue.role === 'admin') && (
+            <BulkAssign
+              tenant={tenant}
+              preselect={false}
+              owners={queue.owners}
+              candidates={queue.missions
+                .filter((m) => !['CANCELLED', 'CLOSED'].includes(m.status))
+                .map((m) => ({
+                  id: m.id,
+                  version: m.version,
+                  title: m.brief.company,
+                  owner: queue.owners.find((o) => o.user_id === m.owner_id)?.name ?? null,
+                }))}
+              onAssigned={() => {
+                void request('missions')
+                  .then(setQueue)
+                  .catch((e) => setMessage(e.message));
+                onChanged?.();
+              }}
+            />
+          )}
           {/* One page: no pager. Two buttons that can never be pressed are not controls. */}
           {(offset > 0 || queue.total > 100) && (
             <>
