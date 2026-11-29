@@ -127,6 +127,7 @@ import { CustomerRequestService, customerRequestsEnabled } from '@corridra/auth/
 import { CustomerMoveService, customerMovesEnabled } from '@corridra/auth/customer-moves';
 import { MissionMoveService } from '@corridra/missions/moves';
 import { RequestWithdrawalSignalService } from '@corridra/missions/request-withdrawal-signal';
+import { MissionStageMarkService } from '@corridra/missions/mission-stage-marks';
 import { OperatorAssignmentService } from '@corridra/auth/operator-assignment';
 import {
   CustomerNotificationService,
@@ -596,6 +597,8 @@ function createServices() {
     ),
     moves: new MissionMoveService(runtimePool),
     withdrawalSignal: new RequestWithdrawalSignalService(runtimePool),
+    // ADR-097: the staff record that the Visit stage of a request is not needed, and its undo.
+    missionStageMarks: new MissionStageMarkService(runtimePool),
     // ADR-094: bulk assignment, service targets, next-action versions and count-only Today reads.
     assignment: new OperatorAssignmentService(runtimePool),
     customerNotifications: new CustomerNotificationService(

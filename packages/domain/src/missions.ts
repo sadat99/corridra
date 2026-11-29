@@ -1,5 +1,6 @@
 import { legacyMarketCode } from './geography';
 import { intakeExperience } from './experience';
+import { unstorable } from './corridors';
 import { z } from 'zod';
 export const objectiveOptions = [
   'Sell in a new market',
@@ -189,3 +190,23 @@ export const missionCommand = z.object({
   marketCode: legacyMarketCode,
   targetProfile: z.string().trim().min(3).max(1000),
 });
+/**
+ * ADR-097: a staff record that the Visit stage of a mission is not needed, or its undo (`needed`). The person names the
+ * version they are looking at (zero before any mark) and a command id that makes a retry safe.
+ */
+const stageMarkReasonWords = 'Give a reason of 10 to 500 characters';
+export const missionStageMark = z.strictObject({
+  // Lower case, so a retry that spells the same id in capitals is the same command and the same lock.
+  missionId: z.uuid().transform((value) => value.toLowerCase()),
+  stage: z.literal('visit'),
+  mark: z.enum(['not_needed', 'needed']),
+  // Counted in characters (code points), as the database's char_length counts them, so an emoji is one character.
+  reason: z
+    .string()
+    .trim()
+    .refine((value) => [...value].length >= 10 && [...value].length <= 500, stageMarkReasonWords)
+    .refine((value) => !unstorable.test(value), 'Text the database cannot store'),
+  expectedVersion: z.int().min(0).max(2147483646),
+  commandId: z.uuid(),
+});
+export type MissionStageMarkInput = z.infer<typeof missionStageMark>;

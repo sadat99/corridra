@@ -56,6 +56,7 @@ import { migrateAiModelPolicyReal } from '../packages/db/src/ai-model-policy-rea
 import { migrateAiRealRuns } from '../packages/db/src/ai-real-runs-migrate';
 import { migrateOutreachReal } from '../packages/db/src/outreach-real-migrate';
 import { migrateOperatorAssignment } from '../packages/db/src/operator-assignment-migrate';
+import { migrateMissionStageMarks } from '../packages/db/src/mission-stage-mark-migrate';
 import { configureSourcingWorkflow } from '../packages/auth/src/sourcing-workflow-configuration';
 import { migrateSupplySources } from '../packages/db/src/supply-source-migrate';
 import { migrateHelperInterest } from '../packages/db/src/helper-interest-migrate';
@@ -153,6 +154,8 @@ const v = z
     OUTREACH_REAL_ACTION: z.enum(['unchanged', 'install']).default('unchanged'),
     // ADR-094 (Option D lane 2): team assignment, service targets, next actions and count-only Today reads.
     OPERATOR_ASSIGNMENT_ACTION: z.enum(['unchanged', 'install']).default('unchanged'),
+    // ADR-097: the staff record that the Visit stage of a request is not needed, and one customer read of stage names.
+    MISSION_STAGE_MARKS_ACTION: z.enum(['unchanged', 'install']).default('unchanged'),
     VIEWER_REPLY_METADATA_ACTION: z.enum(['unchanged', 'install']).default('unchanged'),
     VIEWER_EXPORT_ACCESS_ACTION: z.enum(['unchanged', 'install']).default('unchanged'),
     QUOTATION_LINK_CHECK_ACTION: z.enum(['unchanged', 'install']).default('unchanged'),
@@ -369,6 +372,8 @@ if (v.OUTREACH_REAL_ACTION !== 'unchanged' && !apply)
   throw new Error('Real outreach installation requires INSTALL_APPLY=yes');
 if (v.OPERATOR_ASSIGNMENT_ACTION !== 'unchanged' && !apply)
   throw new Error('Team assignment installation requires INSTALL_APPLY=yes');
+if (v.MISSION_STAGE_MARKS_ACTION !== 'unchanged' && !apply)
+  throw new Error('Stage marks installation requires INSTALL_APPLY=yes');
 if (v.VIEWER_REPLY_METADATA_ACTION !== 'unchanged' && !apply)
   throw new Error('Viewer reply metadata installation requires INSTALL_APPLY=yes');
 if (v.VIEWER_EXPORT_ACCESS_ACTION !== 'unchanged' && !apply)
@@ -478,6 +483,7 @@ const registries = [
   'commercial_readiness_migrations',
   'customer_real_intake_owner_migrations',
   'operator_assignment_migrations',
+  'mission_stage_mark_migrations',
 ];
 // Order matters only for readability: each installer first installs what it depends on.
 const installers: [string, (pool: ReturnType<typeof databasePool>) => Promise<void>][] = [
@@ -1003,6 +1009,16 @@ try {
     if (v.OPERATOR_ASSIGNMENT_ACTION === 'install') {
       await migrateOperatorAssignment(pool);
       console.log('Team assignment module installed or already current (nothing reassigned)');
+    }
+    // ADR-097 is never part of the base run. It adds one append-only staff table (a Visit stage marked not needed, with a
+    // reason, and its undo) and one customer read that returns stage names only. It writes no mark and changes no existing
+    // row, policy or function. Needs the current customer real-use modules and refuses otherwise. Reached only through
+    // field_modules_action=stage_marks_install, and only on the owner's word.
+    if (v.MISSION_STAGE_MARKS_ACTION === 'install') {
+      await migrateMissionStageMarks(pool);
+      console.log(
+        'Stage marks module installed or already current (no mark written, nothing shown to customers)',
+      );
     }
     // Supply sources (ADR-082) are never part of the base run. Install leaves the module control closed; enable and pause
     // touch only that control and need a reason. Reached through field_modules_action (supply_sources_install,

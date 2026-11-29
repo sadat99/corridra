@@ -15,7 +15,7 @@ export async function GET(
     if (!services) throw new DomainError('Customer requests are unavailable', 503);
     await services.ready;
     return Response.json(
-      await services.customerRequestDetails.detail(
+      await services.customerRequestDetails.detailWithStages(
         (await params).requestId,
         request.headers.get('x-corridra-customer-subject') ?? undefined,
         request.headers.get('x-corridra-customer-issuer') ?? undefined,
