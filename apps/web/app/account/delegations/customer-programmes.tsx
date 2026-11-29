@@ -80,6 +80,8 @@ type Props = {
   buyingTripEnabled?: boolean;
   /** The page frame shows the back link, the status chips and the helper line, and rare row actions sit in a menu. */
   framed?: boolean;
+  /** Customer account v18 (live by default): the canvas wizard, live page and room look. Off, the page is as it was. */
+  v18?: boolean;
 };
 const uuid = (value: unknown): value is string =>
   typeof value === 'string' &&
@@ -131,6 +133,7 @@ function ScopedProgrammes({
   boardEnabled = false,
   buyingTripEnabled = false,
   framed = false,
+  v18 = false,
 }: Props) {
   // The first run ends on Publish, so it needs the public page and the participants module under it.
   const firstRun = firstRunEnabled && pagesEnabled && participantsEnabled;
@@ -1272,7 +1275,14 @@ function ScopedProgrammes({
   // to have no public page yet: the original action is kept.
   const newProgramme = firstRun ? (
     <>
-      <Suspense fallback={<p role="status">{pp('pp.first.restoring')}</p>}>
+      <Suspense
+        fallback={
+          <>
+            {v18 && <h1 className="sr-only">Plan delegations</h1>}
+            <p role="status">{pp('pp.first.restoring')}</p>
+          </>
+        }
+      >
         <FirstRun
           subject={subject}
           issuer={issuer}
@@ -1281,6 +1291,7 @@ function ScopedProgrammes({
           buyingTrip={buyingTripEnabled}
           onPublished={published}
           onDenied={deny}
+          v18={v18}
           plain={
             <details className="first-run-plain">
               <summary>{pp('pp.first.plain')}</summary>
@@ -1367,6 +1378,11 @@ function ScopedProgrammes({
         <a className="text-link ux-back" href="/account#customer-workspaces">
           Back to my workspaces
         </a>
+      )}
+      {/* v18: the page's one h1 is the wizard's own sentence while the wizard is on screen (the frame draws none), and
+          this line for assistive technology otherwise. */}
+      {v18 && !(firstRun && status === 'ready' && (roomEnabled ? creating : true)) && (
+        <h1 className="sr-only">Plan delegations</h1>
       )}
       {!roomEnabled && intro}
       {/* With the room on the page heading is said to assistive technology only; when no programme can be shown

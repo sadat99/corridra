@@ -23,6 +23,16 @@ import {
   buyingTripStarterLabel,
   buyingTripStarterSave,
 } from './buying-trip-starter';
+import {
+  OrganiseSteps,
+  ReviewChecklist,
+  organiseAfterPublishing,
+  organiseEligibilityHelper,
+  organiseHeadings,
+  organiseLeads,
+  organisePublish,
+  type ReviewItem,
+} from './organise-v18';
 
 // The guided first run (ADR-084 slice S0): from "I want to run a delegation" to a published page in three steps of
 // at most three fields. It adds no command, field, id or payload. Publish sends, in order, the existing create
@@ -42,6 +52,8 @@ type Props = {
   onDenied: () => void;
   /** The plain create form, folded; it sits under the preview on a wide screen and after it on a phone. */
   plain?: ReactNode;
+  /** Customer account v18 (live by default): the canvas wizard and live page. Off, the first run is as it was. */
+  v18?: boolean;
 };
 // What is kept in the session. The four lines under "More Page Lines" are absent until the organiser changes one,
 // so the workspace's own name and the page's plain "Not stated yet" stand in for them and are seen in the preview.
@@ -94,6 +106,17 @@ export const firstRunMoreLines: readonly FirstRunLine[] = [
   'eligibility',
   'closes',
 ];
+// Customer account v18 (owner, 29 Nov 2026, relayed via G77: the canvas fields on step 1). Step 1 asks the five canvas
+// lines (Name, Where, Dates, Purpose, and the template choice); step 2 the lines that say who can join (who should
+// apply is a required public line, so it stays with eligibility, places and the closing day); step 3 the fee only. Terms,
+// more prices and the private plan are the organiser room's, after publishing. Every line keeps its own rule.
+export const firstRunStepLinesV18: readonly (readonly FirstRunLine[])[] = [
+  ['title', 'destination', 'dates', 'summary'],
+  ['audience', 'eligibility', 'capacity', 'closes'],
+  ['fee'],
+  [],
+];
+export const firstRunMoreLinesV18: readonly FirstRunLine[] = ['organiser', 'focus'];
 const last = firstRunStepLines.length - 1;
 const fresh = (sample: boolean): FirstRunKept => ({
   step: 0,
@@ -159,6 +182,7 @@ function ScopedFirstRun({
   onPublished,
   onDenied,
   plain,
+  v18 = false,
 }: Props) {
   const sample = !realCustomerInput();
   const store = useFormDraft<FirstRunKept>(
@@ -245,6 +269,8 @@ function ScopedFirstRun({
     (!!kept.starterTemplateId || (listed && !templates.some((t) => t.name === starterName)));
   const starterChosen = showStarter && kept.templateId === buyingTripStarterId;
   const page = firstRunPageDraft(kept, workspaceName, starterChosen);
+  const stepLines = v18 ? firstRunStepLinesV18 : firstRunStepLines;
+  const moreLines = v18 ? firstRunMoreLinesV18 : firstRunMoreLines;
   const wrongIn = (lines: readonly FirstRunLine[]) => {
     for (const line of lines) {
       const wrong = lineProblem(line, page, sample);
@@ -258,7 +284,7 @@ function ScopedFirstRun({
     save({ step: to });
   }
   function forward() {
-    const wrong = wrongIn(firstRunStepLines[step]!);
+    const wrong = wrongIn(stepLines[step]!);
     setError(wrong);
     if (!wrong) go(step + 1);
   }
@@ -270,14 +296,14 @@ function ScopedFirstRun({
   async function publish() {
     if (writing.current || !store.restored) return;
     for (let s = 0; s <= last; s++) {
-      const wrong = wrongIn(firstRunStepLines[s]!);
+      const wrong = wrongIn(stepLines[s]!);
       if (wrong) {
         if (s !== step) go(s);
         setError(wrong);
         return;
       }
     }
-    const more = wrongIn(firstRunMoreLines);
+    const more = wrongIn(moreLines);
     if (more) {
       setMoreOpen(true);
       if (step !== 2) go(2);
@@ -524,6 +550,283 @@ function ScopedFirstRun({
     },
   ];
 
+  const previewView = (
+    <ProgrammePageView
+      preview
+      page={{
+        state: 'OPEN',
+        programme: {
+          ...copy,
+          title: previewName || pp('pp.first.preview.name'),
+          summary: shown(copy.summary),
+          destination: shown(copy.destination),
+          dates: shown(copy.dates),
+          organiser: shown(copy.organiser),
+          focus: shown(copy.focus),
+          audience: shown(copy.audience),
+          eligibility: shown(copy.eligibility),
+        },
+        closesAt: `${previewCloses}T23:59:00.000Z`,
+        sample,
+      }}
+    />
+  );
+
+  // Customer account v18: the canvas wizard (artboards 13, 16, 17 and 18). The h1 is the step's own sentence; the four
+  // bars come with the step words; Publish Programme ends it and the live page (artboard 19) stands in place of the
+  // questions. The commands, the lines and their rules are the first run's own.
+  if (v18) {
+    const valid = (...keys: FirstRunLine[]) => keys.every((key) => !lineProblem(key, page, sample));
+    const joined = (...values: string[]) =>
+      values
+        .map((v) => v.trim())
+        .filter(Boolean)
+        .join(' · ');
+    const set = (value: string) => value.trim() !== '';
+    const checks: ReviewItem[] = [
+      {
+        key: 'place',
+        label: 'Name, place and dates',
+        value: joined(page.title, page.destination, page.dates),
+        done: valid('title', 'destination', 'dates'),
+        step: 0,
+      },
+      {
+        key: 'purpose',
+        label: 'Purpose',
+        value: page.summary,
+        done: valid('summary'),
+        step: 0,
+      },
+      {
+        key: 'who',
+        label: 'Who should apply and eligibility',
+        value: joined(page.audience, page.eligibility),
+        done: valid('audience', 'eligibility'),
+        step: 1,
+      },
+      {
+        key: 'places',
+        label: 'Places',
+        value: page.capacity,
+        done: set(page.capacity) && valid('capacity'),
+        step: 1,
+      },
+      {
+        key: 'closes',
+        label: 'Apply by',
+        value: page.closes,
+        done: valid('closes'),
+        step: 1,
+      },
+      {
+        key: 'fee',
+        label: 'Fee',
+        value: page.fee,
+        done: set(page.fee) && valid('fee'),
+        step: 2,
+      },
+    ];
+    return (
+      <section className="first-run" data-account="v18" aria-labelledby={titleId}>
+        <header className="first-run-head">
+          <h1 id={titleId} ref={heading} tabIndex={-1}>
+            {organiseHeadings[step]}
+          </h1>
+          <p className="programme-note">{organiseLeads[step]}</p>
+          <OrganiseSteps step={step} />
+        </header>
+        <div className="first-run-form">
+          <form
+            className="programme-page-editor"
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (step === last) void publish();
+              else forward();
+            }}
+          >
+            {!store.restored && <p role="status">{pp('pp.first.restoring')}</p>}
+            {step === 0 && (
+              <>
+                {text('title', 'Name', pp('pp.edit.title.hint'), { max: 160 })}
+                {text('destination', 'Where', pp('pp.edit.destination.hint'), { max: 160 })}
+                {text('dates', 'Dates', pp('pp.first.dates.hint'), {
+                  max: 160,
+                  disabled: kept.unsure,
+                })}
+                <label className="check-field">
+                  <input
+                    type="checkbox"
+                    name="first-dates-unsure"
+                    checked={kept.unsure}
+                    disabled={locked}
+                    onChange={(event) => save({ unsure: event.target.checked })}
+                  />
+                  {pp('pp.first.dates.unsure')}
+                </label>
+                {text('summary', 'Purpose', pp('pp.edit.summary.hint'), { area: true, max: 1200 })}
+                {(templates.length > 0 || showStarter) && (
+                  <label className="field">
+                    <span>Start from</span>
+                    <select
+                      name="first-template"
+                      value={
+                        templates.some((t) => t.id === kept.templateId) || starterChosen
+                          ? kept.templateId
+                          : ''
+                      }
+                      disabled={locked || !!kept.appliedTemplate}
+                      onChange={(event) => save({ templateId: event.target.value })}
+                    >
+                      <option value="">{pp('pp.first.template.none')}</option>
+                      {templates.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.name}
+                        </option>
+                      ))}
+                      {showStarter && (
+                        <option value={buyingTripStarterId}>{buyingTripStarterLabel}</option>
+                      )}
+                    </select>
+                    <small>{pp('pp.first.template.hint')}</small>
+                  </label>
+                )}
+              </>
+            )}
+            {step === 1 && (
+              <>
+                {text('audience', pp('pp.edit.audience.label'), pp('pp.edit.audience.hint'), {
+                  area: true,
+                  max: 600,
+                })}
+                {text('eligibility', 'Eligibility', organiseEligibilityHelper, { max: 600 })}
+                {text('capacity', pp('pp.edit.capacity.label'), pp('pp.edit.capacity.hint'), {
+                  max: 4,
+                })}
+                {text('closes', 'Apply by', pp('pp.edit.closes.hint'), { type: 'date' })}
+              </>
+            )}
+            {step === 2 && (
+              <>
+                {text('fee', pp('pp.edit.fee.label'), pp('pp.edit.fee.hint'), { max: 300 })}
+                <p className="org18-after">{organiseAfterPublishing}</p>
+                <details
+                  className="first-run-more"
+                  open={moreOpen}
+                  onToggle={(event) => setMoreOpen(event.currentTarget.open)}
+                >
+                  <summary>{pp('pp.first.more')}</summary>
+                  <p className="programme-note">{pp('pp.first.more.note')}</p>
+                  {text('organiser', pp('pp.edit.organiser.label'), pp('pp.edit.organiser.hint'), {
+                    max: 160,
+                  })}
+                  {text('focus', pp('pp.edit.focus.label'), pp('pp.edit.focus.hint'), {
+                    max: 300,
+                  })}
+                </details>
+              </>
+            )}
+            {step === last && (
+              <>
+                <ReviewChecklist items={checks} locked={locked} onEdit={go} />
+                <label className="check-field">
+                  <input
+                    type="checkbox"
+                    name="first-ack-planning"
+                    checked={planning}
+                    disabled={locked}
+                    onChange={(event) => setPlanning(event.target.checked)}
+                  />
+                  {sample ? pp('pp.first.ack.sample') : pp('pp.first.ack.planning')}
+                </label>
+                <label className="check-field">
+                  <input
+                    type="checkbox"
+                    name="first-ack-page"
+                    checked={agreed}
+                    disabled={locked}
+                    onChange={(event) => setAgreed(event.target.checked)}
+                  />
+                  {pp('pp.edit.agree')}
+                </label>
+              </>
+            )}
+            {kept.programmeId && !busy && !error && (
+              <p className="programme-note">{pp('pp.first.saved.note')}</p>
+            )}
+            {error && <p role="alert">{error}</p>}
+            {busy && <p role="status">{busy}</p>}
+            <div className="guide-actions-row">
+              <button type="submit" className="primary-link" disabled={locked}>
+                {step === last
+                  ? busy
+                    ? pp('pp.edit.publishing')
+                    : organisePublish
+                  : pp('pp.edit.continue')}
+              </button>
+              {step > 0 && (
+                <button
+                  type="button"
+                  className="secondary-link"
+                  disabled={locked}
+                  onClick={() => go(step - 1)}
+                >
+                  {pp('pp.edit.back')}
+                </button>
+              )}
+              {store.draft && (
+                <button
+                  type="button"
+                  className="text-link"
+                  disabled={locked}
+                  onClick={() => {
+                    if (!window.confirm(pp('pp.first.startAgainConfirm'))) return;
+                    moved.current = true;
+                    setError('');
+                    setPlanning(false);
+                    setAgreed(false);
+                    setMoreOpen(false);
+                    store.clear();
+                  }}
+                >
+                  {pp('pp.first.startAgain')}
+                </button>
+              )}
+            </div>
+          </form>
+        </div>
+        <div className="first-run-side">
+          <details
+            className="first-run-preview"
+            open={previewOpen}
+            onToggle={(event) => setPreviewOpen(event.currentTarget.open)}
+          >
+            <summary>{pp('pp.first.preview.open')}</summary>
+            <div
+              className="first-run-preview-page"
+              role="region"
+              aria-label={pp('pp.first.preview.title')}
+              tabIndex={0}
+            >
+              <h2 className="org18-side-title">
+                {step === last ? 'What the public will see' : 'Live preview of your public page'}
+              </h2>
+              <p className="programme-note">{pp('pp.first.preview.note')}</p>
+              <p className="first-run-preview-name">{previewName || pp('pp.first.preview.name')}</p>
+              {previewView}
+              <p className="org18-side-note">
+                {step === last
+                  ? 'A price appears only if you set one.'
+                  : 'Places, price and how to apply fill in as you go.'}
+              </p>
+            </div>
+          </details>
+          {plain}
+        </div>
+      </section>
+    );
+  }
   return (
     <section className="first-run" aria-labelledby={titleId}>
       <header className="first-run-head">
@@ -746,25 +1049,7 @@ function ScopedFirstRun({
           >
             <p className="programme-note">{pp('pp.first.preview.note')}</p>
             <p className="first-run-preview-name">{previewName || pp('pp.first.preview.name')}</p>
-            <ProgrammePageView
-              preview
-              page={{
-                state: 'OPEN',
-                programme: {
-                  ...copy,
-                  title: previewName || pp('pp.first.preview.name'),
-                  summary: shown(copy.summary),
-                  destination: shown(copy.destination),
-                  dates: shown(copy.dates),
-                  organiser: shown(copy.organiser),
-                  focus: shown(copy.focus),
-                  audience: shown(copy.audience),
-                  eligibility: shown(copy.eligibility),
-                },
-                closesAt: `${previewCloses}T23:59:00.000Z`,
-                sample,
-              }}
-            />
+            {previewView}
           </div>
         </details>
         {plain}

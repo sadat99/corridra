@@ -1,0 +1,212 @@
+/* The Organise wizard of customer account v18 (canvas artboards 13, 16, 17 and 18; owner, 29 Nov 2026, relayed via
+   G77): four labelled progress bars with the step words, cards for the form and the preview, and the review
+   checklist. Tokens only. Every rule is scoped to the v18 classes, so the first run with the switch at "false" is as
+   it was. The words carry the meaning; a bar or a tick only draws them. */
+.org18-steps {
+  display: grid;
+  gap: var(--space-2);
+}
+.org18-bars {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.org18-bars > li {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.org18-bar {
+  display: block;
+  block-size: var(--space-1);
+  border-radius: 999px;
+  background: var(--line);
+}
+.org18-bars > [data-state='done'] .org18-bar {
+  background: var(--action);
+}
+.org18-bars > [data-state='now'] .org18-bar {
+  block-size: var(--space-2);
+  background: var(--brand);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 22%, transparent);
+}
+.org18-bar-name {
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.org18-bars > [data-state='now'] .org18-bar-name {
+  color: var(--ink);
+  font-weight: 600;
+}
+.org18-stepline {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+/* Two by two on a phone: four names with their numbers do not fit one row at 320 px, and none is cut. */
+@media (max-width: 40rem) {
+  .org18-bars {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: var(--space-3);
+  }
+}
+@media (forced-colors: active) {
+  .org18-bar {
+    forced-color-adjust: none;
+    background: Canvas;
+    border: 1px solid CanvasText;
+  }
+  .org18-bars > [data-state='done'] .org18-bar,
+  .org18-bars > [data-state='now'] .org18-bar {
+    background: CanvasText;
+  }
+}
+
+/* The first run as two cards: the questions, and beside them the page being built (one column below 64rem). */
+.first-run[data-account='v18'] .first-run-head > h1 {
+  margin: 0;
+  max-width: 90ch;
+}
+.first-run[data-account='v18'] .first-run-head {
+  gap: var(--space-2);
+}
+.first-run[data-account='v18'] .first-run-form > form,
+.first-run[data-account='v18'] .first-run-preview {
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  box-shadow: var(--shadow-1);
+}
+.first-run[data-account='v18'] .first-run-form > form {
+  box-sizing: border-box;
+}
+.first-run[data-account='v18'] .first-run-preview > summary {
+  padding-inline: 0;
+}
+.first-run[data-account='v18'] .first-run-form .primary-link,
+.first-run[data-account='v18'] .first-run-form .secondary-link {
+  min-height: 44px;
+  border-radius: 999px;
+}
+.first-run[data-account='v18'] .org18-side-title {
+  margin: 0;
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.first-run[data-account='v18'] .org18-side-note {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+.org18-after {
+  margin: 0;
+  max-width: 62ch;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+.org18-label {
+  margin: 0;
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* From 64rem the short lines sit two to a row, as in the first run; a long line takes the whole row. */
+@media (min-width: 64rem) {
+  .first-run[data-account='v18'] .first-run-form > form > .field:has(textarea),
+  .first-run[data-account='v18']
+    .first-run-form
+    > form
+    > .field:has(input[name='first-eligibility']),
+  .first-run[data-account='v18'] .first-run-form > form > .field:has(input[name='first-fee']) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* The review checklist: a tick shape, the words and the word Done or Not set. */
+.org18-checks {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+}
+.org18-checks > ul {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.org18-checks li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: start;
+  padding-block: var(--space-1);
+  border-top: 1px solid var(--line);
+}
+.org18-tick {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: var(--space-5);
+  block-size: var(--space-5);
+  margin-block-start: var(--space-1);
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-1);
+  color: var(--surface-1);
+}
+.org18-checks li[data-done='true'] .org18-tick {
+  border-color: var(--action);
+  background: var(--action);
+}
+.org18-tick .corridra-icon {
+  inline-size: var(--space-4);
+  block-size: var(--space-4);
+}
+.org18-check-words {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.org18-check-label {
+  font-weight: 600;
+}
+.org18-check-state {
+  color: var(--text-2);
+  font-weight: 400;
+}
+.org18-check-value {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+@media (forced-colors: active) {
+  .org18-tick {
+    forced-color-adjust: none;
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+  .org18-checks li[data-done='true'] .org18-tick {
+    background: CanvasText;
+    color: Canvas;
+  }
+}
