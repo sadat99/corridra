@@ -452,6 +452,20 @@ export function NextActionForm({
   );
 }
 
+/** The history answer, or null when it is not in the shape the route gives (then it is treated as unreadable). */
+function historyShape(value: unknown): AssignmentHistory | null {
+  const v = value as Partial<AssignmentHistory> | null;
+  return v &&
+    typeof v.installed === 'boolean' &&
+    v.can &&
+    v.target &&
+    Array.isArray(v.targets) &&
+    Array.isArray(v.nextActions) &&
+    Array.isArray(v.assignments)
+    ? (v as AssignmentHistory)
+    : null;
+}
+
 /** Reads the assignment history of one mission for the room; `failed` when it could not be read. */
 export function useAssignmentHistory(tenant: string, missionId: string, revision: number) {
   const [state, setState] = useState<
@@ -464,7 +478,8 @@ export function useAssignmentHistory(tenant: string, missionId: string, revision
     })
       .then(async (response) => {
         if (!response.ok) throw new Error('unreadable');
-        const value = (await response.json()) as AssignmentHistory;
+        const value = historyShape(await response.json());
+        if (!value) throw new Error('unreadable');
         if (active) setState({ kind: 'ok', value });
       })
       .catch(() => active && setState({ kind: 'failed' }));

@@ -277,7 +277,7 @@ function AssignmentExceptions({
         <BulkAssign
           tenant={tenant}
           preselect
-          owners={answer.owners}
+          owners={answer.owners ?? []}
           candidates={listed.map((item) => ({
             id: item.recordId,
             version: item.version,
