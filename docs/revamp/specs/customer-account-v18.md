@@ -10,10 +10,15 @@ Always on: it has no switch (owner, 29 Nov 2026: "no switch"; PR 709 had shipped
 - Delegations hub `/account/delegation-hub`: Organise, Participate; Ask Corridra to Run One is Coming soon.
 - My Businesses `/account/businesses`: the existing workspace list, team, profile, plan and invoices. While customer requests and workspaces are on, a Requests list reads this person's businesses on the server and links Start a Request to `/account/request/<id>` (which checks membership again) and My Requests to `/account?view=work`; an archived business shows Archived and no link (`app/account/businesses/business-requests.tsx`, `tests/integration/business-requests-rights.test.ts`). No count is shown.
 - Working features and where v18 reaches them: restoring a withdrawn request (My Work, Requests, `/account?view=work`, the request row); the workspace invitation code, not email (My Businesses, a business's actions, Manage Team, owner only); workspace rename, archive and restore (My Businesses, a business's actions; archived ones under Archived); Report a Problem (Help menu in the header on every account page, `/account/problem-reports`, while its module is installed); programme rename, archive and restore (Delegations, Organise, choose the business, `/account/delegations/<id>`; also a business's actions, Plan Delegations); billing view (More, Plan and Invoices, `/account/billing`, and a business's actions, Plan and Billing, `/account/billing/<id>`), each showing the server's own reply.
+- One request (the Room, `/account/rooms/<id>`): seven tabs Overview, Suppliers (Buyers when selling), Meetings, Evidence, Files, Messages, Details and changes. Files, Messages (replying) and Details (editing, history) say plainly that they are not available yet; Messages lists the team's existing replies. The tabs wrap onto extra rows on a phone. Server contracts for the missing parts are in ADR-094.
 - More: My Businesses, Plan and Invoices, Notifications, All Tools, Help and Support.
 - Companies: Fit and Evidence columns from the approved report contexts; "Your submitted information" line removed.
 - No Listen in the signed-in menus and header (public header and the rail Help sheet still offer it).
 - Search still finds Meetings and Results by name; the old Programmes and Registrations rail links stay under the hub.
+
+## Still to build against the canvas (UI only, no server work)
+
+Withdraw request and the skipped "not needed" stage in the request header; one-window Start a Request; Home wording "things need your attention" (needs the Home integration tests moved together); Delegations Organise five-step wizard, Live, Room, Participate and Request assistance screens; Meetings detail; 320 px pass; Plan and Invoices without sample wording. Each is a separate change with its own tests.
 
 ## Needs server work first (shown as Coming soon or not offered)
 
