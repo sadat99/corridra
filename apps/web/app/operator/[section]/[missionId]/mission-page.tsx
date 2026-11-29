@@ -41,11 +41,11 @@ import {
 } from '../../missions';
 import {
   actionTitle,
-  canPause,
   isOverdue,
-  nextStep,
+  nextSteps,
   plainCode,
   restingLine,
+  readOnlyReason,
   stageChip,
   stepStatement,
   type CustomerView,
@@ -228,7 +228,11 @@ export function MissionPage({
   const manage = canManage(data.role);
   const open = !['CANCELLED', 'CLOSED'].includes(m.status);
   const overdue = isOverdue(m.due_at, m.status);
-  const step = nextStep(m.status);
+  const {
+    primary: step,
+    alternatives,
+    disabledReason,
+  } = nextSteps(m.status, { canManage: manage });
   const feedback = message && (
     <p role={message.kind} className={message.kind === 'alert' ? 'ux-error-summary' : undefined}>
       {message.text}
@@ -296,21 +300,19 @@ export function MissionPage({
                     </summary>
                     <div className="mission-actions" aria-label="More mission actions">
                       {open &&
-                        ['assign', ...(canPause(m.status) ? ['pause'] : []), 'cancel'].map(
-                          (action) => (
-                            <button
-                              key={action}
-                              type="button"
-                              className="secondary-link"
-                              onClick={(e) => {
-                                setStepAction(action);
-                                openPanel('action', e.currentTarget);
-                              }}
-                            >
-                              {actionTitle(action)}
-                            </button>
-                          ),
-                        )}
+                        ['assign', ...alternatives.map((a) => a.action)].map((action) => (
+                          <button
+                            key={action}
+                            type="button"
+                            className="secondary-link"
+                            onClick={(e) => {
+                              setStepAction(action);
+                              openPanel('action', e.currentTarget);
+                            }}
+                          >
+                            {actionTitle(action)}
+                          </button>
+                        ))}
                       {data.role === 'owner' && (
                         <button
                           type="button"
@@ -340,9 +342,21 @@ export function MissionPage({
                   </details>
                 </>
               ) : (
-                <p className="guide-hint">
-                  Your role can read this mission. An owner, admin or operator makes changes.
-                </p>
+                <>
+                  {step && open && (
+                    <button
+                      type="button"
+                      className="primary-link"
+                      disabled
+                      aria-describedby="mission-next-reason"
+                    >
+                      {step.label}
+                    </button>
+                  )}
+                  <p className="guide-hint" id="mission-next-reason">
+                    {disabledReason ?? readOnlyReason}
+                  </p>
+                </>
               )}
             </section>
             <CustomerSees
