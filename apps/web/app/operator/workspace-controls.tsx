@@ -10,7 +10,7 @@ import { readJson, withStepUp } from '../../lib/ux/step-up';
 import { useOperatorFlags } from './operator-flags';
 import './desk-helpers-status-team.css';
 
-const roleNames: Record<string, string> = {
+export const roleNames: Record<string, string> = {
   owner: 'Owner',
   admin: 'Admin',
   operator: 'Operator',

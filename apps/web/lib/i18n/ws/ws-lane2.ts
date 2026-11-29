@@ -59,6 +59,95 @@ export const lane2En = {
   'ws2.missions.sinceHint': 'Write the date as year, month, day, for example 2026-11-25.',
   'ws2.missions.sinceBad':
     'Write a whole date as year, month, day, for example 2026-11-25. It is not used yet.',
+  // Team assignment (ADR-094, PR 2).
+  'ws2.today.count.placeholderMissions': 'Intake owner, never assigned',
+  'ws2.today.count.targetBreaches': 'Past or beyond the commitment',
+  'ws2.today.count.erasureOpen': 'Erasure requests open',
+  'ws2.today.count.problemReportsOpen': 'Problem reports open',
+  'ws2.today.flag.placeholder': 'Intake owner',
+  'ws2.today.flag.targetBreached': 'Past the commitment',
+  'ws2.today.flag.withdrawalRequested': 'Customer withdrew',
+  'ws2.assign.exceptions': 'Assignment exceptions',
+  'ws2.assign.exceptionsLead':
+    'Missions with no eligible owner, or still with the intake owner and never assigned.',
+  'ws2.assign.exceptionsCount': '{n} in the missions read',
+  'ws2.assign.exceptionsNoneShort': 'None in the missions read',
+  'ws2.assign.exceptionsPartial': '{n} with no eligible owner. Intake owners not available',
+  'ws2.assign.exceptionsNone': 'No assignment exceptions in the missions read.',
+  'ws2.assign.exceptionsNotInstalled':
+    'Not available. Team assignment is not installed yet, so intake owners cannot be told apart.',
+  'ws2.assign.open': 'Assign Missions',
+  'ws2.assign.title': 'Assign Missions',
+  'ws2.assign.lead':
+    'Choose the missions, the new owner and the reason. Each mission is checked on its own and you see the result for each one.',
+  'ws2.assign.missions': 'Missions to assign',
+  'ws2.assign.missionsHint': 'Up to 50 at a time.',
+  'ws2.assign.owner': 'New owner',
+  'ws2.assign.ownerPick': 'Choose a person',
+  'ws2.assign.reason': 'Reason',
+  'ws2.assign.reasonHint':
+    '10 to 500 characters, on one line. Everyone who can see the mission can read it.',
+  'ws2.assign.submit': 'Assign Missions',
+  'ws2.assign.needOne': 'Choose at least one mission.',
+  'ws2.assign.needOwner': 'Choose the new owner.',
+  'ws2.assign.needReason': 'Write a reason of at least 10 characters.',
+  'ws2.assign.codeNote':
+    'This asks for your authenticator code if your last check was more than five minutes ago.',
+  'ws2.assign.denied': 'Only an owner or admin can assign missions in bulk.',
+  'ws2.assign.notInstalled': 'Team assignment is not installed yet. Nothing was changed.',
+  'ws2.assign.failed': 'The assignment could not be sent. Nothing was changed. Try again.',
+  'ws2.assign.noAnswer':
+    'No answer came back, so the result is not known. Send it again: it will not be applied twice.',
+  'ws2.assign.resultTitle': 'Result for each mission',
+  'ws2.assign.outcome.ASSIGNED': 'Assigned',
+  'ws2.assign.outcome.STALE': 'Not assigned: someone changed it. Refresh and try again.',
+  'ws2.assign.outcome.CLOSED': 'Not assigned: the mission is closed.',
+  'ws2.assign.outcome.UNCHANGED': 'Not changed: already this owner.',
+  'ws2.assign.outcome.REFUSED': 'Not assigned: a mission rule refused it.',
+  'ws2.assign.outcome.NOT_FOUND': 'Not assigned: not found in this workspace.',
+  'ws2.assign.done': 'Done',
+  'ws2.assign.none': 'There are no open missions to assign here.',
+  'ws2.assign.capped': 'Only the first 50 are listed. Assign them, then open the rest.',
+  'ws2.room.commitment': 'Commitment',
+  'ws2.room.commitmentNone': 'No commitment set.',
+  'ws2.room.setCommitment': 'Set Commitment',
+  'ws2.room.commitmentLead':
+    'The commitment is the latest time this mission is promised. While it is set, the due date cannot be moved later than it. A due date already later stays and shows as past the commitment.',
+  'ws2.room.commitmentAt': 'Commitment time',
+  'ws2.room.commitmentNeedTime': 'Choose a time in the future, at most one year ahead.',
+  'ws2.room.commitmentSaved': 'Commitment saved.',
+  'ws2.room.commitmentStale':
+    'The commitment changed while you were editing. The current one is shown. Check it and save again.',
+  'ws2.room.changeNextAction': 'Change Next Action',
+  'ws2.room.nextActionLead':
+    'This changes only the next action and its due date. The owner, stage and market stay as they are.',
+  'ws2.room.nextAction': 'Next action',
+  'ws2.room.nextActionDue': 'Due',
+  'ws2.room.nextActionSaved': 'Next action saved.',
+  'ws2.room.nextActionStale':
+    'The mission changed while you were editing. The current next action is shown above. Check it and save again.',
+  'ws2.room.nextActionCurrent': 'Current next action',
+  'ws2.room.nextActionHint': '3 to 300 characters.',
+  'ws2.room.nextActionNeedWords': 'Write the next action in 3 to 300 characters.',
+  'ws2.room.nextActionNeedDue': 'Choose the due date.',
+  'ws2.room.nextActionReasonHint':
+    '3 to 500 characters, on one line. Everyone who can see the mission can read it.',
+  'ws2.room.nextActionNeedReason': 'Write a reason of at least 3 characters.',
+  'ws2.room.save': 'Save',
+  'ws2.room.saveFailed': 'This could not be saved. Nothing was changed. Try again.',
+  'ws2.room.noAnswer':
+    'No answer came back, so the result is not known. Save again: it will not be applied twice.',
+  'ws2.room.historyAssignment': 'Assignments, commitments and next actions',
+  'ws2.room.historyNotInstalled':
+    'Team assignment is not installed yet, so there is no history of it.',
+  'ws2.room.historyEmpty': 'No assignment, commitment or next action change recorded yet.',
+  'ws2.room.historyFailed': 'This history could not be read just now.',
+  'ws2.assign.summary': '{assigned} of {total} assigned.',
+  'ws2.room.historyAssigned': 'Assigned from {from} to {to} by {by}.',
+  'ws2.room.historyTarget': 'Commitment {version} set to {at} by {by}.',
+  'ws2.room.historyNext': 'Next action set to "{words}", due {at}, by {by}.',
+  'ws2.withdrawal.requested': 'The customer withdrew this request.',
+  'ws2.withdrawal.when': 'when it was withdrawn',
 } as const;
 export type Lane2Key = keyof typeof lane2En;
 /** The words of one key. */

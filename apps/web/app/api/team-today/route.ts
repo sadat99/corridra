@@ -14,7 +14,7 @@ export const dynamic = 'force-dynamic';
 
 // GET /api/team-today?tenant=&view=my|team|business&scope=mine|all&after=<offset>
 // The three Today views, composed from the reads the workspace already has (mission queue, Team Today counts,
-// meetings, operations dashboard). It stores nothing and adds no authority: each read runs through its own
+// meetings, operations dashboard, and the team assignment module's count-only reads). It stores nothing and adds no authority: each read runs through its own
 // service with the person's own access. A read that cannot be answered is reported as unavailable with its
 // reason, and its numbers are null, never 0 (Option D S01).
 const query = z
@@ -105,6 +105,18 @@ export async function GET(request: Request) {
           : settle('operations', correlationId, () => s.operations.dashboard(ctx, {}))
         : Promise.resolve(null),
     ]);
+    // The team assignment module (ADR-094), after the missions so its flags cover exactly the missions read: the
+    // count-only Today counts (team view, no authenticator check) and the flags of up to 100 missions.
+    const assignment =
+      view === 'business'
+        ? null
+        : await settle('assignment', correlationId, async () => ({
+            counts: view === 'team' ? await s.assignment.todayCounts(ctx) : null,
+            flags: await s.assignment.flags(
+              ctx,
+              missions?.ok ? missions.value.missions.map((m: { id: string }) => m.id) : [],
+            ),
+          }));
     const answer = buildTeamToday({
       view,
       role,
@@ -118,6 +130,7 @@ export async function GET(request: Request) {
       counts: counts as never,
       meetings: meetings as never,
       operations: operations as never,
+      assignment,
     });
     return Response.json(answer, { headers });
   } catch (error) {

@@ -47,4 +47,40 @@ describe('latest hand-over', () => {
     expect(latestHandover([row('a', 'Two', 2), row('a', 'One', 3)])).toBeNull();
     expect(latestHandover([])).toBeNull();
   });
+  it('passes over commitment and next-action rows, which name no owner (ADR-094)', () => {
+    const plain = (action: string, at: number) => ({
+      action,
+      reason: `${action} reason`,
+      created_at: daysAgo(at),
+      details: {},
+    });
+    const history = [
+      row('c', 'Sam takes over for the trade fair', 1),
+      plain('next_action', 2),
+      row('b', 'Noor takes over', 3),
+      plain('service_target', 4),
+      row('a', 'Started', 5),
+    ];
+    expect(latestHandover(history)).toMatchObject({
+      entry: { reason: 'Sam takes over for the trade fair' },
+      fromOwnerId: 'b',
+      toOwnerId: 'c',
+    });
+    expect(
+      latestHandover([row('b', 'Later', 1), plain('next_action', 2), row('b', 'One', 3)]),
+    ).toBeNull();
+  });
+  it('reads a bulk assignment as a hand-over from the owner it names, even as the first command', () => {
+    const bulk = {
+      action: 'bulk_assign',
+      reason: 'Hand the intake missions to the team',
+      created_at: daysAgo(1),
+      details: { ownerId: 'b', previousOwnerId: 'intake' },
+    };
+    expect(latestHandover([bulk])).toMatchObject({ fromOwnerId: 'intake', toOwnerId: 'b' });
+    expect(latestHandover([row('b', 'Moved the date', 0), bulk])).toMatchObject({
+      entry: { reason: 'Hand the intake missions to the team' },
+      fromOwnerId: 'intake',
+    });
+  });
 });
