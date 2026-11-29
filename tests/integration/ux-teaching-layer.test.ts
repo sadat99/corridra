@@ -390,6 +390,9 @@ describe('the stylesheets of the teaching layer', () => {
     const mounts = [
       'app/account/move/move-view.tsx',
       'app/account/move/journey-card.tsx',
+      // Customer account v18: Home's In progress rows and My Work's Requests rows draw the compact stage bar.
+      'app/account/move/move-v18.tsx',
+      'app/account/work-list-v18.tsx',
       'app/account/home-work.tsx',
       'app/account/rooms/[requestId]/room-view.tsx',
       'app/plan/intake.tsx',

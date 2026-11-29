@@ -16,3 +16,21 @@ export const v18FamilyWords: Record<'SOURCE' | 'SELL' | 'ORGANISE', string> = {
   SELL: v18JourneyWords.sell,
   ORGANISE: v18JourneyWords.organise,
 };
+
+/** My Work's Requests filter on v18: the journey words, in the canvas order (All, Buying, Selling, Delegations, then Other). */
+export const v18WorkFilterLabels = {
+  all: 'All',
+  source: v18JourneyWords.source,
+  sell: v18JourneyWords.sell,
+  organise: v18JourneyWords.organise,
+  other: 'Other',
+} as const;
+export const v18WorkFilterOrder = ['all', 'source', 'sell', 'organise', 'other'] as const;
+
+/**
+ * A segment's count on v18 (My Work): the number as is when the page holds the whole list, "N+" when the list may be
+ * longer than what was read. A list nobody read has no count at all, so callers pass undefined instead of a number.
+ */
+export function v18Count(count: number, partial: boolean): string {
+  return partial ? `${count}+` : String(count);
+}

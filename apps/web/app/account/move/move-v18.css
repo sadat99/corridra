@@ -222,6 +222,14 @@
   background: var(--unknown-surface);
   color: var(--text-2);
 }
+.move18-pill[data-tone='positive'] {
+  background: var(--positive-surface);
+  color: var(--positive);
+}
+.move18-pill[data-tone='caution'] {
+  background: var(--caution-surface);
+  color: var(--caution-text);
+}
 .move18-pill i {
   width: 8px;
   height: 8px;

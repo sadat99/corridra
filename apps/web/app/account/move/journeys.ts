@@ -99,7 +99,7 @@ export const journeys = ['source', 'sell', 'organise'] as const;
 export function isJourney(value: unknown): value is Journey {
   return typeof value === 'string' && (journeys as readonly string[]).includes(value);
 }
-const journeyOfFamily = (family: WorkFamily): Journey | null =>
+export const journeyOfFamily = (family: WorkFamily): Journey | null =>
   (Object.keys(familyOf) as Journey[]).find((j) => familyOf[j] === family) ?? null;
 
 /**

@@ -50,8 +50,15 @@ export function JourneyTag({ journey }: { journey: Journey }) {
 }
 
 /** A status as a capsule with its word; the dot is decoration, the word is the meaning (colour never alone). */
-export function StatusPill({ words }: { words: string }) {
-  const tone = !words || words === 'No status yet' ? 'unknown' : 'info';
+export function StatusPill({
+  words,
+  tone: given,
+}: {
+  words: string;
+  /** A status the record itself calls good or needing care (a meeting's); left out, the capsule is blue or grey as on Home. */
+  tone?: 'positive' | 'caution' | 'info' | 'unknown';
+}) {
+  const tone = given ?? (!words || words === 'No status yet' ? 'unknown' : 'info');
   return (
     <span className="move18-pill" data-tone={tone} lang="en">
       <i aria-hidden="true" />

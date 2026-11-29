@@ -23,6 +23,15 @@ export const savedRequestHelper =
 // Home, Requests and All Tools (UI/UX.v3 audit, screens batch A): one helper line under the page title.
 export const homeHelper = 'Start a request, or pick up where you left off.';
 export const requestsHelper = 'Everything you sent, and the workspaces it belongs to.';
+// Customer account v18 (gap spec 4.1): the three My Work tabs share one title and each has its own helper line. The
+// Requests line is the shipped wording, not the canvas's: requests are private to the person who sent them, so
+// "everything you can act on" would claim more than the page holds.
+export const myWorkTitle = 'My work.';
+export const myWorkHelpers = {
+  requests: 'Everything you sent, across your businesses.',
+  meetings: 'Meetings and visits the Corridra team sets up for your requests, in date order.',
+  results: 'Reports and results for your requests, with the request each one belongs to.',
+} as const;
 export const allToolsHelper = 'Search by name, or pick a group. Every page you can open is here.';
 
 export function profileHelper(): string {
