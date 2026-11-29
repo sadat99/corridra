@@ -102,7 +102,8 @@ test('Requests: a journey shows only its own work, and Everything still shows th
 }) => {
   await signInAs(context, seed.busy);
   await page.goto(at('/account?view=work'));
-  const rows = page.locator('#my-work li.ux-row');
+  // Customer account v18 draws each request as `li.work18-row` (work-list-v18.tsx); its first link is the title link.
+  const rows = page.locator('#my-work li.work18-row');
   const hrefs = () =>
     rows.evaluateAll((all) => all.map((row) => row.querySelector('a')?.getAttribute('href')));
   await expect(rows).toHaveCount(4);
@@ -166,7 +167,7 @@ test('a brand-new account still has the switcher, with all three journeys and no
   await expect(page.locator('main h1')).toBeVisible();
   // Requests in a journey with nothing in it: the page's own empty state, not an error.
   await page.goto(at('/account?view=work'));
-  await expect(page.locator('#my-work li.ux-row')).toHaveCount(0);
+  await expect(page.locator('#my-work li.work18-row')).toHaveCount(0);
   await expect(page.locator('main [role="alert"]')).toHaveCount(0);
 });
 
@@ -210,10 +211,10 @@ test.describe('the "Switch to" line', () => {
       const button = note.getByRole('button', { name: 'Switch to Sourcing', exact: true });
       const box = (await button.boundingBox())!;
       expect(box.height).toBeGreaterThanOrEqual(44);
-      // The note is above the Room's heading area.
-      const head = (await page.locator('.room-head').boundingBox())!;
+      // The note is above the Room's heading area (customer account v18: .room18-head, the title is its h1).
+      const head = (await page.locator('.room18-head').boundingBox())!;
       expect(box.y + box.height).toBeLessThanOrEqual(head.y + 1);
-      const title = await page.locator('.room-head h2').innerText();
+      const title = await page.locator('.room18-head h1').innerText();
       await page.evaluate(() => {
         (window as unknown as { kept?: boolean }).kept = true;
       });
@@ -223,7 +224,7 @@ test.describe('the "Switch to" line', () => {
       // No navigation and no reload: the same document, the same address, the same Room.
       expect(await page.evaluate(() => (window as unknown as { kept?: boolean }).kept)).toBe(true);
       await expect(page).toHaveURL(at(`/account/rooms/${seed.sourcing}`));
-      await expect(page.locator('.room-head h2')).toHaveText(title);
+      await expect(page.locator('.room18-head h1')).toHaveText(title);
       if (width < 1024) await page.locator('[data-leftnav-opener]').click();
       await expect(summary(page)).toHaveAccessibleName(/^Journey, Sourcing/);
     });
@@ -242,7 +243,7 @@ test.describe('the "Switch to" line', () => {
     ] as const) {
       await signInAs(context, seed.busy, journey);
       await page.goto(at(`/account/rooms/${request}`));
-      await expect(page.locator('.room-head h2')).toBeVisible();
+      await expect(page.locator('.room18-head h1')).toBeVisible();
       await expect(mismatch(page)).toHaveCount(0);
     }
   });
@@ -281,7 +282,7 @@ test('the short reference is beside the title on the Room and the saved request 
 }) => {
   await signInAs(context, seed.busy);
   await page.goto(at(`/account/rooms/${seed.sourcing}`));
-  const onRoom = page.locator('.room-tags [data-request-reference]');
+  const onRoom = page.locator('.room18-context [data-request-reference]');
   await expect(onRoom).toHaveText(/^RQ-\d{6}$/);
   const reference = await onRoom.innerText();
   await page.goto(at(`/account/requests/${seed.sourcing}`));
