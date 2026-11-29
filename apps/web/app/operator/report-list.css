@@ -30,6 +30,7 @@
   color: var(--text-1);
   font: 400 var(--text-base) / 1.5 var(--font-ui);
 }
+.ux-report-note.ux-report-note,
 .ux-report-scope.ux-report-scope {
   margin: 0;
   color: var(--text-2);

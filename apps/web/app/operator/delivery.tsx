@@ -456,10 +456,10 @@ export function Delivery({ tenant, revision }: { tenant: string; revision: numbe
         <h3 className={deskV41 ? 'sr-only' : undefined} data-page-title="workspace-delivery">
           Reports
         </h3>
-        <p className="ux-report-scope" lang="en">
+        <p className="ux-report-note" lang="en">
           {words['wsl4.reports.purpose']}
         </p>
-        <p className="ux-report-scope" lang="en" aria-label="Report count">
+        <p className="ux-report-note" lang="en" aria-label="Report count">
           {(reports.length === 1
             ? words['wsl4.reports.count.one']
             : words['wsl4.reports.count.other']
