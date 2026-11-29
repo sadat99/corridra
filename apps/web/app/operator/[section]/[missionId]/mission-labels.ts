@@ -191,6 +191,8 @@ export function nextStep(status: string): MissionStep | null {
 export const readOnlyReason =
   'Your role can read this mission. An owner, admin or operator makes changes.';
 
+const stageKeeping = ['pause', 'resume', 'cancel'];
+
 export type NextSteps = {
   /** The ordinary next step of this stage, or null when the mission is closed or cancelled. */
   primary: MissionStep | null;
@@ -209,8 +211,12 @@ export function nextSteps(status: string, facts: { canManage: boolean }): NextSt
   const primary = steps[status] && allowed.includes(steps[status].action) ? steps[status] : null;
   return {
     primary,
+    // Only the commands that leave the stage where it is (pause, resume, cancel) are offered beside the step. The
+    // other stage commands are in the map because the service accepts them, but the database adds its own rules
+    // (an approved introduction, commercial authority and a qualified opportunity), and the room does not know
+    // those facts. Offering them would lead to a refusal, so the room keeps to the one ordinary next step.
     alternatives: allowed
-      .filter((action) => action !== primary?.action)
+      .filter((action) => action !== primary?.action && stageKeeping.includes(action))
       .map((action) => ({ action, label: actionTitle(action) })),
     disabledReason: primary && !facts.canManage ? readOnlyReason : null,
   };

@@ -204,6 +204,34 @@ export class MissionService {
     if (!r.rows[0].receipt) throw new DomainError('Receipt unavailable or expired', 404);
     return r.rows[0].receipt;
   }
+  /**
+   * Count-only read for the Today views (Option D): the open, overdue, on-hold and no-eligible-owner totals in one
+   * query, under the same missions.read access and row level security as the queue. "Overdue" keeps the queue's
+   * rule (on-hold missions count). Also gives the caller's own actor id, so Today can scope other lists to it.
+   */
+  counts(ctx: RequestContext) {
+    return withTenant(this.pool, ctx, 'missions.read', async ({ db, role, actorId }) => {
+      const {
+        rows: [r],
+      } = await db.query(
+        `SELECT count(*) FILTER (WHERE m.status NOT IN ('CANCELLED','CLOSED'))::int AS open,
+          count(*) FILTER (WHERE m.status NOT IN ('CANCELLED','CLOSED') AND m.due_at<now())::int AS overdue,
+          count(*) FILTER (WHERE m.status='ON_HOLD')::int AS held,
+          count(*) FILTER (WHERE m.status NOT IN ('CANCELLED','CLOSED')
+            AND NOT EXISTS(SELECT FROM app.mission_owners(m.tenant_id) o WHERE o.user_id=m.owner_id))::int AS unassigned
+         FROM app.mission m WHERE m.tenant_id=$1`,
+        [ctx.tenantId],
+      );
+      return {
+        role,
+        actorId,
+        open: r.open as number,
+        overdue: r.overdue as number,
+        held: r.held as number,
+        unassigned: r.unassigned as number,
+      };
+    });
+  }
   queue(
     ctx: RequestContext,
     filter: 'all' | 'open' | 'overdue' | 'stale' = 'all',

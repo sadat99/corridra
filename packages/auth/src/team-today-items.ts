@@ -1,16 +1,19 @@
 import { missionTransitions, terminalMissionStatuses } from '@corridra/domain/missions';
 
 // The projection behind GET /api/team-today (Option D, Lane 2, S01). It stores nothing and reads nothing:
-// the route hands it what the existing reads returned (the mission queue, the Team Today counts, meetings and
-// the operations dashboard), each as "read" or "could not be read, and why", and it only orders and words that.
-// A source that could not be read is shown as unavailable and its numbers are null, never 0.
+// the route hands it what the existing reads returned (the mission queue, the mission counts, the Team Today
+// counts, meetings and the operations dashboard), each as "read" or "could not be read, and why", and it only
+// orders and words that. A source that could not be read is shown as unavailable and its numbers are null,
+// never 0. A list that was read only in part is flagged as capped and never presented as complete.
 
 export type TodayView = 'my' | 'team' | 'business';
 export const todayViews: readonly TodayView[] = ['my', 'team', 'business'];
 
 export type UnavailableReason = 'role' | 'not_installed' | 'needs_code' | 'failed';
-export type SourceName = 'missions' | 'counts' | 'meetings' | 'operations';
-export type SourceState = { state: 'ok' } | { state: 'unavailable'; reason: UnavailableReason };
+export type SourceName = 'missions' | 'totals' | 'counts' | 'meetings' | 'operations';
+/** `not_read` is a source this view never asked for: it is neither ok nor failed. */
+export type SourceState =
+  { state: 'ok' } | { state: 'not_read' } | { state: 'unavailable'; reason: UnavailableReason };
 /** What one existing read gave: its value, or the reason it could not be read. */
 export type Read<T> = { ok: true; value: T } | { ok: false; reason: UnavailableReason };
 
@@ -31,23 +34,50 @@ export type MissionRead = {
   owners: { user_id: string; name: string; role?: string }[];
   offset: number;
 };
+/** MissionService.counts: exact totals for the whole queue, in one count-only read. */
+export type MissionTotals = {
+  actorId?: string | null;
+  open: number;
+  overdue: number;
+  held: number;
+  unassigned: number;
+};
 export type CountsRead = {
   acceptedQuotesNotStarted: number;
   serviceRequestsToQuote: number;
   repliesToReview: number;
+  /** The exact server count of scheduled meetings in the next seven days (getTeamToday). */
+  meetingsNextSevenDays?: number;
   unavailable?: string[];
 };
-export type MeetingsRead = {
-  meetings: {
-    id: string;
-    title: string;
-    status: string;
-    starts_at: string | null;
-    due_at: string;
-  }[];
-  followups: { id: string; status: string; due_at: string; next_action: string }[];
+type MeetingRow = {
+  id: string;
+  title: string;
+  status: string;
+  starts_at: string | null;
+  due_at: string;
+  owner_id?: string | null;
+};
+type FollowUpRow = {
+  id: string;
+  status: string;
+  due_at: string;
+  next_action: string;
+  owner_id?: string | null;
+};
+/** One page of MeetingService.workspace (50 rows, ascending by time, each list with its own cursor). */
+export type MeetingPage = {
+  meetings: MeetingRow[];
   next?: string | null;
+  followups: FollowUpRow[];
   followupsNext?: string | null;
+};
+/** What the view lists from meetings: only what a bounded walk found, with the walk's honest end. */
+export type MeetingsRead = {
+  meetings: MeetingRow[];
+  followups: FollowUpRow[];
+  /** True when the walk stopped before the list reached the part Today shows: more may exist. */
+  capped: { meetings: boolean; followups: boolean };
 };
 export type OperationsRead = { summary: Record<string, number | string | null> };
 
@@ -69,6 +99,8 @@ export type TodayItem = {
     placeholder: boolean | null;
     targetBreached: boolean | null;
   };
+  /** True when this item could not be limited to the person (a team-wide queue, or an owner who is not known). */
+  teamWide: boolean;
   allowedActions: string[];
   /** The mission's own address; other kinds open a section (`section`). */
   href: string | null;
@@ -85,10 +117,13 @@ export type TodayGroups = {
 export type TeamTodayAnswer = {
   view: TodayView;
   role: string | null;
+  scope: 'mine' | 'all';
   generatedAt: string;
   sources: Record<SourceName, SourceState>;
   groups: TodayGroups;
   counts: Record<string, Count>;
+  /** Lists that were read in part. A capped list is a lower bound and is never shown as "nothing here". */
+  capped: { meetings: boolean; followups: boolean };
   /** The business view only: the operations summary as the dashboard gave it, with no money. */
   business: Record<string, number | string | null> | null;
   nextCursor: string | null;
@@ -97,7 +132,7 @@ export type TeamTodayAnswer = {
 const manageRoles = ['owner', 'admin', 'operator'];
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 
-/** The view a role opens on: owner and admin run the team, everyone else starts with their own work. */
+/** The view a role opens on: owner and admin run the team, a viewer reads it, the others start with their work. */
 export function defaultTodayView(role: string | null | undefined): TodayView {
   return role === 'owner' || role === 'admin' || role === 'viewer' ? 'team' : 'my';
 }
@@ -105,8 +140,12 @@ export function todayViewFromSearch(value: string | null | undefined): TodayView
   return todayViews.find((view) => view === value) ?? null;
 }
 
-const state = (read: Read<unknown> | null): SourceState =>
-  read === null || read.ok ? { state: 'ok' } : { state: 'unavailable', reason: read.reason };
+const state = (read: Read<unknown> | null | undefined): SourceState =>
+  read == null
+    ? { state: 'not_read' }
+    : read.ok
+      ? { state: 'ok' }
+      : { state: 'unavailable', reason: read.reason };
 export const count = (n: number | null | undefined, reason: UnavailableReason = 'failed'): Count =>
   typeof n === 'number' && Number.isInteger(n) && n >= 0 ? { n } : { n: null, reason };
 
@@ -117,6 +156,13 @@ const dueTime = (item: { dueAt: string | null }) =>
   item.dueAt ? Date.parse(item.dueAt) : Number.POSITIVE_INFINITY;
 const urgency = (item: TodayItem) =>
   item.flags.overdue ? 0 : item.flags.unassigned ? 1 : item.flags.held ? 3 : 2;
+const quiet = {
+  overdue: false,
+  held: false,
+  unassigned: false,
+  placeholder: null,
+  targetBreached: null,
+};
 
 function sortItems(items: TodayItem[]) {
   return items.sort(
@@ -125,6 +171,57 @@ function sortItems(items: TodayItem[]) {
       urgency(a) - urgency(b) ||
       (a.recordId < b.recordId ? -1 : a.recordId > b.recordId ? 1 : 0),
   );
+}
+
+/**
+ * Meetings and follow-ups for Today, read from MeetingService.workspace in a bounded walk. Both lists are
+ * ascending by time and the first page holds the oldest rows, so the first page alone says nothing about the
+ * next seven days. The walk continues each list until it has passed the part Today shows (meetings: seven days
+ * ahead; follow-ups: now) or `maxPages` pages were read. If it stops early the list is flagged as capped.
+ */
+export async function readTeamMeetings(
+  workspace: (options: {
+    after?: string | null;
+    followupsAfter?: string | null;
+  }) => Promise<MeetingPage>,
+  now: number,
+  maxPages = 3,
+): Promise<MeetingsRead> {
+  const horizon = now + WEEK;
+  const meetingKey = (m: MeetingRow) => Date.parse(m.starts_at ?? m.due_at);
+  const first = await workspace({});
+  const meetings = [...first.meetings];
+  const followups = [...first.followups];
+  let meetingsNext = first.next ?? null;
+  let followupsNext = first.followupsNext ?? null;
+  const meetingsDone = () =>
+    meetings.length > 0 && meetingKey(meetings[meetings.length - 1]!) > horizon;
+  const followupsDone = () =>
+    followups.length > 0 && Date.parse(followups[followups.length - 1]!.due_at) >= now;
+  await Promise.all([
+    (async () => {
+      for (let pages = 1; meetingsNext && !meetingsDone() && pages < maxPages; pages++) {
+        const page = await workspace({ after: meetingsNext });
+        meetings.push(...page.meetings);
+        meetingsNext = page.next ?? null;
+      }
+    })(),
+    (async () => {
+      for (let pages = 1; followupsNext && !followupsDone() && pages < maxPages; pages++) {
+        const page = await workspace({ followupsAfter: followupsNext });
+        followups.push(...page.followups);
+        followupsNext = page.followupsNext ?? null;
+      }
+    })(),
+  ]);
+  return {
+    meetings,
+    followups,
+    capped: {
+      meetings: meetingsNext !== null && !meetingsDone(),
+      followups: followupsNext !== null && !followupsDone(),
+    },
+  };
 }
 
 /** One mission as an item. The flags are independent: late, held and no eligible owner can each be true alone. */
@@ -160,6 +257,7 @@ export function missionItem(
             ? 'new'
             : 'open',
     flags: { overdue, held, unassigned, placeholder: null, targetBreached: null },
+    teamWide: false,
     allowedActions:
       role && manageRoles.includes(role) && !isTerminal(row.status)
         ? ['assign', ...(missionTransitions[row.status] ?? [])]
@@ -175,25 +273,33 @@ export type BuildInput = {
   role: string | null;
   tenant: string;
   now: Date;
-  /** The mission list the view reads (the person's own, or everyone's), plus the page cursor it used. */
-  missions: Read<MissionRead>;
-  /** Team view only: server totals for the same queue under one filter each. */
-  totals?: {
-    open: Read<number>;
-    overdue: Read<number>;
-    held: Read<number>;
-    unassigned: Read<number>;
-  };
+  /** "mine" limits what can be limited to the person; the rest is labelled team-wide. */
+  scope?: 'mine' | 'all';
+  /** The person's own principal id, to limit meetings and follow-ups; null when it is not known. */
+  actorId?: string | null;
+  /** The mission list the view reads (the person's own, or everyone's); null when the view does not read it. */
+  missions: Read<MissionRead> | null;
+  /** Team view only: exact totals for the whole queue from one count-only read. */
+  totals?: Read<MissionTotals> | null;
   counts: Read<CountsRead> | null;
   meetings: Read<MeetingsRead> | null;
   operations: Read<OperationsRead> | null;
 };
 
+/** The reason a count the Team Today read lists as unavailable cannot be read: the role, or not known. */
+const countReason = (key: string, role: string | null): UnavailableReason =>
+  (key === 'serviceRequestsToQuote' || key === 'acceptedQuotesNotStarted') &&
+  role !== 'owner' &&
+  role !== 'admin'
+    ? 'role'
+    : 'failed';
+
 export function buildTeamToday(input: BuildInput): TeamTodayAnswer {
   const now = input.now.getTime();
+  const scope = input.scope ?? 'all';
   const groups: TodayGroups = { needsAction: [], waiting: [], upcoming: [], review: [] };
   const counts: Record<string, Count> = {};
-  const read = input.missions.ok ? input.missions.value : null;
+  const read = input.missions?.ok ? input.missions.value : null;
   if (read) {
     for (const row of read.missions) {
       if (isTerminal(row.status)) continue;
@@ -207,8 +313,15 @@ export function buildTeamToday(input: BuildInput): TeamTodayAnswer {
     }
   }
   const meetings = input.meetings?.ok ? input.meetings.value : null;
+  // "Mine" limits meetings and follow-ups to the ones the person owns. Where the person is not known, nothing can
+  // be limited, so the items stay in and are labelled team-wide.
+  const mineOnly = scope === 'mine' && input.view === 'my';
+  const owned = (ownerId: string | null | undefined) =>
+    !mineOnly || !input.actorId || !ownerId || ownerId === input.actorId;
+  const unscoped = mineOnly && !input.actorId;
   if (meetings) {
     for (const m of meetings.meetings) {
+      if (!owned(m.owner_id)) continue;
       const at = m.starts_at ? Date.parse(m.starts_at) : NaN;
       const base = {
         kind: 'meeting' as const,
@@ -217,42 +330,25 @@ export function buildTeamToday(input: BuildInput): TeamTodayAnswer {
         title: m.title,
         ownerDisplay: null,
         nextAction: null,
+        flags: quiet,
+        teamWide: unscoped,
         allowedActions: [],
         href: null,
         section: 'meetings' as const,
         version: null,
       };
       if (m.status === 'SCHEDULED' && !Number.isNaN(at) && at >= now && at <= now + WEEK)
-        groups.upcoming.push({
-          ...base,
-          status: m.status,
-          dueAt: m.starts_at,
-          reason: 'meeting',
-          flags: {
-            overdue: false,
-            held: false,
-            unassigned: false,
-            placeholder: null,
-            targetBreached: null,
-          },
-        });
+        groups.upcoming.push({ ...base, status: m.status, dueAt: m.starts_at, reason: 'meeting' });
       else if (m.status === 'RESCHEDULE_REQUIRED' || m.status === 'NO_SHOW')
         groups.needsAction.push({
           ...base,
           status: m.status,
           dueAt: m.due_at,
           reason: 'reschedule',
-          flags: {
-            overdue: false,
-            held: false,
-            unassigned: false,
-            placeholder: null,
-            targetBreached: null,
-          },
         });
     }
     for (const f of meetings.followups) {
-      if (f.status !== 'OPEN' || Date.parse(f.due_at) >= now) continue;
+      if (f.status !== 'OPEN' || Date.parse(f.due_at) >= now || !owned(f.owner_id)) continue;
       groups.needsAction.push({
         kind: 'followup',
         recordId: f.id,
@@ -263,33 +359,33 @@ export function buildTeamToday(input: BuildInput): TeamTodayAnswer {
         dueAt: f.due_at,
         nextAction: f.next_action,
         reason: 'followup',
-        // A follow-up with a due date in the past is late; one without a date never gets a late claim.
-        flags: {
-          overdue: true,
-          held: false,
-          unassigned: false,
-          placeholder: null,
-          targetBreached: null,
-        },
+        flags: { ...quiet, overdue: true },
+        teamWide: unscoped,
         allowedActions: [],
         href: null,
         section: 'meetings',
         version: null,
       });
     }
-    counts.meetingsNextSevenDays = count(
-      groups.upcoming.filter((i) => i.kind === 'meeting').length,
-    );
-    if (meetings.next || meetings.followupsNext) counts.meetingsPartial = { n: 1 };
-  } else if (input.meetings && !input.meetings.ok) {
-    counts.meetingsNextSevenDays = { n: null, reason: input.meetings.reason };
   }
+  // The meetings tile is the exact server count, never the length of a list that may have been read in part.
   const team = input.counts?.ok ? input.counts.value : null;
+  const down = new Set(team?.unavailable ?? []);
   if (team) {
-    const down = new Set(team.unavailable ?? []);
+    counts.meetingsNextSevenDays =
+      down.has('meetingsNextSevenDays') || typeof team.meetingsNextSevenDays !== 'number'
+        ? { n: null, reason: countReason('meetingsNextSevenDays', input.role) }
+        : count(team.meetingsNextSevenDays);
+  } else if (input.counts && !input.counts.ok) {
+    counts.meetingsNextSevenDays = { n: null, reason: input.counts.reason };
+  }
+  if (team) {
     const queue = (key: keyof CountsRead, title: string, section: TodayItem['section']) => {
       const value = team[key] as number;
-      counts[key] = down.has(key) ? { n: null, reason: 'failed' } : count(value);
+      counts[key] = down.has(key)
+        ? { n: null, reason: countReason(key, input.role) }
+        : count(value);
+      // The review queues are counted for the whole team: they cannot be limited to one person.
       if (!down.has(key) && value > 0)
         groups.review.push({
           kind: 'queue',
@@ -301,13 +397,8 @@ export function buildTeamToday(input: BuildInput): TeamTodayAnswer {
           dueAt: null,
           nextAction: null,
           reason: 'review',
-          flags: {
-            overdue: false,
-            held: false,
-            unassigned: false,
-            placeholder: null,
-            targetBreached: null,
-          },
+          flags: quiet,
+          teamWide: true,
           allowedActions: [],
           href: null,
           section,
@@ -342,11 +433,16 @@ export function buildTeamToday(input: BuildInput): TeamTodayAnswer {
       counts[key] = { n: null, reason: input.counts.reason };
   }
   if (input.totals) {
-    const t = input.totals;
-    for (const [key, source] of Object.entries(t) as [string, Read<number>][])
-      counts[key === 'open' ? 'openMissions' : key + 'Missions'] = source.ok
-        ? count(source.value)
-        : { n: null, reason: source.reason };
+    const names = {
+      open: 'openMissions',
+      overdue: 'overdueMissions',
+      held: 'heldMissions',
+      unassigned: 'unassignedMissions',
+    } as const;
+    for (const [key, name] of Object.entries(names) as [keyof typeof names, string][])
+      counts[name] = input.totals.ok
+        ? count(input.totals.value[key])
+        : { n: null, reason: input.totals.reason };
   }
   for (const key of Object.keys(groups) as (keyof TodayGroups)[]) sortItems(groups[key]);
   const operations = input.operations?.ok ? input.operations.value : null;
@@ -355,15 +451,21 @@ export function buildTeamToday(input: BuildInput): TeamTodayAnswer {
   return {
     view: input.view,
     role: input.role,
+    scope,
     generatedAt: input.now.toISOString(),
     sources: {
       missions: state(input.missions),
+      totals: state(input.totals),
       counts: state(input.counts),
       meetings: state(input.meetings),
       operations: state(input.operations),
     },
     groups,
     counts,
+    capped: {
+      meetings: meetings?.capped.meetings ?? false,
+      followups: meetings?.capped.followups ?? false,
+    },
     business: operations ? pickSummary(operations.summary) : null,
     nextCursor: read && shown < total ? String(shown) : null,
   };

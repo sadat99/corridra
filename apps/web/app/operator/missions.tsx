@@ -730,11 +730,17 @@ export function Missions({
       const params = new URLSearchParams(window.location.search);
       const show = params.get('show');
       if (show && ['open', 'all', 'overdue', 'stale'].includes(show)) setFilter(show);
+      // A value that is not what the server accepts is dropped, so a damaged shared link still opens the list.
+      const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      const valid = (key: string, ok: (value: string) => boolean) => {
+        const value = params.get(key) ?? '';
+        return ok(value) ? value : '';
+      };
       setSelected({
-        route: params.get('route') ?? '',
-        job: params.get('job') ?? '',
-        owner: params.get('owner') ?? '',
-        stage: params.get('stage') ?? '',
+        route: valid('route', (v) => uuid.test(v)),
+        job: valid('job', (v) => /^[a-z][a-z0-9_.-]{0,79}$/.test(v)),
+        owner: valid('owner', (v) => uuid.test(v)),
+        stage: valid('stage', (v) => (missionStatus.options as readonly string[]).includes(v)),
       });
       const asked = params.get('scope');
       if (asked === 'mine' || asked === 'unassigned') setScope(asked);

@@ -50,7 +50,7 @@ import {
 } from './today-desk-parts';
 import { useOperatorFlags } from './operator-flags';
 import { TodayViewBody, TodayViewSwitch, keepViewInAddress, viewFromAddress } from './today-views';
-import type { TodayView } from '@corridra/auth/team-today-items';
+import { defaultTodayView, type TodayView } from '@corridra/auth/team-today-items';
 import { operatorSectionPath } from '../../lib/operator-urls';
 import { Flagged, placeMark } from '../../components/ux/flag';
 import { missionHref, stageLabel } from './[section]/[missionId]/mission-labels';
@@ -317,8 +317,8 @@ function useNeedsFilter() {
   return { filter, setFilter, all, setAll, choose };
 }
 /**
- * Mission pages exist only while CORRIDRA_UX_MISSIONS_V2 is on (the page answers 404 otherwise), so rows open the
- * mission list until the same flag read the Missions panel uses says they are on.
+ * The mission page opens without a switch, but this flag read still decides the list layout the Missions panel
+ * uses (compact queue or cards), so rows open the mission list until that same read says the pages are on.
  */
 function useMissionPages() {
   const [missionPages, setMissionPages] = useState(false);
@@ -1381,14 +1381,14 @@ export function TodayPanel({
   const [attempt, setAttempt] = useState(0);
   // Option D: three Today views. The role picks the first one; the address (`?view=`) keeps the choice.
   const sectionLinkFor = useSectionLink(tenant);
-  // Every role opens on My Work so the page opens as one screen; the address (`?view=`) opens another view.
-  const [view, setView] = useState<TodayView>('my');
+  // The role picks the view the page opens on (owner and admin Team Operations, a viewer the read-only team view,
+  // everyone else My Work); `?view=` in the address overrides it. `asked` is undefined until the address was read.
+  const [asked, setAsked] = useState<TodayView | null | undefined>(undefined);
+  const fallbackView = defaultTodayView(role);
+  const view = asked ?? fallbackView;
   const [assignedOpen, setAssignedOpen] = useState(false);
   useEffect(() => {
-    const read = () => {
-      const asked = viewFromAddress();
-      if (asked) setView(asked);
-    };
+    const read = () => setAsked(viewFromAddress());
     read();
     window.addEventListener('popstate', read);
     return () => window.removeEventListener('popstate', read);
@@ -1525,19 +1525,20 @@ export function TodayPanel({
           <TodayViewSwitch
             view={view}
             onChange={(next) => {
-              setView(next);
-              keepViewInAddress(next);
+              setAsked(next);
+              keepViewInAddress(next, fallbackView);
             }}
           />
         </header>
         {/* My Work keeps the page as it opens (one screen); the assigned lists open from the header. */}
-        {view !== 'my' || assignedOpen ? (
+        {asked !== undefined && (view !== 'my' || assignedOpen) ? (
           <TodayViewBody
             key={view}
             tenant={tenant}
             view={view}
             revision={revision}
             sectionLink={sectionLinkFor}
+            role={role}
           />
         ) : null}
         {failure ? (
@@ -1554,29 +1555,46 @@ export function TodayPanel({
             Loading today&apos;s list.
           </p>
         ) : view === 'business' ? null : (
-          <>
-            <DecisionRegion
-              today={today}
-              list={list}
-              totals={totals}
-              tenant={tenant}
-              role={role}
-              onRetry={retry}
-              headExtra={
-                view === 'my' ? (
-                  <button
-                    type="button"
-                    className="text-link ux-desk-toggle"
-                    aria-expanded={assignedOpen}
-                    onClick={() => setAssignedOpen((open) => !open)}
-                  >
-                    {assignedOpen ? 'Hide Assigned Work' : 'Show Assigned Work'}
-                  </button>
-                ) : null
-              }
-            />
-            <WaitingRegion today={today} tenant={tenant} />
-          </>
+          (() => {
+            const decision = (
+              <DecisionRegion
+                today={today}
+                list={list}
+                totals={totals}
+                tenant={tenant}
+                role={role}
+                onRetry={retry}
+                headExtra={
+                  view === 'my' ? (
+                    <button
+                      type="button"
+                      className="text-link ux-desk-toggle"
+                      aria-expanded={assignedOpen}
+                      onClick={() => setAssignedOpen((open) => !open)}
+                    >
+                      {assignedOpen ? 'Hide Assigned Work' : 'Show Assigned Work'}
+                    </button>
+                  ) : null
+                }
+              />
+            );
+            // Team Operations puts the decisions and the waiting list in one closed row so the page stays one
+            // screen. With the assigned lists open, My Work leaves out Waiting on others: the lists say it.
+            return view === 'team' ? (
+              <DeskFold
+                title="Decisions and waiting"
+                summary="Needs your decision, waiting on others"
+              >
+                {decision}
+                <WaitingRegion today={today} tenant={tenant} />
+              </DeskFold>
+            ) : (
+              <>
+                {decision}
+                {assignedOpen ? null : <WaitingRegion today={today} tenant={tenant} />}
+              </>
+            );
+          })()
         )}
         {start}
       </section>

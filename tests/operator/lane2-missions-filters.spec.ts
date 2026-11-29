@@ -133,11 +133,44 @@ test('a malformed address value is ignored rather than sent to the server', asyn
   expect(last(asked).get('filter')).toBe('open');
 });
 
-test('the filters have no sideways scroll and are axe clean at 390, 768 and 1440', async ({
+const good = {
+  route: '00000000-0000-4000-8000-0000000000e1',
+  owner: '00000000-0000-4000-8000-0000000000c1',
+  job: 'sourcing',
+  stage: 'ACTIVE',
+};
+for (const [key, bad] of [
+  ['route', 'not-a-route'],
+  ['job', 'Bad Job!'],
+  ['owner', '12345'],
+  ['stage', 'EVERYTHING'],
+] as const)
+  test(`a malformed ${key} in the address is dropped, the other filters stay, and the list still loads`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const others = Object.entries(good).filter(([name]) => name !== key);
+    const query = new URLSearchParams([...others, [key, bad]]);
+    const asked = await open(page, `/?${query}`);
+    await expect(page.getByText(/\d+ matching missions/)).toBeVisible();
+    // The bad value was never sent; the good ones were.
+    expect(last(asked).get(key) ?? '').toBe('');
+    for (const [name, value] of others) expect(last(asked).get(name), name).toBe(value);
+    // And the address no longer carries it.
+    expect(new URL(page.url()).searchParams.get(key)).toBeNull();
+  });
+
+test('every good filter in the address is sent as it is', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const asked = await open(page, `/?${new URLSearchParams(good)}`);
+  for (const [name, value] of Object.entries(good)) expect(last(asked).get(name), name).toBe(value);
+});
+
+test('the filters at 320, 390, 768, 1024, 1440 and 1920: no sideways scroll, axe clean; 200% text at 320', async ({
   page,
 }) => {
-  test.setTimeout(90000);
-  for (const width of [390, 768, 1440]) {
+  test.setTimeout(240000);
+  for (const width of [320, 390, 768, 1024, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     await open(page);
     await page.evaluate(() => document.fonts.ready);
@@ -147,6 +180,7 @@ test('the filters have no sideways scroll and are axe clean at 390, 768 and 1440
     }
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+      `sideways at ${width}`,
     ).toBeLessThanOrEqual(0);
     const violations = (
       await new AxeBuilder({ page })
@@ -154,7 +188,20 @@ test('the filters have no sideways scroll and are axe clean at 390, 768 and 1440
         .analyze()
     ).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`);
     expect(violations, `axe at ${width}`).toEqual([]);
-    await page.screenshot({ path: `${shots}/missions-${width}.png`, fullPage: true });
+    if ([390, 768, 1440].includes(width))
+      await page.screenshot({ path: `${shots}/missions-${width}.png`, fullPage: true });
+    if (width === 320) {
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = '200%';
+      });
+      const wide = await page.evaluate(() =>
+        Array.from(document.querySelectorAll('.missions-filters *'))
+          .filter((e) => (e as HTMLElement).offsetParent !== null)
+          .filter((e) => e.getBoundingClientRect().right > window.innerWidth + 1)
+          .map((e) => `${e.tagName}.${e.getAttribute('class') ?? ''}`),
+      );
+      expect(wide, 'the filters are wider than the window at 200% text').toEqual([]);
+    }
     await page.unrouteAll();
   }
 });

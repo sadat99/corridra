@@ -120,8 +120,56 @@ describe('queue filters added for Option D', () => {
     ).toThrow();
   });
 
+  test('counts() gives the same totals as the queue for the same filter, in one count-only read', async () => {
+    const counts = await s.counts(f.users.owner.ctx);
+    const open = await s.queue(f.users.owner.ctx, 'open');
+    const overdue = await s.queue(f.users.owner.ctx, 'overdue');
+    const held = await s.queue(f.users.owner.ctx, 'open', 0, { stage: 'ON_HOLD' });
+    const unassigned = await s.queue(f.users.owner.ctx, 'open', 0, { unassigned: true });
+    expect([counts.open, counts.overdue, counts.held, counts.unassigned]).toEqual([
+      open.total,
+      overdue.total,
+      held.total,
+      unassigned.total,
+    ]);
+    expect(counts.actorId).toBe(f.users.owner.id);
+    expect((await s.counts(f.users.operator.ctx)).actorId).toBe(f.users.operator.id);
+    // A person outside the workspace is refused, never given a zero.
+    await expect(s.counts({ ...f.users.other.ctx, tenantId: f.tenantA })).rejects.toThrow();
+  });
+
   test('a filter the server does not know is still refused', async () => {
     expect(() => s.queue(f.users.owner.ctx, 'all', 0, { kind: 'buying' } as never)).toThrow();
+  });
+});
+
+describe('with the database guards on, the room must not offer what they refuse', () => {
+  // The map says what the service accepts. The database adds its own rules, which is why the room offers only the
+  // ordinary next step and the stage-keeping commands (see nextSteps).
+  async function toStage(stage: 'ACTIVE' | 'TARGETING') {
+    const id = await create();
+    let version = 1;
+    for (const step of stage === 'ACTIVE'
+      ? ['qualify', 'activate']
+      : ['qualify', 'activate', 'targeting'])
+      await s.command(f.users.owner.ctx, command(id, version++, step, f.users.owner.id));
+    return { id, version };
+  }
+  test('an active mission cannot go to the commercial pipeline without commercial authority', async () => {
+    const m = await toStage('ACTIVE');
+    await expect(
+      s.command(f.users.owner.ctx, command(m.id, m.version, 'pipeline', f.users.owner.id)),
+    ).rejects.toThrow(/Commercial authority required/);
+    // What the room does offer from this stage is accepted.
+    await expect(
+      s.command(f.users.owner.ctx, command(m.id, m.version, 'pause', f.users.owner.id)),
+    ).resolves.toMatchObject({ version: m.version + 1 });
+  });
+  test('a targeting mission cannot begin introductions without an approved introduction', async () => {
+    const m = await toStage('TARGETING');
+    await expect(
+      s.command(f.users.owner.ctx, command(m.id, m.version, 'outreach', f.users.owner.id)),
+    ).rejects.toThrow(/Approved introduction required/);
   });
 });
 
@@ -145,6 +193,13 @@ describe('missionTransitions is exactly what MissionService.command accepts', ()
   beforeAll(async () => {
     await f.owner.query('ALTER TABLE app.mission DISABLE TRIGGER mission_guard');
     await f.owner.query('ALTER TABLE app.mission DISABLE TRIGGER commercial_qualification');
+  });
+  afterAll(async () => {
+    try {
+      await f.owner.query('ALTER TABLE app.mission ENABLE TRIGGER mission_guard');
+    } finally {
+      await f.owner.query('ALTER TABLE app.mission ENABLE TRIGGER commercial_qualification');
+    }
   });
   const forward: Record<string, string> = {
     DRAFT: 'qualify',

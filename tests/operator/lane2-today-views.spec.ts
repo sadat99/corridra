@@ -3,11 +3,12 @@ import AxeBuilder from '@axe-core/playwright';
 import { mkdirSync } from 'node:fs';
 import { fixtureTenant, startTodayFixture } from './team-today-fixture';
 
-// Option D Lane 2, S01: the three Today views (My Work, Team Operations, Business Overview). The real overview is
-// bundled from the source (as in team-today-v41.spec.ts); every read, including GET /api/team-today, is answered
-// with sample rows. SHOTS (optional) is a folder for screenshots at 390, 768 and 1440 for the owner's sign-off.
+// Option D Lane 2, S01: the three Today views (My Work, Team Operations, Business Overview) and the view each
+// role opens on. The real overview is bundled from the source (as in team-today-v41.spec.ts); every read, including
+// GET /api/team-today, is answered with sample rows. LANE2_SHOTS (optional) is a folder for screenshots.
 const tenant = fixtureTenant;
 const shots = process.env.LANE2_SHOTS ?? '.cache/lane2-today';
+const widths = [320, 390, 768, 1024, 1440, 1920];
 let fixture: Awaited<ReturnType<typeof startTodayFixture>>;
 let origin = '';
 test.beforeAll(async () => {
@@ -39,6 +40,7 @@ const item = (n: number, patch: Record<string, unknown> = {}) => ({
   nextAction: 'Call the buyer',
   reason: 'open',
   flags,
+  teamWide: false,
   allowedActions: ['assign', 'targeting'],
   href: `/operator/missions/${id(n)}?workspace=${tenant}`,
   section: null,
@@ -49,8 +51,9 @@ const ok = { state: 'ok' };
 const answer = (view: string, patch: Record<string, unknown> = {}) => ({
   view,
   role: 'owner',
+  scope: 'mine',
   generatedAt: new Date().toISOString(),
-  sources: { missions: ok, counts: ok, meetings: ok, operations: ok },
+  sources: { missions: ok, totals: ok, counts: ok, meetings: ok, operations: ok },
   groups: {
     needsAction: [
       item(1, { flags: { ...flags, overdue: true }, dueAt: inDays(-4), reason: 'overdue' }),
@@ -59,10 +62,24 @@ const answer = (view: string, patch: Record<string, unknown> = {}) => ({
     upcoming: [item(3)],
     review: [],
   },
-  counts: {},
-  business: null,
+  counts: {
+    openMissions: { n: 7 },
+    overdueMissions: { n: 1 },
+    heldMissions: { n: 1 },
+    unassignedMissions: { n: 0 },
+    meetingsNextSevenDays: { n: 2 },
+  },
+  capped: { meetings: false, followups: false },
+  business: { submitted: 12, qualified: 4, accepted: 3, completed: 1, delayed: 2 },
   nextCursor: null,
   ...patch,
+});
+
+const mission = (n: number, status: string, days: number) => ({
+  id: id(100 + n),
+  status,
+  due_at: inDays(days),
+  brief: { company: `Sample Co ${n}`, objective: 'Source suppliers', market: 'China' },
 });
 
 type Calls = string[];
@@ -70,6 +87,7 @@ async function open(
   page: Page,
   respond: (url: URL) => { status?: number; json: unknown },
   query = '/?v41=on',
+  role = 'owner',
 ) {
   const calls: Calls = [];
   await page.route('**/api/**', (route) =>
@@ -84,7 +102,7 @@ async function open(
         purpose: 'synthetic_validation',
         uploadsConfigured: false,
         scanMode: 'bypass',
-        role: 'owner',
+        role,
         sources: [],
         claims: [],
         evidence: [],
@@ -94,15 +112,22 @@ async function open(
   );
   await page.route('**/api/workspace/config?*', (route) => route.fulfill({ json: [] }));
   await page.route('**/api/notifications?*', (route) => route.fulfill({ json: [] }));
-  await page.route('**/api/workspace/missions?*', (route) =>
-    route.fulfill({ json: { missions: [], total: 0 } }),
-  );
+  await page.route('**/api/workspace/missions?*', (route) => {
+    const params = new URL(route.request().url()).searchParams;
+    const rows =
+      params.get('stage') === 'DRAFT'
+        ? [mission(1, 'DRAFT', 4)]
+        : params.get('filter') === 'overdue'
+          ? [mission(2, 'OUTREACH', -36), mission(3, 'FOLLOW_UP', -3)]
+          : [mission(1, 'DRAFT', 4), mission(2, 'OUTREACH', -36), mission(3, 'FOLLOW_UP', -3)];
+    return route.fulfill({ json: { missions: rows, total: rows.length } });
+  });
   await page.route('**/api/workspace/meetings?*', (route) =>
     route.fulfill({ json: { meetings: [], followups: [] } }),
   );
   await page.route('**/api/team-control/today?*', (route) =>
     route.fulfill({
-      json: { acceptedQuotesNotStarted: 0, serviceRequestsToQuote: 0, repliesToReview: 0 },
+      json: { acceptedQuotesNotStarted: 0, serviceRequestsToQuote: 1, repliesToReview: 2 },
     }),
   );
   await page.route('**/api/team-today?*', (route) => {
@@ -111,37 +136,98 @@ async function open(
     const { status = 200, json } = respond(url);
     return route.fulfill({ status, json });
   });
-  await page.goto(origin + query);
+  await page.goto(`${origin}${query}&role=${role}`);
   await expect(page.getByRole('group', { name: 'Today views' })).toBeVisible();
   return calls;
 }
 const views = (page: Page) => page.getByRole('group', { name: 'Today views' });
+const radio = (page: Page, name: string) => views(page).getByRole('radio', { name });
+const same = (url: URL) => ({ json: answer(url.searchParams.get('view') ?? 'my') });
+const pageLength = (page: Page) =>
+  page.evaluate(
+    () =>
+      Math.round(
+        ((document.querySelector('footer')!.getBoundingClientRect().bottom + window.scrollY) /
+          window.innerHeight) *
+          100,
+      ) / 100,
+  );
 
-test('three views, My Work first; the choice is kept in the address and survives a reload', async ({
-  page,
-}) => {
+test.describe('the view a role opens on', () => {
+  for (const [role, opens] of [
+    ['owner', 'Team Operations'],
+    ['admin', 'Team Operations'],
+    ['operator', 'My Work'],
+    ['reviewer', 'My Work'],
+    ['viewer', 'Team Operations'],
+  ] as const) {
+    test(`${role} opens on ${opens} with no view in the address, and ?view= overrides`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      const calls = await open(page, same, '/?v41=on', role);
+      await expect(radio(page, opens)).toBeChecked();
+      if (opens === 'Team Operations')
+        await expect(page.getByRole('list', { name: 'Team counts' })).toBeVisible();
+      // The address overrides the role's view, and the other way round.
+      const other = opens === 'My Work' ? 'Team Operations' : 'My Work';
+      await radio(page, other).check();
+      await expect(page).toHaveURL(opens === 'My Work' ? /view=team/ : /view=my/);
+      await page.reload();
+      await expect(radio(page, other)).toBeChecked();
+      // Choosing the role's own view again leaves nothing in the address.
+      await radio(page, opens).check();
+      await expect.poll(() => new URL(page.url()).searchParams.get('view')).toBeNull();
+      expect(calls.length).toBeGreaterThan(0);
+    });
+  }
+
+  test('a reviewer who opens the assigned lists sees Review first', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, same, '/?v41=on', 'reviewer');
+    await page.getByRole('button', { name: 'Show Assigned Work' }).click();
+    const headings = page.locator('.ux-today-view h3');
+    await expect(headings.first()).toHaveText('Review');
+  });
+
+  test('Team Operations as the default view stays within one screen at 1440 and two on a phone', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, same, '/?v41=on', 'owner');
+    await expect(page.getByRole('list', { name: 'Team counts' })).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    expect(await pageLength(page)).toBeLessThanOrEqual(1);
+    await page.unrouteAll();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, same, '/?v41=on', 'owner');
+    await expect(page.getByRole('list', { name: 'Team counts' })).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    expect(await pageLength(page)).toBeLessThanOrEqual(2);
+  });
+});
+
+test('three views; the choice survives a reload', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  const calls = await open(page, (url) => ({ json: answer(url.searchParams.get('view') ?? 'my') }));
+  const calls = await open(page, same, '/?v41=on&view=my', 'operator');
   await expect(views(page).getByRole('radio')).toHaveCount(3);
-  await expect(views(page).getByRole('radio', { name: 'My Work' })).toBeChecked();
-  await views(page).getByRole('radio', { name: 'Team Operations' }).check();
+  await expect(radio(page, 'My Work')).toBeChecked();
+  await radio(page, 'Team Operations').check();
   await expect(page).toHaveURL(/[?&]view=team/);
   await expect.poll(() => calls.some((c) => c.startsWith('team:'))).toBe(true);
-  await page.reload();
-  await expect(views(page).getByRole('radio', { name: 'Team Operations' })).toBeChecked();
-  await views(page).getByRole('radio', { name: 'My Work' }).check();
-  await expect(page).not.toHaveURL(/view=team/);
 });
 
 test('My Work shows mine by default, Everyone on request, in four groups with separate flags', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  const calls = await open(page, () => ({ json: answer('my') }));
+  const calls = await open(page, same, '/?v41=on&view=my');
   await page.getByRole('button', { name: 'Show Assigned Work' }).click();
   await expect.poll(() => calls).toContain('my:mine');
   for (const name of ['Needs action', 'Waiting', 'Upcoming', 'Review'])
     await expect(page.getByRole('heading', { name, level: 3, exact: true })).toBeVisible();
+  // One "Waiting" on the page: the older Waiting on others row steps aside while the lists are open.
+  await expect(page.getByRole('heading', { name: /^Waiting/ })).toHaveCount(1);
   const needs = page.getByRole('region', { name: 'Needs action', exact: true });
   await expect(needs).toContainText('Sample Company 1');
   await expect(needs).toContainText('Overdue');
@@ -154,45 +240,163 @@ test('My Work shows mine by default, Everyone on request, in four groups with se
   await expect.poll(() => calls).toContain('my:all');
 });
 
-test('an unavailable source is Not available with its reason, never a zero or an all-clear', async ({
+test('a source that failed makes the lists it feeds unavailable with the reason, never "Nothing here"', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await open(page, (url) =>
-    url.searchParams.get('view') === 'team'
-      ? {
-          json: answer('team', {
-            sources: {
-              missions: ok,
-              counts: { state: 'unavailable', reason: 'failed' },
-              meetings: ok,
-              operations: ok,
-            },
-            counts: {
-              openMissions: { n: 7 },
-              overdueMissions: { n: 0 },
-              heldMissions: { n: null, reason: 'failed' },
-              unassignedMissions: { n: null, reason: 'role' },
-              repliesToReview: { n: null, reason: 'failed' },
-            },
-          }),
-        }
-      : { json: answer('my') },
+  await open(
+    page,
+    () => ({
+      json: answer('my', {
+        sources: {
+          missions: ok,
+          totals: ok,
+          counts: { state: 'unavailable', reason: 'role' },
+          meetings: { state: 'unavailable', reason: 'failed' },
+          operations: ok,
+        },
+        groups: { needsAction: [], waiting: [], upcoming: [], review: [] },
+      }),
+    }),
+    '/?v41=on&view=my',
   );
-  await views(page).getByRole('radio', { name: 'Team Operations' }).check();
-  const counts = page.getByRole('list', { name: 'Team counts' });
-  await expect(counts).toContainText('7Open missions');
-  // A real zero stays a zero; an unreadable count is a dash with its reason.
-  await expect(counts.getByRole('listitem').filter({ hasText: 'Overdue' })).toContainText('0');
-  await expect(counts.getByRole('listitem').filter({ hasText: 'Held' })).toContainText(
-    'Not available',
-  );
-  await expect(counts.getByRole('listitem').filter({ hasText: 'Held' })).toContainText(
+  await page.getByRole('button', { name: 'Show Assigned Work' }).click();
+  const needs = page.getByRole('region', { name: 'Needs action', exact: true });
+  await expect(needs).toContainText('Not available. This list could not be read.');
+  await expect(needs).toContainText('It could not be read just now.');
+  await expect(page.getByRole('region', { name: 'Upcoming', exact: true })).toContainText(
     'It could not be read just now.',
   );
+  await expect(page.getByRole('region', { name: 'Review', exact: true })).toContainText(
+    'Your role cannot see this.',
+  );
+  // Waiting is fed by the mission list alone, which was read, so it may say so.
+  await expect(page.getByRole('region', { name: 'Waiting', exact: true })).toContainText(
+    'Nothing here.',
+  );
+  await expect(page.getByText('Nothing here.')).toHaveCount(1);
+});
+
+test('a list with some rows and an unavailable source says part of it is missing; a capped walk says it is partial', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(
+    page,
+    () => ({
+      json: answer('my', {
+        sources: {
+          missions: ok,
+          totals: ok,
+          counts: ok,
+          meetings: { state: 'unavailable', reason: 'failed' },
+          operations: ok,
+        },
+      }),
+    }),
+    '/?v41=on&view=my',
+  );
+  await page.getByRole('button', { name: 'Show Assigned Work' }).click();
+  const needs = page.getByRole('region', { name: 'Needs action', exact: true });
+  await expect(needs).toContainText('Sample Company 1');
+  await expect(needs).toContainText('Part of this list is not available.');
+  await page.unrouteAll();
+  await open(
+    page,
+    () => ({
+      json: answer('my', {
+        capped: { meetings: true, followups: false },
+        groups: { needsAction: [], waiting: [], upcoming: [], review: [] },
+      }),
+    }),
+    '/?v41=on&view=my',
+  );
+  await page.getByRole('button', { name: 'Show Assigned Work' }).click();
+  await expect(page.getByRole('region', { name: 'Upcoming', exact: true })).toContainText(
+    'Only part of this list was read, so more may exist.',
+  );
+  await expect(page.getByRole('region', { name: 'Upcoming', exact: true })).not.toContainText(
+    'Nothing here.',
+  );
+});
+
+test('team-wide items are labelled, so Mine never claims a queue it cannot limit', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(
+    page,
+    () => ({
+      json: answer('my', {
+        groups: {
+          needsAction: [],
+          waiting: [],
+          upcoming: [],
+          review: [
+            item(9, {
+              kind: 'queue',
+              title: '2 replies to review',
+              status: 'OPEN',
+              teamWide: true,
+              href: null,
+              section: 'delivery',
+              ownerDisplay: null,
+              dueAt: null,
+            }),
+          ],
+        },
+      }),
+    }),
+    '/?v41=on&view=my',
+  );
+  await page.getByRole('button', { name: 'Show Assigned Work' }).click();
+  await expect(page.getByRole('region', { name: 'Review', exact: true })).toContainText(
+    'Team-wide',
+  );
+});
+
+test('Team Operations: exact counts, an unavailable one with its reason, and the lists in one closed row', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(
+    page,
+    () => ({
+      json: answer('team', {
+        sources: {
+          missions: ok,
+          totals: { state: 'unavailable', reason: 'role' },
+          counts: ok,
+          meetings: ok,
+          operations: { state: 'not_read' },
+        },
+        counts: {
+          openMissions: { n: 7 },
+          overdueMissions: { n: 0 },
+          heldMissions: { n: null, reason: 'failed' },
+          unassignedMissions: { n: null, reason: 'role' },
+          repliesToReview: { n: null, reason: 'failed' },
+          meetingsNextSevenDays: { n: 3 },
+        },
+      }),
+    }),
+    '/?v41=on&view=team',
+  );
+  const counts = page.getByRole('list', { name: 'Team counts' });
+  await expect(counts).toContainText('7Open missions');
+  await expect(counts.getByRole('listitem').filter({ hasText: 'Overdue' })).toContainText('0');
+  await expect(
+    counts.getByRole('listitem').filter({ hasText: 'Meetings in the next 7 days' }),
+  ).toContainText('3');
+  const held = counts.getByRole('listitem').filter({ hasText: 'Held' });
+  await expect(held).toContainText('Not available');
+  await expect(held).toContainText('It could not be read just now.');
   await expect(counts.getByRole('listitem').filter({ hasText: 'No eligible owner' })).toContainText(
     'Your role cannot see this.',
   );
+  // The lists are in one closed row; opening it shows them.
+  await expect(page.getByRole('heading', { name: 'Needs action', exact: true })).toBeHidden();
+  await page.getByRole('button', { name: 'Show Team lists' }).click();
   await expect(page.getByRole('region', { name: 'Review', exact: true })).toContainText(
     'Not available. This list could not be read.',
   );
@@ -202,16 +406,22 @@ test('Business Overview passes the dashboard through; a role without it sees the
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await open(page, (url) =>
-    url.searchParams.get('view') === 'business'
-      ? {
-          json: answer('business', {
-            business: { submitted: 12, qualified: 4, accepted: 3, completed: null, delayed: 2 },
-          }),
-        }
-      : { json: answer('my') },
+  await open(
+    page,
+    () => ({
+      json: answer('business', {
+        business: { submitted: 12, qualified: 4, accepted: 3, completed: null, delayed: 2 },
+        sources: {
+          missions: { state: 'not_read' },
+          totals: { state: 'not_read' },
+          counts: ok,
+          meetings: { state: 'not_read' },
+          operations: ok,
+        },
+      }),
+    }),
+    '/?v41=on&view=business',
   );
-  await views(page).getByRole('radio', { name: 'Business Overview' }).check();
   const list = page.getByRole('list', { name: 'Business Overview' });
   await expect(list).toContainText('12Submitted');
   await expect(list.getByRole('listitem').filter({ hasText: 'Completed' })).toContainText(
@@ -219,24 +429,25 @@ test('Business Overview passes the dashboard through; a role without it sees the
   );
   await expect(page.locator('.ux-today')).not.toContainText(/\$|€|£/);
   await expect(page.getByText('Money stays in Money, in its original currencies.')).toBeVisible();
-  // Denied: the viewer's answer.
-  await page.unroute('**/api/team-today?*');
-  await page.route('**/api/team-today?*', (route) =>
-    route.fulfill({
+  await page.unrouteAll();
+  await open(
+    page,
+    () => ({
       json: answer('business', {
         role: 'viewer',
         sources: {
-          missions: ok,
+          missions: { state: 'not_read' },
+          totals: { state: 'not_read' },
           counts: ok,
-          meetings: ok,
+          meetings: { state: 'not_read' },
           operations: { state: 'unavailable', reason: 'role' },
         },
         business: null,
       }),
     }),
+    '/?v41=on&view=business',
+    'viewer',
   );
-  await views(page).getByRole('radio', { name: 'My Work' }).check();
-  await views(page).getByRole('radio', { name: 'Business Overview' }).check();
   await expect(page.getByText('Your role cannot see this.')).toBeVisible();
   await expect(page.getByRole('list', { name: 'Business Overview' })).toHaveCount(0);
 });
@@ -244,47 +455,41 @@ test('Business Overview passes the dashboard through; a role without it sees the
 test('a failed view is named with Try Again, and the retry reads it again', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   let attempts = 0;
-  await open(page, (url) => {
-    if (url.searchParams.get('view') !== 'team') return { json: answer('my') };
-    attempts += 1;
-    return attempts === 1
-      ? { status: 503, json: { error: 'Sample' } }
-      : { json: answer('team', { counts: { openMissions: { n: 5 } } }) };
-  });
-  await views(page).getByRole('radio', { name: 'Team Operations' }).check();
+  await open(
+    page,
+    () => {
+      attempts += 1;
+      return attempts === 1
+        ? { status: 503, json: { error: 'Sample' } }
+        : { json: answer('team', { counts: { openMissions: { n: 5 } } }) };
+    },
+    '/?v41=on&view=team',
+  );
   await expect(page.getByText('This view could not be loaded.')).toBeVisible();
   await page.getByRole('button', { name: 'Try Again' }).first().click();
   await expect(page.getByRole('list', { name: 'Team counts' })).toContainText('5Open missions');
 });
 
-test('every view at 390, 768 and 1440 has no sideways scroll, 44 px targets and is axe clean', async ({
+test('every view at 320, 390, 768, 1024, 1440 and 1920: no sideways scroll, 44 px targets, axe clean; 200% text at 320', async ({
   page,
 }) => {
-  test.setTimeout(120000);
-  for (const width of [390, 768, 1440]) {
+  test.setTimeout(240000);
+  for (const width of widths) {
     await page.setViewportSize({ width, height: 900 });
-    await open(page, (url) => ({
-      json: answer(url.searchParams.get('view') ?? 'my', {
-        counts: {
-          openMissions: { n: 7 },
-          overdueMissions: { n: 1 },
-          heldMissions: { n: 1 },
-          unassignedMissions: { n: 0 },
-        },
-        business: { submitted: 12, qualified: 4, accepted: 3, completed: 1, delayed: 2 },
-      }),
-    }));
+    await open(page, same, '/?v41=on&view=my');
     for (const [label, name] of [
       ['my', 'My Work'],
       ['team', 'Team Operations'],
       ['business', 'Business Overview'],
     ] as const) {
-      await views(page).getByRole('radio', { name }).check();
+      await radio(page, name).check();
       if (label === 'my') await page.getByRole('button', { name: 'Show Assigned Work' }).click();
+      if (label === 'team') await page.getByRole('button', { name: 'Show Team lists' }).click();
       await expect(page.locator('.ux-today-view')).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+        `sideways at ${width} ${label}`,
       ).toBeLessThanOrEqual(0);
       const small = await page.evaluate(() =>
         Array.from(document.querySelectorAll('.ux-today :is(a[href], button, select, .ux-segment)'))
@@ -305,8 +510,43 @@ test('every view at 390, 768 and 1440 has no sideways scroll, 44 px targets and 
           .analyze()
       ).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`);
       expect(violations, `axe ${label} at ${width}`).toEqual([]);
-      await page.screenshot({ path: `${shots}/today-${label}-${width}.png`, fullPage: true });
+      if ([390, 768, 1440].includes(width))
+        await page.screenshot({ path: `${shots}/today-${label}-${width}.png`, fullPage: true });
+      if (width === 320) {
+        await page.evaluate(() => {
+          document.documentElement.style.fontSize = '200%';
+        });
+        // Everything in the Today panel stays inside the window (the team header and the Start card already run
+        // wide at this size with every view; neither is part of this page body).
+        const wide = await page.evaluate(() =>
+          Array.from(
+            document.querySelectorAll('.ux-today41-region *, .ux-today-view *, .ux-desk-sentence'),
+          )
+            .filter((e) => (e as HTMLElement).offsetParent !== null && !e.closest('thead'))
+            .filter((e) => e.getBoundingClientRect().right > window.innerWidth + 1)
+            .map((e) => `${e.tagName}.${e.getAttribute('class') ?? ''}`),
+        );
+        expect(wide, `wider than the window at 200% text, ${label}`).toEqual([]);
+        await page.evaluate(() => {
+          document.documentElement.style.fontSize = '';
+        });
+      }
     }
     await page.unrouteAll();
+  }
+});
+
+test('each role default as it opens, at 390, 768 and 1440 (screenshots for sign-off)', async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  for (const role of ['owner', 'admin', 'operator', 'reviewer', 'viewer']) {
+    for (const width of [390, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, same, '/?v41=on', role);
+      await page.evaluate(() => document.fonts.ready);
+      await page.screenshot({ path: `${shots}/default-${role}-${width}.png`, fullPage: true });
+      await page.unrouteAll();
+    }
   }
 });

@@ -75,15 +75,16 @@ test('an operator in an active mission sees one primary step and the alternative
   await expect(card(page).getByRole('button', { name: 'Begin Finding Companies' })).toBeEnabled();
   const actions = await more(page);
   // From the transition map: the commercial step, pause and cancel are allowed in this stage, and assign always is.
-  for (const name of [
-    'Update Mission Details',
-    'Begin Commercial Follow-Through',
-    'Pause Mission',
-    'Cancel Mission',
-  ])
+  for (const name of ['Update Mission Details', 'Pause Mission', 'Cancel Mission'])
     await expect(actions.getByRole('button', { name })).toBeVisible();
-  // Not in the map for this stage.
-  for (const name of ['Close Mission', 'Resume Mission', 'Begin Qualification'])
+  // The service accepts the commercial step from here, but the database also needs commercial authority and a
+  // qualified opportunity that the room does not know, so the room does not offer it. The rest is not in the map.
+  for (const name of [
+    'Begin Commercial Follow-Through',
+    'Close Mission',
+    'Resume Mission',
+    'Begin Qualification',
+  ])
     await expect(actions.getByRole('button', { name })).toHaveCount(0);
 });
 
@@ -120,7 +121,9 @@ test('a closed mission has no step and says so', async ({ page }) => {
   await expect(card(page).locator('.primary-link')).toHaveCount(0);
 });
 
-test('the header says the owner, the due date, the route and the stage', async ({ page }) => {
+test('the header shows the owner, the due date, the route and the stage (no request reference is claimed)', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page, 'ACTIVE', 'operator');
   const header = page.locator('.mission-page-summary');
@@ -134,14 +137,17 @@ test('the header says the owner, the due date, the route and the stage', async (
   await expect(page.locator('.mission-page-summary')).toContainText('Former team member');
 });
 
-test('the room has no sideways scroll and is axe clean at 390, 768 and 1440', async ({ page }) => {
-  test.setTimeout(90000);
-  for (const width of [390, 768, 1440]) {
+test('the room at 320, 390, 768, 1024, 1440 and 1920: no sideways scroll, axe clean; 200% text at 320', async ({
+  page,
+}) => {
+  test.setTimeout(240000);
+  for (const width of [320, 390, 768, 1024, 1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     await open(page, 'ACTIVE', 'operator');
     await page.evaluate(() => document.fonts.ready);
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+      `sideways at ${width}`,
     ).toBeLessThanOrEqual(0);
     const violations = (
       await new AxeBuilder({ page })
@@ -149,7 +155,20 @@ test('the room has no sideways scroll and is axe clean at 390, 768 and 1440', as
         .analyze()
     ).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`);
     expect(violations, `axe at ${width}`).toEqual([]);
-    await page.screenshot({ path: `${shots}/room-${width}.png`, fullPage: true });
+    if ([390, 768, 1440].includes(width))
+      await page.screenshot({ path: `${shots}/room-${width}.png`, fullPage: true });
+    if (width === 320) {
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = '200%';
+      });
+      const wide = await page.evaluate(() =>
+        Array.from(document.querySelectorAll('.mission-page-summary *, .mission-next *'))
+          .filter((e) => (e as HTMLElement).offsetParent !== null)
+          .filter((e) => e.getBoundingClientRect().right > window.innerWidth + 1)
+          .map((e) => `${e.tagName}.${e.getAttribute('class') ?? ''}`),
+      );
+      expect(wide, 'header and next step are wider than the window at 200% text').toEqual([]);
+    }
     await page.unrouteAll();
   }
 });

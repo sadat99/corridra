@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type {
   Count,
+  SourceName,
   TeamTodayAnswer,
   TodayGroups,
   TodayItem,
@@ -16,6 +17,7 @@ import { RowLink, RowList } from '../../components/ux/row-list';
 import { StatusChip } from '../../components/ux/status-chip';
 import { formatDate } from '../../lib/ux/format';
 import { w, type Lane2Key } from '../../lib/i18n/ws/ws-lane2';
+import { DeskFold } from './today-desk-parts';
 import { stageLabel } from './[section]/[missionId]/mission-labels';
 
 const VIEW_PARAM = 'view';
@@ -27,14 +29,15 @@ export function viewFromAddress(): TodayView | null {
   return views.find((v) => v === value) ?? null;
 }
 /** Keeps the view in the address without adding a history entry. */
-export function keepViewInAddress(view: TodayView) {
+export function keepViewInAddress(view: TodayView, fallback: TodayView) {
   const params = new URLSearchParams(window.location.search);
-  if (view === 'my' && !params.has(VIEW_PARAM)) return;
-  params.set(VIEW_PARAM, view);
+  if (view === fallback) params.delete(VIEW_PARAM);
+  else params.set(VIEW_PARAM, view);
+  const text = params.toString();
   window.history.replaceState(
     window.history.state,
     '',
-    `${window.location.pathname}?${params}${window.location.hash}`,
+    `${window.location.pathname}${text ? `?${text}` : ''}${window.location.hash}`,
   );
 }
 
@@ -79,6 +82,7 @@ function ItemRow({ item, sectionLink }: { item: TodayItem; sectionLink: (id: str
     item.flags.overdue ? 'ws2.today.flag.overdue' : null,
     item.flags.held ? 'ws2.today.flag.held' : null,
     item.flags.unassigned ? 'ws2.today.flag.unassigned' : null,
+    item.teamWide ? 'ws2.today.flag.teamWide' : null,
   ].filter((key): key is Lane2Key => key !== null);
   const href =
     item.href ??
@@ -128,38 +132,63 @@ const groupKeys: [keyof TodayGroups, Lane2Key][] = [
   ['upcoming', 'ws2.today.group.upcoming'],
   ['review', 'ws2.today.group.review'],
 ];
+const reviewCounts = ['repliesToReview', 'serviceRequestsToQuote', 'acceptedQuotesNotStarted'];
+/** The sources each group is built from: a group is only as complete as every source that feeds it. */
+const feeds: Record<keyof TodayGroups, SourceName[]> = {
+  needsAction: ['missions', 'meetings'],
+  waiting: ['missions'],
+  upcoming: ['missions', 'meetings'],
+  review: ['counts'],
+};
 
 function Groups({
   answer,
   groups,
   sectionLink,
+  reviewFirst,
 }: {
   answer: TeamTodayAnswer;
   groups: TodayGroups;
   sectionLink: (id: string) => string;
+  reviewFirst: boolean;
 }) {
+  const ordered = reviewFirst
+    ? [
+        ...groupKeys.filter(([key]) => key === 'review'),
+        ...groupKeys.filter(([key]) => key !== 'review'),
+      ]
+    : groupKeys;
   return (
     <>
-      {groupKeys.map(([key, heading]) => {
-        // A group is "empty" only when everything that feeds it was read; otherwise it is unread.
-        const fed = key === 'review' ? answer.sources.counts : answer.sources.missions;
-        const unread = fed.state === 'unavailable' && groups[key].length === 0;
+      {ordered.map(([key, heading]) => {
+        const sourceDown = feeds[key]
+          .map((name) => answer.sources[name])
+          .filter(
+            (source): source is { state: 'unavailable'; reason: UnavailableReason } =>
+              source.state === 'unavailable',
+          );
+        // The review lists are three counts read together: one of them unreadable makes the list partial.
+        const countsDown =
+          key === 'review'
+            ? reviewCounts
+                .map((name) => answer.counts[name])
+                .filter((c): c is { n: null; reason: UnavailableReason } => !!c && c.n === null)
+            : [];
+        const down = [...sourceDown, ...countsDown];
+        // A list read in part is a lower bound: never "nothing here", never a complete list.
+        const capped =
+          (key === 'needsAction' && (answer.capped.meetings || answer.capped.followups)) ||
+          (key === 'upcoming' && answer.capped.meetings);
         const id = `today-group-${key}`;
+        const items = groups[key];
         return (
           <section key={key} className="ux-today41-region" aria-labelledby={id}>
             <header className="ux-today41-head">
               <h3 id={id}>{w(heading)}</h3>
             </header>
-            {unread ? (
-              <p>
-                {w('ws2.today.group.unread')}{' '}
-                {reasonWords((fed as { reason: UnavailableReason }).reason)}
-              </p>
-            ) : groups[key].length === 0 ? (
-              <p>{w('ws2.today.group.empty')}</p>
-            ) : (
+            {items.length > 0 && (
               <RowList label={w(heading)} title="Item" columns={columns}>
-                {groups[key].map((item) => (
+                {items.map((item) => (
                   <ItemRow
                     key={`${item.kind}-${item.recordId}`}
                     item={item}
@@ -168,6 +197,16 @@ function Groups({
                 ))}
               </RowList>
             )}
+            {down.length > 0 ? (
+              <p>
+                {w(items.length ? 'ws2.today.group.partlyUnread' : 'ws2.today.group.unread')}{' '}
+                {[...new Set(down.map((source) => reasonWords(source.reason)))].join(' ')}
+              </p>
+            ) : capped ? (
+              <p>{w('ws2.today.group.capped')}</p>
+            ) : items.length === 0 ? (
+              <p>{w('ws2.today.group.empty')}</p>
+            ) : null}
           </section>
         );
       })}
@@ -187,11 +226,13 @@ export function TodayViewBody({
   view,
   revision,
   sectionLink,
+  role,
 }: {
   tenant: string;
   view: TodayView;
   revision: number;
   sectionLink: (id: string) => string;
+  role?: string;
 }) {
   const [scope, setScope] = useState<'mine' | 'all'>('mine');
   const [answer, setAnswer] = useState<TeamTodayAnswer | null>(null);
@@ -324,7 +365,23 @@ export function TodayViewBody({
         </section>
       ) : (
         <>
-          <Groups answer={answer} groups={groups} sectionLink={sectionLink} />
+          {view === 'team' ? (
+            <DeskFold title={w('ws2.today.teamLists')} summary={w('ws2.today.teamListsSummary')}>
+              <Groups
+                answer={answer}
+                groups={groups}
+                sectionLink={sectionLink}
+                reviewFirst={false}
+              />
+            </DeskFold>
+          ) : (
+            <Groups
+              answer={answer}
+              groups={groups}
+              sectionLink={sectionLink}
+              reviewFirst={role === 'reviewer'}
+            />
+          )}
           {answer.nextCursor && (
             <button
               type="button"

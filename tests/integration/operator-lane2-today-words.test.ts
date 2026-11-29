@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 import {
   buildTeamToday,
   defaultTodayView,
+  readTeamMeetings,
   todayViewFromSearch,
   type BuildInput,
   type MissionRead,
@@ -88,6 +89,7 @@ describe('flags are independent and never claim more than the record shows', () 
             },
           ],
           followups: [],
+          capped: { meetings: false, followups: false },
         },
       },
     }),
@@ -127,14 +129,28 @@ describe('flags are independent and never claim more than the record shows', () 
 });
 
 describe('an unavailable source is a dash with a reason, never zero', () => {
-  test('a failed meetings read gives a null count with its reason and a per-source state', () => {
-    const a = buildTeamToday(input({ meetings: { ok: false, reason: 'failed' } }));
+  test('a failed meetings read is a per-source state; the tile is still the exact server count', () => {
+    const a = buildTeamToday(
+      input({
+        meetings: { ok: false, reason: 'failed' },
+        counts: {
+          ok: true,
+          value: {
+            acceptedQuotesNotStarted: 0,
+            serviceRequestsToQuote: 0,
+            repliesToReview: 0,
+            meetingsNextSevenDays: 4,
+          },
+        },
+      }),
+    );
     expect(a.sources.meetings).toEqual({ state: 'unavailable', reason: 'failed' });
-    expect(a.counts.meetingsNextSevenDays).toEqual({ n: null, reason: 'failed' });
+    expect(a.counts.meetingsNextSevenDays).toEqual({ n: 4 });
   });
   test('counts the person cannot read are null, and the ones that were read keep their number', () => {
     const a = buildTeamToday(
       input({
+        role: 'owner',
         counts: {
           ok: true,
           value: {
@@ -151,22 +167,43 @@ describe('an unavailable source is a dash with a reason, never zero', () => {
     expect(a.counts.serviceRequestsToQuote).toEqual({ n: null, reason: 'failed' });
     expect(a.groups.review.map((i) => i.recordId)).toEqual(['repliesToReview']);
   });
-  test('team totals that failed are null; those that were read are exact', () => {
-    const a = buildTeamToday(
+  test('team totals are one count-only read: exact when read, null with the reason when not', () => {
+    const exact = buildTeamToday(
       input({
         view: 'team',
-        totals: {
-          open: { ok: true, value: 7 },
-          overdue: { ok: true, value: 0 },
-          held: { ok: false, reason: 'failed' },
-          unassigned: { ok: false, reason: 'role' },
-        },
+        totals: { ok: true, value: { open: 7, overdue: 0, held: 1, unassigned: 2 } },
       }),
     );
-    expect(a.counts.openMissions).toEqual({ n: 7 });
-    expect(a.counts.overdueMissions).toEqual({ n: 0 });
-    expect(a.counts.heldMissions).toEqual({ n: null, reason: 'failed' });
-    expect(a.counts.unassignedMissions).toEqual({ n: null, reason: 'role' });
+    expect(exact.counts).toMatchObject({
+      openMissions: { n: 7 },
+      overdueMissions: { n: 0 },
+      heldMissions: { n: 1 },
+      unassignedMissions: { n: 2 },
+    });
+    expect(exact.sources.totals).toEqual({ state: 'ok' });
+    const down = buildTeamToday(input({ view: 'team', totals: { ok: false, reason: 'role' } }));
+    expect(down.counts.openMissions).toEqual({ n: null, reason: 'role' });
+    expect(down.sources.totals).toEqual({ state: 'unavailable', reason: 'role' });
+  });
+  test('a count the role can never read says role, one that failed says failed', () => {
+    const value = {
+      acceptedQuotesNotStarted: 0,
+      serviceRequestsToQuote: 0,
+      repliesToReview: 1,
+      meetingsNextSevenDays: 0,
+      unavailable: ['acceptedQuotesNotStarted', 'serviceRequestsToQuote', 'meetingsNextSevenDays'],
+    };
+    const operator = buildTeamToday(input({ role: 'operator', counts: { ok: true, value } }));
+    expect(operator.counts.serviceRequestsToQuote).toEqual({ n: null, reason: 'role' });
+    expect(operator.counts.meetingsNextSevenDays).toEqual({ n: null, reason: 'failed' });
+    const owner = buildTeamToday(input({ role: 'owner', counts: { ok: true, value } }));
+    expect(owner.counts.serviceRequestsToQuote).toEqual({ n: null, reason: 'failed' });
+  });
+  test('a view that did not read a source says not_read, not ok', () => {
+    const a = buildTeamToday(input({ view: 'business', missions: null, meetings: null }));
+    expect(a.sources.missions).toEqual({ state: 'not_read' });
+    expect(a.sources.meetings).toEqual({ state: 'not_read' });
+    expect(a.sources.totals).toEqual({ state: 'not_read' });
   });
   test('an unreadable mission list marks the source and leaves the groups empty, not claimed as clear', () => {
     const a = buildTeamToday(input({ missions: { ok: false, reason: 'failed' } }));
@@ -216,6 +253,125 @@ describe('Business Overview passes the dashboard through', () => {
   });
 });
 
+describe('meetings and follow-ups are a bounded walk, never the first page of all of them', () => {
+  const at = (days: number) => new Date(now.getTime() + days * 86400000).toISOString();
+  const meeting = (n: number, days: number, owner = mine) => ({
+    id: `m${n}`,
+    title: `Meeting ${n}`,
+    status: 'SCHEDULED',
+    starts_at: at(days),
+    due_at: at(days),
+    owner_id: owner,
+  });
+  // 120 past meetings, then 3 in the next days, in pages of 50 as MeetingService gives them.
+  const all = [
+    ...Array.from({ length: 120 }, (_, i) => meeting(i, -200 + i)),
+    meeting(1000, 1),
+    meeting(1001, 2, gone),
+    meeting(1002, 20),
+  ];
+  const workspace = (calls: string[]) => async (options: { after?: string | null }) => {
+    const from = Number(options.after ?? 0);
+    calls.push(String(from));
+    const rows = all.slice(from, from + 50);
+    return {
+      meetings: rows,
+      next: from + 50 < all.length ? String(from + 50) : null,
+      followups: [],
+      followupsNext: null,
+    };
+  };
+  test('it continues past the oldest page until it has passed seven days ahead', async () => {
+    const calls: string[] = [];
+    const found = await readTeamMeetings(workspace(calls), now.getTime(), 4);
+    expect(calls).toEqual(['0', '50', '100']);
+    expect(found.meetings.map((m) => m.id)).toEqual(expect.arrayContaining(['m1000', 'm1001']));
+    expect(found.capped.meetings).toBe(false);
+  });
+  test('when the cap stops the walk early the list is flagged, and the group never says nothing here', async () => {
+    const found = await readTeamMeetings(workspace([]), now.getTime(), 2);
+    expect(found.capped.meetings).toBe(true);
+    const answer = buildTeamToday(input({ meetings: { ok: true, value: found } }));
+    expect(answer.capped.meetings).toBe(true);
+    expect(answer.counts).not.toHaveProperty('meetingsPartial');
+  });
+  test('the follow-up walk stops once it reaches rows that are not yet due', async () => {
+    const rows = [
+      ...Array.from({ length: 60 }, (_, i) => ({
+        id: `f${i}`,
+        status: 'OPEN',
+        due_at: at(-100 + i),
+        next_action: 'Send samples',
+        owner_id: i % 2 ? mine : gone,
+      })),
+      { id: 'later', status: 'OPEN', due_at: at(5), next_action: 'Later', owner_id: mine },
+    ];
+    const page = async (options: { followupsAfter?: string | null }) => {
+      const from = Number(options.followupsAfter ?? 0);
+      return {
+        meetings: [],
+        followups: rows.slice(from, from + 50),
+        followupsNext: from + 50 < rows.length ? String(from + 50) : null,
+      };
+    };
+    const found = await readTeamMeetings(page, now.getTime(), 3);
+    expect(found.followups.length).toBe(61);
+    expect(found.capped.followups).toBe(false);
+  });
+  test('Mine limits meetings and follow-ups to the ones the person owns; everyone leaves them all', async () => {
+    const found = {
+      meetings: all.slice(120),
+      followups: [
+        { id: 'fa', status: 'OPEN', due_at: at(-2), next_action: 'Mine', owner_id: mine },
+        { id: 'fb', status: 'OPEN', due_at: at(-2), next_action: 'Theirs', owner_id: gone },
+      ],
+      capped: { meetings: false, followups: false },
+    };
+    const own = buildTeamToday(
+      input({ scope: 'mine', actorId: mine, meetings: { ok: true, value: found } }),
+    );
+    const ids = Object.values(own.groups)
+      .flat()
+      .map((i) => i.recordId);
+    expect(ids).toEqual(expect.arrayContaining(['m1000', 'fa']));
+    expect(ids).not.toContain('m1001');
+    expect(ids).not.toContain('fb');
+    const everyone = buildTeamToday(
+      input({ scope: 'all', actorId: mine, meetings: { ok: true, value: found } }),
+    );
+    expect(
+      Object.values(everyone.groups)
+        .flat()
+        .map((i) => i.recordId),
+    ).toEqual(expect.arrayContaining(['m1000', 'm1001', 'fa', 'fb']));
+  });
+  test('when the person is not known nothing can be limited, so it is labelled team-wide; review queues always are', () => {
+    const found = {
+      meetings: all.slice(120),
+      followups: [],
+      capped: { meetings: false, followups: false },
+    };
+    const a = buildTeamToday(
+      input({
+        scope: 'mine',
+        actorId: null,
+        meetings: { ok: true, value: found },
+        counts: {
+          ok: true,
+          value: { acceptedQuotesNotStarted: 0, serviceRequestsToQuote: 0, repliesToReview: 2 },
+        },
+      }),
+    );
+    expect(a.groups.upcoming.filter((i) => i.kind === 'meeting').every((i) => i.teamWide)).toBe(
+      true,
+    );
+    expect(a.groups.review.every((i) => i.teamWide)).toBe(true);
+    expect(buildTeamToday(input({ missions: read([row('x')]) })).groups.upcoming[0]?.teamWide).toBe(
+      false,
+    );
+  });
+});
+
 describe('paging', () => {
   test('a cursor is given only when more missions exist than were read', () => {
     const page = read([row('a'), row('b')]);
@@ -226,10 +382,13 @@ describe('paging', () => {
 });
 
 describe('the mission room next step', () => {
-  test('ACTIVE offers Begin Finding Companies first and the commercial step as an alternative', () => {
+  test('ACTIVE offers Begin Finding Companies first, with pause and cancel; never the guarded commercial step', () => {
     const steps = nextSteps('ACTIVE', { canManage: true });
     expect(steps.primary?.action).toBe('targeting');
-    expect(steps.alternatives.map((a) => a.action)).toEqual(['pipeline', 'pause', 'cancel']);
+    // The map keeps pipeline (the service accepts it); the room does not offer it, as the database also needs
+    // commercial authority and a qualified opportunity that the room does not know.
+    expect(missionTransitions.ACTIVE).toContain('pipeline');
+    expect(steps.alternatives.map((a) => a.action)).toEqual(['pause', 'cancel']);
     expect(steps.disabledReason).toBeNull();
   });
   test('a role that cannot manage sees the primary step with its reason', () => {
