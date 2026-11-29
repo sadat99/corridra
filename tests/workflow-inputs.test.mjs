@@ -116,6 +116,7 @@ test('each field-module choice maps to install only and reaches the exact-head c
     'outreach_real_install',
     'route_pack_install',
     'route_pack_install_2a',
+    'operator_assignment_install',
   ]);
   const defaults = Object.fromEntries(
     Object.entries(declared).map(([name, input]) => [name, input.default]),
@@ -175,6 +176,7 @@ test('each field-module choice maps to install only and reaches the exact-head c
     ['outreach_real_install', u, u, u, u, u, u, u, u],
     ['route_pack_install', u, u, u, u, u, u, u, u],
     ['route_pack_install_2a', u, u, u, u, u, u, u, u],
+    ['operator_assignment_install', u, u, u, u, u, u, u, u],
   ]) {
     const inputs = { ...defaults, field_modules_action: choice };
     assert.equal(evaluate(env.SPECIFICATION_CONFIRMATION_ACTION, inputs), confirmation);
@@ -236,7 +238,13 @@ test('each field-module choice maps to install only and reaches the exact-head c
           ? 'install_2a'
           : u,
     );
+    // ADR-094: operator_assignment_install installs the team assignment module and nothing else, and no other choice does.
+    assert.equal(
+      evaluate(env.OPERATOR_ASSIGNMENT_ACTION, inputs),
+      choice === 'operator_assignment_install' ? 'install' : u,
+    );
     for (const [own, line] of [
+      ['operator_assignment_install', 'OPERATOR_ASSIGNMENT_ACTION'],
       ['route_pack_install', 'ROUTE_PACK_ACTION'],
       ['route_pack_install_2a', 'ROUTE_PACK_ACTION'],
       ['personal_profile', 'PERSONAL_PROFILE_ACTION'],

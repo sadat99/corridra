@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { assignmentFixture, inDays, type AssignmentFixture } from './operator-assignment-support';
 import { migrateCustomerRealUse } from '../../packages/db/src/customer-real-use-migrate';
 import { migrateOperatorAssignment } from '../../packages/db/src/operator-assignment-migrate';
@@ -93,5 +95,52 @@ describe('team assignment installer', () => {
     await expect(migrateOperatorAssignment(s.f.owner)).rejects.toThrow(
       'Team assignment migration history mismatch',
     );
+  });
+});
+
+// The install wiring: reached only through field_modules_action=operator_assignment_install, never by a base run, with
+// apply required, and installed by the local throwaway install so signed-in sweeps meet the production schema.
+describe('the team assignment install wiring', () => {
+  const script = readFileSync(resolve('scripts/install-customer-modules.ts'), 'utf8');
+  const workflow = readFileSync(resolve('.github/workflows/install-customer-modules.yml'), 'utf8');
+  const local = readFileSync(resolve('scripts/qa/local-install.ts'), 'utf8');
+
+  test('the script takes a two-valued action that needs apply, and lists the registry', () => {
+    expect(script).toContain(
+      "OPERATOR_ASSIGNMENT_ACTION: z.enum(['unchanged', 'install']).default('unchanged')",
+    );
+    expect(script).toMatch(/OPERATOR_ASSIGNMENT_ACTION !== 'unchanged' && !apply/);
+    expect(script).toContain('Team assignment installation requires INSTALL_APPLY=yes');
+    expect(script).toContain("'operator_assignment_migrations'");
+  });
+
+  test('the script calls the installer once, only inside its own block, and never in a base run', () => {
+    const call = 'migrateOperatorAssignment(pool)';
+    expect(script.split(call).length - 1).toBe(1);
+    const at = script.indexOf(call + ';');
+    expect(script.slice(at - 80, at)).toContain("v.OPERATOR_ASSIGNMENT_ACTION === 'install'");
+    const installers = script.slice(
+      script.indexOf('const installers'),
+      script.indexOf('const pool = databasePool'),
+    );
+    expect(installers).not.toMatch(/assignment/i);
+    expect(at).toBeGreaterThan(script.indexOf("await report(apply ? 'Before install'"));
+    expect(at).toBeLessThan(script.indexOf("await report('After install');"));
+  });
+
+  test('the workflow derives the line from field_modules_action alone and adds no input', () => {
+    expect(workflow).toMatch(/^\s{12}operator_assignment_install,$/m);
+    expect(workflow).not.toMatch(/^\s{6}operator_assignment[a-z_]*:/m);
+    const lines = workflow.split('\n').filter((line) => /OPERATOR_ASSIGNMENT_ACTION/.test(line));
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain(
+      "inputs.field_modules_action == 'operator_assignment_install' && 'install'",
+    );
+    expect(lines[0]!.replace(/inputs\.field_modules_action/g, '')).not.toMatch(/inputs\./);
+  });
+
+  test('the local install adds the module after the real-use modules', () => {
+    const at = local.indexOf("['team assignment', migrateOperatorAssignment]");
+    expect(at).toBeGreaterThan(local.indexOf("['real-use schema', migrateCustomerRealUse]"));
   });
 });
