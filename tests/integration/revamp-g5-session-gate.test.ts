@@ -329,6 +329,8 @@ describe('every customer route reaches data through the session boundary', () =>
       'customer-qa-data-retire.ts',
       'customer-request-admission.ts',
       'customer-erasure-queue.ts',
+      // Staff: the Delegations desk read of independent programmes (ADR-095), a staff session under withTenant, never a customer one.
+      'staff-programme-desk.ts',
       'customer-session.ts',
       'mission-mail.ts',
     ]);
