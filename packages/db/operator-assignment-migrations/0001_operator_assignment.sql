@@ -1,5 +1,5 @@
 -- ADR-094 D1 to D4 (Option D rows 8, 9, 10 and 12). Team assignment, service targets, next-action versions, the intake
--- placeholder flag and count-only Today reads. Additive only: four new append-only tables, six new functions and one new
+-- placeholder flag and count-only Today reads. Additive only: four new append-only tables, nine new functions and one new
 -- refusal trigger on app.mission. No existing table, row, policy, grant or function body is changed; app.fresh_mfa() and
 -- its five-minute rule are read, never changed. Rollback: revert the application (every function here is inert without
 -- a caller); the one trigger that can refuse (mission_target_due) refuses only while a service target exists, and a
