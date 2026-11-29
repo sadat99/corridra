@@ -65,11 +65,11 @@ export function operatorSectionPath(id: string): string | null {
  * address (`/operator?workspace=...`) instead of the section's own page.
  */
 export const inSectionAddresses = {
-  'billing-services': 'workspace-delivery',
-  'billing-plans': 'workspace-delivery',
-  'billing-sample-invoices': 'workspace-delivery',
-  'billing-invoices': 'workspace-delivery',
-  'billing-payments': 'workspace-delivery',
+  'billing-services': 'workspace-commercial',
+  'billing-plans': 'workspace-commercial',
+  'billing-sample-invoices': 'workspace-commercial',
+  'billing-invoices': 'workspace-commercial',
+  'billing-payments': 'workspace-commercial',
 } as const satisfies Record<string, SectionId>;
 
 /** The section an address belongs to: its own id for a section, the holding section for an in-section address, else the address itself. */

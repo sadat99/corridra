@@ -1082,8 +1082,8 @@ function DecisionRegion({
       'services',
       queues.services,
       today.team !== null && (mayCount || queues.services !== null),
-      /* The request list is the billing hub's first block in the Delivery section; the router maps this address to that section. */
-      sectionLink('workspace-delivery', '#billing-services'),
+      /* The request list is the billing hub's first block on Money; the router maps this address to that section. */
+      sectionLink('workspace-commercial', '#billing-services'),
       plural(queues.services, 'paid-service request to quote', 'paid-service requests to quote'),
     ),
     queue(

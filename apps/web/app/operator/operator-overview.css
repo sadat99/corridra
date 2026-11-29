@@ -1069,13 +1069,11 @@
   }
 }
 /* One frame per panel on phones (owner decision 23 Oct 2026; a card inside a card is a tinted
-   block). Below 40rem the nested cards between the Delivery panel and the billing text lose their
-   side chrome: the delivery card, its phone fold, the delivery experience card and the five
-   billing cards. The staff billing text then keeps a readable column at 320 and 390 instead of
-   breaking every few letters. The fold summary, notices, forms and timeline keep theirs, and so do
-   other disclosures inside the panel. Nothing changes from 40rem up.
-   The plans disclosure loses its border and its body uses the full card width, so the plan form's
-   selects show their whole value; the summary bar keeps its fill, sign and focus ring. */
+   block). Below 40rem the nested cards of the Delivery panel lose their side chrome: the delivery
+   card, its phone fold and the delivery experience card, so its text keeps a readable column at
+   320 and 390. The fold summary, notices, forms and timeline keep theirs, and so do other
+   disclosures inside the panel. Nothing changes from 40rem up. The billing cards moved to Money
+   with their phone rules (money-controls.css). */
 @media (max-width: 39.99rem) {
   .ux-workspace-body #workspace-delivery section.delivery-ops.detail-card,
   .ux-workspace-body #workspace-delivery details.phone-fold > section.detail-card {
@@ -1096,37 +1094,6 @@
     > details.phone-fold[data-phone-fold='phone']
     > :not(summary) {
     margin-inline: 0;
-  }
-  /* A hairline keeps the five billing panels apart; the hub gap between them stays. */
-  .ux-workspace-body #workspace-delivery .billing-hub .detail-card {
-    padding: var(--space-6) 0 0;
-    border: 0;
-    border-top: 1px solid var(--line);
-    border-radius: 0;
-    background: none;
-  }
-  .ux-workspace-body #workspace-delivery .billing-pair {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .ux-workspace-body #workspace-delivery #billing-plans details:not(.ux-journey-disclosure) {
-    border: 0;
-  }
-  .ux-workspace-body
-    #workspace-delivery
-    #billing-plans
-    details:not(.ux-journey-disclosure)
-    > :not(summary) {
-    margin-inline: 0;
-  }
-  .ux-workspace-body #workspace-delivery #billing-plans form.billing-form {
-    padding: var(--space-6) 0 0;
-    border: 0;
-    border-top: 1px solid var(--line);
-    border-radius: 0;
-    background: none;
-  }
-  .ux-workspace-body #workspace-delivery #billing-plans form.billing-form select {
-    padding-inline: var(--space-3);
   }
 }
 /* Wide record tables (six or more columns) scroll sideways; narrow ones keep their layout. */
