@@ -584,7 +584,16 @@
 }
 /* Customer account v18 (canvas artboard 1, owner 29 Nov 2026: the canvas wins on the pill-shaped search): from 1024 px
    a capsule field, 44 px tall, at most 28.75rem, its words in the secondary text colour. */
+.ux-customer-header .ux-csearch-trigger span.ux-csearch-word-wide {
+  display: none;
+}
 @media (min-width: 64em) {
+  .ux-customer-header .ux-csearch-trigger span.ux-csearch-word-short {
+    display: none;
+  }
+  .ux-customer-header .ux-csearch-trigger span.ux-csearch-word-wide {
+    display: block;
+  }
   .ux-customer-header .ux-csearch-trigger[data-account='v18'] {
     max-width: 28.75rem;
     min-height: 44px;

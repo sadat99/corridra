@@ -784,7 +784,15 @@ export function CustomerSearch() {
         }
       >
         <CorridraIcon name="search" />
-        <span>{trigger}</span>
+        {v18 ? (
+          <>
+            {/* The name follows what is drawn: "Search" on the icon below 1024 px, the field's words from 1024 px. */}
+            <span className="ux-csearch-word-short">{words.trigger}</span>
+            <span className="ux-csearch-word-wide">{words.triggerV18}</span>
+          </>
+        ) : (
+          <span>{trigger}</span>
+        )}
       </button>
       <SearchDialog key={generation} onAccount={onAccount} pathname={pathname} />
     </>
