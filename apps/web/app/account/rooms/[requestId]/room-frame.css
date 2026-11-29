@@ -301,6 +301,16 @@
     padding-inline: var(--space-2);
   }
 }
+/* Seven views (the account's request page) take a second line on a phone rather than overflow. */
+@media (max-width: 48rem) {
+  .room[data-room='request'] .room-lenses {
+    flex-wrap: wrap;
+  }
+  .room[data-room='request'] .room-lens {
+    flex: 1 1 4.5rem;
+    overflow-wrap: anywhere;
+  }
+}
 @media (max-width: 23rem) {
   /* On the smallest phones every view stays in sight: the tabs take a second line rather than scroll away. */
   .room-lenses {

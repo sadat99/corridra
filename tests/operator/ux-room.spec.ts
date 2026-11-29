@@ -367,6 +367,9 @@ test('a selling request opens on its buyers and meetings, with the proposed meet
     'Buyers',
     'Meetings',
     'Evidence',
+    'Files',
+    'Messages',
+    'Details and changes',
   ]);
   const next = page.getByRole('region', { name: 'Your next step' });
   await expect(next).toContainText('Review the proposed meeting');
@@ -427,7 +430,7 @@ test('with no quotes yet the comparison says so and still opens the requirement 
     { body: detail({ original: { objective: 'Source suppliers', market: 'CN' } }) },
     { body },
   );
-  await lens(page, 'Compare Quotes').click();
+  await lens(page, 'Suppliers').click();
   await expect(page.getByText('No quotes on the current request yet.')).toBeVisible();
   await page
     .getByRole('button', { name: 'Show the Requirement, Shortlist and Every Offer' })
@@ -1035,11 +1038,18 @@ async function toCustomerFrame(page: Page) {
   });
 }
 
-test('without the switch the Room has exactly three lens buttons and no Trip words', async ({
+test('without the switch the Room has exactly six lens buttons and no Trip words', async ({
   page,
 }) => {
   await open(page);
-  await expect(page.locator('.room-lenses button')).toHaveText(['Overview', 'Compare', 'Evidence']);
+  await expect(page.locator('.room-lenses button')).toHaveText([
+    'Overview',
+    'Compare',
+    'Evidence',
+    'Files',
+    'Messages',
+    'Details and changes',
+  ]);
   await expect(page.getByRole('button', { name: 'Trip', exact: true })).toHaveCount(0);
   await expect(page.locator('.room-trip-list')).toHaveCount(0);
   // The switch cannot create a lens bar the lenses switch did not: no lenses, no bar.
@@ -1070,6 +1080,9 @@ test('with the switch Trip is the fourth lens, last, and Overview is still the o
     'Compare',
     'Evidence',
     'Trip',
+    'Files',
+    'Messages',
+    'Details and changes',
   ]);
   await expect(lens(page, 'Overview')).toHaveAttribute('aria-pressed', 'true');
   await expect(lens(page, 'Trip')).toHaveAttribute('aria-pressed', 'false');
