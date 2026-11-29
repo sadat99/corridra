@@ -10,6 +10,7 @@ import { neonAuth } from '../../../../lib/neon-auth';
 import { foundations } from '../../../../lib/foundations';
 import { PrivateRequestIntake } from '../private-request-intake';
 import { uxSwitchOn } from '../../../../lib/ux-switches';
+import { SendingFor } from './sending-for';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 export const metadata = {
@@ -52,6 +53,9 @@ export default async function Page({ params }: { params: Promise<{ workspaceId: 
   const services = foundations();
   if (!services) return unavailable();
   let name: string;
+  // The person as the account names them: the display name, else the address they signed in with.
+  const person =
+    (typeof data.user.name === 'string' ? data.user.name.trim() : '') || data.user.email || '';
   let realMode = false;
   try {
     await services.ready;
@@ -78,6 +82,7 @@ export default async function Page({ params }: { params: Promise<{ workspaceId: 
   }
   return (
     <CustomerShell tab="work" eyebrow="REQUESTS" title="What do you want to achieve?">
+      {uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18') && <SendingFor person={person} business={name} />}
       <PrivateRequestIntake
         issuer={issuer}
         subject={data.user.id}

@@ -14,6 +14,9 @@ import {
 } from './acting-for-store';
 import './acting-for.css';
 
+/** The menu's address, so a page link such as "Change" on the request page can open it (acting-for-open.ts). */
+export const actingForId = 'acting-for';
+
 const roleWord = { owner: 'Owner', admin: 'Admin', member: 'Member' } as const;
 
 /** Hands the header the businesses the server read for this page and the one it shows. Draws nothing. */
@@ -55,7 +58,7 @@ export function ActingForMenu() {
     router.refresh();
   };
   return (
-    <details className="acting-for" lang="en" ref={menu}>
+    <details id={actingForId} className="acting-for" lang="en" ref={menu}>
       <summary>
         <span className="acting-for-label">Acting for</span>
         <strong className="acting-for-name">{shown ? shown.name : 'All Businesses'}</strong>

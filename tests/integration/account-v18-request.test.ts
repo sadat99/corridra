@@ -1,0 +1,160 @@
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { resolve } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+// Customer account v18 New Request (gap spec 6.1 to 6.5; canvas artboard 4; owner, 29 Nov 2026): the signed-in request
+// page keeps its question as the one h1 and its progress words, and gains the "Sending for" card (the person, the
+// business of the address, "Change" opening Acting for). No Personal, no Reuse, no Add files (they need server
+// records), and "No account needed to begin" is never said on a signed-in page. With CORRIDRA_UX_ACCOUNT_V18 at "false"
+// the page is exactly as before.
+const web = createRequire(resolve('apps/web/package.json'));
+const createElement = web('react').createElement as (
+  type: unknown,
+  props?: unknown,
+  ...children: unknown[]
+) => unknown;
+const renderToStaticMarkup = web('react-dom/server').renderToStaticMarkup as (
+  element: unknown,
+) => string;
+const render = (element: unknown) => renderToStaticMarkup(element);
+const source = (path: string) => readFileSync(resolve('apps/web', path), 'utf8');
+
+const business = '11111111-1111-4111-8111-111111111111';
+let user: Record<string, unknown> = {};
+
+vi.mock('next/link', () => ({
+  default: ({
+    children,
+    href,
+    className,
+  }: {
+    children: unknown;
+    href: string;
+    className?: string;
+  }) => createElement('a', { href, className }, children as never),
+}));
+vi.doMock(web.resolve('next/navigation'), () => ({
+  redirect: (to: string) => {
+    throw new Error('redirect:' + to);
+  },
+  notFound: () => {
+    throw new Error('notFound');
+  },
+  useRouter: () => ({ push: () => {}, replace: () => {}, refresh: () => {} }),
+  usePathname: () => '/',
+}));
+vi.mock('../../packages/config/src/index.ts', () => ({
+  readNeonAuthConfig: () => ({ NEON_AUTH_BASE_URL: 'https://auth.example' }),
+}));
+vi.mock('../../apps/web/lib/neon-auth', () => ({
+  neonAuth: () => ({
+    getSession: async () => ({ data: { user: { id: 'user-1', emailVerified: true, ...user } } }),
+  }),
+}));
+vi.mock('../../apps/web/lib/foundations', () => ({
+  foundations: () => ({
+    ready: Promise.resolve(),
+    customerRequests: { list: async () => ({ requests: [] }) },
+    customerWorkspaces: {
+      list: async () => [
+        { id: business, name: 'Atelier Rahman', role: 'owner', synthetic: true, archived: false },
+      ],
+    },
+  }),
+}));
+vi.mock('../../apps/web/components/workspace-shell', () => ({
+  WorkspaceShell: ({ children }: { children: unknown }) => createElement('main', null, children),
+}));
+vi.mock('../../apps/web/components/customer-shell', () => ({
+  CustomerShell: ({ title, children }: { title: string; children: unknown }) =>
+    createElement('main', { 'data-title': title }, children as never),
+}));
+vi.mock('../../apps/web/app/account/request/private-request-intake', () => ({
+  PrivateRequestIntake: ({ workspaceId }: { workspaceId: string }) =>
+    createElement('form', { 'data-intake': workspaceId }),
+}));
+
+const names = [
+  'DATA_ENVIRONMENT',
+  'CORRIDRA_CUSTOMER_REQUESTS_ENABLED',
+  'CORRIDRA_CUSTOMER_WORKSPACES_ENABLED',
+  'CORRIDRA_UX_ACCOUNT_V18',
+  'VERCEL_ENV',
+] as const;
+const saved = Object.fromEntries(names.map((name) => [name, process.env[name]]));
+beforeEach(() => {
+  process.env.DATA_ENVIRONMENT = 'synthetic';
+  process.env.CORRIDRA_CUSTOMER_REQUESTS_ENABLED = 'true';
+  process.env.CORRIDRA_CUSTOMER_WORKSPACES_ENABLED = 'true';
+  delete process.env.CORRIDRA_UX_ACCOUNT_V18;
+  delete process.env.VERCEL_ENV;
+  user = { name: 'Amira Test', email: 'amira@example.invalid' };
+});
+afterEach(() => {
+  for (const name of names)
+    if (saved[name] === undefined) delete process.env[name];
+    else process.env[name] = saved[name];
+});
+const open = async () => {
+  const { default: page } = await import('../../apps/web/app/account/request/[workspaceId]/page');
+  return render(await page({ params: Promise.resolve({ workspaceId: business }) }));
+};
+
+describe('the "Sending for" card', () => {
+  it('on, says who and for which business, with Change, above the form', async () => {
+    const html = await open();
+    expect(html).toContain('Sending for');
+    expect(html).toContain('You are <strong dir="auto">Amira Test</strong> · signed in');
+    expect(html).toContain('On behalf of <strong dir="auto">Atelier Rahman</strong>');
+    expect(html).toContain('Shown again before you send. You can correct it.');
+    expect(html).toMatch(/<a class="text-link" href="\/account\/businesses">Change<\/a>/);
+    expect(html.indexOf('Sending for')).toBeLessThan(html.indexOf('data-intake'));
+    // The question stays the one page title; the card brings no second one, no Personal, Reuse or Add files.
+    expect(html).toContain('data-title="What do you want to achieve?"');
+    expect(html).toContain('data-intake="' + business + '"');
+    expect(html).not.toMatch(/<h1/);
+    expect(html).not.toMatch(/Personal|Reuse|Add files|No account needed/);
+    expect(html).not.toMatch(/ — | – /);
+  });
+
+  it('falls back to the sign-in address when the account has no display name, and to nothing when it has neither', async () => {
+    user = { name: '   ', email: 'amira@example.invalid' };
+    expect(await open()).toContain('<strong dir="auto">amira@example.invalid</strong> · signed in');
+    user = { name: '', email: '' };
+    const html = await open();
+    expect(html).not.toContain('You are');
+    expect(html).toContain('On behalf of');
+  });
+
+  it('Change opens the one Acting for menu of the header and draws no second menu', () => {
+    const card = source('app/account/request/[workspaceId]/sending-for.tsx');
+    expect(card).toContain('document.getElementById(actingForId)');
+    expect(card).toContain('menu.open = true;');
+    expect(card).toContain('event.preventDefault();');
+    expect(card).not.toMatch(/ActingForMenu|acting-for-panel/);
+    const menu = source('components/ux/acting-for-menu.tsx');
+    expect(menu).toContain("export const actingForId = 'acting-for';");
+    expect(menu).toContain('<details id={actingForId} className="acting-for"');
+  });
+
+  it('keeps the question and the progress words (the form is not changed)', () => {
+    const page = source('app/account/request/[workspaceId]/page.tsx');
+    expect(page).toContain('title="What do you want to achieve?"');
+    const form = source('app/account/request/private-request-intake.tsx');
+    expect(form).toContain('<Intake');
+    expect(source('app/plan/plan-progress.tsx')).toContain('plan-progress-line');
+  });
+});
+
+describe('with CORRIDRA_UX_ACCOUNT_V18 at "false"', () => {
+  it('the page is exactly as before: no card, no new words', async () => {
+    process.env.CORRIDRA_UX_ACCOUNT_V18 = 'false';
+    const html = await open();
+    expect(html).not.toMatch(/Sending for|signed in|On behalf of|Change/);
+    expect(html).toContain('data-intake="' + business + '"');
+    expect(source('app/account/request/[workspaceId]/page.tsx')).toContain(
+      "{uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18') && <SendingFor",
+    );
+  });
+});
