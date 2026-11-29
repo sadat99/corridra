@@ -6178,3 +6178,27 @@ Checks at f236a8f0, all exit 0:
 **Preserved.** Native language review gate OPEN; real-operation gates unchanged; owner decision lines kept; older v4.2 and v4.3 words stay as history, with the new section marking them superseded for new designs.
 
 **Not verified.** Any signed-in production journey; the PR 709 deploy state (G75 fills); Option D scope until the owner answers.
+
+## 29 Nov 2026 - records: Option D Phase 0, owner 29 Nov answers (scribe, for Guardian G76)
+
+**Request.** Record the owner's 29 Nov answers and the Option D Phase 0 package on branch claude/operator-os-d-phase0 (PR 711, draft), from main e8ad1841; authority stamp auth-3ac2ddb4f938 (unchanged at the end of the run). Docs only. No requirement moves to VERIFIED.
+
+**Why.** Owner, 29 Nov 2026, first hand in chat, answering four intake questions: "2- no need of switch. 3-yes. 4-yes, show me visually for approval . 5-ok." Meaning: Option D ships with no off switch (explicit exception to the 28 Nov live-with-off-switch rule, Option D only; settles package decision 29); Inbox under Commercial work and All tools a sidebar index never the landing page; CHANGE rows 5, 8, 9, 10, 12, 14, 17, 26, 30 stay out of Phases 0 and 1 and the owner asked to see them visually (G76 published a private approval page, claude.ai artifact LYt5AJuQuthEQzMU4NHEjY; the owner's chat reply is the binding record and is not yet given); PR 687 closed by G76 on 29 Nov. Guardian G76 decision, recorded as Guardian and not as owner: from Phase 1 the Option D shell replaces menu v3 and the current menus unconditionally; CORRIDRA_UX_TEAM_DESK_V41 (production "true") is not used by Option D and is retired for the shell once it lands; package row 16 keeps every binding independent-review requirement.
+
+**Changed files and behaviour.** docs/agents/ui-direction.md (28 Nov section notes the Option D exception; new Option D row in Current locked decisions; Navigation row and 24 Nov team desk bullet amended; every string tests/design-system-guard.test.mjs reads kept). docs/revamp/specs/team-desk-v4-1.md (decision 1 amended, D3 menu text, section 5 switch note; decisions 2 to 5 and Preserve list untouched). docs/revamp/specs/README.md (index row). docs/PLAN_STATUS.md (row 47, stamp auth-3ac2ddb4f938, WAITING OWNER kept: Phase 0 in PR 711, Phase 1 waits on its merge, CHANGE rows wait owner). docs/V3_LEDGER.md (Option D bullet, Next action with Phase 1 file ownership, PR 710 deploy success; older detail shortened). docs/v3/history/ledger-before-g76-records-option-d-2026-11-29.md (exact copy of the ledger at e8ad1841) and its manifest.json entry (bytes and sha256 computed by script). This entry. No code, tests, ADR, switch or install; docs/revamp/specs/operator-os-option-d/ not edited.
+
+**Verification.** Final run, after all edits: pnpm format:check, node scripts/authority.mjs check, node scripts/v3-context.mjs verify, node --test tests/design-system-guard.test.mjs; exit codes and output lines are in the final report to G76. The first verify run failed the 36 KiB always-read cap (37948 bytes), which is why the snapshot and shortening were needed.
+
+**Preserved.** Native language review gate OPEN; real-operation gates unchanged; 28 Nov live-by-default rule stands for every design except Option D; team desk decisions 2 to 5 stand.
+
+**Decisions and risks.** PLAN_STATUS word kept at WAITING OWNER rather than a new word because nothing is merged or built. The nine CHANGE rows need the owner's visual reply before any build. PR 710 deploy success is as relayed by G76, not re-read here.
+
+**Next action.** Merge PR 711 after checks, then Option D Phase 1 (shell), file ownership in the ledger. Owner reply on the nine CHANGE rows pending. PR 711 head is the tested head named in the commit.
+
+### 29 Nov 2026, G76: owner approves the nine Option D CHANGE rows
+
+**Why.** Owner, 29 Nov 2026, first hand in chat, after the visual approval page (claude.ai artifact LYt5AJuQuthEQzMU4NHEjY): "Option D: approve 5, 8, 9, 10, 12, 14, 17, 26, 30".
+
+**What.** Ledger, PLAN_STATUS row 47 and the ui-direction Option D row now record the approval. The rows stay out of Phases 0 and 1 and are built in later phases, each within the limits its package row states. Row 9 bulk assign is owner/admin only, and self-claim still needs a reviewed policy. Row 26 direct helper contact needs explicit scope, consent and an approved channel, and real outreach still needs the owner's word "live". Row 16 keeps every binding independent review.
+
+**Verified.** pnpm format:check, node scripts/authority.mjs check, node scripts/v3-context.mjs verify, node --test tests/*.test.mjs (results in PR 711).
