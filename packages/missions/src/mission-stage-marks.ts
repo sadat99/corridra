@@ -136,12 +136,17 @@ export class MissionStageMarkService {
       async ({ db, tenantId, actorId, freshMfa }) => {
         if (!(await installed(db))) throw new DomainError(unavailable, 503);
         if (!freshMfa) throw stepUpRequired();
+        // The lock the database guard takes, taken before the replay lookup, so a retry sent while the first attempt is
+        // still being written waits for it and is answered with its stored result.
+        await db.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', [
+          `mission-stage-mark:${tenantId}:${value.missionId}`,
+        ]);
         const earlier = await replay(db, tenantId, value.commandId, hash);
         if (earlier) return earlier;
         await missionExists(db, tenantId, value.missionId);
         const id = randomUUID();
         const version = value.expectedVersion + 1;
-        // A savepoint, so a command id taken by a concurrent retry can still be answered with its stored result.
+        // A savepoint, so a command id taken meanwhile in this workspace can still be answered with its stored result.
         await db.query('SAVEPOINT stage_mark');
         try {
           await db.query(

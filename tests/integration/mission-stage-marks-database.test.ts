@@ -122,6 +122,40 @@ describe('A1 who may mark Visit not needed', () => {
     const again = await s.mark(s.staff(), id, 'not_needed', 0, commandId);
     expect(again).toEqual({ ...first, replayed: true });
     expect(await count(id)).toBe(1);
+    // A retry sent while the first attempt is still being written is answered with the same result.
+    // The mission's mark lock is held here until both attempts wait on it, so they really overlap.
+    const racing = await s.mission();
+    const raceId = randomUUID();
+    const holder = await s.f.owner.connect();
+    let both: Awaited<ReturnType<typeof s.mark>>[];
+    try {
+      await holder.query('BEGIN');
+      await holder.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', [
+        `mission-stage-mark:${s.intakeTenantId}:${racing}`,
+      ]);
+      const attempts = Promise.all([
+        s.mark(s.staff(), racing, 'not_needed', 0, raceId),
+        s.mark(s.staff(), racing, 'not_needed', 0, raceId),
+      ]);
+      await vi.waitFor(
+        async () => {
+          const waiting = (
+            await s.f.owner.query(
+              "SELECT count(*)::int n FROM pg_locks WHERE locktype='advisory' AND NOT granted",
+            )
+          ).rows[0].n;
+          if (waiting < 2) throw new Error('Both attempts are not waiting yet');
+        },
+        { timeout: 10000, interval: 50 },
+      );
+      await holder.query('COMMIT');
+      both = await attempts;
+    } finally {
+      holder.release();
+    }
+    expect(both.map((result) => result.replayed).sort()).toEqual([false, true]);
+    expect(both[0]!.id).toBe(both[1]!.id);
+    expect(await count(racing)).toBe(1);
     await expect(
       s.mark(s.staff(), id, 'not_needed', 0, commandId, 'A different reason for the same id'),
     ).rejects.toMatchObject({
