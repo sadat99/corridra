@@ -1,5 +1,6 @@
 'use client';
 import { DeskParts } from './desk-sections';
+import { wsLane4En } from '../../lib/i18n/ws/ws-lane4';
 import { useOperatorFlags } from './operator-flags';
 import { OperatorWorkbench } from '../../components/operator-workbench';
 import { StatusBadge } from '../../components/access-state';
@@ -195,6 +196,7 @@ export function GovernedAssistance({ tenant, role }: { tenant: string; role: str
       aria-label="Governed AI review"
     >
       <h2>AI assistance and review</h2>
+      <p lang="en">{wsLane4En['wsl4.assist.connectNote']}</p>
       <OperatorWorkbench
         label="AI review workflow sections"
         sections={[
