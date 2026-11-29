@@ -1200,6 +1200,25 @@
       "notes": ""
     },
     {
+      "route": "/operator/all-tools",
+      "file": "apps/web/app/operator/all-tools/page.tsx",
+      "wave": "D",
+      "decisions": {
+        "L1": "not_assessed",
+        "L2": "not_assessed",
+        "L3": "not_assessed",
+        "L4": "n/a",
+        "L5": "n/a",
+        "L6": "n/a",
+        "L7": "n/a",
+        "L8": "n/a",
+        "L9": "n/a",
+        "L10": "not_assessed"
+      },
+      "evidence": [],
+      "notes": ""
+    },
+    {
       "route": "/operator/forgot-password",
       "file": "apps/web/app/operator/forgot-password/page.tsx",
       "wave": "D",
