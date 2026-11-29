@@ -51,14 +51,18 @@ if (process.env.LANGUAGE_FREEZE_WRITE === '1')
  * Follow-up (customer account v18, 29 Nov 2026): the request page's Files, Messages and Details and changes views had
  * borrowed `room.lens.overview`; each now has its own English-only key (`room.lens.files`, `room.lens.messages`,
  * `room.lens.details`), so every number rose by 3 (1286 to 1289 and so on); additions only, the freeze gained 3 lines.
+ * Follow-up (customer account v18, 29 Nov 2026, Delegations hub): the three cards take the canvas words, so eight English
+ * values changed under the same keys (`home.v44.acct.del.organise`, `.organise.note`, `.organise.open`, `.participate`,
+ * `.participate.note`, `.participate.open`, `.run`, `.run.note`; no language holds words for them) and one English-only key
+ * was added (`home.v44.acct.del.run.open`), so every number rose by 1 (1289 to 1290 and so on). Awaits the reviewers' ruling.
  */
 const untranslated: Record<OtherLocale, number> = {
-  bn: 1289, // L1
-  zh: 1289, // L2
-  es: 1294, // L3
-  ar: 1309, // L4
-  fr: 1315, // L5
-  de: 1311, // L6
+  bn: 1290, // L1
+  zh: 1290, // L2
+  es: 1295, // L3
+  ar: 1310, // L4
+  fr: 1316, // L5
+  de: 1312, // L6
 };
 
 describe('English is frozen', () => {
@@ -154,13 +158,13 @@ describe('a translated page carries no note', () => {
 // English-only `home.v44.*` keys, so every line moved once more; no language file changed. The My Businesses and Delegations words (16 `home.v44.acct.*` keys) moved every line again. The three
 // request page view keys (`room.lens.files`, `room.lens.messages`, `room.lens.details`, English only) moved every line once more.
 const catalogueHash: Record<(typeof localeCodes)[number], string> = {
-  en: '42024120d751e263',
-  bn: '24b6051df779a383',
-  zh: 'def3e6ef9b545ebd',
-  es: 'b8b2ca845b94fe57',
-  ar: '9807708eb48de959',
-  fr: '327c57fe00eb264e',
-  de: 'b3227d082b79cfdd',
+  en: 'aae12cb4bf743fa4',
+  bn: '0999a30fb40fae60',
+  zh: '34164d0f2e6a5d70',
+  es: 'cad2c0616c45a012',
+  ar: 'a678c146470aa539',
+  fr: 'b85541bf0a25dfb0',
+  de: 'e1646b488305bca2',
 };
 
 describe('each catalogue is exactly the recorded one', () => {
