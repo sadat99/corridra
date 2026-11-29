@@ -43,7 +43,6 @@ function rulesOf(source: string, context: string[] = []): Rule[] {
   return out;
 }
 
-const teamRules = rulesOf(teamNav);
 const leftRules = rulesOf(leftNav);
 const find = (rules: Rule[], selector: string, within?: RegExp) =>
   rules.filter(
