@@ -155,16 +155,16 @@ export function RoomWithdraw({
           />
           <p>The Corridra team stops work on it. You can restore it later.</p>
           <button type="submit" className="button button-primary" disabled={working}>
-            Withdraw request
+            Withdraw Request
           </button>{' '}
           <button type="button" className="text-link" onClick={() => setAsking(false)}>
-            Keep the request
+            Keep the Request
           </button>
           {note ? <p role={note.alert ? 'alert' : 'status'}>{note.text}</p> : null}
         </form>
       ) : (
         <button type="button" className="text-link" onClick={() => setAsking(true)}>
-          Withdraw request
+          Withdraw Request
         </button>
       )}
     </div>
