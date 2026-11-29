@@ -171,3 +171,25 @@ test('the three pages send the requests recorded for them', async ({ page }) => 
   if (process.env.LANE4_RECORD) writeFileSync(process.env.LANE4_RECORD, `${lines.join('\n')}\n`);
   expect(lines.some((line) => line.startsWith('POST'))).toBe(false);
 });
+
+// Evidence only: LANE4_SHOTS=<folder> saves each changed page at 390, 768 and 1440. Nothing is asserted.
+test('page pictures for review (only when LANE4_SHOTS is set)', async ({ page }) => {
+  test.skip(!process.env.LANE4_SHOTS, 'LANE4_SHOTS not set');
+  for (const [name, path, publications] of [
+    ['reports', '/operator/delivery', threeReports],
+    ['assistance', '/operator/assistance', []],
+    ['health', '/operator/health', []],
+  ] as const) {
+    for (const width of [390, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, path, [...publications]);
+      await page.waitForTimeout(500);
+      await page.screenshot({
+        path: `${process.env.LANE4_SHOTS}/${name}-${width}.png`,
+        fullPage: true,
+      });
+      await page.unrouteAll({ behavior: 'ignoreErrors' });
+      page.removeAllListeners('request');
+    }
+  }
+});
