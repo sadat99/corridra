@@ -413,7 +413,7 @@ for (const [slug, label, heading] of statusPages) {
   test(`Status, switch on: ${label} is a segment of Status with its own body`, async ({ page }) => {
     await open(page, `/operator/${slug}`, { v41: true });
     await expect(page.locator('h1')).toHaveCount(1);
-    await expect(page.locator('h1')).toHaveText('Status');
+    await expect(page.locator('h1')).toHaveText('System Status');
     const links = segments(page).getByRole('link');
     await expect(links).toHaveText(['Operations', 'Dashboard', 'Health', 'Readiness']);
     await expect(segments(page).locator('[aria-current="page"]')).toHaveText(label);
@@ -837,7 +837,7 @@ for (const [slug, title, panelHeading] of [
   ['health', 'Recovery and health', '#ops-health > h3'],
   ['audit', 'Access and audit', '#workspace-audit .ux-panel-heading h2'],
   ['controls', 'Workspace controls', '#workspace-controls .ux-controls-heading h2'],
-  ['sources', 'Sources and claims', '#workspace-sources .ux-panel-heading h2'],
+  ['sources', 'Sources and Claims', '#workspace-sources .ux-panel-heading h2'],
   ['delivery', 'Reports', '#workspace-delivery h2'],
 ] as const) {
   test(`switch off: /operator/${slug} prints "${title}" once, and the panel keeps its heading for screen readers`, async ({
@@ -970,8 +970,8 @@ test('Team and access, switch on: Audit has one title and its one action on the 
 }) => {
   await open(page, '/operator/audit', { v41: true });
   await expect(page.locator('h1')).toHaveCount(1);
-  await expect(page.locator('h1')).toHaveText('Team and access');
-  await expect(segments(page).getByRole('link')).toHaveText(['People and access', 'Audit']);
+  await expect(page.locator('h1')).toHaveText('Team & Access');
+  await expect(segments(page).getByRole('link')).toHaveText(['Team & Access', 'Audit']);
   await expect(segments(page).locator('[aria-current="page"]')).toHaveText('Audit');
   const audit = page.locator('#workspace-audit');
   await expect(audit.locator('.ux-panel-heading')).toHaveCount(0);
@@ -1028,8 +1028,8 @@ test('Team and access, switch on: People and access has one title; member and ro
   await expect(page.getByRole('tab', { name: 'Invite a team member' })).toBeVisible();
   await expect(page.locator('#workspace-members-heading')).not.toHaveClass(/sr-only/);
   await open(page, '/operator/controls', { v41: true });
-  await expect(page.locator('h1')).toHaveText('Team and access');
-  await expect(segments(page).locator('[aria-current="page"]')).toHaveText('People and access');
+  await expect(page.locator('h1')).toHaveText('Team & Access');
+  await expect(segments(page).locator('[aria-current="page"]')).toHaveText('Team & Access');
   await expectReadersOnly(page, 'Workspace controls');
   const controls = page.locator('#workspace-controls');
   await expect(controls.getByText('Workspace settings', { exact: true })).toHaveCount(0);
@@ -1076,7 +1076,7 @@ test('Team and access, switch on: an admin sees Audit alone, with no segments an
   page,
 }) => {
   await open(page, '/operator/audit', { v41: true, role: 'admin' });
-  await expect(page.locator('h1')).toHaveText('Team and access');
+  await expect(page.locator('h1')).toHaveText('Team & Access');
   await expect(segments(page)).toHaveCount(0);
   await expect(page.locator('#workspace-audit')).toBeVisible();
   await expect(page.locator('#workspace-controls')).toHaveCount(0);

@@ -136,21 +136,7 @@
 [dir='rtl'] .ux-team-sidebar summary[aria-current='true'] {
   box-shadow: inset -3px 0 0 var(--selected);
 }
-.ux-team-chevron {
-  margin-inline-start: auto;
-  transition: transform 120ms ease;
-}
-.ux-team-group[open] .ux-team-chevron {
-  transform: rotate(90deg);
-}
-.ux-team-group ul {
-  margin-top: var(--space-1);
-  padding-inline-start: var(--space-4);
-}
-.ux-team-group ul a {
-  font-weight: 500;
-  font-size: var(--text-md);
-}
+
 .ux-team-sidebar .operator-icon {
   flex: none;
   width: 1.25rem;
@@ -163,11 +149,6 @@
   }
   .ux-app-name {
     display: none;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ux-team-chevron {
-    transition: none;
   }
 }
 

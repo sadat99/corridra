@@ -3,10 +3,10 @@ import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { fixtureTenant, secondTenant, startMenuFixture } from './team-menu-v3-fixture';
 
-// Menu v3 (team desk v4.1 unit D3) in a browser, with the real stylesheets (the menu fixture): four labelled groups
-// of plain links, no expander, no second list and no number; the bar is navy to the window's edge and scrolls with
-// the page; each role sees only what it may open; the icon rail and the phone drawer keep working; and with the
-// switch off the sidebar is the one it was.
+// The Option D staff menu in a browser, with the real stylesheets (the menu fixture): Today, four headed groups of
+// plain links and an All Tools row at the foot, no expander, no second list and no number; the bar is navy to the
+// window's edge and scrolls with the page; each role sees only what it may open; the icon rail and the phone drawer
+// keep working; and the same menu is drawn whatever the team desk switch says (it no longer chooses the menu).
 let fixture: Awaited<ReturnType<typeof startMenuFixture>>;
 test.beforeAll(async () => {
   fixture = await startMenuFixture();
@@ -32,7 +32,7 @@ async function open(
     `${fixture.origin}${address}${address.includes('?') ? '&' : '?'}${query}${hash === undefined ? '' : '#' + hash}`,
   );
   const sidebar = page.locator('#workspace-navigation');
-  if (size.width < 1024) await page.getByRole('button', { name: 'Sections', exact: true }).click();
+  if (size.width < 1024) await page.getByRole('button', { name: 'Menu', exact: true }).click();
   await expect(sidebar).toBeVisible();
   await page.mouse.move(Math.round(size.width * 0.7), 450);
   return sidebar;
@@ -40,39 +40,33 @@ async function open(
 const names = (page: Page, group: string) =>
   page.getByRole('group', { name: group, exact: true }).getByRole('link').allInnerTexts();
 
-test('switch off: the sidebar is the one it was (no group headings, the Admin expander, no workspace row)', async ({
-  page,
-}) => {
-  for (const query of ['role=owner', 'role=owner&desk=on&reports=on']) {
-    const sidebar = await open(page, query);
-    await expect(sidebar).not.toHaveAttribute('data-menu', /.*/);
-    await expect(sidebar.locator('details.ux-team-group')).toHaveCount(1);
-    await expect(sidebar.locator('.ux-team-menu-heading')).toHaveCount(0);
-    await expect(sidebar.getByRole('link', { name: 'All Workspaces' })).toHaveCount(0);
-    await expect(sidebar.getByRole('link', { name: 'Inbox' })).toHaveCount(0);
-  }
-  await expect(page.locator('#workspace-navigation .ux-team-pins')).toHaveCount(1);
-  // The bar keeps its own scroll and its fixed place, as before.
-  expect(
-    await page.locator('.ux-leftnav-rail').evaluate((el) => getComputedStyle(el).position),
-  ).toBe('fixed');
-});
+const full = 'supply=on&reports=on&programmes=on&owner=on&issuer=on';
+const w = `?workspace=${fixtureTenant}`;
 
-test('switch on: four groups, every item one plain link, no expander and no number', async ({
+test('Today, four headed groups and All Tools: every item one plain link, no expander and no number', async ({
   page,
 }) => {
-  const sidebar = await open(page, 'v41=on&supply=on&reports=on&desk=on');
-  await expect(sidebar).toHaveAttribute('data-menu', 'v3');
+  const sidebar = await open(page, `v41=on&${full}`);
+  await expect(sidebar).toHaveAttribute('data-menu', 'staff');
   expect(await sidebar.locator('.ux-team-menu-heading').allInnerTexts()).toEqual([
-    'Work',
-    'People and companies',
-    'Results',
-    'Admin',
+    'Commercial Work',
+    'Delegations',
+    'Network',
+    'Business',
   ]);
-  expect(await names(page, 'Work')).toEqual(['Today', 'Missions', 'Meetings', 'Inbox']);
-  expect(await names(page, 'People and companies')).toEqual(['Companies', 'Helpers', 'Supply']);
-  expect(await names(page, 'Results')).toEqual(['Money', 'Reports']);
-  expect(await names(page, 'Admin')).toEqual(['Team and access', 'Settings', 'Status']);
+  expect(await names(page, 'Commercial Work')).toEqual(['Missions', 'Meetings', 'Inbox']);
+  expect(await names(page, 'Delegations')).toEqual(['Programmes']);
+  expect(await names(page, 'Network')).toEqual(['Companies', 'Supply', 'Helpers']);
+  expect(await names(page, 'Business')).toEqual([
+    'Money',
+    'Reports',
+    'Routes & Settings',
+    'Team & Access',
+    'System Status',
+  ]);
+  // Today stands alone with no heading; All Tools is at the foot, behind a rule, inside the navigation landmark.
+  await expect(sidebar.getByRole('link', { name: 'Today', exact: true })).toHaveCount(1);
+  await expect(sidebar.getByRole('link', { name: 'All Tools', exact: true })).toHaveCount(1);
   await expect(sidebar.locator('details, summary, .ux-team-pins, .ux-team-pin-count')).toHaveCount(
     0,
   );
@@ -80,21 +74,23 @@ test('switch on: four groups, every item one plain link, no expander and no numb
   expect(await sidebar.innerText()).not.toMatch(/\d/);
   const href = (name: string) =>
     sidebar.getByRole('link', { name, exact: true }).getAttribute('href');
-  const w = `?workspace=${fixtureTenant}`;
   expect(await href('All Workspaces')).toBe('/workspace');
   expect(await href('Today')).toBe(`/operator${w}`);
   expect(await href('Missions')).toBe(`/operator/missions${w}`);
   expect(await href('Meetings')).toBe(`/operator/meetings${w}`);
-  // Unit D18: Inbox is a page of its own; it opens on its first list.
   expect(await href('Inbox')).toBe(`/operator/inbox${w}`);
+  expect(await href('Programmes')).toBe(
+    `/operator/inbox?workspace=${fixtureTenant}&tab=applications`,
+  );
   expect(await href('Companies')).toBe(`/operator/research${w}`);
   expect(await href('Helpers')).toBe(`/operator/network${w}`);
   expect(await href('Supply')).toBe(`/operator/supply${w}`);
   expect(await href('Money')).toBe(`/operator/commercial${w}`);
   expect(await href('Reports')).toBe(`/operator/delivery${w}`);
-  expect(await href('Team and access')).toBe(`/operator/controls${w}`);
-  expect(await href('Settings')).toBe(`/operator/settings${w}`);
-  expect(await href('Status')).toBe(`/operator/operations${w}`);
+  expect(await href('Routes & Settings')).toBe(`/operator/settings${w}`);
+  expect(await href('Team & Access')).toBe(`/operator/controls${w}`);
+  expect(await href('System Status')).toBe(`/operator/operations${w}`);
+  expect(await href('All Tools')).toBe(`/operator/all-tools${w}`);
   await expect(sidebar.getByRole('link', { name: 'Today', exact: true })).toHaveAttribute(
     'aria-current',
     'page',
@@ -102,7 +98,7 @@ test('switch on: four groups, every item one plain link, no expander and no numb
   await expect(sidebar.locator('[aria-current]')).toHaveCount(1);
 });
 
-test('switch on, section addresses off: the old # links, workspace kept', async ({ page }) => {
+test('section addresses off: the old # links, workspace kept', async ({ page }) => {
   const sidebar = await open(page, 'v41=on&urls=off');
   const href = (name: string) =>
     sidebar.getByRole('link', { name, exact: true }).getAttribute('href');
@@ -110,55 +106,67 @@ test('switch on, section addresses off: the old # links, workspace kept', async 
   expect(await href('Inbox')).toBe(`/operator/inbox?workspace=${fixtureTenant}`);
 });
 
-test('each role sees only what it may open; Supply only while its pages exist', async ({
+test('the menu is the same whatever the team desk switch says; without the Inbox page its rows open the Settings tabs', async ({
+  page,
+}) => {
+  const links = async (query: string) =>
+    (await open(page, query)).locator('a').evaluateAll((all) => all.map((a) => a.textContent));
+  const on = await links(`v41=on&${full}`);
+  expect(await links(full)).toEqual(on);
+  await expect(page.locator('#workspace-navigation')).toHaveAttribute('data-menu', 'staff');
+  const sidebar = await open(page, `inbox=off&reports=on&programmes=on&role=admin`);
+  await expect(sidebar.getByRole('link', { name: 'Inbox', exact: true })).toHaveAttribute(
+    'href',
+    `/operator/settings?workspace=${fixtureTenant}&tab=settings-reports`,
+  );
+  await expect(sidebar.getByRole('link', { name: 'Programmes', exact: true })).toHaveAttribute(
+    'href',
+    `/operator/settings?workspace=${fixtureTenant}&tab=settings-applications`,
+  );
+});
+
+test('each role sees only what it may open; Supply and Delegations only while they exist', async ({
   page,
 }) => {
   const seen = async (query: string) =>
-    (await open(page, `v41=on&${query}`)).locator('.ux-team-menu-group a').allInnerTexts();
-  expect(await seen('role=operator&supply=on')).toEqual([
+    (await open(page, `v41=on&${query}`)).locator('#workspace-navigation a').allInnerTexts();
+  expect(await seen('role=operator&supply=on&programmes=on')).toEqual([
+    'All Workspaces',
     'Today',
     'Missions',
     'Meetings',
     'Companies',
-    'Helpers',
     'Supply',
+    'Helpers',
     'Money',
     'Reports',
-    'Settings',
-    'Status',
+    'System Status',
+    'All Tools',
   ]);
-  // An operator's Settings is Assistance, the one place of Settings that role may open.
-  expect(
-    await page
-      .locator('#workspace-navigation')
-      .getByRole('link', { name: 'Settings', exact: true })
-      .getAttribute('href'),
-  ).toBe(`/operator/assistance?workspace=${fixtureTenant}`);
+  // An operator has no Routes & Settings row: Assistance is reached through All Tools (and Ctrl K).
   expect(await seen('role=viewer')).toEqual([
+    'All Workspaces',
     'Today',
     'Missions',
     'Meetings',
     'Companies',
     'Money',
     'Reports',
+    'All Tools',
   ]);
-  await expect(page.getByRole('group', { name: 'Admin', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('group', { name: 'Delegations', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('group', { name: 'Business', exact: true })).toHaveCount(1);
   expect(await seen('role=owner')).not.toContain('Supply');
-  expect(await seen('role=none&supply=on')).toEqual([
-    'Today',
-    'Missions',
-    'Meetings',
-    'Companies',
-    'Money',
-    'Reports',
-  ]);
+  expect(await seen('role=owner')).not.toContain('Programmes');
+  expect(await seen('role=admin&programmes=on')).toContain('Programmes');
+  expect(await seen('role=none&supply=on&programmes=on')).toEqual(await seen('role=viewer'));
 });
 
-test('the lit item follows the address: a segment lights its item, a queue tab lights Inbox', async ({
+test('the lit item follows the address: a segment lights its item, a queue tab lights Inbox, applications light Programmes', async ({
   page,
 }) => {
   const lit = async (path: string) => {
-    const sidebar = await open(page, 'v41=on&supply=on', { width: 1440 }, path);
+    const sidebar = await open(page, `v41=on&${full}`, { width: 1440 }, path);
     await expect(sidebar.locator('[aria-current]')).toHaveCount(1);
     const link = sidebar.locator('[aria-current]');
     return [await link.innerText(), await link.getAttribute('aria-current')];
@@ -168,20 +176,25 @@ test('the lit item follows the address: a segment lights its item, a queue tab l
   expect(await lit('/operator/sources')).toEqual(['Companies', 'true']);
   expect(await lit('/operator/evidence')).toEqual(['Companies', 'true']);
   expect(await lit('/operator/network')).toEqual(['Helpers', 'page']);
-  expect(await lit('/operator/audit')).toEqual(['Team and access', 'true']);
-  expect(await lit('/operator/assistance')).toEqual(['Settings', 'true']);
-  expect(await lit('/operator/control-center')).toEqual(['Settings', 'true']);
-  expect(await lit('/operator/owner')).toEqual(['Settings', 'true']);
-  expect(await lit('/operator/health')).toEqual(['Status', 'true']);
-  expect(await lit('/operator/readiness')).toEqual(['Status', 'true']);
-  expect(await lit('/operator/dashboard')).toEqual(['Status', 'true']);
+  expect(await lit('/operator/audit')).toEqual(['Team & Access', 'true']);
+  expect(await lit('/operator/assistance')).toEqual(['Routes & Settings', 'true']);
+  expect(await lit('/operator/control-center')).toEqual(['Routes & Settings', 'true']);
+  expect(await lit('/operator/owner')).toEqual(['Routes & Settings', 'true']);
+  expect(await lit('/operator/health')).toEqual(['System Status', 'true']);
+  expect(await lit('/operator/readiness')).toEqual(['System Status', 'true']);
+  expect(await lit('/operator/dashboard')).toEqual(['System Status', 'true']);
   expect(await lit('/operator/supply')).toEqual(['Supply', 'page']);
   expect(await lit('/operator/supply/missions/abc')).toEqual(['Supply', 'true']);
-  expect(await lit('/operator/settings')).toEqual(['Settings', 'page']);
+  expect(await lit('/operator/settings')).toEqual(['Routes & Settings', 'page']);
   expect(await lit('/operator/inbox')).toEqual(['Inbox', 'page']);
   expect(await lit('/operator/inbox?tab=erasure')).toEqual(['Inbox', 'page']);
+  expect(await lit('/operator/inbox?tab=services')).toEqual(['Inbox', 'page']);
+  expect(await lit('/operator/inbox?tab=applications')).toEqual(['Programmes', 'page']);
+  expect(await lit('/operator/invoice-issuer')).toEqual(['Money', 'true']);
+  expect(await lit('/operator/all-tools')).toEqual(['All Tools', 'page']);
   // An old address of a queue inside Settings still lights Inbox (the workspace sends it on to the Inbox page).
   expect(await lit('/operator/settings?tab=settings-erasure')).toEqual(['Inbox', 'true']);
+  expect(await lit('/operator/settings?tab=settings-applications')).toEqual(['Programmes', 'true']);
   expect(await lit('/operator#workspace-commercial')).toEqual(['Money', 'page']);
   expect(await lit('/operator/settings?tab=settings-reports')).toEqual(['Inbox', 'true']);
   // A tab chosen on the page changes ?tab= without a page load; the menu follows it.
@@ -191,14 +204,46 @@ test('the lit item follows the address: a segment lights its item, a queue tab l
     window.history.replaceState(window.history.state, '', url);
     document.body.click();
   });
-  await expect(page.locator('#workspace-navigation [aria-current]')).toHaveText('Settings');
-  // The Authenticator is reached from the avatar menu: nothing in the sidebar is lit.
-  const sidebar = await open(page, 'v41=on', { width: 1440 }, '/operator/authenticator');
-  await expect(sidebar.locator('[aria-current]')).toHaveCount(0);
+  await expect(page.locator('#workspace-navigation [aria-current]')).toHaveText(
+    'Routes & Settings',
+  );
+  // The Authenticator and Problem Reports are reached from the account menu: nothing in the sidebar is lit.
+  for (const path of ['/operator/authenticator', '/operator/problem-reports']) {
+    const sidebar = await open(page, 'v41=on', { width: 1440 }, path);
+    await expect(sidebar.locator('[aria-current]')).toHaveCount(0);
+  }
+});
+
+test('the header names the place in plain text and the bell is called Notifications', async ({
+  page,
+}) => {
+  await open(page, `v41=on&${full}`, { width: 1440 }, '/operator/missions');
+  const crumb = page.getByRole('navigation', { name: 'Breadcrumb' });
+  await expect(crumb.locator('li').last()).toHaveText('Missions');
+  await expect(crumb.locator('li').last()).toHaveAttribute('aria-current', 'page');
+  await expect(crumb).toContainText('Commercial Work');
+  await expect(crumb).toContainText('Synthetic request operations');
+  await expect(crumb.getByRole('link')).toHaveCount(0);
+  await open(page, `v41=on&${full}`, { width: 1440 }, '/operator/health');
+  await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('Business');
+  await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('System Status');
+  await open(page, `v41=on&${full}`, { width: 1440 }, '/operator/all-tools');
+  await expect(
+    page.getByRole('navigation', { name: 'Breadcrumb' }).locator('li').last(),
+  ).toHaveText('All Tools');
+  await expect(page.getByRole('button', { name: 'Notifications' })).toBeVisible();
+  // On a phone only the destination shows, and on a small phone the breadcrumb is hidden.
+  await open(page, `v41=on&${full}`, { width: 768 }, '/operator/missions');
+  await expect(
+    page.getByRole('navigation', { name: 'Breadcrumb' }).locator('li:visible'),
+  ).toHaveText(['Missions']);
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toBeHidden();
 });
 
 test('the bar is navy to the edge and scrolls with the page', async ({ page }) => {
-  const sidebar = await open(page, 'v41=on&supply=on&tall=on', { width: 1440, height: 700 });
+  const sidebar = await open(page, `v41=on&${full}&tall=on`, { width: 1440, height: 700 });
   const facts = () =>
     page.evaluate(() => {
       const nav = document.querySelector('#workspace-navigation') as HTMLElement;
@@ -233,38 +278,30 @@ test('the bar is navy to the edge and scrolls with the page', async ({ page }) =
   const after = await facts();
   expect(Math.round(before.top - after.top)).toBe(300);
   // The last item is reachable by scrolling the page at a short window: nothing is cut off inside the bar.
-  await sidebar.getByRole('link', { name: 'Status', exact: true }).scrollIntoViewIfNeeded();
-  await expect(sidebar.getByRole('link', { name: 'Status', exact: true })).toBeInViewport();
+  await sidebar.getByRole('link', { name: 'All Tools', exact: true }).scrollIntoViewIfNeeded();
+  await expect(sidebar.getByRole('link', { name: 'All Tools', exact: true })).toBeInViewport();
 });
 
 for (const width of widths)
-  test(`${width} px: no sideways scroll, 44 px targets, axe clean, switch on and off`, async ({
-    page,
-  }) => {
-    for (const state of ['on', 'off'] as const) {
-      const query = state === 'on' ? 'v41=on&supply=on&reports=on' : 'desk=on&reports=on';
+  test(`${width} px: no sideways scroll, 44 px targets, axe clean`, async ({ page }) => {
+    for (const query of [`v41=on&${full}`, full]) {
       const sidebar = await open(page, query, { width });
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
         ),
       ).toBeLessThanOrEqual(0);
-      // The state under test is the one drawn: menu v3 with its thirteen links, or the sidebar before it.
-      if (state === 'on') {
-        await expect(sidebar).toHaveAttribute('data-menu', 'v3');
-        await expect(sidebar.getByRole('link')).toHaveCount(13);
-      } else await expect(sidebar).not.toHaveAttribute('data-menu', /.*/);
-      if (state === 'on')
-        for (const link of await sidebar.getByRole('link').all()) {
-          const box = (await link.boundingBox())!;
-          expect(box.height).toBeGreaterThanOrEqual(44);
-          expect(box.width).toBeGreaterThanOrEqual(44);
-        }
-      if (shots) await page.screenshot({ path: `${shots}menu-${state}-${width}.png` });
-      if (state === 'on') {
-        const results = await new AxeBuilder({ page }).include('.ux-leftnav-rail').analyze();
-        expect(results.violations.map((v) => v.id)).toEqual([]);
+      await expect(sidebar).toHaveAttribute('data-menu', 'staff');
+      // Today, the thirteen rows of the owner's menu and All Tools, and All Workspaces: sixteen links.
+      await expect(sidebar.getByRole('link')).toHaveCount(16);
+      for (const link of await sidebar.getByRole('link').all()) {
+        const box = (await link.boundingBox())!;
+        expect(box.height).toBeGreaterThanOrEqual(44);
+        expect(box.width).toBeGreaterThanOrEqual(44);
       }
+      if (shots) await page.screenshot({ path: `${shots}menu-${width}.png` });
+      const results = await new AxeBuilder({ page }).include('.ux-leftnav-rail').analyze();
+      expect(results.violations.map((v) => v.id)).toEqual([]);
     }
   });
 
@@ -272,7 +309,7 @@ test('icons only: every item keeps its name and a 44 px target; group names stay
   page,
 }) => {
   await page.addInitScript(() => window.localStorage.setItem('corridra.leftnav.collapsed', 'true'));
-  const sidebar = await open(page, 'v41=on&supply=on');
+  const sidebar = await open(page, `v41=on&${full}`);
   await expect(page.locator('.ux-leftnav-frame')).toHaveAttribute('data-collapsed', 'true');
   for (const link of await sidebar.getByRole('link').all()) {
     const box = (await link.boundingBox())!;
@@ -280,9 +317,7 @@ test('icons only: every item keeps its name and a 44 px target; group names stay
     expect(Math.round(box.height)).toBeGreaterThanOrEqual(44);
     expect(await link.getAttribute('title')).toBeTruthy();
   }
-  await expect(page.getByRole('group', { name: 'People and companies', exact: true })).toHaveCount(
-    1,
-  );
+  await expect(page.getByRole('group', { name: 'Network', exact: true })).toHaveCount(1);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -296,11 +331,11 @@ test('icons only: every item keeps its name and a 44 px target; group names stay
 test('phone drawer: opens as a dialog, Escape closes it and returns focus, keyboard reaches every item', async ({
   page,
 }) => {
-  const sidebar = await open(page, 'v41=on&supply=on', { width: 390, height: 844 });
+  const sidebar = await open(page, `v41=on&${full}`, { width: 390, height: 844 });
   await expect(page.getByRole('dialog', { name: 'Team sections' })).toBeVisible();
   const count = await sidebar.getByRole('link').count();
-  expect(count).toBe(13);
-  // Close menu, the workspace switch, then the thirteen links, in order.
+  expect(count).toBe(16);
+  // Close menu, the workspace switch, then the sixteen links, in order.
   await expect(page.getByRole('button', { name: 'Close menu' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(sidebar.getByLabel('Workspace', { exact: true })).toBeFocused();
@@ -316,7 +351,15 @@ test('phone drawer: opens as a dialog, Escape closes it and returns focus, keybo
   }
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Sections', exact: true })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Menu', exact: true })).toBeFocused();
+});
+
+test('the old Back to workspace sections link (#workspace-navigation) opens the drawer on a phone', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${fixture.origin}/operator?v41=on#workspace-navigation`);
+  await expect(page.getByRole('dialog', { name: 'Team sections' })).toBeVisible();
 });
 
 /** The reads the mounted workspace makes, answered as an empty sample workspace. */
@@ -345,30 +388,28 @@ async function answerWorkspace(page: Page, role = 'owner') {
   await page.route('**/api/notifications?*', (route) => route.fulfill({ json: [] }));
 }
 
-test('switch off, workspace mounted: the toolbar and the second tab bar are where they were', async ({
+test('switch off, workspace mounted: the toolbar is where it was, one select, the same menu and the strip under the title', async ({
   page,
 }) => {
   await answerWorkspace(page);
-  await open(page, 'mount=on&desk=on', { width: 1440 }, '/operator/missions');
+  await open(page, 'mount=on', { width: 1440 }, '/operator/missions');
   const toolbar = page.locator('.operator-toolbar');
   await expect(toolbar.locator('select#operator-workspace-select')).toHaveCount(1);
   await expect(toolbar.getByRole('link', { name: 'All Workspaces' })).toHaveCount(1);
   await expect(toolbar.getByRole('link', { name: 'Sign-In and Access Help' })).toHaveCount(1);
   await expect(toolbar.getByRole('button', { name: 'Sign Out' })).toHaveCount(1);
   await expect(page.locator('#workspace-navigation select')).toHaveCount(0);
-  await expect(page.locator('nav.ux-team-second')).toHaveCount(1);
+  await expect(page.locator('#workspace-navigation')).toHaveAttribute('data-menu', 'staff');
+  // The Navigation v1 second level is gone under any switch: the strip is the one segment component.
+  await expect(page.locator('nav.ux-team-second')).toHaveCount(0);
+  await expect(page.locator('.ux-team-pins')).toHaveCount(0);
 });
 
 test('switch on, workspace mounted: no second tab bar, no toolbar; the switch is at the top of the menu and still asks before clearing entries', async ({
   page,
 }) => {
   await answerWorkspace(page);
-  const sidebar = await open(
-    page,
-    'v41=on&mount=on&desk=on',
-    { width: 1440 },
-    '/operator/missions',
-  );
+  const sidebar = await open(page, 'v41=on&mount=on', { width: 1440 }, '/operator/missions');
   await expect(page.locator('nav.ux-team-second')).toHaveCount(0);
   await expect(page.locator('.operator-toolbar')).toHaveCount(0);
   // One control with the id it always had, now the first thing in the menu.
@@ -409,6 +450,8 @@ test('switch on, workspace mounted: no second tab bar, no toolbar; the switch is
   await select.selectOption(secondTenant);
   await expect(select).toHaveValue(secondTenant);
   expect(asked).toBe(0);
+  // One polite line says where the person is now.
+  await expect(sidebar.getByRole('status')).toHaveText('Now in Second workspace.');
   // After an entry in a form of the workspace, the same question as before; staying keeps the workspace.
   await page.evaluate(() => {
     window.location.hash = '#workspace-research';
@@ -531,15 +574,15 @@ test('one link per destination: no address twice in the menu, and the page does 
 
 // Audit of 25 Nov 2026, staff-admin-16: at 1440 x 900 the menu ended below the window, so Status was cut and
 // "Collapse menu" was off screen.
-test('at 1440 x 900 the whole menu, down to Status and Collapse menu, is on the first screen with 44 px rows', async ({
+test('at 1440 x 900 the fourteen rows, four headings, All Tools and Collapse Menu are on the first screen with 44 px rows', async ({
   page,
 }) => {
-  for (const query of ['v41=on&supply=on&reports=on&role=owner', 'v41=on&supply=on&role=admin']) {
+  for (const query of [`v41=on&${full}&role=owner`, `v41=on&${full}&role=admin`]) {
     const sidebar = await open(page, query, { width: 1440, height: 900 });
     await expect(sidebar.getByLabel('Workspace', { exact: true })).toBeVisible();
-    const status = (await sidebar.getByRole('link', { name: 'Status' }).boundingBox())!;
-    expect(status.y + status.height).toBeLessThanOrEqual(900);
-    const collapse = (await page.getByRole('button', { name: 'Collapse menu' }).boundingBox())!;
+    const tools = (await sidebar.getByRole('link', { name: 'All Tools' }).boundingBox())!;
+    expect(tools.y + tools.height).toBeLessThanOrEqual(900);
+    const collapse = (await page.getByRole('button', { name: /collapse menu/i }).boundingBox())!;
     expect(collapse.y + collapse.height).toBeLessThanOrEqual(900);
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
     for (const height of await sidebar
@@ -555,14 +598,11 @@ test('at 1440 x 900 the whole menu, down to Status and Collapse menu, is on the 
     for (let index = 1; index < tops.length; index += 1)
       expect(tops[index]![0]!).toBeGreaterThanOrEqual(tops[index - 1]![1]! - 0.5);
   }
-  // A tall window keeps the roomier spacing.
-  const tall = await open(page, 'v41=on&supply=on&role=owner', { width: 1440, height: 1200 });
-  expect(await tall.evaluate((nav) => getComputedStyle(nav).rowGap)).toBe('16px');
 });
 
 // Audit of 25 Nov 2026, staff-admin-03: the search listed the old maps, so "helpers" found nothing and "network"
 // found the page the menu calls Helpers.
-test('search: with the switch on a page is found by the word the menu shows; off, the old words stay', async ({
+test('search: a page is found by the word the menu shows, and Assistance is found for an operator', async ({
   page,
 }) => {
   const search = async (query: string, words: string) => {
@@ -573,30 +613,27 @@ test('search: with the switch on a page is found by the word the menu shows; off
     await dialog.getByRole('combobox').fill(words);
     return dialog.getByRole('option');
   };
-  const on = 'v41=on&supply=on&reports=on&role=owner';
-  await expect(await search(on, 'helpers')).toHaveText([/Open Helpers.*People and companies/s]);
+  const on = `v41=on&${full}&role=owner`;
+  await expect(await search(on, 'helpers')).toHaveText([/Open Helpers.*Network/s]);
   await expect((await search(on, 'helpers')).first()).toHaveAttribute(
     'href',
     `/operator/network?workspace=${fixtureTenant}`,
   );
   await expect(await search(on, 'network')).toHaveCount(0);
-  await expect((await search(on, 'status')).filter({ hasText: 'Open ' })).toHaveText([
-    /Open Operations.*Status/s,
-    /Open Dashboard.*Status/s,
-    /Open Health.*Status/s,
-    /Open Readiness.*Status/s,
+  await expect((await search(on, 'system status')).filter({ hasText: 'Open ' })).toHaveText([
+    /Open System Status.*Business/s,
   ]);
-  await expect((await search(on, 'team and access')).filter({ hasText: 'Open ' })).toHaveText([
-    /Open People and access.*Team and access/s,
-    /Open Audit.*Team and access/s,
+  await expect((await search(on, 'team & access')).filter({ hasText: 'Open ' })).toHaveText([
+    /Open Team & Access.*Business/s,
   ]);
   await expect((await search(on, 'inbox')).filter({ hasText: 'Open Inbox' })).toHaveCount(1);
+  await expect((await search(on, 'all tools')).filter({ hasText: 'Open All Tools' })).toHaveCount(
+    1,
+  );
   await expect((await search(on, 'supply')).filter({ hasText: 'Open Supply' })).toHaveCount(1);
-  // Switch off: the palette is the one it was.
-  await expect((await search('role=owner', 'network')).filter({ hasText: 'Open ' })).toHaveText([
-    /Open Network.*Missions/s,
-  ]);
-  await expect((await search('role=owner', 'helpers')).filter({ hasText: 'Open ' })).toHaveCount(0);
+  await expect(
+    (await search('role=operator', 'assistance')).filter({ hasText: 'Open Assistance' }),
+  ).toHaveCount(1);
 });
 
 // Final walk W-3a (25 Nov 2026): below 480 px the team header gives back the shell's 24 px gutter. It took back a rem
@@ -613,7 +650,7 @@ for (const width of [390, 320])
       await page.goto(`${fixture.origin}/operator?v41=on&role=owner`);
       const header = page.locator('header.ux-team-header');
       await expect(header).toBeVisible();
-      await expect(page.locator('#workspace-navigation')).toHaveAttribute('data-menu', 'v3');
+      await expect(page.locator('#workspace-navigation')).toHaveAttribute('data-menu', 'staff');
       if (text !== 100)
         await page.evaluate((percent) => {
           document.documentElement.style.fontSize = `${percent}%`;

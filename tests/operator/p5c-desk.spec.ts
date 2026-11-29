@@ -179,7 +179,7 @@ test.describe('Settings (D17)', () => {
     await expect(settings(page).locator('.eyebrow')).toHaveCount(0);
     await expect(page.locator('nav.ux-operator-workbench')).toHaveCount(0);
     await expect(page.locator('h1')).toHaveCount(1);
-    await expect(heading(page).locator('h1')).toHaveText('Settings');
+    await expect(heading(page).locator('h1')).toHaveText('Routes & Settings');
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
   });
 
@@ -187,12 +187,12 @@ test.describe('Settings (D17)', () => {
     page,
   }) => {
     await openWorkspace(page, '/operator/settings', { v41: true });
-    const nav = page.getByRole('navigation', { name: 'Settings pages' });
+    const nav = page.getByRole('navigation', { name: 'Routes & Settings pages' });
     await expect(nav.getByRole('link')).toHaveText([
-      'Routes and settings',
+      'Routes & Settings',
       'Assistance',
       'Control Center',
-      'Owner page',
+      'Owner Controls',
     ]);
     expect(
       await nav.getByRole('link').evaluateAll((links) => links.map((a) => a.getAttribute('href'))),
@@ -1035,7 +1035,7 @@ test.describe('Design audit of 24 Nov 2026 (switch on)', () => {
     await axeClean(page);
     // The segments of a grouped page: one row, the page in view inside it.
     await openWorkspace(page, '/operator/control-center', { v41: true, width: 320, height: 844 });
-    const segments = page.getByRole('navigation', { name: 'Settings pages' });
+    const segments = page.getByRole('navigation', { name: 'Routes & Settings pages' });
     expect(oneRow(await boxes(page, 'nav.ux-desk-segments li'))).toBe(true);
     // One row of 44 px links with its frame, never two.
     expect((await segments.boundingBox())!.height).toBeLessThan(88);
