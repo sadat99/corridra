@@ -139,7 +139,8 @@ describe('customer account v18 switch', () => {
   it('Request assistance explains the three steps and says plainly that sending is not available yet', async () => {
     const { default: assist } = await load('app/account/delegations/assist/page.tsx');
     const html = render(assist());
-    expect(html).toContain('data-title="Request assistance"');
+    // The frame title is the canvas sentence (customer account v18 Request assistance, gap spec 11.1).
+    expect(html).toContain('data-title="Ask Corridra to run a delegation."');
     for (const step of ['You describe it', 'The team proposes', 'You accept'])
       expect(html).toContain(step);
     expect(html).toContain('is not available yet');
@@ -157,7 +158,7 @@ describe('customer account v18 switch', () => {
     process.env.CORRIDRA_UX_ACCOUNT_V18 = 'false';
     expect(() => assist()).toThrow('notFound');
     delete process.env.CORRIDRA_UX_ACCOUNT_V18;
-    expect(render(assist())).toContain('data-title="Request assistance"');
+    expect(render(assist())).toContain('data-title="Ask Corridra to run a delegation."');
   });
   it('off, the request page has its earlier views, Compare Quotes and no Withdraw request', () => {
     const view = read('apps/web/app/account/rooms/[requestId]/room-view.tsx');

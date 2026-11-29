@@ -33,6 +33,25 @@ vi.doMock(web.resolve('next/navigation'), () => ({
   useSearchParams: () => new URLSearchParams(),
   usePathname: () => '/',
 }));
+vi.mock('../../apps/web/components/customer-shell', () => ({
+  CustomerShell: ({
+    children,
+    title,
+    frame,
+  }: {
+    children: unknown;
+    title: string;
+    frame?: { context?: unknown; helper?: unknown };
+  }) =>
+    createElement(
+      'main',
+      { 'data-title': title },
+      frame?.context as never,
+      createElement('h1', null, title),
+      frame?.helper as never,
+      children as never,
+    ),
+}));
 const participant = vi.hoisted(() => ({
   registrations: [] as Record<string, unknown>[],
 }));
@@ -522,5 +541,72 @@ describe('the apply card', () => {
       'statement',
       'consented',
     ]);
+  });
+});
+
+// ---- Request assistance (gap spec 11.1 to 11.5) ----
+
+describe('Request assistance', () => {
+  const page = async () => {
+    const { default: assist } = await load('app/account/delegations/assist/page.tsx');
+    return renderToStaticMarkup(assist());
+  };
+
+  it('on, has the card with its words, the three steps and the honest line; no form and no old back link', async () => {
+    const html = await page();
+    expect(html).toContain('What this means');
+    expect(html).toContain('<strong>You decide</strong>: you review their plan and price');
+    expect(html).toContain('nothing starts until you accept.');
+    for (const step of ['You describe it', 'The team proposes', 'You accept'])
+      expect(html).toContain(`<h3>${step}</h3>`);
+    expect(html).toContain('You read it in your request and can ask questions.');
+    expect(html).not.toContain('Messages');
+    expect(html).toContain('Sending this request from here is not available yet.');
+    expect(html).toContain('href="/account/service-requests"');
+    expect(html).toContain('href="/account/delegations/organise"');
+    expect(html).toContain(
+      'Scope and price of the managed service are for the Corridra team to quote. Nothing here is a commitment.',
+    );
+    // The form needs a server command (ADR-096, contract 7), so no control is drawn.
+    expect(html).not.toMatch(/<(form|input|textarea|button)\b/);
+    expect(html).not.toContain('← Delegations');
+    // The context line replaces it: an arrow link to the hub, then where this page is.
+    expect(html).toMatch(
+      /href="\/account\/delegation-hub"[^>]*>.*Delegations<\/a> · Request assistance/,
+    );
+    expect(html.match(/<h1>/g)).toHaveLength(1);
+    expect(html).not.toMatch(/ — | – /);
+  });
+
+  it('the frame carries the title sentence and the arrow context link back to Delegations', () => {
+    const page = source('app/account/delegations/assist/page.tsx');
+    expect(page).toContain('title={assistTitle}');
+    expect(page).toContain('context: <DelegationContext here="Request assistance" />');
+    expect(page).not.toContain('<h2>Ask Corridra to run a delegation.</h2>');
+    expect(source('app/account/frame-copy.ts')).toContain(
+      "export const assistTitle = 'Ask Corridra to run a delegation.';",
+    );
+  });
+
+  it('the meaning card has a brand border and no tint; the steps are three columns from 64rem', () => {
+    const css = source('app/account/delegations/assist/assist-v18.css');
+    expect(css).toMatch(
+      /\.assist18-means \{\s*border-color: var\(--brand\);\s*box-shadow: none;\s*\}/,
+    );
+    expect(css).toContain('@container assist18 (min-width: 64rem)');
+    expect(css).toContain('grid-template-columns: repeat(3, minmax(0, 1fr));');
+    expect(css).not.toMatch(/background:\s*var\(--selected-surface\)/);
+  });
+
+  it('does not exist with the switch at "false"', async () => {
+    const { default: assist } = await load('app/account/delegations/assist/page.tsx');
+    const before = process.env.CORRIDRA_UX_ACCOUNT_V18;
+    process.env.CORRIDRA_UX_ACCOUNT_V18 = 'false';
+    try {
+      expect(() => assist()).toThrow();
+    } finally {
+      if (before === undefined) delete process.env.CORRIDRA_UX_ACCOUNT_V18;
+      else process.env.CORRIDRA_UX_ACCOUNT_V18 = before;
+    }
   });
 });

@@ -1,0 +1,79 @@
+/* Request assistance in customer account v18 (canvas artboard 15; owner, 29 Nov 2026). Tokens only: the "What this means"
+   card has a brand 1 px border and no tint, then three step cards in a row from 64rem of content width. */
+.assist18 {
+  container: assist18 / inline-size;
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.assist18-means,
+.assist18-step {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  box-shadow: var(--shadow-1);
+}
+.assist18-means {
+  border-color: var(--brand);
+  box-shadow: none;
+}
+.assist18-h2 {
+  margin: 0;
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.assist18-means p,
+.assist18-step p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-base);
+  line-height: var(--leading-reading);
+}
+.assist18-means strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.assist18-steps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: assist18-step;
+}
+.assist18-step {
+  counter-increment: assist18-step;
+}
+.assist18-step h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: var(--leading-title);
+}
+/* The number is drawn from the list's own count, so assistive technology hears the list position once. */
+.assist18-step h3::before {
+  content: counter(assist18-step) ' ';
+  content: counter(assist18-step) ' ' / '';
+}
+.assist18-step p {
+  font-size: var(--text-sm);
+}
+@container assist18 (min-width: 64rem) {
+  .assist18-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.assist18-note {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
