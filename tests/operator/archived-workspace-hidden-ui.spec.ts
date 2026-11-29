@@ -20,6 +20,8 @@ const names: Record<string, string> = {
   [memberArchived]: 'Synthetic Closed Dyers',
 };
 const workHref = '/account?view=work#customer-workspaces';
+// New Request in the rail opens the only active workspace's request page at once.
+const oneWindow = /^\/account\/request\/[0-9a-f-]{36}$/;
 
 let server: Server, origin: string;
 test.beforeAll(async () => {
@@ -264,7 +266,7 @@ test('an archived workspace is absent from the account menu, the rail New Reques
   ).toHaveAttribute('href', `/account/profile/${active}`);
   expect(await menuAxe(page)).toEqual([]);
   await page.keyboard.press('Escape');
-  await expect(railNew(page)).toHaveAttribute('href', workHref);
+  await expect(railNew(page)).toHaveAttribute('href', oneWindow);
   const pages = await searchPages(page);
   expect(pages.find((p) => p.label === 'New Request')?.href).toBe(workHref);
   expect(pages.map((p) => p.href).filter((href) => href.includes(archived))).toEqual([]);
@@ -380,7 +382,7 @@ test('on /account a restore and an archive change the menu and the rail New Requ
   ).toBeVisible();
   await expect(workspaceGroup(menu).getByText('All your workspaces are archived.')).toHaveCount(0);
   await page.keyboard.press('Escape');
-  await expect(railNew(page)).toHaveAttribute('href', workHref);
+  await expect(railNew(page)).toHaveAttribute('href', oneWindow);
   // Archive: it leaves the menu again, still with no reload.
   await page.getByRole('radio', { name: /Active/ }).check();
   await page.getByRole('button', { name: 'Actions for ' + names[archived] }).click();
