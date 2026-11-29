@@ -50,12 +50,13 @@ const lensKey: Record<Lens, MessageKey> = {
   compare: 'room.lens.compare',
   evidence: 'room.lens.evidence',
   trip: 'room.lens.trip',
-  files: 'room.lens.overview',
-  messages: 'room.lens.overview',
-  details: 'room.lens.overview',
+  files: 'room.lens.files',
+  messages: 'room.lens.messages',
+  details: 'room.lens.details',
 };
 // The approved Source room names its views for the sourcing job (owner, 5 Nov 2026). Launch language is
-// English only, so these words carry lang="en" in every locale.
+// English only, so these words carry lang="en" in every locale. Customer account v18 calls the comparison Suppliers;
+// with CORRIDRA_UX_ACCOUNT_V18 at "false" it keeps its earlier name, Compare Quotes.
 const sourceLensWords: Record<Lens, string> = {
   overview: 'Overview',
   compare: 'Suppliers',
@@ -94,6 +95,7 @@ export function RoomView({
   specificationConfirmationsEnabled = false,
   lenses = false,
   trip = false,
+  accountV18 = true,
   memberAccess = false,
   initialLens,
   task,
@@ -114,6 +116,11 @@ export function RoomView({
   lenses?: boolean;
   /** Batch E (`CORRIDRA_UX_TRIP`, read on the server): a fourth lens with the reviewed meetings and visits. */
   trip?: boolean;
+  /**
+   * `CORRIDRA_UX_ACCOUNT_V18` (live by default, read on the server): the Files, Messages and Details and changes
+   * views, the Suppliers name and Withdraw request. False is the request page as it was before account v18.
+   */
+  accountV18?: boolean;
   /** ADR-087 U5 (read on the server): CORRIDRA_MEMBER_ACCESS on and the member access module installed. */
   memberAccess?: boolean;
   /**
@@ -243,8 +250,8 @@ export function RoomView({
   const mission = report.data?.missions[0] ?? null;
   const board = sell && experience ? sellFacts([experience]) : null;
   const lensWords = (item: Lens) =>
-    item === 'files' || item === 'messages' || item === 'details'
-      ? sourceLensWords[item]
+    source && item === 'compare' && !accountV18
+      ? 'Compare Quotes'
       : source
         ? sourceLensWords[item]
         : sell
@@ -353,15 +360,14 @@ export function RoomView({
           : lens;
 
   // The board's seven tabs (Overview, Suppliers or Buyers, Meetings, Evidence, Files, Messages, Details and changes).
+  // With CORRIDRA_UX_ACCOUNT_V18 at "false", the earlier three or four.
   const lensItems: Lens[] = [
     ...(trip
       ? sell
         ? (['overview', 'compare', 'trip', 'evidence'] as Lens[])
         : (['overview', 'compare', 'evidence', 'trip'] as Lens[])
       : (['overview', 'compare', 'evidence'] as Lens[])),
-    'files',
-    'messages',
-    'details',
+    ...(accountV18 ? (['files', 'messages', 'details'] as Lens[]) : []),
   ];
   const lensCount = (item: Lens) => {
     if (item === 'compare') {
@@ -378,6 +384,7 @@ export function RoomView({
     <div
       className="room"
       data-room="request"
+      data-account={accountV18 ? 'v18' : undefined}
       lang={html}
       dir={dir}
       data-journey={journey ? journeyKey[journey] : undefined}
@@ -438,7 +445,9 @@ export function RoomView({
                 date: day(detail.progress.receivedAt),
               })}
             </p>
-            <RoomWithdraw requestId={requestId} subject={subject} issuer={issuer} />
+            {accountV18 ? (
+              <RoomWithdraw requestId={requestId} subject={subject} issuer={issuer} />
+            ) : null}
             <div className="room-stage room-stage--timeline">
               <StageBar
                 status={detail.progress.status}
@@ -723,7 +732,7 @@ export function RoomView({
               <h3 lang="en">Your answers · as sent</h3>
               <dl lang="en" dir="ltr">
                 <dt>Goal</dt>
-                <dd>{original?.objective?.trim() || '—'}</dd>
+                <dd>{original?.objective?.trim() || 'Not provided'}</dd>
                 {from && to ? (
                   <>
                     <dt>Route</dt>
@@ -745,7 +754,7 @@ export function RoomView({
                 {say('room.open.request')}
               </Link>
               <p className="room-note" lang="en">
-                A request is not a contract. Stages can be skipped when they are not needed.
+                A request is not a contract.
               </p>
             </section>
           )}

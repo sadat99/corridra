@@ -784,6 +784,13 @@ export const switchRegistry: SwitchEntry[] = [
     kind: 'flagDefaultOn',
   },
   {
+    name: 'CORRIDRA_UX_ACCOUNT_V18',
+    label: 'Customer account v18',
+    line: 'The signed-in customer account shows Home, My Work, Companies, Delegations and More, with Meetings and Results as tabs inside My Work, the Acting for business switcher, My Businesses and the Delegations page. Every address, form and payload stays the same, and parts that need server work show Coming soon. On unless set to false. Setting it to false and redeploying restores the earlier navigation, sidebar and pages.',
+    group: 'Accounts and requests',
+    kind: 'flagDefaultOn',
+  },
+  {
     name: 'CORRIDRA_UX_ACCESS_WINDOW_V11',
     label: 'Sign-in and create-account window',
     line: 'Customer sign-in, create account, email check and password reset open in one two-pane window. The forms, their checks and their messages stay the same. On unless set to false. Setting it to false and redeploying restores the earlier account pages.',

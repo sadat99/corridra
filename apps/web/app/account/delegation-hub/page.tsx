@@ -1,11 +1,13 @@
 import '../../../components/ux/row-list.css';
 import '../calm-lists.css';
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import { customerParticipantsEnabled } from '@corridra/auth/customer-participants';
 import { customerProgrammesEnabled } from '@corridra/auth/customer-programmes';
 import { AccountSection, AccountWord } from '../../../components/ux/account-word';
 import type { MessageKey } from '../../../lib/i18n/messages';
 import { CustomerShell } from '../../../components/customer-shell';
+import { uxSwitchOn } from '../../../lib/ux-switches';
 
 // The catalogue keys these words use, written whole so the catalogue usage check finds each one.
 const WORDS = {
@@ -30,9 +32,11 @@ type Choice = {
 /**
  * Delegations (customer account v18): one page for the three things a person does with a delegation. Organise and
  * Participate open the pages that already exist; Ask Corridra to Run One opens Request assistance, which explains
- * the steps and says plainly that sending the request is not available yet (ADR-094), never a link that does nothing.
+ * the steps and says plainly that sending the request is not available yet (ADR-096), never a link that does nothing.
  */
 export default function Page() {
+  // Customer account v18 (live by default); set to "false", this page does not exist, as before.
+  if (!uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18')) notFound();
   const choices: Choice[] = [
     {
       title: 'home.v44.acct.del.organise',

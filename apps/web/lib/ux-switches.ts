@@ -80,6 +80,8 @@ export const uxSwitchNames = [
   // Journey modes (owner approved 23 Nov 2026): the Journey switcher in the signed-in sidebar and one journey at a time on Home,
   // Requests and Meetings. Off unless exactly "true", and it also needs CORRIDRA_UX_SHELLS_V2 and CORRIDRA_UX_MOVE. Presentation only.
   'CORRIDRA_UX_JOURNEY_MODES',
+  // Customer account v18 (owner approved the canvas Home_V18_Account, 28 Nov 2026): Home, My Work, Companies, Delegations and More, the Acting for switcher, My Businesses and the Delegations page. Live by default; exactly "false" restores the account navigation, sidebar and pages of before. Presentation over existing pages.
+  'CORRIDRA_UX_ACCOUNT_V18',
   // Sign-in and create-account window (owner canvas board v11, 28 Nov 2026): /signin, /signup, /verify-email, /forgot-password and /reset-password in one two-pane window. Live by default; exactly "false" restores the earlier account pages. Presentation only.
   'CORRIDRA_UX_ACCESS_WINDOW_V11',
   // Work sign-in window (owner canvas board v12, 28 Nov 2026): /operator/signin, /contributor/signin and /access/team as one window for the team and helpers. Live by default; exactly "false" restores the earlier pages. Presentation only.
@@ -98,6 +100,7 @@ export type UxSwitchName = (typeof uxSwitchNames)[number];
  */
 export const liveByDefaultSwitches: ReadonlySet<UxSwitchName> = new Set<UxSwitchName>([
   'CORRIDRA_UX_HOME_V44',
+  'CORRIDRA_UX_ACCOUNT_V18',
   'CORRIDRA_UX_ACCESS_WINDOW_V11',
   'CORRIDRA_UX_WORK_SIGNIN_V12',
   'CORRIDRA_UX_PLAN_V10',

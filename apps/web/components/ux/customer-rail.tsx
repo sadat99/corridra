@@ -16,11 +16,17 @@ import {
   type FocusEvent,
   type PointerEvent,
   type ReactNode,
+  useSyncExternalStore,
 } from 'react';
 import { usePathname } from 'next/navigation';
 import { CorridraIcon } from '../corridra-icon';
 import { OperatorIcon } from '../operator-icon';
-import { customerGroupHere, newRequestFor } from '../../lib/ux/customer-navigation';
+import { customerGroupHere, newRequestFor, newRequestHref } from '../../lib/ux/customer-navigation';
+import {
+  readCustomerAccountV18,
+  readServerCustomerAccountV18,
+  subscribeCustomerNote,
+} from './customer-bar-store';
 import { groupsShownInJourney, type JourneyMode } from '../../lib/ux/journey-mode';
 import { JourneySwitch } from './journey-switch';
 import { useWorkspaces } from './customer-bar';
@@ -34,16 +40,23 @@ import {
 
 /**
  * New Request: a person with exactly one workspace that is not archived goes straight to its request page, one with
- * several to where requests are made, and one with none to the plan page.
+ * several to where requests are made, and one with none to the plan page. With CORRIDRA_UX_ACCOUNT_V18 at "false",
+ * as before: any active workspace goes to where requests are made, none to the plan page.
  */
 export function NewRequestLink({ className = 'ux-rail-new' }: { className?: string }) {
   const pathname = usePathname() ?? '';
   const workspaces = useWorkspaces(pathname.startsWith('/account'));
+  const v18 = useSyncExternalStore(
+    subscribeCustomerNote,
+    readCustomerAccountV18,
+    readServerCustomerAccountV18,
+  );
+  const active = workspaces ? activeWorkspaces(workspaces) : [];
   return (
     <Link
       prefetch={false}
       className={className}
-      href={newRequestFor(workspaces ? activeWorkspaces(workspaces) : [])}
+      href={v18 ? newRequestFor(active) : newRequestHref(active.length > 0)}
     >
       <CorridraIcon name="draft" className="ux-rail-new-icon" />
       <span>New Request</span>

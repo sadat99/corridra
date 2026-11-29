@@ -56,6 +56,7 @@ vi.mock('../../apps/web/components/customer-shell', () => ({
 }));
 
 const names = [
+  'CORRIDRA_UX_ACCOUNT_V18',
   'CORRIDRA_UX_ACCESS_WINDOW_V11',
   'CORRIDRA_UX_WORK_SIGNIN_V12',
   'CORRIDRA_UX_PLAN_V10',
@@ -78,8 +79,8 @@ const everything = {
   workspaces: [{ id: 'w1', name: 'One' }],
 };
 
-describe('customer account v18', () => {
-  it('the sidebar is Home, My Work, Companies, Delegations, More, with no switch', () => {
+describe('customer account v18 switch', () => {
+  it('unset, the sidebar is Home, My Work, Companies, Delegations, More', () => {
     expect(customerTabs({ companies: true, move: false }).map((t) => t.label)).toEqual([
       'Home',
       'My Work',
@@ -88,22 +89,50 @@ describe('customer account v18', () => {
       'More',
     ]);
   });
-  it('Search finds My Work, Meetings, Results and Delegations', () => {
-    const on = labels(customerSearchPages(everything));
-    expect(on).toEqual(expect.arrayContaining(['My Work', 'Meetings', 'Results', 'Delegations']));
-    expect(on).not.toContain('Reports');
+  it('false, the sidebar is the earlier Home, Requests, Companies, Meetings, Reports', () => {
+    expect(
+      customerTabs({ companies: true, move: false, v18: false }).map((t) => [
+        t.key,
+        t.label,
+        t.href,
+        t.icon,
+        t.labelKey,
+      ]),
+    ).toEqual([
+      ['home', 'Home', '/account', 'home', 'wse.nav.home'],
+      ['requests', 'Requests', '/account?view=work', 'work', 'wse.nav.work'],
+      ['companies', 'Companies', '/account/companies', 'company', 'wse.nav.companies'],
+      ['meetings', 'Meetings', '/account/meetings', 'calendar', undefined],
+      ['reports', 'Reports', '/account?view=results', 'library', 'wse.nav.results'],
+    ]);
   });
-  it('the shell always draws Acting for, and no page reads an account v18 setting', () => {
+  it('Search finds Meetings and Results either way, and lists no My Work tab when off', () => {
+    const on = labels(customerSearchPages(everything));
+    expect(on).toEqual(expect.arrayContaining(['My Work', 'Meetings', 'Results']));
+    const off = labels(customerSearchPages({ ...everything, v18: false }));
+    expect(off).toEqual(expect.arrayContaining(['Requests', 'Meetings', 'Reports']));
+    expect(off).not.toContain('My Work');
+    expect(off).not.toContain('Results');
+    expect(off).not.toContain('Delegations');
+  });
+  it('off, the shell has no Acting for, the account has no My Work tabs or More list, and Listen stays', () => {
     const shell = read('apps/web/components/customer-shell.tsx');
-    expect(shell).toContain('<ActingFor />');
-    expect(shell).not.toContain('ACCOUNT_V18');
-    expect(read('apps/web/app/account/page.tsx')).not.toContain('ACCOUNT_V18');
+    expect(shell).toContain("const v18 = uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18');");
+    expect(shell).toContain('{v18 ? <ActingFor /> : null}');
+    expect(shell).toContain('accountV18={v18}');
+    const account = read('apps/web/app/account/page.tsx');
+    expect(account.match(/uxSwitchOn\('CORRIDRA_UX_ACCOUNT_V18'\) && \(/g)).toHaveLength(3);
     expect(read('apps/web/app/account/meetings/page.tsx')).toContain(
-      '<MyWorkTabs current="meetings" meetings />',
+      '{uxSwitchOn(\'CORRIDRA_UX_ACCOUNT_V18\') && <MyWorkTabs current="meetings" meetings />}',
     );
   });
-  it('the Delegations and My Businesses pages exist', async () => {
+  it('off, the Delegations and My Businesses pages do not exist; unset, they do', async () => {
     const { default: hub } = await load('app/account/delegation-hub/page.tsx');
+    const { default: businesses } = await load('app/account/businesses/page.tsx');
+    process.env.CORRIDRA_UX_ACCOUNT_V18 = 'false';
+    expect(() => hub()).toThrow('notFound');
+    await expect(businesses()).rejects.toThrow('notFound');
+    delete process.env.CORRIDRA_UX_ACCOUNT_V18;
     expect(render(hub())).toContain('data-title="Delegations"');
   });
   it('Request assistance explains the three steps and says plainly that sending is not available yet', async () => {
@@ -122,10 +151,50 @@ describe('customer account v18', () => {
     for (const word of ['Files', 'Messages', 'Details and changes', 'Suppliers'])
       expect(source).toContain(`'${word}'`);
   });
-  it('the company list has the Fit and Evidence columns', () => {
+  it('off, Request assistance does not exist; unset, it does', async () => {
+    const { default: assist } = await load('app/account/delegations/assist/page.tsx');
+    process.env.CORRIDRA_UX_ACCOUNT_V18 = 'false';
+    expect(() => assist()).toThrow('notFound');
+    delete process.env.CORRIDRA_UX_ACCOUNT_V18;
+    expect(render(assist())).toContain('data-title="Request assistance"');
+  });
+  it('off, the request page has its earlier views, Compare Quotes and no Withdraw request', () => {
+    const view = read('apps/web/app/account/rooms/[requestId]/room-view.tsx');
+    expect(view).toContain("...(accountV18 ? (['files', 'messages', 'details'] as Lens[]) : [])");
+    expect(view).toContain("source && item === 'compare' && !accountV18");
+    expect(view).toContain("? 'Compare Quotes'");
+    expect(view).toMatch(/\{accountV18 \? \(\s*<RoomWithdraw /);
+    expect(read('apps/web/app/account/rooms/[requestId]/page.tsx')).toContain(
+      "accountV18={uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18')}",
+    );
+    // The phone wrap of the extra views applies only where they are drawn.
+    expect(view).toContain("data-account={accountV18 ? 'v18' : undefined}");
+    const css = read('apps/web/app/account/rooms/[requestId]/room-frame.css');
+    expect(css).toContain(".room[data-room='request'][data-account='v18'] .room-lenses {");
+    expect(css).not.toMatch(/\.room\[data-room='request'\] \.room-lenses \{\s*flex-wrap: wrap/);
+  });
+  it('off, Home and Participate keep their earlier words', () => {
+    expect(read('apps/web/app/account/move/page.tsx')).toContain(
+      "accountV18={uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18')}",
+    );
+    expect(read('apps/web/app/account/delegations/page.tsx')).toMatch(
+      /\{uxSwitchOn\('CORRIDRA_UX_ACCOUNT_V18'\) && \(\s*<p>Join with an invitation code/,
+    );
+  });
+  it('off, New Request keeps its earlier address; unset, one workspace opens at once', () => {
+    const rail = read('apps/web/components/ux/customer-rail.tsx');
+    expect(rail).toContain(
+      'href={v18 ? newRequestFor(active) : newRequestHref(active.length > 0)}',
+    );
+    expect(rail).toContain('readCustomerAccountV18');
+  });
+  it('off, the company list keeps its earlier words and columns', () => {
     const source = read('apps/web/app/account/companies/company-portfolio.tsx');
-    expect(source).toContain('<th scope="col">Fit</th>');
-    expect(source).toContain('<th scope="col">Evidence</th>');
+    expect(source).toContain("${v18 ? '' : 'Your submitted information. '}");
+    expect(source).toContain('{v18 && <th scope="col">Fit</th>}');
+    expect(read('apps/web/app/account/companies/page.tsx')).toContain(
+      "v18={uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18')}",
+    );
   });
 });
 

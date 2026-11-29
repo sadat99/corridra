@@ -1759,7 +1759,7 @@
       "use": "Accepted by the owner 26 Nov 2026; Route Pack Standard v1: a guarded locked pack plus a separately versioned append-only content record per route (17 sections, 71 fields, 20 Core, source and date per fact, custom fields, one-sheet CSV round trip with dry run); one person may propose, publish, record readiness and release a route pack; amends ADR-029 and ADR-083 decision 1 forward for route packs only; field dictionary and template under docs/adr/0093/; design only"
     },
     {
-      "path": "docs/adr/0094-customer-account-v18-server-contracts.md",
+      "path": "docs/adr/0096-customer-account-v18-server-contracts.md",
       "classification": "Architecture decision",
       "use": "Proposed 29 Nov 2026 for the owner's team: function contracts and tests, no SQL, for the server parts the customer account v18 screens wait for (shared business requests, versioned edits, attachments, messages, meeting answers, invoices, programme controls, account items); design only"
     },
@@ -1921,7 +1921,7 @@
     {
       "path": "docs/revamp/specs/customer-account-v18.md",
       "classification": "Current guide/contract",
-      "use": "Owner canvas Home_V18_Account of 28 Nov 2026: Home, My Work, Companies, Delegations and More, the Acting for switcher, My Businesses and the Delegations page; always on, no switch (owner, 29 Nov 2026)"
+      "use": "Owner canvas Home_V18_Account of 28 Nov 2026: Home, My Work, Companies, Delegations and More, the Acting for switcher, My Businesses and the Delegations page; live by default with an off switch (CORRIDRA_UX_ACCOUNT_V18)"
     },
     {
       "path": "docs/revamp/specs/navigation-v1.md",

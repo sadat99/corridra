@@ -397,6 +397,12 @@ describe('Your Move redesign: one honest h1', () => {
     for (const id of ['move-you', 'move-latest', 'move-others'])
       expect(html).toContain(`aria-labelledby="${id}"`);
   });
+  it('says "needs you", as before, with customer account v18 off', async () => {
+    const { MoveView } = await load('app/account/move/move-view');
+    const html = render(MoveView, { model: busy, startHref: '/plan', accountV18: false });
+    expect(html).toContain('<h1 class="move-lede">One thing needs you.</h1>');
+    expect(html).not.toContain('your attention');
+  });
 
   it('keeps the filter sentence visible under the h1 when a journey has nothing sorted into it', async () => {
     const { MoveView } = await load('app/account/move/move-view');

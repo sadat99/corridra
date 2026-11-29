@@ -1,8 +1,8 @@
-# ADR-094: Server contracts the customer account v18 screens wait for
+# ADR-096: Server contracts the customer account v18 screens wait for
 
-Status: Proposed, for the owner's team. Date: 29 November 2026. Owner instruction, first hand: "write ADR and exact specs, not SQL" (29 Nov 2026) and "no switch" for customer account v18.
+Status: Proposed, for the owner's team. Date: 29 November 2026. The screens it serves are customer account v18, live by default behind `CORRIDRA_UX_ACCOUNT_V18` (off only at exactly `"false"`, docs/agents/ui-direction.md, 28 Nov 2026 rule).
 
-This record contains no SQL, migration, installer change or switch. Class A work (auth, money, history, migrations) follows after the owner accepts it, under the full process. Until each contract below exists, the v18 screens say plainly that the part is not available yet and show no control that would do nothing.
+This record contains no SQL, migration or installer change, and adds no switch. Class A work (auth, money, history, migrations) follows after the owner accepts it, under the full process. Until each contract below exists, the v18 screens say plainly that the part is not available yet and show no control that would do nothing.
 
 ## Context
 

@@ -555,12 +555,12 @@
   }
 }
 
-/* Seven views (the account's request page) take a second line on a phone rather than overflow. */
+/* The six or seven views of account v18 (the account's request page) take a second line on a phone rather than overflow. */
 @media (max-width: 64rem) {
-  .room[data-room='request'] .room-lenses {
+  .room[data-room='request'][data-account='v18'] .room-lenses {
     flex-wrap: wrap;
   }
-  .room[data-room='request'] .room-lens {
+  .room[data-room='request'][data-account='v18'] .room-lenses .room-lens {
     flex: 1 1 7rem;
     min-width: 0;
     overflow-wrap: anywhere;

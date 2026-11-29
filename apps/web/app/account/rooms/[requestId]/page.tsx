@@ -92,6 +92,7 @@ export default async function Page({
         specificationConfirmationsEnabled={await specificationConfirmationForPage()}
         lenses={uxSwitchOn('CORRIDRA_UX_LENSES')}
         trip={uxSwitchOn('CORRIDRA_UX_TRIP')}
+        accountV18={uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18')}
         memberAccess={(await memberAccessForPage()).memberAccess}
         initialLens={initialLens}
         reference={await requestReference(session.subject, session.issuer, parsed.data)}

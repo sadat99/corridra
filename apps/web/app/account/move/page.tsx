@@ -120,6 +120,7 @@ export default async function Page({
           journey={journey}
           taskJourneys={taskJourneys}
           viewer={session.subject}
+          accountV18={uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18')}
           sortIncomplete={
             !work || work.partial || work.unreadable.length > 0 || work.skippedWorkspaces > 0
           }
