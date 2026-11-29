@@ -45,6 +45,14 @@ export const delegationsHelper =
 export const joinTitle = 'Join or continue.';
 export const joinHelper = 'Start with a code or link, or pick up where you left off.';
 export const assistTitle = 'Ask Corridra to run a delegation.';
+// Customer account v18 (gap spec 12.1 and 12.2): My Businesses has the canvas title and helper. The card text is the shipped
+// wording, not the canvas's: "the requests the company owns" would claim a shared request list the server does not have,
+// and the Personal sentence needs a Personal context that does not exist yet.
+export const businessesTitle = 'My businesses.';
+export const businessesHelper = 'Acting for a company is a choice at the top of every page.';
+export const businessIntroTitle = 'What is a business here?';
+export const businessIntro =
+  'A business is a company you act for. It holds the team, the company profile, the requests sent for it, its invoices and its delegations. You can belong to several. What you can do depends on your role: owner, admin or member.';
 export const allToolsHelper = 'Search by name, or pick a group. Every page you can open is here.';
 
 export function profileHelper(): string {

@@ -42,6 +42,8 @@ vi.doMock(web.resolve('next/navigation'), () => ({
 vi.mock('../../packages/config/src/index.ts', () => ({
   readNeonAuthConfig: () => ({ NEON_AUTH_BASE_URL: 'https://auth.example' }),
 }));
+// My Businesses reads the business acted for through a server-only module; the off page never reaches that read.
+vi.mock('server-only', () => ({}));
 vi.mock('../../apps/web/lib/foundations', () => ({ foundations: () => ({}) }));
 vi.mock('../../apps/web/lib/neon-auth', () => ({
   neonAuth: () => ({ getSession: async () => ({ data: { user: { id: 'user-1' } } }) }),
