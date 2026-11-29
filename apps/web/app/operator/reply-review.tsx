@@ -362,8 +362,8 @@ function ReplyCard({
   const published = state.final?.decision === 'PUBLISH';
   const prepared = published ? preparedQuotation(reply.body) : null;
   const prefill = useReplyPrefill(tenant, published && canRecord ? reply.id : null);
-  // Mission pages exist only while CORRIDRA_UX_MISSIONS_V2 is on (the page answers 404 otherwise), so the link
-  // is offered only once the flag read the Missions panel uses says they are on.
+  // The mission page opens without a switch; the link still waits for the flag read the Missions panel uses
+  // (CORRIDRA_UX_MISSIONS_V2, which decides that panel's layout), so the two screens agree on where a mission opens.
   // 'failed' is a check that could not be made, which is not the same as the pages being off.
   const [missionPages, setMissionPages] = useState<'unknown' | 'on' | 'off' | 'failed'>('unknown');
   const eligible = prefill.kind === 'eligible';

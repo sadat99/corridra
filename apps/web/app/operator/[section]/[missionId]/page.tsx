@@ -22,9 +22,9 @@ export const metadata = {
 
 /**
  * One mission at /operator/missions/<id> (D15), with tabs and one side panel for actions. It answers the
- * same "not found" as any unknown address unless the section word is exactly "missions" and the
- * CORRIDRA_UX_MISSIONS_V2 switch is on, so with the switch off nothing new is reachable. The records come
- * from the same tenant-checked services as the queue; this page adds no authority.
+ * same "not found" as any unknown address unless the section word is exactly "missions". Option D has no
+ * switch for the mission room (it was already on in production). The records come from the same
+ * tenant-checked services as the queue; this page adds no authority.
  */
 export default async function Page({
   params,
@@ -34,7 +34,7 @@ export default async function Page({
   searchParams: Promise<{ workspace?: string; reply?: string }>;
 }) {
   const { section, missionId } = await params;
-  if (section !== 'missions' || !uxSwitchOn('CORRIDRA_UX_MISSIONS_V2')) notFound();
+  if (section !== 'missions') notFound();
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(missionId))
     notFound();
   const { workspace: requested, reply } = await searchParams;

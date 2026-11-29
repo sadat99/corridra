@@ -58,54 +58,10 @@ const only = (rules: Rule[]) => {
   return rules[0]!;
 };
 
-const summary = 'nav.ux-team-sidebar .ux-team-group > summary';
-const caption = 'nav.ux-team-sidebar .ux-team-group > summary > .ux-team-caption';
 const scroller = '.ux-leftnav-panel > nav';
 const wide = /^@media \(min-width: 1024px\)$/;
 const narrow = /^@media \(max-width: 1023\.98px\)$/;
 const noScrollbarColor = /^@supports not \(scrollbar-color: auto\)$/;
-
-describe('the Admin row is two rows: its name, then its caption', () => {
-  test('the summary is a grid with the icon, name, caption and chevron areas and a 60 px minimum', () => {
-    const rule = only(find(teamRules, summary));
-    expect(declared(rule, 'display')).toBe('grid');
-    expect(declared(rule, 'grid-template-areas')).toBe(
-      "'icon label chevron' 'icon caption chevron'",
-    );
-    expect(declared(rule, 'row-gap')).toBe('0');
-    expect(declared(rule, 'min-height')).toBe('60px');
-    expect(rule.body).not.toMatch(/(?:^|;|\s)height:/);
-  });
-  test('each child sits in its own area and the caption may wrap but never break a word mid-letter', () => {
-    expect(declared(only(find(teamRules, `${summary} > span`)), 'grid-area')).toBe('label');
-    expect(declared(only(find(teamRules, `${summary} > .ux-team-chevron`)), 'grid-area')).toBe(
-      'chevron',
-    );
-    const rule = only(find(teamRules, caption));
-    expect(declared(rule, 'grid-area')).toBe('caption');
-    expect(declared(rule, 'min-width')).toBe('0');
-    expect(declared(rule, 'overflow-wrap')).toBe('break-word');
-    expect(declared(rule, 'opacity')).toBe('1');
-    expect(declared(rule, 'color')).toBe('var(--ac-paper)');
-  });
-  test('the collapsed icon rail resets the summary to a 44 px flex row, in the 1024px block that clips the caption', () => {
-    const rule = only(find(teamRules, `.ux-leftnav-frame[data-collapsed='true'] ${summary}`, wide));
-    expect(declared(rule, 'display')).toBe('flex');
-    expect(declared(rule, 'min-height')).toBe('44px');
-    expect(declared(rule, 'padding-block')).toBe('0');
-    const clip = find(
-      teamRules,
-      ".ux-leftnav-frame[data-collapsed='true'] nav.ux-team-sidebar .ux-team-caption",
-      wide,
-    );
-    expect(clip).toHaveLength(1);
-  });
-  test('a hover fills the row and does not underline it', () => {
-    expect(
-      declared(only(find(teamRules, 'nav.ux-team-sidebar summary:hover')), 'text-decoration'),
-    ).toBe('none');
-  });
-});
 
 describe('the list scrolls on its own, with a thin bar made for the navy', () => {
   test('the list uses the standard scrollbar properties from existing tokens and never scrolls sideways', () => {
@@ -166,42 +122,25 @@ describe('the icon rail gives each icon a full 44 px target', () => {
   });
 });
 
-describe('the five Admin pages read as links, not expanders', () => {
-  const dot = 'nav.ux-team-sidebar .ux-team-group ul a::before';
-  test('each link has a round dot drawn in CSS, in its own colour, in a 20 px cell', () => {
-    const rule = only(find(teamRules, dot));
-    expect(declared(rule, 'content')).toBe("''");
-    expect(declared(rule, 'border-radius')).toBe('50%');
-    expect(declared(rule, 'background')).toBe('currentColor');
-    expect(declared(rule, 'width')).toBe('var(--space-1)');
-    expect(declared(rule, 'margin-inline')).toBe('var(--space-2)');
-  });
-  test('in forced colours the dot and the focus ring use system colours', () => {
+describe('the staff sidebar is one list of links, with no expander', () => {
+  test('in forced colours the focus ring and the current row use the system Highlight colour', () => {
     const forced = /^@media \(forced-colors: active\)$/;
-    expect(declared(only(find(teamRules, dot, forced)), 'background')).toBe('LinkText');
-    const ring = only(
-      find(
-        teamRules,
-        'nav.ux-team-sidebar a:focus-visible, nav.ux-team-sidebar summary:focus-visible',
-        forced,
-      ),
-    );
+    const ring = only(find(teamRules, 'nav.ux-team-sidebar a:focus-visible', forced));
     expect(declared(ring, 'outline')).toBe('3px solid Highlight');
+    const current = only(
+      find(teamRules, "nav.ux-team-sidebar[data-menu='staff'] a[aria-current]", forced),
+    );
+    expect(declared(current, 'outline')).toBe('2px solid Highlight');
   });
-  test('the group list keeps the indent from shells.css: no override here', () => {
-    expect(teamRules.some((rule) => /\.ux-team-group ul$/.test(rule.selector))).toBe(false);
-  });
-  test('the link helper takes no icon for a sub-link and the Admin gate, hrefs and caption are as before', () => {
-    expect(sidebar).toContain('icon: string | null,');
+  test('the link helper takes an icon, and the staff menu gate, hrefs and headings are as the map says', () => {
+    expect(sidebar).toContain('icon: string | null;');
     expect(sidebar).toContain('{icon ? <OperatorIcon name={icon} /> : null}');
-    expect(sidebar).toMatch(/entry\.label,\s*null,\s*placeHref\(entry\.id, urls, tenant\)/);
     expect(sidebar).not.toContain("'chevron',");
     expect(sidebar).toContain('id="workspace-navigation"');
-    expect(sidebar).toContain('teamItemsFor(role, desk)');
-    expect(sidebar).toContain('{adminItem ? (');
-    expect(sidebar).toContain('className="ux-team-caption" aria-hidden="true"');
-    expect(sidebar).toContain('<span>{label(adminItem)}</span>');
-    expect(sidebar).toContain('title={labelText(adminItem)}');
+    expect(sidebar).toContain('menuGroupsFor(role, options)');
+    expect(sidebar).toContain('className="ux-team-menu-heading"');
+    expect(sidebar).not.toContain('ux-team-caption');
+    expect(sidebar).not.toContain('<details');
     expect(sidebar).not.toContain('scrollIntoView');
     expect(sidebar).not.toContain('onToggle');
   });

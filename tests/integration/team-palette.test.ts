@@ -4,9 +4,9 @@ import {
   isPaletteShortcut,
   moveSelection,
   nextScope,
-  paletteActions,
   paletteScopeList,
 } from '../../apps/web/lib/ux/palette';
+import { menuPaletteLinks } from '../../apps/web/lib/ux/team-map';
 import { operatorSlugs } from '../../apps/web/lib/operator-urls';
 import { workspaceSections } from '../../apps/web/lib/workspace-navigation';
 import { missionHitHref, missionPath } from '../../apps/web/lib/ux/palette-paths';
@@ -16,10 +16,20 @@ import { missionHitHref, missionPath } from '../../apps/web/lib/ux/palette-paths
 const roles = ['owner', 'admin', 'operator', 'reviewer', 'viewer'] as const;
 const tenant = '0b5a0000-0000-4000-8000-000000000001';
 
+// Ctrl K lists the places of the staff map (the menu rows, then the pages only All Tools lists), as "Open ..." actions.
+const actionsFor = (role: string | null, ownerPage: boolean) =>
+  menuPaletteLinks(role, true, role === null ? '' : tenant, { ownerPage }).map((link) => ({
+    key: 'action:' + link.id,
+    group: 'Actions' as const,
+    label: 'Open ' + link.label,
+    detail: link.detail,
+    href: link.href,
+  }));
+
 describe('Actions are only what the role may open', () => {
   for (const role of roles)
     test(`${role}: every section the role may open is an action, and no other section is`, () => {
-      const hrefs = paletteActions(role, true, tenant, true).map((entry) => entry.href);
+      const hrefs = actionsFor(role, true).map((entry) => entry.href);
       for (const section of workspaceSections) {
         const href = `/operator/${operatorSlugs[section.id]}?workspace=${tenant}`;
         expect(hrefs.includes(href), `${role} ${section.id}`).toBe(
@@ -29,19 +39,19 @@ describe('Actions are only what the role may open', () => {
       expect(hrefs.includes('/operator/owner')).toBe(role === 'owner' || role === 'admin');
     });
   test('an unknown role is offered only what every role may open, and no owner page', () => {
-    const hrefs = paletteActions(null, true, '', true).map((entry) => entry.href);
+    const hrefs = actionsFor(null, true).map((entry) => entry.href);
     expect(hrefs).not.toContain('/operator/owner');
     expect(hrefs).not.toContain('/operator/audit');
     expect(hrefs).toContain('/operator/missions');
   });
   test('the owner page is not offered while it is switched off, and each action appears once', () => {
-    const off = paletteActions('owner', true, tenant, false).map((entry) => entry.href);
+    const off = actionsFor('owner', false).map((entry) => entry.href);
     expect(off).not.toContain('/operator/owner');
-    const all = paletteActions('owner', true, tenant, true).map((entry) => entry.key);
+    const all = actionsFor('owner', true).map((entry) => entry.key);
     expect(new Set(all).size).toBe(all.length);
   });
   test('words in any order find an action', () => {
-    const actions = paletteActions('owner', true, tenant, true);
+    const actions = actionsFor('owner', true);
     expect(filterActions(actions, 'audit open').map((a) => a.label)).toEqual(['Open Audit']);
     expect(filterActions(actions, 'zzz')).toEqual([]);
   });

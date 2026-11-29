@@ -26,6 +26,11 @@ export const queueFilters = z
       .string()
       .regex(/^[a-z][a-z0-9_.-]{0,79}$/)
       .optional(),
+    // Additive (Option D, Lane 2): only the missions the caller owns; only the missions whose owner is not an
+    // eligible owner now; only the missions not updated since a date.
+    mine: z.boolean().optional(),
+    unassigned: z.boolean().optional(),
+    updatedBefore: z.iso.date().optional(),
   })
   .strict();
 export const digest = (v: string) => createHash('sha256').update(v).digest('hex');
@@ -199,6 +204,34 @@ export class MissionService {
     if (!r.rows[0].receipt) throw new DomainError('Receipt unavailable or expired', 404);
     return r.rows[0].receipt;
   }
+  /**
+   * Count-only read for the Today views (Option D): the open, overdue, on-hold and no-eligible-owner totals in one
+   * query, under the same missions.read access and row level security as the queue. "Overdue" keeps the queue's
+   * rule (on-hold missions count). Also gives the caller's own actor id, so Today can scope other lists to it.
+   */
+  counts(ctx: RequestContext) {
+    return withTenant(this.pool, ctx, 'missions.read', async ({ db, role, actorId }) => {
+      const {
+        rows: [r],
+      } = await db.query(
+        `SELECT count(*) FILTER (WHERE m.status NOT IN ('CANCELLED','CLOSED'))::int AS open,
+          count(*) FILTER (WHERE m.status NOT IN ('CANCELLED','CLOSED') AND m.due_at<now())::int AS overdue,
+          count(*) FILTER (WHERE m.status='ON_HOLD')::int AS held,
+          count(*) FILTER (WHERE m.status NOT IN ('CANCELLED','CLOSED')
+            AND NOT EXISTS(SELECT FROM app.mission_owners(m.tenant_id) o WHERE o.user_id=m.owner_id))::int AS unassigned
+         FROM app.mission m WHERE m.tenant_id=$1`,
+        [ctx.tenantId],
+      );
+      return {
+        role,
+        actorId,
+        open: r.open as number,
+        overdue: r.overdue as number,
+        held: r.held as number,
+        unassigned: r.unassigned as number,
+      };
+    });
+  }
   queue(
     ctx: RequestContext,
     filter: 'all' | 'open' | 'overdue' | 'stale' = 'all',
@@ -206,10 +239,11 @@ export class MissionService {
     filters: z.infer<typeof queueFilters> = {},
   ) {
     const selected = queueFilters.parse(filters);
-    return withTenant(this.pool, ctx, 'missions.read', async ({ db, role }) => {
+    return withTenant(this.pool, ctx, 'missions.read', async ({ db, role, actorId }) => {
       const where = `m.tenant_id=$1 AND ($2='all' OR (m.status NOT IN ('CANCELLED','CLOSED') AND ($2<>'overdue' OR m.due_at<now()) AND ($2<>'stale' OR (m.status<>'ON_HOLD' AND m.updated_at<now()-interval '7 days'))))
          AND ($3::uuid IS NULL OR m.owner_id=$3) AND ($4::text IS NULL OR m.status=$4)
-         AND (($5::uuid IS NULL AND $6::text IS NULL) OR EXISTS(SELECT FROM app.mission_route_assignment a JOIN app.corridor_pack_version p ON p.tenant_id=a.tenant_id AND p.id=a.pack_id JOIN app.mission_type_definition t ON t.tenant_id=a.tenant_id AND t.id=a.mission_type_id WHERE a.tenant_id=m.tenant_id AND a.mission_id=m.id AND a.version=(SELECT max(version) FROM app.mission_route_assignment WHERE tenant_id=m.tenant_id AND mission_id=m.id) AND ($5::uuid IS NULL OR p.route_id=$5) AND ($6::text IS NULL OR t.key=$6)))`;
+         AND (($5::uuid IS NULL AND $6::text IS NULL) OR EXISTS(SELECT FROM app.mission_route_assignment a JOIN app.corridor_pack_version p ON p.tenant_id=a.tenant_id AND p.id=a.pack_id JOIN app.mission_type_definition t ON t.tenant_id=a.tenant_id AND t.id=a.mission_type_id WHERE a.tenant_id=m.tenant_id AND a.mission_id=m.id AND a.version=(SELECT max(version) FROM app.mission_route_assignment WHERE tenant_id=m.tenant_id AND mission_id=m.id) AND ($5::uuid IS NULL OR p.route_id=$5) AND ($6::text IS NULL OR t.key=$6)))
+         AND ($7::uuid IS NULL OR m.owner_id=$7) AND ($8::boolean IS NOT TRUE OR NOT EXISTS(SELECT FROM app.mission_owners(m.tenant_id) o WHERE o.user_id=m.owner_id)) AND ($9::date IS NULL OR m.updated_at<$9::date)`;
       const args = [
         ctx.tenantId,
         filter,
@@ -217,6 +251,9 @@ export class MissionService {
         selected.stage ?? null,
         selected.route ?? null,
         selected.job ?? null,
+        selected.mine ? actorId : null,
+        selected.unassigned === true,
+        selected.updatedBefore ?? null,
       ];
       const missions = (
         await db.query(
@@ -232,7 +269,7 @@ export class MissionService {
         SELECT m.*,i.brief,i.notice_version,i.acknowledged_at,i.source_kind,i.claim_status,i.retention_until,mk.country_code
         FROM scoped_missions m JOIN scoped_intakes i ON i.tenant_id=m.tenant_id AND i.id=m.id
         JOIN scoped_markets mk ON mk.tenant_id=m.tenant_id AND mk.mission_id=m.id
-        ORDER BY CASE WHEN m.status IN ('CANCELLED','CLOSED') THEN 1 ELSE 0 END,m.due_at,m.id LIMIT 100 OFFSET $7
+        ORDER BY CASE WHEN m.status IN ('CANCELLED','CLOSED') THEN 1 ELSE 0 END,m.due_at,m.id LIMIT 100 OFFSET $10
       ), profiles AS MATERIALIZED (
         SELECT DISTINCT ON (tp.mission_id) tp.mission_id,tp.description
         FROM app.target_profile tp WHERE tp.tenant_id=$1 AND tp.mission_id IN (SELECT id FROM page)

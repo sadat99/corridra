@@ -12,134 +12,23 @@ nav.ux-team-sidebar {
    1024 px and wider; the panel selectors below are one class stronger so the text and the icons (which
    take currentColor) stay white in every state, including the collapsed rail where icons are all there is. */
 nav.ux-team-sidebar a,
-nav.ux-team-sidebar summary,
 nav.ux-team-sidebar a span,
-nav.ux-team-sidebar summary span,
 .ux-leftnav-panel nav.ux-team-sidebar a,
-.ux-leftnav-panel nav.ux-team-sidebar summary,
 .ux-leftnav-panel nav.ux-team-sidebar a:hover,
-.ux-leftnav-panel nav.ux-team-sidebar summary:hover,
-.ux-leftnav-panel nav.ux-team-sidebar a[aria-current],
-.ux-leftnav-panel nav.ux-team-sidebar summary[aria-current] {
+.ux-leftnav-panel nav.ux-team-sidebar a[aria-current] {
   color: var(--ac-paper);
   opacity: 1;
 }
-nav.ux-team-sidebar a:hover,
-nav.ux-team-sidebar summary:hover {
+nav.ux-team-sidebar a:hover {
   background: var(--ac-surface-navy);
 }
-nav.ux-team-sidebar a[aria-current],
-nav.ux-team-sidebar summary[aria-current='true'] {
+nav.ux-team-sidebar a[aria-current] {
   background: var(--ac-surface-navy-hover);
   font-weight: 600;
 }
-nav.ux-team-sidebar a:focus-visible,
-nav.ux-team-sidebar summary:focus-visible {
+nav.ux-team-sidebar a:focus-visible {
   outline: 3px solid var(--ac-paper);
   outline-offset: 2px;
-}
-nav.ux-team-sidebar .ux-team-group {
-  border-top: 1px solid var(--ac-surface-navy-hover);
-  padding-top: var(--space-2);
-}
-/* The Admin row is two lines: its name, and under it the caption "Owner and admin", beside one icon and one
-   chevron. A flex row squeezed the caption to about 80 px; the grid gives it the full width. The summary keeps
-   its one child per cell and never gets shorter than the 60 px row (min-height, not a fixed height). */
-nav.ux-team-sidebar .ux-team-group > summary {
-  display: grid;
-  grid-template-columns: 1.25rem minmax(0, 1fr) 1.25rem;
-  grid-template-areas:
-    'icon label chevron'
-    'icon caption chevron';
-  align-content: center;
-  align-items: center;
-  column-gap: var(--space-2);
-  row-gap: 0;
-  line-height: 1.4;
-  min-height: 60px;
-  padding-block: var(--space-2);
-}
-nav.ux-team-sidebar .ux-team-group > summary > .operator-icon:first-child {
-  grid-area: icon;
-}
-nav.ux-team-sidebar .ux-team-group > summary > span {
-  grid-area: label;
-  min-width: 0;
-}
-nav.ux-team-sidebar .ux-team-group > summary > .ux-team-chevron {
-  grid-area: chevron;
-  justify-self: end;
-  align-self: center;
-  margin-inline-start: 0;
-}
-/* A hover fills the row; the underline the page-wide details rule adds would cut through both lines. */
-nav.ux-team-sidebar summary:hover {
-  text-decoration: none;
-}
-/* Closed, the chevron points the reading direction; shells.css turns it down when open. */
-[dir='rtl'] .ux-team-group:not([open]) .ux-team-chevron {
-  transform: scaleX(-1);
-}
-/* The five Admin pages are links, not expanders: a small dot marks them as items inside the group. The dot
-   is a 4 px circle in a 20 px cell (the old icon's cell), so the labels share one left edge. */
-nav.ux-team-sidebar .ux-team-group ul a::before {
-  content: '';
-  flex: none;
-  box-sizing: content-box;
-  width: var(--space-1);
-  height: var(--space-1);
-  margin-inline: var(--space-2);
-  border-radius: 50%;
-  background: currentColor;
-}
-
-/* The second level is the Signal Desk segmented control: a subtle track, the current place a raised white segment. */
-.ux-team-second {
-  margin: 0 0 var(--space-4);
-}
-.ux-team-second ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px;
-  width: max-content;
-  max-width: 100%;
-  margin: 0;
-  padding: 3px;
-  list-style: none;
-  border: 1px solid var(--ac-border);
-  border-radius: var(--radius-md);
-  background: var(--ac-surface-subtle);
-}
-.ux-team-second a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-sm);
-  color: var(--ac-text-secondary);
-  font-weight: 500;
-  text-decoration: none;
-  white-space: nowrap;
-}
-.ux-team-second a:hover {
-  color: var(--ac-ink);
-  background: var(--ac-paper);
-}
-.ux-team-second a[aria-current='page'] {
-  background: var(--ac-paper);
-  color: var(--ac-ink);
-  font-weight: 600;
-  box-shadow: var(--shadow-1);
-}
-.ux-team-second a:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: -3px;
-}
-@media (forced-colors: active) {
-  .ux-team-second a[aria-current='page'] {
-    outline: 2px solid Highlight;
-    outline-offset: -2px;
-  }
 }
 
 /* The command palette: the dialog the Search button and Ctrl K open (docs/revamp/specs/navigation-v1/command-palette-search.md).
@@ -602,16 +491,11 @@ nav.ux-team-sidebar .operator-icon {
   }
 }
 @media (forced-colors: active) {
-  nav.ux-team-sidebar .ux-team-group ul a::before {
-    background: LinkText;
-  }
-  nav.ux-team-sidebar a[aria-current='page'],
-  nav.ux-team-sidebar summary[aria-current='true'] {
+  nav.ux-team-sidebar a[aria-current='page'] {
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }
-  nav.ux-team-sidebar a:focus-visible,
-  nav.ux-team-sidebar summary:focus-visible {
+  nav.ux-team-sidebar a:focus-visible {
     outline: 3px solid Highlight;
     outline-offset: 2px;
   }
@@ -633,29 +517,6 @@ nav.ux-team-sidebar .operator-icon {
 }
 
 /* The Admin caption: small, white, never in the collapsed rail. */
-nav.ux-team-sidebar .ux-team-group > summary > .ux-team-caption {
-  grid-area: caption;
-  min-width: 0;
-  overflow-wrap: break-word;
-  color: var(--ac-paper);
-  font-size: var(--text-sm);
-  font-weight: 400;
-  opacity: 1;
-}
-@media (min-width: 1024px) {
-  .ux-leftnav-frame[data-collapsed='true'] nav.ux-team-sidebar .ux-team-group > summary {
-    display: flex;
-    min-height: 44px;
-    padding-block: 0;
-  }
-  .ux-leftnav-frame[data-collapsed='true'] nav.ux-team-sidebar .ux-team-caption {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-}
 
 /* The Search button in the top bar: a quiet bordered button, icon only on a phone. */
 .ux-team-header .ux-palette-trigger {
@@ -786,54 +647,19 @@ body:has(.ux-team-header) .corner-dock:not(.header-help) {
 
 /* Operator desk (CORRIDRA_UX_OPERATOR_DESK): five groups at 48 px rows and a second labelled list of pinned queues at
    44 px rows, under a quiet rule. Presentation only; every link keeps its address. */
-nav.ux-team-sidebar[data-desk='true'] > ul > li > a,
-nav.ux-team-sidebar[data-desk='true'] .ux-team-group > summary {
-  min-height: 48px;
-}
-nav.ux-team-sidebar[data-desk='true'] .ux-team-pins {
-  display: grid;
-  gap: var(--space-1);
-  margin: 0;
-  padding: var(--space-2) 0 0;
-  list-style: none;
-  border-top: 1px solid var(--ac-surface-navy-hover);
-}
-nav.ux-team-sidebar[data-desk='true'] .ux-team-pins a {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  min-height: 44px;
-  padding-inline: var(--space-3);
-  border-radius: var(--radius-sm);
-  text-decoration: none;
-}
-nav.ux-team-sidebar[data-desk='true'] .ux-team-pin-count {
-  min-width: 1.5rem;
-  padding-inline: var(--space-2);
-  border: 1px solid var(--ac-paper);
-  border-radius: var(--radius-sm);
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-@media (min-width: 1024px) {
-  .ux-leftnav-frame[data-collapsed='true'] nav.ux-team-sidebar[data-desk='true'] .ux-team-pins {
-    display: none;
-  }
-}
 
 /* Menu v3 (team desk v4.1, CORRIDRA_UX_TEAM_DESK_V41): four labelled groups of links on one navy bar. AC tokens
    only; every target is at least 44 px; focus is the white ring of the navy panel above. Nothing here applies
-   unless the menu carries data-menu="v3", so with the switch off the sidebar is styled as it was. */
-nav.ux-team-sidebar[data-menu='v3'] {
+   unless the menu carries data-menu="staff", so with the switch off the sidebar is styled as it was. */
+nav.ux-team-sidebar[data-menu='staff'] {
   gap: var(--space-4);
   align-content: start;
 }
-nav.ux-team-sidebar[data-menu='v3'] .ux-team-menu-group {
+nav.ux-team-sidebar[data-menu='staff'] .ux-team-menu-group {
   display: grid;
   gap: var(--space-1);
 }
-nav.ux-team-sidebar[data-menu='v3'] .ux-team-menu-heading {
+nav.ux-team-sidebar[data-menu='staff'] .ux-team-menu-heading {
   margin: 0;
   padding-inline: var(--space-3);
   color: color-mix(in srgb, var(--ac-paper) 76%, var(--ac-navy));
@@ -841,26 +667,44 @@ nav.ux-team-sidebar[data-menu='v3'] .ux-team-menu-heading {
   font-weight: 500;
   line-height: 1.3;
 }
-nav.ux-team-sidebar[data-menu='v3'] a {
+nav.ux-team-sidebar[data-menu='staff'] a {
+  min-height: 44px;
+  font-size: var(--text-base);
   font-weight: 500;
 }
-/* The lit item is the filled row with a white edge stripe: cobalt on navy does not show, and the Stronger Colours
-   setting relies on the stripe (comfort.css), so it is kept, in white. */
-nav.ux-team-sidebar[data-menu='v3'] a[aria-current] {
+nav.ux-team-sidebar[data-menu='staff'] a:hover {
+  background: var(--ac-surface-navy-hover);
+}
+/* Today and the foot carry no heading; the foot (All Tools) sits behind a rule. */
+nav.ux-team-sidebar[data-menu='staff'] .ux-team-menu-foot {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--ac-surface-navy-hover);
+}
+nav.ux-team-sidebar[data-menu='staff'] ul {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* The lit item is the cobalt row (--selected) with a white edge stripe: cobalt against navy is about 2.4 to 1 and the
+   Stronger Colours setting relies on the stripe (comfort.css), so the stripe stays, in white. */
+nav.ux-team-sidebar[data-menu='staff'] a[aria-current] {
+  background: var(--selected);
   font-weight: 600;
   box-shadow: inset 3px 0 0 var(--ac-paper);
 }
-[dir='rtl'] nav.ux-team-sidebar[data-menu='v3'] a[aria-current] {
+[dir='rtl'] nav.ux-team-sidebar[data-menu='staff'] a[aria-current] {
   box-shadow: inset -3px 0 0 var(--ac-paper);
 }
 /* The workspace switch: the first row of the menu, set apart from the groups by a line. */
-nav.ux-team-sidebar[data-menu='v3'] .ux-team-menu-workspace {
+nav.ux-team-sidebar[data-menu='staff'] .ux-team-menu-workspace {
   display: grid;
   gap: var(--space-1);
   padding-bottom: var(--space-3);
   border-bottom: 1px solid var(--ac-surface-navy-hover);
 }
-nav.ux-team-sidebar[data-menu='v3'] .ux-team-menu-switch {
+nav.ux-team-sidebar[data-menu='staff'] .ux-team-menu-switch {
   display: grid;
   gap: var(--space-1);
   padding-inline: var(--space-3);
@@ -869,7 +713,7 @@ nav.ux-team-sidebar[data-menu='v3'] .ux-team-menu-switch {
   font-weight: 600;
   line-height: 1.6;
 }
-nav.ux-team-sidebar[data-menu='v3'] .ux-team-menu-switch select {
+nav.ux-team-sidebar[data-menu='staff'] .ux-team-menu-switch select {
   width: 100%;
   min-width: 0;
   min-height: 44px;
@@ -884,37 +728,37 @@ nav.ux-team-sidebar[data-menu='v3'] .ux-team-menu-switch select {
   font-weight: 600;
 }
 /* The room of the label line, the gap and the 44 px control, kept while the workspace list is on its way. */
-nav.ux-team-sidebar[data-menu='v3'] .ux-team-menu-switch[data-pending='true'] {
+nav.ux-team-sidebar[data-menu='staff'] .ux-team-menu-switch[data-pending='true'] {
   min-height: calc(var(--text-xs) * 1.6 + var(--space-1) + 44px);
 }
-nav.ux-team-sidebar[data-menu='v3'] .ux-team-menu-switch select:focus-visible {
+nav.ux-team-sidebar[data-menu='staff'] .ux-team-menu-switch select:focus-visible {
   outline: 3px solid var(--ac-paper);
   outline-offset: 2px;
 }
 @media (forced-colors: active) {
-  nav.ux-team-sidebar[data-menu='v3'] a[aria-current] {
+  nav.ux-team-sidebar[data-menu='staff'] a[aria-current] {
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }
 }
 /* Below 1024 px the drawer that holds the menu is the same navy, edge to edge. */
 @media (max-width: 1023.98px) {
-  .ux-leftnav-panel:has(nav[data-menu='v3']) {
+  .ux-leftnav-panel:has(nav[data-menu='staff']) {
     background: var(--ac-navy);
     border-inline-end-color: var(--ac-surface-navy-hover);
     scrollbar-color: var(--ac-border-strong) var(--ac-surface-navy);
   }
-  .ux-leftnav-panel:has(nav[data-menu='v3']) .ux-leftnav-close {
+  .ux-leftnav-panel:has(nav[data-menu='staff']) .ux-leftnav-close {
     color: var(--ac-paper);
   }
-  .ux-leftnav-panel:has(nav[data-menu='v3']) .ux-leftnav-close:hover {
+  .ux-leftnav-panel:has(nav[data-menu='staff']) .ux-leftnav-close:hover {
     background: var(--ac-surface-navy);
   }
-  .ux-leftnav-panel:has(nav[data-menu='v3']) .ux-leftnav-close:focus-visible {
+  .ux-leftnav-panel:has(nav[data-menu='staff']) .ux-leftnav-close:focus-visible {
     outline-color: var(--ac-paper);
   }
   /* The drawer carries the padding, so the menu inside it is flush and square. */
-  .ux-leftnav-panel > nav.ux-team-sidebar[data-menu='v3'] {
+  .ux-leftnav-panel > nav.ux-team-sidebar[data-menu='staff'] {
     padding: 0;
     border-radius: 0;
   }
@@ -923,23 +767,23 @@ nav.ux-team-sidebar[data-menu='v3'] .ux-team-menu-switch select:focus-visible {
    its own scroll. The bar's column stays painted for the full window height (the fixed backdrop of left-nav.css),
    so a short page still shows one unbroken navy column. */
 @media (min-width: 1024px) {
-  .site-shell:has(nav[data-menu='v3'])::before {
+  .site-shell:has(nav[data-menu='staff'])::before {
     background: var(--ac-navy);
     border-inline-end: 0;
   }
-  .site-shell:has(nav[data-menu='v3']) > .ux-app-header .brand {
+  .site-shell:has(nav[data-menu='staff']) > .ux-app-header .brand {
     background: var(--ac-navy);
     color: var(--ac-paper);
   }
-  .site-shell:has(nav[data-menu='v3']) > .ux-app-header .brand:focus-visible {
+  .site-shell:has(nav[data-menu='staff']) > .ux-app-header .brand:focus-visible {
     outline: 3px solid var(--ac-paper);
     outline-offset: -5px;
   }
   /* The brand rule: orb and wordmark turn white on navy. */
-  .site-shell:has(nav[data-menu='v3']) > .ux-app-header .brand :is(.brand-mark, .brand-word) {
+  .site-shell:has(nav[data-menu='staff']) > .ux-app-header .brand :is(.brand-mark, .brand-word) {
     color: var(--ac-paper);
   }
-  .ux-leftnav-frame:has(nav[data-menu='v3']) .ux-leftnav-rail {
+  .ux-leftnav-frame:has(nav[data-menu='staff']) .ux-leftnav-rail {
     position: static;
     grid-column: 1;
     grid-row: 1;
@@ -948,36 +792,36 @@ nav.ux-team-sidebar[data-menu='v3'] .ux-team-menu-switch select:focus-visible {
     align-self: stretch;
     background: var(--ac-navy);
   }
-  .ux-leftnav-frame:has(nav[data-menu='v3']) .ux-leftnav-page {
+  .ux-leftnav-frame:has(nav[data-menu='staff']) .ux-leftnav-page {
     grid-row: 1;
   }
-  .ux-leftnav-frame:has(nav[data-menu='v3']) .ux-leftnav-panel {
+  .ux-leftnav-frame:has(nav[data-menu='staff']) .ux-leftnav-panel {
     height: auto;
   }
-  .ux-leftnav-panel > nav.ux-team-sidebar[data-menu='v3'] {
+  .ux-leftnav-panel > nav.ux-team-sidebar[data-menu='staff'] {
     overflow: visible;
     padding: 0;
     border-radius: 0;
   }
-  .ux-leftnav-panel:has(nav[data-menu='v3']) .ux-leftnav-collapse {
+  .ux-leftnav-panel:has(nav[data-menu='staff']) .ux-leftnav-collapse {
     margin-top: var(--space-4);
     color: var(--ac-paper);
   }
-  .ux-leftnav-panel:has(nav[data-menu='v3']) .ux-leftnav-collapse:hover {
+  .ux-leftnav-panel:has(nav[data-menu='staff']) .ux-leftnav-collapse:hover {
     background: var(--ac-surface-navy);
   }
-  .ux-leftnav-panel:has(nav[data-menu='v3']) .ux-leftnav-collapse:focus-visible {
+  .ux-leftnav-panel:has(nav[data-menu='staff']) .ux-leftnav-collapse:focus-visible {
     outline-color: var(--ac-paper);
   }
   /* Icons only: the select needs its words, so the rail keeps the link to every workspace and hides the select. */
   .ux-leftnav-frame[data-collapsed='true']
-    nav.ux-team-sidebar[data-menu='v3']
+    nav.ux-team-sidebar[data-menu='staff']
     .ux-team-menu-switch {
     display: none;
   }
   /* Icons only: a group's name is kept for screen readers and a line marks where each group starts. */
   .ux-leftnav-frame[data-collapsed='true']
-    nav.ux-team-sidebar[data-menu='v3']
+    nav.ux-team-sidebar[data-menu='staff']
     .ux-team-menu-heading {
     position: absolute;
     width: 1px;
@@ -987,20 +831,20 @@ nav.ux-team-sidebar[data-menu='v3'] .ux-team-menu-switch select:focus-visible {
     white-space: nowrap;
   }
   .ux-leftnav-frame[data-collapsed='true']
-    nav.ux-team-sidebar[data-menu='v3']
+    nav.ux-team-sidebar[data-menu='staff']
     .ux-team-menu-group
     + .ux-team-menu-group {
     border-top: 1px solid var(--ac-surface-navy-hover);
     padding-top: var(--space-3);
   }
-  .ux-leftnav-frame[data-collapsed='true'] nav.ux-team-sidebar[data-menu='v3'] {
+  .ux-leftnav-frame[data-collapsed='true'] nav.ux-team-sidebar[data-menu='staff'] {
     gap: var(--space-3);
   }
 }
 /* After the navy corner rules above, so it wins: in forced colours the brand takes the system text colour. */
 @media (forced-colors: active) {
-  .site-shell:has(nav[data-menu='v3']) > .ux-app-header .brand,
-  .site-shell:has(nav[data-menu='v3']) > .ux-app-header .brand :is(.brand-mark, .brand-word) {
+  .site-shell:has(nav[data-menu='staff']) > .ux-app-header .brand,
+  .site-shell:has(nav[data-menu='staff']) > .ux-app-header .brand :is(.brand-mark, .brand-word) {
     color: CanvasText;
   }
 }
@@ -1012,20 +856,33 @@ nav.ux-team-sidebar[data-menu='v3'] .ux-team-menu-switch select:focus-visible {
    room between the parts and the label's padding give way, and the label is the one part that may shorten before
    the row would ever scroll sideways. Off, the header wraps as it did. */
 @media (max-width: 1023.98px) {
-  .site-shell:has(nav[data-menu='v3']) > .ux-app-header {
+  .site-shell:has(nav[data-menu='staff']) > .ux-app-header {
     flex-wrap: nowrap;
     min-height: 60px;
     padding-block: var(--space-2) calc(var(--space-2) - 1px);
   }
-  .site-shell:has(nav[data-menu='v3']) > .ux-app-header > * {
+  .site-shell:has(nav[data-menu='staff']) > .ux-app-header > * {
     flex: none;
   }
-  .site-shell:has(nav[data-menu='v3']) > .ux-app-header .ux-app-tools {
+  .site-shell:has(nav[data-menu='staff']) > .ux-app-header .ux-app-tools {
     flex-wrap: nowrap;
   }
-  /* The shell name gives its room to the row, as it already does on a phone; the mode label stays. */
-  .site-shell:has(nav[data-menu='v3']) > .ux-app-header .ux-app-name {
-    display: none;
+  /* The breadcrumb is the one part that gives room: it names only the destination and truncates. */
+  .site-shell:has(nav[data-menu='staff']) > .ux-app-header > .ux-team-breadcrumb {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: none;
+  }
+}
+/* From 480 px up to the wide header the one 60 px row is only for text at the normal size: with larger text the tools
+   would run past the window (768 px at 200% text was 298 px too wide), so the header wraps and the tools take the
+   rows they need. At the normal size everything still fits one row. */
+@media (min-width: 480px) and (max-width: 1023.98px) {
+  .site-shell:has(nav[data-menu='staff']) > .ux-app-header {
+    flex-wrap: wrap;
+  }
+  .site-shell:has(nav[data-menu='staff']) > .ux-app-header .ux-app-tools {
+    flex-wrap: wrap;
   }
 }
 @media (max-width: 479.98px) {
@@ -1033,13 +890,13 @@ nav.ux-team-sidebar[data-menu='v3'] .ux-team-menu-switch select:focus-visible {
      (customer-bar.css). A rem token doubles with the text size: at 200% text the row took back 48 px of the shell's
      24 px gutter (globals.css, .site-shell below 760 px) and its gaps and padding grew by 40 px, so it ran past the
      edge of a 390 px screen (final walk W-3a, 25 Nov 2026). At the normal size nothing moves. */
-  .site-shell:has(nav[data-menu='v3']) > .ux-app-header {
+  .site-shell:has(nav[data-menu='staff']) > .ux-app-header {
     gap: min(var(--space-1), 4px);
     width: auto;
     margin-inline: calc(-1 * min(var(--space-6), 24px));
     padding-inline: min(var(--space-1), 4px);
   }
-  .site-shell:has(nav[data-menu='v3']) > .ux-app-header .ux-app-status {
+  .site-shell:has(nav[data-menu='staff']) > .ux-app-header .ux-app-status {
     flex: 0 1 auto;
     min-width: 0;
     overflow: hidden;
@@ -1048,20 +905,20 @@ nav.ux-team-sidebar[data-menu='v3'] .ux-team-menu-switch select:focus-visible {
     white-space: nowrap;
     text-overflow: ellipsis;
   }
-  .site-shell:has(nav[data-menu='v3']) > .ux-app-header .ux-app-tools {
+  .site-shell:has(nav[data-menu='staff']) > .ux-app-header .ux-app-tools {
     gap: 0;
   }
   /* The Search and account buttons cap their side padding, the account button its minimum width and the search icon
      its size at the same normal-size values, so at 320 px with 200% text the row fits the screen (it was 44 px too
      wide, final walk follow-up, 26 Nov 2026). Every target keeps its 44 px floor and the initials keep their size. */
-  .site-shell:has(nav[data-menu='v3']) > .ux-app-header .ux-palette-trigger {
+  .site-shell:has(nav[data-menu='staff']) > .ux-app-header .ux-palette-trigger {
     padding-inline: min(var(--space-3), 12px);
   }
-  .site-shell:has(nav[data-menu='v3']) > .ux-app-header .ux-palette-trigger .operator-icon {
+  .site-shell:has(nav[data-menu='staff']) > .ux-app-header .ux-palette-trigger .operator-icon {
     width: min(1.25rem, 28px);
     height: min(1.25rem, 28px);
   }
-  .site-shell:has(nav[data-menu='v3']) > .ux-app-header .ux-util-avatar > .ux-menu-button {
+  .site-shell:has(nav[data-menu='staff']) > .ux-app-header .ux-util-avatar > .ux-menu-button {
     min-width: min(2.75rem, 44px);
     padding-inline: min(var(--space-2), 8px);
   }
@@ -1071,18 +928,31 @@ nav.ux-team-sidebar[data-menu='v3'] .ux-team-menu-switch select:focus-visible {
    menu, down to Status and "Collapse menu", is on the first screen. Every row keeps its 44 px target and its
    words; only the space between them changes. A taller window keeps the roomier spacing above. */
 @media (min-width: 1024px) and (max-height: 60rem) {
-  nav.ux-team-sidebar[data-menu='v3'] {
-    gap: var(--space-2);
+  nav.ux-team-sidebar[data-menu='staff'] {
+    gap: var(--space-1);
   }
-  nav.ux-team-sidebar[data-menu='v3'] .ux-team-menu-group,
-  nav.ux-team-sidebar[data-menu='v3'] .ux-team-menu-group > ul,
-  nav.ux-team-sidebar[data-menu='v3'] .ux-team-menu-workspace {
+  nav.ux-team-sidebar[data-menu='staff'] .ux-team-menu-group,
+  nav.ux-team-sidebar[data-menu='staff'] .ux-team-menu-group > ul,
+  nav.ux-team-sidebar[data-menu='staff'] .ux-team-menu-workspace {
     gap: 0;
   }
-  nav.ux-team-sidebar[data-menu='v3'] .ux-team-menu-workspace {
-    padding-bottom: var(--space-2);
+  nav.ux-team-sidebar[data-menu='staff'] .ux-team-menu-workspace {
+    padding-bottom: var(--space-1);
   }
-  .ux-leftnav-panel:has(nav[data-menu='v3']) .ux-leftnav-collapse {
-    margin-top: var(--space-1);
+  nav.ux-team-sidebar[data-menu='staff'] .ux-team-menu-heading {
+    line-height: 1.15;
+  }
+  nav.ux-team-sidebar[data-menu='staff'] .ux-team-menu-switch {
+    line-height: 1.3;
+    gap: 0;
+  }
+  nav.ux-team-sidebar[data-menu='staff'] .ux-team-menu-switch[data-pending='true'] {
+    min-height: calc(var(--text-xs) * 1.3 + 44px);
+  }
+  nav.ux-team-sidebar[data-menu='staff'] .ux-team-menu-foot {
+    padding-top: var(--space-1);
+  }
+  .ux-leftnav-panel:has(nav[data-menu='staff']) .ux-leftnav-collapse {
+    margin-top: 0;
   }
 }

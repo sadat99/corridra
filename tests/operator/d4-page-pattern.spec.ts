@@ -62,8 +62,11 @@ test('switch off: the header is the one the desk has today', async ({ page }) =>
   await expect(heading(page).locator('p.label')).toHaveText('TEAM WORKSPACE');
   await expect(heading(page).locator('h1')).toHaveText('Companies');
   await expect(heading(page).locator('.ux-frame-helper')).toHaveCount(0);
-  await expect(segments(page)).toHaveCount(0);
-  await expect(page.getByRole('navigation', { name: 'In this section' })).toBeVisible();
+  // The strip is unconditional now (the shell draws it under the title where the page does not); the old second
+  // level, "In this section", is gone.
+  await expect(segments(page)).toHaveCount(1);
+  await expect(page.getByRole('navigation', { name: 'Companies pages' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'In this section' })).toHaveCount(0);
   await expect(page.locator('main#main')).not.toHaveClass(/ux-desk-frame/);
   const family = await heading(page)
     .locator('h1')
@@ -115,8 +118,8 @@ test('switch on: serif title, one purpose line, segments under the title, no lab
   await expect(nav).toBeVisible();
   await expect(nav.getByRole('link')).toHaveText([
     'Companies',
-    'Sources and claims',
-    'Evidence review',
+    'Sources and Claims',
+    'Evidence Review',
   ]);
   await expect(nav.locator('a[aria-current="page"]')).toHaveText('Companies');
   expect(
@@ -139,10 +142,10 @@ test('switch on: a segment opens the existing address and the page opens at the 
   page,
 }) => {
   await open(page, '/operator/research', { v41: true, height: 500 });
-  await segments(page).getByRole('link', { name: 'Sources and claims' }).click();
+  await segments(page).getByRole('link', { name: 'Sources and Claims' }).click();
   await expect(page).toHaveURL(/\/operator\/sources\?workspace=/);
   await expect(heading(page).locator('h1')).toHaveText('Companies');
-  await expect(segments(page).locator('a[aria-current="page"]')).toHaveText('Sources and claims');
+  await expect(segments(page).locator('a[aria-current="page"]')).toHaveText('Sources and Claims');
   await expect(heading(page).locator('.ux-frame-helper')).toHaveText(
     'Where information came from, what it claims and which facts are verified.',
   );
@@ -150,7 +153,7 @@ test('switch on: a segment opens the existing address and the page opens at the 
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await expect(page.locator('#workspace-sources')).not.toBeFocused();
   // No label above the panel heading either.
-  await expect(page.getByRole('heading', { name: 'Sources and claims' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sources and Claims' })).toBeVisible();
   await expect(page.locator('.ux-panel-heading .eyebrow')).toHaveCount(0);
 });
 
@@ -166,7 +169,7 @@ test('switch on: an old # link still lands on its section', async ({ page }) => 
   await expect(page.locator('#workspace-evidence')).not.toBeFocused();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('BODY');
-  await expect(segments(page).locator('a[aria-current="page"]')).toHaveText('Evidence review');
+  await expect(segments(page).locator('a[aria-current="page"]')).toHaveText('Evidence Review');
   // The title and the purpose line follow the same address as the segments.
   await expect(heading(page).locator('h1')).toHaveText('Companies');
   await expect(heading(page).locator('.ux-frame-helper')).toHaveText(
@@ -176,7 +179,7 @@ test('switch on: an old # link still lands on its section', async ({ page }) => 
   await page.evaluate(() => {
     window.location.hash = 'workspace-audit';
   });
-  await expect(heading(page).locator('h1')).toHaveText('Team and access');
+  await expect(heading(page).locator('h1')).toHaveText('Team & Access');
   await expect(heading(page).locator('.ux-frame-helper')).toHaveText(
     'What changed in this workspace, who changed it and when.',
   );
@@ -208,39 +211,39 @@ test('switch on: no label above a panel heading and no jump links', async ({ pag
 test('switch on: the segments follow the role', async ({ page }) => {
   // Health and Readiness are for owner and admin only (owner ruling, 25 Nov 2026): an operator's Status has two pages.
   await open(page, '/operator/health', { v41: true, role: 'admin' });
-  await expect(heading(page).locator('h1')).toHaveText('Status');
-  await expect(page.getByRole('navigation', { name: 'Status pages' }).getByRole('link')).toHaveText(
-    ['Operations', 'Dashboard', 'Health', 'Readiness'],
-  );
+  await expect(heading(page).locator('h1')).toHaveText('System Status');
+  await expect(
+    page.getByRole('navigation', { name: 'System Status pages' }).getByRole('link'),
+  ).toHaveText(['Operations', 'Dashboard', 'Health', 'Readiness']);
   await open(page, '/operator/operations', { v41: true, role: 'operator' });
-  await expect(heading(page).locator('h1')).toHaveText('Status');
-  await expect(page.getByRole('navigation', { name: 'Status pages' }).getByRole('link')).toHaveText(
-    ['Operations', 'Dashboard'],
-  );
+  await expect(heading(page).locator('h1')).toHaveText('System Status');
+  await expect(
+    page.getByRole('navigation', { name: 'System Status pages' }).getByRole('link'),
+  ).toHaveText(['Operations', 'Dashboard']);
   await open(page, '/operator/settings', { v41: true, role: 'admin' });
   await expect(
-    page.getByRole('navigation', { name: 'Settings pages' }).getByRole('link'),
-  ).toHaveText(['Routes and settings', 'Assistance', 'Control Center', 'Owner page']);
+    page.getByRole('navigation', { name: 'Routes & Settings pages' }).getByRole('link'),
+  ).toHaveText(['Routes & Settings', 'Assistance', 'Control Center', 'Owner Controls']);
   // The Settings page has no tab called "Settings" (audit staff-admin-08): the title already says it.
   await expect(
-    page.getByRole('navigation', { name: 'Settings pages' }).getByRole('link', {
+    page.getByRole('navigation', { name: 'Routes & Settings pages' }).getByRole('link', {
       name: 'Settings',
       exact: true,
     }),
   ).toHaveCount(0);
   await expect(
-    page.getByRole('navigation', { name: 'Settings pages' }).getByRole('link', {
-      name: 'Owner page',
+    page.getByRole('navigation', { name: 'Routes & Settings pages' }).getByRole('link', {
+      name: 'Owner Controls',
     }),
   ).toHaveAttribute('href', '/operator/owner');
   await open(page, '/operator/audit', { v41: true, role: 'owner' });
-  await expect(heading(page).locator('h1')).toHaveText('Team and access');
+  await expect(heading(page).locator('h1')).toHaveText('Team & Access');
   await expect(
-    page.getByRole('navigation', { name: 'Team and access pages' }).getByRole('link'),
-  ).toHaveText(['People and access', 'Audit']);
+    page.getByRole('navigation', { name: 'Team & Access pages' }).getByRole('link'),
+  ).toHaveText(['Team & Access', 'Audit']);
   // A reviewer may open Assistance but none of the other Settings pages: no row for one link.
   await open(page, '/operator/assistance', { v41: true, role: 'reviewer' });
-  await expect(heading(page).locator('h1')).toHaveText('Settings');
+  await expect(heading(page).locator('h1')).toHaveText('Routes & Settings');
   await expect(segments(page)).toHaveCount(0);
 });
 
@@ -293,7 +296,7 @@ for (const v41 of [false, true]) {
 
 test('switch on: the segments work from the keyboard and show their focus', async ({ page }) => {
   await open(page, '/operator/research', { v41: true });
-  const link = segments(page).getByRole('link', { name: 'Evidence review' });
+  const link = segments(page).getByRole('link', { name: 'Evidence Review' });
   await link.focus();
   const outline = await link.evaluate((el) => getComputedStyle(el).outlineStyle);
   expect(outline).not.toBe('none');
@@ -345,7 +348,7 @@ test('switch on: a page the role may not open shows Today, says so in the open a
     }
   // A role that may open the page sees no such note.
   await open(page, '/operator/controls', { v41: true, role: 'owner' });
-  await expect(heading(page).locator('h1')).toHaveText('Team and access');
+  await expect(heading(page).locator('h1')).toHaveText('Team & Access');
   await expect(page.locator('main#main').getByRole('alert')).toHaveCount(0);
 });
 
@@ -376,7 +379,7 @@ test('switch on: a page whose body is still loading does not put the focus on th
   // Status loads its own records after the workspace; until then there is no block to land on.
   for (const path of ['/operator/operations', '/operator/dashboard', '/operator/health']) {
     await open(page, path, { v41: true });
-    await expect(heading(page).locator('h1')).toHaveText('Status');
+    await expect(heading(page).locator('h1')).toHaveText('System Status');
     await expect(page.locator('#workspace-navigation')).not.toBeFocused();
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
   }

@@ -24,7 +24,7 @@ import {
 // spec fails on that code and passes on this one.
 const report = 'l21-staff-page-budget';
 
-/** Every section of the team workspace at its own address (apps/web/lib/operator-urls.ts), and the owner page. */
+/** Every section of the team workspace at its own address (apps/web/lib/operator-urls.ts), the owner page and the All Tools index. */
 const staffPages = [
   '/operator',
   '/operator/missions',
@@ -45,6 +45,7 @@ const staffPages = [
   '/operator/audit',
   '/operator/controls',
   '/operator/owner',
+  '/operator/all-tools',
 ] as const;
 
 /**
@@ -156,7 +157,9 @@ test('every staff page is within the layout budget at 1440 and 390, with its dis
       const row = await measure(page, entry, route, viewport, settle);
       rows.push(row);
       expect(row.measured, `${route} at ${viewport.width}: ${row.reason ?? ''}`).toBe(true);
-      const limit = viewport.name === 'phone' ? 2.0 : 1.0;
+      // All Tools is an index of every permitted page: at most 4 phone screens and 2.5 desktop screens, nothing hidden.
+      const index = route === '/operator/all-tools';
+      const limit = viewport.name === 'phone' ? (index ? 4.0 : 2.0) : index ? 2.5 : 1.0;
       // Judged on the staff measure of scripts/qa/ux-measure.ts, which rounds to one place: that is the
       // measure the signed-in sweep and the fault list this task works from both use, and it leaves the
       // line of room CI's fonts can need (KI-28). The exact document height is recorded for every page.

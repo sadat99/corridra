@@ -11,7 +11,6 @@ import './team-nav.css';
 import {
   Fragment,
   useCallback,
-  useContext,
   useEffect,
   useId,
   useRef,
@@ -27,7 +26,6 @@ import {
   isPaletteShortcut,
   moveSelection,
   nextScope,
-  paletteActions,
   paletteScopeList,
   selectionIndex,
   type PaletteEntry,
@@ -61,7 +59,6 @@ import {
   type SearchOutcome,
 } from '../../lib/ux/palette-status';
 import { menuPaletteLinks, placeHref } from '../../lib/ux/team-map';
-import { TeamDeskV41Context } from '../../lib/ux/team-desk-v41';
 import { operatorSignInPath } from '../../lib/workspace-navigation';
 import {
   readServerTeamContext,
@@ -243,20 +240,22 @@ const groupOrder: Group[] = ['Search', 'Recent', 'Missions', 'Companies', 'Actio
 export function TeamPalette({
   urls,
   ownerPage,
-  desk = false,
   supply = false,
   problemReports = false,
+  inboxPage = true,
+  programmeApplications = false,
+  invoiceIssuer = false,
 }: {
   urls: boolean;
   ownerPage: boolean;
-  desk?: boolean;
-  /** CORRIDRA_SUPPLY_SOURCES: menu v3 lists Supply, so the search does too. */
+  /** CORRIDRA_SUPPLY_SOURCES: the menu lists Supply, so the search does too. */
   supply?: boolean;
-  /** Report a Problem is offered, as the menu is told. */
+  /** The menu is told the same options, so a search finds a page by the word the menu shows. */
   problemReports?: boolean;
+  inboxPage?: boolean;
+  programmeApplications?: boolean;
+  invoiceIssuer?: boolean;
 }) {
-  // Team desk v4.1: the places come from menu v3, so a search finds a page by the word the menu shows.
-  const deskV41 = useContext(TeamDeskV41Context);
   const { tenant, role } = useSyncExternalStore(
     subscribeTeamContext,
     readTeamContext,
@@ -449,19 +448,22 @@ export function TeamPalette({
   const outcome = searchable ? currentOutcome(answer, key) : null;
   const found = outcome?.kind === 'ok' ? outcome.found : null;
 
-  const menuLinks = deskV41
-    ? menuPaletteLinks(role, urls, tenant, { supply, problemReports, ownerPage })
-    : null;
-  const menuIcons = new Map(menuLinks?.map((link) => ['action:' + link.id, link.icon]));
-  const actions: PaletteEntry[] = menuLinks
-    ? menuLinks.map((link) => ({
-        key: 'action:' + link.id,
-        group: 'Actions',
-        label: 'Open ' + link.label,
-        detail: link.detail,
-        href: link.href,
-      }))
-    : paletteActions(role, urls, tenant, ownerPage, desk);
+  const menuLinks = menuPaletteLinks(role, urls, tenant, {
+    supply,
+    problemReports,
+    ownerPage,
+    inboxPage,
+    programmeApplications,
+    invoiceIssuer,
+  });
+  const menuIcons = new Map(menuLinks.map((link) => ['action:' + link.id, link.icon]));
+  const actions: PaletteEntry[] = menuLinks.map((link) => ({
+    key: 'action:' + link.id,
+    group: 'Actions',
+    label: 'Open ' + link.label,
+    detail: link.detail,
+    href: link.href,
+  }));
   const sectionHref = placeHref('workspace-missions', urls, tenant);
   const companiesHref = placeHref('workspace-research', urls, tenant);
   const opensMissions = missionPages ? '' : 'Opens Missions';

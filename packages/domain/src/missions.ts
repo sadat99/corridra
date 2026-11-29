@@ -142,6 +142,28 @@ export const missionStatus = z.enum([
   'CANCELLED',
   'ON_HOLD',
 ]);
+/** A mission in one of these stages accepts no command. */
+export const terminalMissionStatuses = ['CLOSED', 'CANCELLED'] as const;
+/**
+ * The stage commands each stage allows, as `MissionService.command` decides them (one place read by the
+ * mission page, and checked against the service in tests/integration). `assign` changes no stage and is
+ * allowed in every stage that is not terminal, so it is not listed. The first command of a stage is its
+ * ordinary next step; the others are alternatives. A stage is never forced: pause and cancel are always
+ * alternatives where the service allows them.
+ */
+export const missionTransitions: Readonly<Record<string, readonly string[]>> = {
+  DRAFT: ['qualify', 'cancel'],
+  QUALIFICATION: ['activate', 'pause', 'cancel'],
+  ACTIVE: ['targeting', 'pipeline', 'pause', 'cancel'],
+  TARGETING: ['outreach', 'pipeline', 'pause', 'cancel'],
+  OUTREACH: ['meetings', 'pause', 'cancel'],
+  MEETINGS: ['followup', 'pause', 'cancel'],
+  FOLLOW_UP: ['pipeline', 'pause', 'cancel'],
+  COMMERCIAL_PIPELINE: ['close', 'pause', 'cancel'],
+  ON_HOLD: ['resume', 'cancel'],
+  CLOSED: [],
+  CANCELLED: [],
+};
 export const missionCommand = z.object({
   id: z.uuid(),
   version: z.int().positive(),
