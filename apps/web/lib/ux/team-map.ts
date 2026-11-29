@@ -120,8 +120,8 @@ export type MenuItem = {
   /** The places reached through this item, in order. The first one the role may open is where the item leads. */
   places: readonly TeamPlace[];
   /**
-   * An item that is not one of the seventeen places: the Inbox page, the Programmes list (the Inbox page on its
-   * applications tab), the Supply Sources pages and the All Tools index.
+   * An item that is not one of the seventeen places: the Inbox page, the Delegations pages (Programmes), the Supply
+   * Sources pages and the All Tools index.
    */
   special?: 'inbox' | 'supply' | 'programmes' | 'allTools';
   /** Shown to owner and admin only, whatever the places inside it allow another role. */
@@ -267,6 +267,7 @@ export const inboxTabs = ['settings-erasure', 'settings-reports', 'settings-appl
 const inboxFragments = [...inboxElementAddresses, ...inboxTabs] as const;
 export const supplyPath = '/operator/supply';
 export const allToolsPath = '/operator/all-tools';
+export const delegationsPath = '/operator/delegations';
 
 /**
  * The Settings tab that led the queues before the Inbox had its own page (unit D18): problem reports where that tab
@@ -286,8 +287,8 @@ function menuItemShown(item: MenuItem, role: string | null, options: MenuOptions
   if (item.special === 'allTools') return true;
   // Inbox: the same rule as the queues (canTriage in lib/problem-report-queue.ts; a test holds them equal).
   if (item.special === 'inbox') return canOpenInbox(role);
-  // Programmes: the applications list is read-only for owner and admin and exists only while it is offered, so
-  // the row never opens another tab.
+  // Programmes: shown as before, to owner and admin while the applications list is offered (Guardian G78, option B).
+  // It opens the Delegations overview, whose Applications view links to that list.
   if (item.special === 'programmes') return admin && !!options.programmeApplications;
   // Supply: the page exists only while its switch is on; a signed-in member of the workspace may open it.
   if (item.special === 'supply') return !!options.supply && role !== null;
@@ -325,9 +326,11 @@ export function menuItemHref(
     return inboxPage
       ? inboxHref(workspace)
       : withSettingsTab(placeHref('workspace-settings', urls, workspace), inboxLeadTab(options));
+  // Without the Inbox page the Delegations overview has no Applications link, so the row keeps the Settings tab
+  // that holds the list.
   if (item.special === 'programmes')
     return inboxPage
-      ? inboxHref(workspace, 'applications')
+      ? delegationsPath + workspaceQuery(workspace)
       : withSettingsTab(placeHref('workspace-settings', urls, workspace), 'settings-applications');
   if (item.special === 'supply') return supplyPath + workspaceQuery(workspace);
   if (item.special === 'allTools') return allToolsPath + workspaceQuery(workspace);
@@ -337,8 +340,9 @@ export function menuItemHref(
 
 /**
  * The menu item that is lit for an address. `place` is the section in view (`currentTeamSection`), with the workspace
- * home as `home`. Supply pages light Supply; the Inbox page lights Inbox, except on its applications tab (or the
- * old applications address) which lights Programmes; the Invoice Issuer lights Money; All Tools lights only on its
+ * home as `home`. Supply pages light Supply; the Delegations overview and its programme pages light Programmes; the
+ * Inbox page lights Inbox, except on its applications tab (or the old applications address) which lights Programmes
+ * as before; the Invoice Issuer lights Money; All Tools lights only on its
  * own page; the Authenticator and Problem Reports light nothing. A place inside a row (Control Center, Owner
  * Controls, Audit, Health and the rest) lights the row that holds it, for a role that sees the row.
  */
@@ -360,6 +364,7 @@ export function menuItemForAddress(
     tab === 'settings-applications';
   if (first === 'all-tools') return 'allTools';
   if (first === 'supply') return has('supply') ? 'supply' : 'none';
+  if (first === 'delegations') return has('programmes') ? 'programmes' : 'none';
   if (first === 'invoice-issuer') return has('money') ? 'money' : 'none';
   if (first === 'problem-reports') return 'none';
   if (first === 'inbox') {
@@ -391,7 +396,9 @@ export function menuItemIsOwnPage(
 ): boolean {
   if (item.special === 'supply') return pathname === supplyPath;
   if (item.special === 'allTools') return pathname === allToolsPath;
-  if (item.special === 'inbox' || item.special === 'programmes') return pathname === inboxPath;
+  if (item.special === 'inbox') return pathname === inboxPath;
+  // The overview is the row's own page; the Inbox applications tab stays "page" as before.
+  if (item.special === 'programmes') return pathname === delegationsPath || pathname === inboxPath;
   return menuPlacesFor(item, role)[0]?.id === place && !/^\/operator\/[^/]+\/[^/]+/.test(pathname);
 }
 
@@ -445,7 +452,10 @@ export function allToolsFor(
     {
       key: 'delegations',
       label: 'Delegations',
-      items: itemRow('programmes', 'Read delegation programme applications.'),
+      items: itemRow(
+        'programmes',
+        "Programmes Corridra runs and the independent organisers' public programmes, read only.",
+      ),
     },
     {
       key: 'network',
