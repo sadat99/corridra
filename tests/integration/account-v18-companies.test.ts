@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import { expectNoForbidden, findForbidden } from './support/forbidden-words';
 
 // Customer account v18 Companies (gap spec 7.1 to 7.5; canvas artboards 5 and 24; owner, 29 Nov 2026): the title and
 // helper, the All, Suppliers and Buyers filter (roles from classifyObjective only), the columns Company, Role, Country,
@@ -100,6 +101,20 @@ describe('role and trust words', () => {
   });
 });
 
+// Words checked on what is read (a company id is 64 hex characters in a link, and is taken out first). The markup checks
+// (`<th scope="col">Fit</th>`, `>Reviewed<`) name a tag no id can spell, so they stay plain.
+const earlierColumnsOnly = ['Role', 'Came from', 'How far checked', 'Fit', 'Evidence'];
+
+describe('the forbidden-word checks of this file', () => {
+  it('catches a leaked word (mutant) and ignores a generated id', () => {
+    const leak = '<th scope="col">Role</th><td>Evidence supplied</td>';
+    expect(findForbidden(leak, earlierColumnsOnly, { html: true })).not.toEqual([]);
+    expect(findForbidden('<td>Actions</td>', ['Actions'], { html: true })).not.toEqual([]);
+    const id = `<a href="/account/service-requests/new?kind=company&amp;ref=${'5fee39aa'.repeat(8)}">Open</a>`;
+    expect(findForbidden(id, [...earlierColumnsOnly, 'fee'], { html: true })).toEqual([]);
+  });
+});
+
 describe('the v18 table', () => {
   it('has the five canvas columns, the flag, "+N more", the trust capsule and keeps the disclosure and help', async () => {
     const { CompanyTableV18 } = await load('app/account/companies/company-portfolio.tsx');
@@ -134,7 +149,7 @@ describe('the v18 table', () => {
 
   it('draws no help column when service requests are off', async () => {
     const { CompanyTableV18 } = await load('app/account/companies/company-portfolio.tsx');
-    expect(render(CompanyTableV18, { companies: [buyer] })).not.toContain('Actions');
+    expectNoForbidden(render(CompanyTableV18, { companies: [buyer] }), ['Actions'], { html: true });
   });
 });
 
@@ -190,7 +205,7 @@ describe('the page', () => {
     expect(table).toContain('<th scope="col">Company</th>');
     expect(table).toContain('<th scope="col">Country</th>');
     expect(table).toContain('<th scope="col">Approved Reports</th>');
-    expect(table).not.toMatch(/Role|Came from|How far checked|Fit|Evidence/);
+    expectNoForbidden(table, earlierColumnsOnly);
   });
 
   it('is drawn by the page as its own words when the switch is "false"', async () => {

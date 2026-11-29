@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import { expectNoForbidden, findForbidden } from './support/forbidden-words';
 import { buildMoveModel, type MoveInput } from '../../apps/web/lib/move-cards';
 import { inProgressOf, workItemOfTask } from '../../apps/web/app/account/move/journeys';
 import type { WorkItem } from '../../apps/web/lib/work-items/types';
@@ -100,6 +101,26 @@ const taskJourneys = Object.fromEntries(
   busy.cards.map((card) => [card.id, card.href.includes(acme.id) ? 'source' : 'sell']),
 );
 
+// Words are checked on what is read, with generated ids (a business or request id such as "5fee39aa-...") and dates taken
+// out first. Class names, attributes, the arrow glyphs and `>0<` stay plain markup checks: no id can spell them.
+const seen = { html: true };
+const seenAnyCase = { html: true, ignoreCase: true };
+const v18Words = ['Buying', 'Delegations', 'Needs your attention', 'In progress'];
+
+describe('the forbidden-word checks of this file', () => {
+  it('catches a leaked word (mutant) and ignores a generated id', () => {
+    const leak = '<h2>Needs your attention</h2><p>Not Needed here</p>';
+    expect(findForbidden(leak, v18Words, seen)).not.toEqual([]);
+    expect(findForbidden(leak, ['not needed'], seenAnyCase)).not.toEqual([]);
+    const id =
+      '<a href="/account/requests/5fee39aa-1c2d-4e0b-9a42-0c6f1d8e2b37" data-key="request:5fee39aa">Open</a>';
+    expect(findForbidden(id, [...v18Words, 'fee'], seen)).toEqual([]);
+    expect(
+      findForbidden('<time dateTime="2026-11-27T09:00:00Z">Today</time>', ['T09', '27T'], seen),
+    ).toEqual([]);
+  });
+});
+
 describe('v18 Home, switch off', () => {
   it('draws the Today card, the lanes and the earlier words when no v18 data is handed over', async () => {
     const { MoveView } = await load('app/account/move/move-view');
@@ -113,7 +134,7 @@ describe('v18 Home, switch off', () => {
     expect(html).toContain('move-lanes');
     expect(html).not.toContain('move18');
     expect(html).not.toContain('data-account');
-    expect(html).not.toMatch(/Buying|Delegations|Needs your attention|In progress/);
+    expectNoForbidden(html, v18Words, seen);
     expect(html).toContain('Waiting for you');
   });
 
@@ -135,11 +156,11 @@ describe('v18 Home, switch off', () => {
   it('keeps the compact stage bar silent about stages with no record unless asked', async () => {
     const { StageBar } = await load('components/mr/stage-bar');
     const off = render(StageBar, { status: 'OUTREACH' });
-    expect(off.toLowerCase()).not.toContain('not tracked');
+    expectNoForbidden(off, ['not tracked'], seenAnyCase);
     const on = render(StageBar, { status: 'OUTREACH', trackedWords: true });
     expect(on).toContain('Compare, Not tracked yet');
     expect(on).toContain('Decide, Not tracked yet');
-    expect(on.toLowerCase()).not.toContain('not needed');
+    expectNoForbidden(on, ['not needed'], seenAnyCase);
   });
 });
 
@@ -155,7 +176,8 @@ describe('v18 Home, switch on', () => {
     expect(html).toContain('data-account="v18"');
     expect(html).toContain('Needs your attention');
     expect(html).toContain('In progress');
-    expect(html).not.toMatch(/move-today|move-lanes|Waiting on others|Your most recent request/);
+    expect(html).not.toMatch(/move-today|move-lanes/);
+    expectNoForbidden(html, ['Waiting on others', 'Your most recent request'], seen);
     // One filled action, the other outlined; Title Case.
     expect(html).toContain(`class="button move18-btn" href="${busy.cards[0]!.href}"`);
     expect(html).toContain('class="button button-secondary move18-btn"');
@@ -169,11 +191,11 @@ describe('v18 Home, switch on', () => {
     // Journey words of the canvas, never the earlier ones.
     expect(html).toContain('Buying');
     expect(html).toContain('Selling');
-    expect(html).not.toMatch(/Sourcing|Organising/);
+    expectNoForbidden(html, ['Sourcing', 'Organising'], seen);
     // The mini bar is named and a stage with no record is never "not needed".
     expect(html).toContain('aria-label="Source suppliers in China"');
     expect(html).toContain('Not tracked yet');
-    expect(html.toLowerCase()).not.toContain('not needed');
+    expectNoForbidden(html, ['not needed'], seenAnyCase);
     expect(html).toContain('Source suppliers in China');
   });
 
@@ -189,7 +211,7 @@ describe('v18 Home, switch on', () => {
     expect(html).toContain('/account/drafts/' + acme.id);
     expect(html).not.toContain('/account/drafts/' + dhaka.id);
     expect(html).toContain('Source suppliers in China');
-    expect(html).not.toContain('Sell in the UAE');
+    expectNoForbidden(html, ['Sell in the UAE'], seen);
     expect(html).toContain('Showing <b dir="auto">Atelier Rahman</b>.');
     expect(html).toContain('Show All Businesses');
   });
@@ -231,7 +253,7 @@ describe('v18 Home, switch on', () => {
       home: none,
       unreadable: true,
     });
-    expect(unread).not.toContain('all caught up');
+    expectNoForbidden(unread, ['all caught up'], seen);
     expect(unread).toContain('We cannot say yet what else is in progress.');
     expect(unread).toContain('We could not check everything just now.');
     expect(unread).not.toMatch(/>0</);
@@ -256,7 +278,7 @@ describe('v18 Home, switch on', () => {
     expect(render(Greeting, { name: 'Amina Rahman', business: 'Atelier Rahman' })).toContain(
       ' · acting for <b class="move-greeting-business" dir="auto">Atelier Rahman</b>',
     );
-    expect(render(Greeting, { name: 'Amina Rahman' })).not.toContain('acting for');
+    expectNoForbidden(render(Greeting, { name: 'Amina Rahman' }), ['acting for'], seen);
   });
 });
 
@@ -285,13 +307,13 @@ describe('v18 Home data', () => {
     };
     const own = render(HomeWorkView, { list, business: { id: acme.id, name: acme.name } });
     expect(own).toContain('Source suppliers in China');
-    expect(own).not.toContain('Sell in the UAE');
+    expectNoForbidden(own, ['Sell in the UAE'], seen);
     expect(own).toContain('Showing <b dir="auto">Atelier Rahman</b>.');
     const none = render(HomeWorkView, { list, business: { id: 'other', name: 'Karim Trading' } });
     expect(none).toContain('Nothing here for');
     expect(none).toContain('Show All Businesses');
     const all = render(HomeWorkView, { list });
     expect(all).toContain('Sell in the UAE');
-    expect(all).not.toContain('Showing');
+    expectNoForbidden(all, ['Showing'], seen);
   });
 });

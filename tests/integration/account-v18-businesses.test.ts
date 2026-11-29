@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import { expectNoForbidden, findForbidden } from './support/forbidden-words';
 
 // Customer account v18 My Businesses (gap spec 12; canvas artboard 9; owner, 29 Nov 2026): the canvas title and helper,
 // the shipped "What is a business here?" text, one row per business with its profile line, a role capsule and Manage,
@@ -68,6 +69,20 @@ describe('the profile line of a business', () => {
   });
 });
 
+// Words checked on what is read, with generated ids (a business id such as "5fee39aa-...") taken out first. Class names,
+// tags and attributes that no id can spell (`<table`, `detail-card`, `biz18`) stay plain markup checks.
+const createCode = 'Create Invitation Code';
+
+describe('the forbidden-word checks of this file', () => {
+  it('catches a leaked word (mutant) and ignores a generated id', () => {
+    const leak = '<p>Invite for 7 days</p><button>Create Invitation Code</button>';
+    expect(findForbidden(leak, ['7 days'], { html: true })).not.toEqual([]);
+    expect(findForbidden(leak, [createCode], { html: true })).not.toEqual([]);
+    const id = '<a href="/account/profile/5fee39aa-1c2d-4e0b-9a42-0c6f1d8e2b37">Edit</a>';
+    expect(findForbidden(id, [createCode, 'fee'], { html: true })).toEqual([]);
+  });
+});
+
 describe('the business rows', () => {
   const row = (over: Record<string, unknown> = {}) => ({
     id,
@@ -99,7 +114,7 @@ describe('the business rows', () => {
     expect(html).toMatch(/data-tone="info"[^>]*><i[^>]*><\/i>Admin/);
     // A profile that could not be read has no second line, and no people count is ever drawn.
     expect(html.match(/profile: /g)).toHaveLength(1);
-    expect(html).not.toMatch(/\d+ people/);
+    expectNoForbidden(html, [/\d+ people/], { html: true });
   });
 
   it('marks an archived business and a member as a quiet capsule', async () => {
@@ -134,15 +149,15 @@ describe('the Invite a colleague card', () => {
     expect(html).toContain('>Create Invitation Code<');
     expect(html).toContain('Create a code for Acme Textiles');
     // The server's real lifetime is not stated here, so none is claimed.
-    expect(html).not.toMatch(/7 days|used once|Reissue/);
+    expectNoForbidden(html, ['7 days', 'used once', 'Reissue'], { html: true });
   });
 
   it('draws no button for a person who owns nothing, or owns several with none chosen', async () => {
     const none = await card({ ownsNone: true });
-    expect(none).not.toContain('Create Invitation Code');
+    expectNoForbidden(none, [createCode], { html: true });
     expect(none).toContain('Only the owner of a business can create an invitation code.');
     const many = await card({ ownsMany: true });
-    expect(many).not.toContain('Create Invitation Code');
+    expectNoForbidden(many, [createCode], { html: true });
     expect(many).toContain('Choose the business you act for');
   });
 });
@@ -165,7 +180,7 @@ describe('the Business profile card', () => {
     const html = await card({});
     expect(html).toContain('Business profile');
     expect(html).toContain('Self-declared');
-    expect(html).not.toMatch(/Evidence supported|Independently reviewed/);
+    expectNoForbidden(html, ['Evidence supported', 'Independently reviewed'], { html: true });
     expect(html).toContain(`href="/account/profile/${id}"`);
     expect(html).toContain('>Edit Company Profile<');
   });
@@ -188,7 +203,7 @@ describe('the list on and off', () => {
     expect(html).toContain('Loading your businesses…');
     expect(html).toContain('biz18');
     expect(html).not.toContain('detail-card');
-    expect(html).not.toContain('A workspace is where you prepare');
+    expectNoForbidden(html, ['A workspace is where you prepare'], { html: true });
   });
 
   it('without it the list is as it was: the Workspaces card, its intro and its words', async () => {
@@ -200,7 +215,7 @@ describe('the list on and off', () => {
     expect(html).toContain('A workspace is where you prepare and send requests.');
     expect(html).toContain('Loading your workspaces…');
     expect(html).not.toContain('biz18');
-    expect(html).not.toContain('Your businesses');
+    expectNoForbidden(html, ['Your businesses'], { html: true });
   });
 
   it('only the My Businesses page asks for the v18 list; the account page keeps the table', () => {

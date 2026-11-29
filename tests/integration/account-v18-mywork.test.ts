@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import { expectNoForbidden, findForbidden } from './support/forbidden-words';
 import type { WorkItem, WorkList } from '../../apps/web/lib/work-items/types';
 import type { MeetingCard } from '../../apps/web/lib/meetings/cards';
 
@@ -101,6 +102,24 @@ const props = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
+// Words are checked on what is read, with generated ids (request, workspace and report ids such as "5fee39aa-...") and
+// dates taken out first. Class names, ids and tags (`work18`, `move18-tag`, `continue-request`, `<time`) stay plain markup
+// checks: no id can spell them.
+const seen = { html: true };
+const seenAnyCase = { html: true, ignoreCase: true };
+
+describe('the forbidden-word checks of this file', () => {
+  it('catches a leaked word (mutant) and ignores a generated id', () => {
+    const leak = '<li><a href="/account/reports/x1">Reviewed by Amina</a><p>Sourcing</p></li>';
+    expect(findForbidden(leak, ['Reviewed', 'Amina', 'Acme'], seen)).toHaveLength(2);
+    expect(findForbidden(leak, ['Sourcing', 'Organising'], seen)).toHaveLength(1);
+    expect(findForbidden('<p>Draft saved</p>', [/\bdraft\b/], seenAnyCase)).toHaveLength(1);
+    const id =
+      '<li id="5fee39aa-1c2d-4e0b-9a42-0c6f1d8e2b37"><a href="/account/drafts/5fee39aa-1c2d-4e0b-9a42-0c6f1d8e2b37">Open</a></li>';
+    expect(findForbidden(id, [/\bdraft\b/, 'fee', 'Reviewed'], seenAnyCase)).toEqual([]);
+  });
+});
+
 describe('v18 My Work, switch off', () => {
   it('reaches every new part only through the v18 switch, and leaves the earlier pages as they were', () => {
     const account = source('app/account/page.tsx');
@@ -126,7 +145,8 @@ describe('v18 My Work, switch off', () => {
     const { WorkListView } = await load('app/account/work-list');
     const html = render(WorkListView, { list: list(items), filter: 'all', framed: true });
     expect(html).toContain('ux-rows');
-    expect(html).not.toMatch(/work18|move18|Buying|Delegations|Continue/);
+    expect(html).not.toMatch(/work18|move18/);
+    expectNoForbidden(html, ['Buying', 'Delegations', 'Continue'], seen);
     const { ReportsTabs } = await load('app/account/reports-tabs');
     const tabs = render(ReportsTabs, {
       delivered: createElement('p', null, 'delivered'),
@@ -135,7 +155,8 @@ describe('v18 My Work, switch off', () => {
     });
     expect(tabs.indexOf('Saved Missions')).toBeLessThan(tabs.indexOf('Shared With Me'));
     expect(tabs).toContain('ux-subtabs-segmented"');
-    expect(tabs).not.toMatch(/work18|are not sorted by business/);
+    expect(tabs).not.toContain('work18');
+    expectNoForbidden(tabs, ['are not sorted by business'], seen);
   });
 
   it('keeps the old hashes landing where they did, and sends the workspaces to My Businesses only on v18', () => {
@@ -193,7 +214,8 @@ describe('v18 My Work, Requests', () => {
     expect(html).toMatch(/Buying<span class="ux-segment-count"> 1<\/span>/);
     expect(html).toMatch(/Selling<span class="ux-segment-count"> 1<\/span>/);
     expect(html).toMatch(/Delegations<span class="ux-segment-count"> 1<\/span>/);
-    expect(html).not.toMatch(/Sourcing|Organising|Organise<\/span>|>Source</);
+    expect(html).not.toMatch(/Organise<\/span>|>Source</);
+    expectNoForbidden(html, ['Sourcing', 'Organising'], seen);
     expect(html).not.toMatch(/>Other</);
     expect(html.match(/class="work18-row"/g)).toHaveLength(3);
     // The row: title link, journey tag, reference, business, bar, status, date.
@@ -201,9 +223,9 @@ describe('v18 My Work, Requests', () => {
     expect(html).toContain('RQ-000108');
     expect(html).toContain('<span class="sr-only">Business: </span>Atelier Rahman');
     expect(html).toContain('Not tracked yet');
-    expect(html.toLowerCase()).not.toContain('not needed');
+    expectNoForbidden(html, ['not needed'], seenAnyCase);
     expect(html).toContain('27 Nov 2026');
-    expect(html).not.toMatch(/\bdraft\b/i);
+    expectNoForbidden(html, [/\bdraft\b/], seenAnyCase);
     // A programme says what it is; a request does not repeat "Request".
     expect(html).toMatch(/Programme<\/span>/);
   });
@@ -226,12 +248,12 @@ describe('v18 My Work, Requests', () => {
     const { WorkListV18 } = await load('app/account/work-list-v18');
     const html = render(WorkListV18, props({ business: { id: acme, name: 'Atelier Rahman' } }));
     expect(html).toContain('Source suppliers in China');
-    expect(html).not.toContain('Sell in the UAE');
+    expectNoForbidden(html, ['Sell in the UAE'], seen);
     expect(html).toMatch(/All<span class="ux-segment-count"> 2<\/span>/);
     expect(html).toContain('Showing <b dir="auto">Atelier Rahman</b>.');
     expect(html).toContain('Show All Businesses');
     // With a business chosen the business name is not repeated on every row.
-    expect(html).not.toContain('Business: ');
+    expectNoForbidden(html, ['Business: '], seen);
   });
 
   it('says a business has nothing, by name, instead of a bare empty list', async () => {
@@ -243,7 +265,7 @@ describe('v18 My Work, Requests', () => {
     expect(html).toContain('Nothing here for');
     expect(html).toContain('Karim Trading');
     expect(html).toContain('Show All Businesses');
-    expect(html).not.toContain('You have no work here yet.');
+    expectNoForbidden(html, ['You have no work here yet.'], seen);
   });
 
   it('keeps the honest empty, unreadable and partial states, with "N+" on a list that may be longer', async () => {
@@ -251,7 +273,7 @@ describe('v18 My Work, Requests', () => {
     expect(render(WorkListV18, props({ list: list([]) }))).toContain('You have no work here yet.');
     const unread = render(WorkListV18, props({ list: list([], { unreadable: ['requests'] }) }));
     expect(unread).toContain('We could not check everything just now.');
-    expect(unread).not.toContain('You have no work here yet.');
+    expectNoForbidden(unread, ['You have no work here yet.'], seen);
     const partial = render(
       WorkListV18,
       props({ list: list(items.slice(0, 3), { skippedWorkspaces: 2 }) }),
@@ -259,7 +281,7 @@ describe('v18 My Work, Requests', () => {
     expect(partial).toMatch(/All<span class="ux-segment-count"> 3\+<\/span>/);
     expect(partial).toContain('This list may not show everything.');
     expect(partial).toContain('href="/account/businesses#customer-workspaces"');
-    expect(partial).not.toContain('or more');
+    expectNoForbidden(partial, ['or more'], seen);
   });
 
   it('keeps work no journey claims under Other, and shows that filter only when there is some', async () => {
@@ -343,7 +365,8 @@ describe('v18 My Work, Meetings', () => {
     const changed = html.slice(html.indexOf('Moved meeting'));
     const row = changed.slice(0, changed.indexOf('</li>'));
     expect(row).toContain('Date changed');
-    expect(row).not.toMatch(/<time|Foshan|2027|Scheduled|Proposed/);
+    expect(row).not.toContain('<time');
+    expectNoForbidden(row, ['Foshan', '2027', 'Scheduled', 'Proposed'], seen);
     expect(html).toContain('Scheduled');
     expect(html).toContain('14 Jan 2027, 10:00 (UTC)');
   });
@@ -360,7 +383,7 @@ describe('v18 My Work, Meetings', () => {
     expect(render(MeetingsListV18, { rows: meetingRows, opensRequest: false })).toContain(
       'takes you to its saved report.',
     );
-    expect(html).not.toMatch(/Your Requests|Coming up|Done and past/);
+    expectNoForbidden(html, ['Your Requests', 'Coming up', 'Done and past'], seen);
   });
 
   it('drops the Your Requests tab and the business filter reaches the meetings page only on v18', () => {
@@ -427,7 +450,11 @@ describe('v18 My Work, Results', () => {
     const on = render(ReportsTabs, { ...base, v18: { business: true } });
     expect(on).toContain('Saved missions are not sorted by business.');
     expect(on).toContain('Missions shared with you are not sorted by business.');
-    expect(render(ReportsTabs, { ...base, v18: { business: false } })).not.toContain('not sorted');
+    expectNoForbidden(
+      render(ReportsTabs, { ...base, v18: { business: false } }),
+      ['not sorted'],
+      seen,
+    );
   });
 
   it('draws each delivered report as a row with its journey, reference, request and date, and a real state', async () => {
@@ -446,7 +473,7 @@ describe('v18 My Work, Results', () => {
     expect(html).toContain('Atelier Rahman');
     expect(html).toContain('28 Nov 2026');
     expect(html).toContain('Published');
-    expect(html).not.toMatch(/Reviewed|Amina|Acme/);
+    expectNoForbidden(html, ['Reviewed', 'Amina', 'Acme'], seen);
   });
 
   it('applies the business, and counts a report whose request it cannot place instead of hiding it silently', async () => {
@@ -466,7 +493,7 @@ describe('v18 My Work, Results', () => {
       showEmpty: true,
     });
     expect(html).toContain('Supplier shortlist');
-    expect(html).not.toContain('Market summary');
+    expectNoForbidden(html, ['Market summary'], seen);
     expect(html).toContain(
       '1 report is not shown because we could not tell which business it belongs to.',
     );
