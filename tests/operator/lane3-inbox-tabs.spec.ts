@@ -8,7 +8,8 @@ import { answerReads } from './p5c-desk-world';
 // panels the desk already has; here they are drawn in the real Inbox page body (the P5c fixture) with the two
 // endpoints answered by this file, so every request that leaves the page is counted. Nothing may be requested or
 // counted before the tab is open and a list has passed the fresh authenticator check, or Load is pressed. With all
-// six queues offered the layout budget shows five tabs and the sixth sits under More.
+// six queues offered the layout budget shows five tabs in all: the first four and More, which holds Paid services and
+// Company link requests behind a chooser.
 let fixture: Awaited<ReturnType<typeof startP5cFixture>>;
 test.beforeAll(async () => {
   fixture = await startP5cFixture();
@@ -123,13 +124,15 @@ async function open(page: Page, options: Options = {}) {
 }
 const tablist = (page: Page) => page.getByRole('tablist', { name: 'Inbox lists' });
 const tab = (page: Page, name: string) => tablist(page).getByRole('tab', { name, exact: true });
+const more = (page: Page, name: string) =>
+  page.getByRole('group', { name: 'More Inbox lists' }).getByRole('button', { name, exact: true });
 const loadServices = (page: Page) =>
   page.getByRole('button', { name: 'Load Paid Service Requests' });
 const loadLinks = (page: Page) => page.getByRole('button', { name: 'Load Company Link Requests' });
 const invented = (page: Page, text: string) => page.getByText(text, { exact: true });
 
 test.describe('Inbox tabs five and six', () => {
-  test('the Inbox shows five tabs in order and the sixth queue, Company link requests, under More, with no number in any label', async ({
+  test('the Inbox shows four tabs and More, which holds Paid services and Company link requests, with no number in any label', async ({
     page,
   }) => {
     await open(page);
@@ -138,14 +141,16 @@ test.describe('Inbox tabs five and six', () => {
       'Erasure requests',
       'Programme applications',
       'Helper interest',
-      'Paid services',
       'More',
     ]);
     expect(await tablist(page).innerText()).not.toMatch(/\d/);
     expect(await page.locator('#workspace-navigation').innerText()).not.toMatch(/\d/);
     await tab(page, 'More').click();
-    await expect(loadLinks(page)).toBeVisible();
-    await expect(page.getByRole('group', { name: 'More Inbox lists' })).toHaveCount(0);
+    await expect(
+      page.getByRole('group', { name: 'More Inbox lists' }).getByRole('button'),
+    ).toHaveText(['Paid services', 'Company link requests']);
+    await expect(more(page, 'Paid services')).toHaveAttribute('aria-pressed', 'true');
+    await expect(loadServices(page)).toBeVisible();
   });
 
   test('a tab that is not offered is absent, and with five queues or fewer there is no More', async ({
@@ -155,6 +160,7 @@ test.describe('Inbox tabs five and six', () => {
     await expect(tab(page, 'Helper interest')).toBeVisible();
     await expect(tab(page, 'Paid services')).toHaveCount(0);
     await expect(tab(page, 'More')).toHaveCount(0);
+    // Five queues each keep a tab.
     await open(page, { links: false });
     await expect(tab(page, 'Paid services')).toBeVisible();
     await expect(tab(page, 'More')).toHaveCount(0);
@@ -166,9 +172,9 @@ test.describe('Inbox tabs five and six', () => {
     const { requests } = await open(page);
     await expect(tab(page, 'Paid services')).toBeVisible();
     await page.waitForLoadState('networkidle');
-    await tab(page, 'Paid services').click();
-    await expect(loadServices(page)).toBeVisible();
     await tab(page, 'More').click();
+    await expect(loadServices(page)).toBeVisible();
+    await more(page, 'Company link requests').click();
     await expect(loadLinks(page)).toBeVisible();
     await page.waitForLoadState('networkidle');
     expect(requests).toMatchObject({ services: 0, links: 0 });
@@ -181,28 +187,33 @@ test.describe('Inbox tabs five and six', () => {
     }
   });
 
-  test('an address names its queue: ?tab=services selects Paid services, ?tab=links selects More on Company link requests', async ({
+  test('an address names its queue: ?tab=services and ?tab=links both select More, on the queue named', async ({
     page,
   }) => {
     await open(page, { tab: 'services' });
-    await expect(tablist(page).getByRole('tab', { selected: true })).toHaveText('Paid services');
+    await expect(tablist(page).getByRole('tab', { selected: true })).toHaveText('More');
+    await expect(more(page, 'Paid services')).toHaveAttribute('aria-pressed', 'true');
     await expect(loadServices(page)).toBeVisible();
     await open(page, { tab: 'links' });
     await expect(tablist(page).getByRole('tab', { selected: true })).toHaveText('More');
+    await expect(more(page, 'Company link requests')).toHaveAttribute('aria-pressed', 'true');
     await expect(loadLinks(page)).toBeVisible();
     await expect(loadServices(page)).toHaveCount(0);
+    // With five queues, Paid services has its own tab and the address selects it.
+    await open(page, { tab: 'services', links: false });
+    await expect(tablist(page).getByRole('tab', { selected: true })).toHaveText('Paid services');
   });
 
-  test('Load reads Paid services once, and the check it passed loads the Company link requests queue when More opens', async ({
+  test('Load reads Paid services once, and the check it passed loads the Company link requests queue when it is chosen', async ({
     page,
   }) => {
     const { requests } = await open(page);
-    await tab(page, 'Paid services').click();
+    await tab(page, 'More').click();
     await loadServices(page).click();
     await expect(invented(page, 'Invented buying trip help')).toBeVisible();
     expect(requests).toMatchObject({ serviceLists: 1, links: 0 });
     expect(await tablist(page).innerText()).not.toMatch(/\d/);
-    await tab(page, 'More').click();
+    await more(page, 'Company link requests').click();
     await expect(invented(page, 'Invented Machinery Co')).toBeVisible();
     expect(requests).toMatchObject({ serviceLists: 1, links: 1 });
     expect(await tablist(page).innerText()).not.toMatch(/\d/);
@@ -268,19 +279,18 @@ test.describe('Inbox tabs five and six', () => {
     expect(requests.servicesRead).toBe(1);
   });
 
-  test('after the check passed and then lapsed, arrow keys onto More show the re-verify line, open no dialog and keep focus in the tab row', async ({
+  test('after the check passed and then lapsed, choosing Company link requests from the keyboard shows the re-verify line, opens no dialog and keeps focus on the chooser', async ({
     page,
   }) => {
     const { requests, expire } = await open(page, { tab: 'services' });
     await loadServices(page).click();
     await expect(invented(page, 'Invented buying trip help')).toBeVisible();
     expire();
-    await tab(page, 'Paid services').focus();
-    await page.keyboard.press('ArrowRight');
-    await expect(tab(page, 'More')).toHaveAttribute('aria-selected', 'true');
+    await more(page, 'Company link requests').focus();
+    await page.keyboard.press('Enter');
     await expect(page.getByTestId('reverify-line')).toBeVisible();
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(tab(page, 'More')).toBeFocused();
+    await expect(more(page, 'Company link requests')).toBeFocused();
     await expect(invented(page, 'Invented Machinery Co')).toHaveCount(0);
     // The queue waits: it asked once, and nothing more is sent until Load or the code.
     await page.waitForLoadState('networkidle');
@@ -303,7 +313,7 @@ test.describe('Inbox tabs five and six', () => {
     });
   }
 
-  test('the tab row works from the keyboard across five tabs and More', async ({ page }) => {
+  test('the tab row works from the keyboard across four tabs and More', async ({ page }) => {
     await open(page);
     await tab(page, 'Problem reports').focus();
     await page.keyboard.press('End');
@@ -331,13 +341,13 @@ test.describe('Inbox tabs five and six', () => {
     };
     for (const width of [320, 390, 768, 1024, 1440, 1920]) {
       await open(page, { width, height: width < 700 ? 844 : 900 });
-      await tab(page, 'Paid services').click();
+      await tab(page, 'More').click();
       await loadServices(page).click();
       await expect(invented(page, 'Invented buying trip help')).toBeVisible();
       await clean();
       if (folder) await page.screenshot({ path: `${folder}/inbox-services-${width}.png` });
-      // The More state, before and after its queue is read.
-      await tab(page, 'More').click();
+      // The other queue under More.
+      await more(page, 'Company link requests').click();
       await expect(invented(page, 'Invented Machinery Co')).toBeVisible();
       await clean();
       await expect(tab(page, 'More')).toHaveAttribute('aria-selected', 'true');

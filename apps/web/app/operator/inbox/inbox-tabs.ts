@@ -16,12 +16,16 @@ export type InboxOffers = {
 
 export type InboxTabKey = 'reports' | 'erasure' | 'applications' | 'helpers' | 'services' | 'links';
 
-/** The layout budget: at most five tabs show; the rest sit under More. */
-export const inboxVisibleTabs = 5;
+/** The layout budget: at most five tabs show in all, More included. */
+export const inboxMaxTabs = 5;
 
-/** The first five tabs, in order, and the rest, which sit under More. */
+/**
+ * The tabs that show and the queues under More. Up to five queues each have a tab. With more, the first four keep
+ * their tab and the rest sit under More, so five tabs show in all.
+ */
 export function splitInboxTabs(order: readonly InboxTabKey[]) {
-  return { visible: order.slice(0, inboxVisibleTabs), more: order.slice(inboxVisibleTabs) };
+  if (order.length <= inboxMaxTabs) return { visible: [...order], more: [] as InboxTabKey[] };
+  return { visible: order.slice(0, inboxMaxTabs - 1), more: order.slice(inboxMaxTabs - 1) };
 }
 
 export function inboxTabOrder(offers: InboxOffers): InboxTabKey[] {

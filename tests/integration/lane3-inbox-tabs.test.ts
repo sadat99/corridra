@@ -61,13 +61,22 @@ describe('Inbox tab order', () => {
 });
 
 describe('Inbox layout budget', () => {
-  test('the first five tabs show in order and the rest sit under More', () => {
+  test('with six queues the first four show in order and Paid services and Company link requests sit under More', () => {
     expect(splitInboxTabs(inboxTabOrder(all))).toEqual({
-      visible: ['reports', 'erasure', 'applications', 'helpers', 'services'],
-      more: ['links'],
+      visible: ['reports', 'erasure', 'applications', 'helpers'],
+      more: ['services', 'links'],
     });
+  });
+
+  test('five queues or fewer each keep a tab and there is no More', () => {
     expect(splitInboxTabs(inboxTabOrder({ ...all, helpers: false }))).toEqual({
       visible: ['reports', 'erasure', 'applications', 'services', 'links'],
+      more: [],
+    });
+    expect(
+      splitInboxTabs(inboxTabOrder({ ...all, paidServices: false, companyLinks: false })),
+    ).toEqual({
+      visible: ['reports', 'erasure', 'applications', 'helpers'],
       more: [],
     });
   });

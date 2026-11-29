@@ -4,6 +4,7 @@
 // chosen reads nothing. An address such as ?tab=links opens this tab (the tab row lists the ids as aliases) and the
 // chooser starts on the queue the address names. Navigation only: each queue keeps its own role and fresh check.
 import { useEffect, useState, type ReactNode } from 'react';
+import type { SubTab } from '../../../components/ux/sub-tabs';
 import { wsLane3En as words } from '../../../lib/i18n/ws/ws-lane3';
 
 export type InboxMoreItem = { id: string; label: string; panel: ReactNode };
@@ -43,4 +44,15 @@ export function InboxMore({ items }: { items: readonly InboxMoreItem[] }) {
       {current?.panel}
     </div>
   );
+}
+
+/** The More tab for the queues past the budget, or null when there are none. Their ids are its aliases. */
+export function moreTab(queues: readonly (SubTab & { label: string })[]): SubTab | null {
+  if (queues.length === 0) return null;
+  return {
+    id: 'more',
+    label: words['l3.inbox.more'],
+    aliases: queues.map((queue) => queue.id),
+    panel: <InboxMore items={queues} />,
+  };
 }

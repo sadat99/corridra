@@ -13,7 +13,7 @@ import { ProblemReportQueue } from '../problem-report-queue';
 import { ProgrammeApplicationQueue } from '../programme-application-queue';
 import { CompanyLinksTab } from './company-links-tab';
 import { InboxCheckProvider } from './inbox-check';
-import { InboxMore } from './inbox-more-tab';
+import { moreTab } from './inbox-more-tab';
 import { inboxTabOrder, splitInboxTabs, type InboxTabKey } from './inbox-tabs';
 import { ServiceRequestsTab } from './service-requests-tab';
 import './inbox.css';
@@ -106,14 +106,9 @@ export function InboxLists({
     inboxTabOrder({ problemReports, programmeApplications, helpers, paidServices, companyLinks }),
   );
   const tabs: SubTab[] = visible.map((key) => panels[key]);
-  // More than five queues: the rest sit under More. The ids are its aliases, so ?tab=links opens More on that queue.
-  if (more.length > 0)
-    tabs.push({
-      id: 'more',
-      label: words['l3.inbox.more'],
-      aliases: more,
-      panel: <InboxMore items={more.map((key) => panels[key])} />,
-    });
+  // More than five queues: the rest sit under More (its ids are aliases, so ?tab=links opens More on that queue).
+  const overflow = moreTab(more.map((key) => panels[key]));
+  if (overflow) tabs.push(overflow);
   return (
     <div ref={root} className="inbox-page">
       <InboxCheckProvider>
