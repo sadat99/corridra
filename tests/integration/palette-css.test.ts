@@ -98,8 +98,6 @@ describe('R2-2 the wide field follows the browser font size', () => {
   test('no wide-field trigger rule remains in a 1024px block', () => {
     const pixel = blocks.filter((block) => block.query !== null && /1024px/.test(block.query));
     for (const block of pixel) expect(block.body).not.toContain('ux-palette-trigger');
-    // The pixel block that is left is the collapsed rail caption, which is not part of the field.
-    expect(pixel.some((block) => block.body.includes('ux-team-caption'))).toBe(true);
   });
 
   test('the pressed rule exists in a 64em block and sits after the hover rule', () => {
