@@ -175,7 +175,11 @@ export function BulkAssign({
         ) : (
           <form className="operator-form" onSubmit={submit} noValidate>
             <p>{w('ws2.assign.lead')}</p>
-            <fieldset className="ux-assign-choices">
+            <fieldset
+              className="ux-assign-choices"
+              data-invalid={problem === 'ws2.assign.needOne' || undefined}
+              aria-describedby={problem === 'ws2.assign.needOne' ? `${ids}-problem` : undefined}
+            >
               <legend>{w('ws2.assign.missions')}</legend>
               <p className="guide-hint">
                 {candidates.length > MAX_ITEMS

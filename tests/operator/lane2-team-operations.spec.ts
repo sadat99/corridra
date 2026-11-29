@@ -322,6 +322,13 @@ test.describe('Team Operations with team assignment', () => {
       .getByRole('listitem')
       .filter({ hasText: 'Intake owner, never assigned' });
     await expect(tile).toContainText('Not available');
+    // A count with no list to open has the same tile layout as one that links: the number above its words.
+    const [number, words] = await Promise.all([
+      tile.locator('strong').boundingBox(),
+      tile.locator('span').boundingBox(),
+    ]);
+    expect(number!.y + number!.height).toBeLessThanOrEqual(words!.y + 1);
+    expect(number!.x).toBeGreaterThan((await tile.boundingBox())!.x + 4);
     await exceptions(page).click();
     await expect(
       page.getByText(

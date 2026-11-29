@@ -8,6 +8,10 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
 }
+/* "Choose at least one mission": the red edge on the group the message concerns (UI/UX.v4 error banner). */
+.ux-assign-choices[data-invalid] {
+  border-color: var(--critical);
+}
 .ux-assign-choices legend {
   padding: 0 var(--space-1);
 }

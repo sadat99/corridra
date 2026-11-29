@@ -73,7 +73,8 @@ function CountTile({ name, count, href }: { name: Lane2Key; count: Count; href?:
   );
   return (
     <li data-tone={count.n === null ? 'unavailable' : undefined}>
-      {href ? <a href={href}>{body}</a> : body}
+      {/* A count with no list to open keeps the same tile layout as one that links. */}
+      {href ? <a href={href}>{body}</a> : <div>{body}</div>}
     </li>
   );
 }
