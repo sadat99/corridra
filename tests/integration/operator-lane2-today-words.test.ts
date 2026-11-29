@@ -128,6 +128,58 @@ describe('flags are independent and never claim more than the record shows', () 
   });
 });
 
+describe('the withdrawal chip says only what the signal can know (ADR-094 D4, Guardian G76 Q7)', () => {
+  const quiet = { placeholderMissions: { n: 0 }, targetBreaches: { n: 0 } } as const;
+  const assignment = (ids: string[]) => ({
+    ok: true as const,
+    value: {
+      counts: {
+        ...quiet,
+        erasureOpen: { n: null, reason: 'role' },
+        problemReportsOpen: { n: null, reason: 'role' },
+        withdrawalSignals: { ids },
+      },
+      flags: ['own', 'theirs'].map((missionId) => ({
+        missionId,
+        eligibleOwner: true,
+        intakePlaceholder: false,
+        held: false,
+        targetAt: null,
+        targetBreached: null,
+      })),
+    },
+  });
+  const flag = (answer: ReturnType<typeof buildTeamToday>, id: string) =>
+    Object.values(answer.groups)
+      .flat()
+      .find((item) => item.recordId === id)?.flags.withdrawalRequested;
+  const missions = read([row('own'), row('theirs', { owner_id: gone })]);
+  test('an operator gets true or false on a mission they own and null on one someone else owns', () => {
+    const operator = buildTeamToday(
+      input({ role: 'operator', actorId: mine, missions, assignment: assignment([]) }),
+    );
+    expect(flag(operator, 'own')).toBe(false);
+    expect(flag(operator, 'theirs')).toBeNull();
+    const signalled = buildTeamToday(
+      input({ role: 'operator', actorId: mine, missions, assignment: assignment(['own']) }),
+    );
+    expect(flag(signalled, 'own')).toBe(true);
+    const unknown = buildTeamToday(
+      input({ role: 'operator', actorId: null, missions, assignment: assignment([]) }),
+    );
+    expect(flag(unknown, 'own')).toBeNull();
+  });
+  test('an owner or admin gets the answer on every mission', () => {
+    for (const role of ['owner', 'admin']) {
+      const lead = buildTeamToday(
+        input({ role, actorId: mine, missions, assignment: assignment(['theirs']) }),
+      );
+      expect(flag(lead, 'own')).toBe(false);
+      expect(flag(lead, 'theirs')).toBe(true);
+    }
+  });
+});
+
 describe('an unavailable source is a dash with a reason, never zero', () => {
   test('a failed meetings read is a per-source state; the tile is still the exact server count', () => {
     const a = buildTeamToday(

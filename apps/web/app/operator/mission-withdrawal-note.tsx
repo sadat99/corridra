@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { formatDate } from '../../lib/ux/format';
 import { ReverifyLine } from '../../components/ux/reverify-line';
 import { refusedForCheck } from '../../components/ux/step-up-reads';
+import { w } from '../../lib/i18n/ws/ws-lane2';
 
 // Read only. Says when the customer withdrew the request behind this mission (CRUD G1); the reason stays with the
 // customer. Shown only while it is withdrawn, so a mission that was never withdrawn, or was restored, shows nothing.
@@ -25,6 +26,8 @@ export function WithdrawalNote({
   const [signal, setSignal] = useState<Signal | null>(null);
   const [failed, setFailed] = useState(false);
   const [needsCheck, setNeedsCheck] = useState(false);
+  // ADR-094 D4: whether the customer withdrew, as a boolean read with no code check. null: it cannot be said here.
+  const [requested, setRequested] = useState<boolean | null>(null);
   const [round, setRound] = useState(0);
   useEffect(() => {
     if (!asks) return;
@@ -38,7 +41,16 @@ export function WithdrawalNote({
         if (response.status === 403 || response.status === 503) return;
         // A lapsed authenticator check is not a failure to read: one line asks for the code in place.
         if (await refusedForCheck(response)) {
-          if (active) setNeedsCheck(true);
+          if (!active) return;
+          setNeedsCheck(true);
+          // Before asking for a code, ask only whether there is anything to see.
+          const flag = await fetch(
+            `/api/team-assignment/withdrawal-flag?tenant=${encodeURIComponent(tenant)}&mission=${encodeURIComponent(missionId)}`,
+            { cache: 'no-store' },
+          )
+            .then(async (r) => (r.ok ? ((await r.json()) as { requested?: unknown }) : null))
+            .catch(() => null);
+          if (active) setRequested(typeof flag?.requested === 'boolean' ? flag.requested : null);
           return;
         }
         if (!response.ok) throw new Error('unreadable');
@@ -53,19 +65,28 @@ export function WithdrawalNote({
       active = false;
     };
   }, [tenant, missionId, asks, round]);
+  // Nothing withdrawn, said without a code: no line and no code asked.
+  if (needsCheck && requested === false) return null;
   if (needsCheck)
     return (
-      <ReverifyLine
-        what="whether the customer withdrew"
-        onVerified={() => {
-          // The check passed: the line goes, and the re-read decides what shows. A re-read that is refused for the
-          // role or the module (403, 503) shows nothing, a network failure shows the failure line, and only a
-          // check that lapsed again brings the line back.
-          setNeedsCheck(false);
-          setFailed(false);
-          setRound((n) => n + 1);
-        }}
-      />
+      <>
+        {requested && (
+          <p role="status" data-testid="withdrawal-requested">
+            {w('ws2.withdrawal.requested')}
+          </p>
+        )}
+        <ReverifyLine
+          what={requested ? w('ws2.withdrawal.when') : 'whether the customer withdrew'}
+          onVerified={() => {
+            // The check passed: the line goes, and the re-read decides what shows. A re-read that is refused for the
+            // role or the module (403, 503) shows nothing, a network failure shows the failure line, and only a
+            // check that lapsed again brings the line back.
+            setNeedsCheck(false);
+            setFailed(false);
+            setRound((n) => n + 1);
+          }}
+        />
+      </>
     );
   if (failed) return <p role="status">The withdrawal status could not be read.</p>;
   if (!signal?.withdrawn || !signal.at) return null;

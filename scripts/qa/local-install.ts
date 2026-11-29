@@ -50,6 +50,7 @@ import { migrateCustomerProgrammeErasure } from '../../packages/db/src/customer-
 import { migrateCounterpartyChanges } from '../../packages/db/src/counterparty-change-migrate';
 import { migrateSupplySources } from '../../packages/db/src/supply-source-migrate';
 import { migrateCustomerPaymentsSimulated } from '../../packages/db/src/customer-payments-simulated-migrate';
+import { migrateOperatorAssignment } from '../../packages/db/src/operator-assignment-migrate';
 import {
   migrateCustomerWorkspaceLifecycle,
   refreshCustomerWorkspaceLifecycle,
@@ -115,6 +116,8 @@ export const localInstallers: Installer[] = [
   ['helper interest register', migrateHelperInterest],
   ['simulated payments', migrateCustomerPaymentsSimulated],
   ['view as', migrateViewAs],
+  // ADR-094 (Option D lane 2): needs the real-use modules above.
+  ['team assignment', migrateOperatorAssignment],
 ];
 
 export async function installLocalModules(

@@ -38,6 +38,12 @@ export class DomainError extends Error {
     super(message);
   }
 }
+/**
+ * Words that come from Postgres itself (a table, a column, a constraint, a policy, a function) rather than from one of
+ * Corridra's own database functions. A refusal whose message matches is never passed on to a person.
+ */
+export const databaseOwnWords =
+  /permission denied|violates|row-level security|relation "|table "|column "|schema "|constraint|policy|\bfunction\b|\bsyntax\b/i;
 /** The one code a client uses to open the in-place re-verify dialog and retry (D12). */
 export const STEP_UP_REQUIRED = 'STEP_UP_REQUIRED';
 /** A refused action that needs a fresh authenticator check. HTTP 401 with code STEP_UP_REQUIRED. */
