@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { fixture, rawContext } from './support';
 import { digest, harness, options, type Fixture } from './revamp-g4-support';
+import { privacyLeaks } from './lane3-privacy-scan';
 import type { RequestContext } from '../../packages/db/src/index';
 import { permissions } from '../../packages/domain/src/index';
 import { migrateCustomerCompanies } from '../../packages/db/src/customer-company-migrate';
@@ -387,31 +388,33 @@ describe('who may read', () => {
         ] satisfies (keyof DeskProgramme)[]
       ).sort(),
     );
-    const text = JSON.stringify(page);
     const principals = (
       await f.owner.query('SELECT id::text FROM customer_private.principal')
     ).rows.map((r) => r.id as string);
-    for (const secret of [
-      ...principals,
-      ...Object.values(applicationIds),
-      f.users.owner!.id,
-      'Synthetic private programme name',
-      'Synthetic bob traders',
-      'Synthetic bob participant',
-      'Synthetic carol participant',
-      'Synthetic desk invitation',
-      statementOf('erin'),
-      'Synthetic private note',
-      '@example.invalid',
-      'email',
-      'principal',
-      'statement',
-      'displayLabel',
-      'price',
-      'fee',
-      'note',
-    ])
-      expect(text).not.toContain(secret);
+    // Ids are compared as whole ids and random values are taken out before the words are looked for (lane3-privacy-scan.ts).
+    expect(
+      privacyLeaks(page, {
+        ids: [...principals, ...Object.values(applicationIds), f.users.owner!.id],
+        randomTokens: [address],
+        words: [
+          'Synthetic private programme name',
+          'Synthetic bob traders',
+          'Synthetic bob participant',
+          'Synthetic carol participant',
+          'Synthetic desk invitation',
+          statementOf('erin'),
+          'Synthetic private note',
+          '@example.invalid',
+          'email',
+          'principal',
+          'statement',
+          'displayLabel',
+          'price',
+          'fee',
+          'note',
+        ],
+      }),
+    ).toEqual([]);
   });
 
   test('an admin reads; an operator, a reviewer and a viewer get 403 from list and detail', async () => {
