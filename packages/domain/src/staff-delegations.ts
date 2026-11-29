@@ -55,7 +55,7 @@ export type ManagedProgramme = {
 };
 
 /** The workspace read returns at most this many participants, publications and links for one programme. */
-export const managedRowLimit = 1000;
+const managedRowLimit = 1000;
 
 export type ManagedProgrammeDetail = {
   programme: ManagedProgramme;

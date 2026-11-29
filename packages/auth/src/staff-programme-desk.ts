@@ -8,12 +8,12 @@ import { DomainError, stepUpRequired } from '@corridra/domain';
 // the check, and decides sample or real from the staff workspace, so no scope is accepted. Every answer is parsed against
 // the exact shape below, so a field the database might add later never reaches a screen unreviewed. Until the optional
 // module operator-delegations-migrations is installed the read answers 503 and nothing else happens.
-export const staffProgrammeDeskQuery = z.strictObject({
+const staffProgrammeDeskQuery = z.strictObject({
   after: z.uuid().optional(),
   pageSize: z.coerce.number().int().min(1).max(25).default(25),
 });
 
-export const deskPageStates = ['OPEN', 'CLOSED', 'ENDED', 'PAUSED', 'WITHDRAWN'] as const;
+const deskPageStates = ['OPEN', 'CLOSED', 'ENDED', 'PAUSED', 'WITHDRAWN'] as const;
 const count = z.number().int().min(0);
 const time = z.iso.datetime({ offset: true });
 

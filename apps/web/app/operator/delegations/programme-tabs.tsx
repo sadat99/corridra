@@ -52,7 +52,7 @@ export function ProgrammeCrumbs({ tenant }: { tenant: string }) {
   );
 }
 
-export type ProgrammeTabId = 'overview' | 'people' | 'schedule' | 'delivery' | 'history';
+type ProgrammeTabId = 'overview' | 'people' | 'schedule' | 'delivery' | 'history';
 
 /** The body of one programme page, once read: publishes its name and draws the five tabs. */
 export function ProgrammeTabs({
