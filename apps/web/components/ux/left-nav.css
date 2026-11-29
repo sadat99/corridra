@@ -76,7 +76,6 @@
     clip: rect(0 0 0 0);
     white-space: nowrap;
   }
-  .ux-leftnav-frame[data-collapsed='true'] .ux-leftnav-panel nav .ux-team-chevron,
   .ux-leftnav-frame[data-collapsed='true'] .ux-leftnav-panel nav details > ul {
     display: none;
   }

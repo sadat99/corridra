@@ -397,7 +397,7 @@ test('Q-04 Arabic mirrors the team shell without overlap or clipped controls', a
       await page.setViewportSize({ width, height: 900 });
       await open(`/operator?workspace=${tenant}`);
       await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
-      const sections = page.getByRole('button', { name: 'الأقسام' });
+      const sections = page.getByRole('button', { name: 'القائمة' });
       if (await sections.count()) await sections.first().click();
       const nav = page.locator('#workspace-navigation');
       await expect(nav).toBeVisible();

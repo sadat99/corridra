@@ -1,0 +1,44 @@
+/* All Tools (Operator OS Option D): the index of every page a role may open. One column on a phone, two columns from
+   48 rem. Each row is a link of at least 44 px with its plain line under it. Tokens only. */
+.ux-all-tools {
+  display: grid;
+  gap: var(--space-6);
+}
+.ux-all-tools section {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+  min-inline-size: 0;
+}
+.ux-all-tools h2 {
+  margin: 0;
+  font-size: var(--text-h2);
+}
+.ux-all-tools ul {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ux-all-tools li {
+  display: grid;
+  min-inline-size: 0;
+}
+.ux-all-tools a {
+  display: flex;
+  align-items: center;
+  min-block-size: 44px;
+  font-weight: 600;
+}
+.ux-all-tools li > p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+@media (min-width: 48rem) {
+  .ux-all-tools {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-8);
+  }
+}

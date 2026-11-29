@@ -17,7 +17,7 @@ test('V-06 and D14: the Team shell has the sidebar, renders one section at a tim
   // D14: no public marketing header inside the Team shell.
   await expect(page.locator('#public-navigation')).toHaveCount(0);
   const sidebar = page.getByRole('navigation', { name: 'Team sections' });
-  const toggle = page.getByRole('button', { name: 'Sections', exact: true });
+  const toggle = page.getByRole('button', { name: 'Menu', exact: true });
   const phone = info.project.name !== 'w1280';
   // Opens the phone drawer only when it is closed, and waits until it is open and shown.
   const openDrawer = async () => {
@@ -32,13 +32,25 @@ test('V-06 and D14: the Team shell has the sidebar, renders one section at a tim
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   }
   await expect(sidebar).toBeVisible();
-  // Navigation v1: the five daily items are links and Admin (owner and admin) opens to list its five.
-  for (const name of ['Today', 'Missions', 'Companies', 'Meetings', 'Money'])
+  // Option D: Today, the headed groups and All Tools are plain links; the owner also sees Routes & Settings,
+  // Team & Access and System Status.
+  for (const name of [
+    'Today',
+    'Missions',
+    'Meetings',
+    'Companies',
+    'Money',
+    'Reports',
+    'Routes & Settings',
+    'Team & Access',
+    'System Status',
+    'All Tools',
+  ])
     await expect(sidebar.getByRole('link', { name, exact: true })).toBeVisible();
-  await expect(sidebar.locator('summary', { hasText: 'Admin' })).toBeVisible();
+  await expect(sidebar.locator('summary')).toHaveCount(0);
   // Every sidebar target is at least 44 pixels tall.
   for (const box of await sidebar
-    .locator('a, summary')
+    .locator('a')
     .evaluateAll((els) =>
       els
         .filter((el) => el.getBoundingClientRect().height > 0)
@@ -60,8 +72,7 @@ test('V-06 and D14: the Team shell has the sidebar, renders one section at a tim
   );
   await evidence(page, `V-06-today-${info.project.name}`);
 
-  // Tab order: Today, Missions, Companies, Meetings, Money, then the Admin summary. A closed group's
-  // links are not in the order. Enter and Space both toggle the group and focus stays on its summary.
+  // Tab order from Today: Missions, then Meetings, then Inbox (owner), plain links with no expander.
   const focusedText = () =>
     page.evaluate(
       () =>
@@ -71,23 +82,13 @@ test('V-06 and D14: the Team shell has the sidebar, renders one section at a tim
     );
   await sidebar.getByRole('link', { name: 'Today', exact: true }).focus();
   const order: string[] = [];
-  for (let step = 0; step < 5; step++) {
+  for (let step = 0; step < 3; step++) {
     await page.keyboard.press('Tab');
     order.push(await focusedText());
   }
-  expect(order).toEqual(['Missions', 'Companies', 'Meetings', 'Money', 'Admin']);
-  const admin = sidebar.locator('summary', { hasText: 'Admin' });
-  await expect(admin).toHaveAccessibleName('Admin');
-  await expect(admin).toHaveAccessibleDescription('Owner and admin');
-  await admin.focus();
-  await page.keyboard.press('Space');
-  await expect(admin.locator('xpath=..')).toHaveAttribute('open', '');
-  await expect(admin).toBeFocused();
-  for (const name of ['Health', 'Readiness', 'Audit', 'People and access', 'Settings'])
-    await expect(sidebar.getByRole('link', { name, exact: true })).toBeVisible();
-  await page.keyboard.press('Enter');
-  await expect(admin.locator('xpath=..')).not.toHaveAttribute('open');
-  await expect(admin).toBeFocused();
+  expect(order).toEqual(['Missions', 'Meetings', 'Inbox']);
+  // The header names the bell Notifications.
+  await expect(header.getByRole('button', { name: 'Notifications', exact: true })).toBeVisible();
 
   // The command palette: Ctrl K opens it, Actions list only places this role may open, Tab changes scope,
   // Up and Down move, Escape closes and focus returns, and a mission is found by its company name.
@@ -142,17 +143,8 @@ test('V-06 and D14: the Team shell has the sidebar, renders one section at a tim
   for (const other of ['#workspace-research', '#workspace-meetings', '#workspace-delivery'])
     await expect(page.locator(other)).toHaveCount(0);
   await expect(page.locator('.ux-overview')).toHaveCount(0);
-  const second = page.getByRole('navigation', { name: 'In this section' });
-  for (const name of ['Missions', 'Operations', 'Network', 'Assistance'])
-    await expect(second.getByRole('link', { name, exact: true })).toBeVisible();
-  await expect(second.getByRole('link', { name: 'Missions', exact: true })).toHaveAttribute(
-    'aria-current',
-    'page',
-  );
-  for (const box of await second
-    .locator('a')
-    .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height)))
-    expect(box).toBeGreaterThanOrEqual(44);
+  // Missions is in no group, so no strip is drawn under its title.
+  await expect(page.locator('nav.ux-team-second')).toHaveCount(0);
   // On a phone the drawer closes itself after a navigation; wait until it has closed, then open it
   // again, so the check never races the closing drawer (main CI 74b3681, run 42018219952).
   if (phone) {
@@ -164,25 +156,28 @@ test('V-06 and D14: the Team shell has the sidebar, renders one section at a tim
     'page',
   );
 
-  // Companies holds Sources in its row; Admin holds Audit, and Settings holds the Owner page.
+  // Companies holds Sources and Claims in its strip; Routes & Settings holds Owner Controls; Team & Access holds Audit.
   await sidebar.getByRole('link', { name: 'Companies', exact: true }).click();
   await expect(page).toHaveURL(/\/operator\/research/);
   await page
-    .getByRole('navigation', { name: 'In this section' })
-    .getByRole('link', { name: 'Sources and claims', exact: true })
+    .getByRole('navigation', { name: 'Companies pages' })
+    .getByRole('link', { name: 'Sources and Claims', exact: true })
     .click();
   await expect(page).toHaveURL(/\/operator\/sources/);
   await openDrawer();
-  await sidebar.getByText('Admin', { exact: true }).click();
-  await sidebar.getByRole('link', { name: 'Settings', exact: true }).click();
+  await sidebar.getByRole('link', { name: 'Routes & Settings', exact: true }).click();
   await expect(page).toHaveURL(/\/operator\/settings/);
   await expect(
     page
-      .getByRole('navigation', { name: 'In this section' })
-      .getByRole('link', { name: 'Owner page', exact: true }),
+      .getByRole('navigation', { name: 'Routes & Settings pages' })
+      .getByRole('link', { name: 'Owner Controls', exact: true }),
   ).toHaveAttribute('href', '/operator/owner');
   await openDrawer();
-  await sidebar.getByRole('link', { name: 'Audit', exact: true }).click();
+  await sidebar.getByRole('link', { name: 'Team & Access', exact: true }).click();
+  await page
+    .getByRole('navigation', { name: 'Team & Access pages' })
+    .getByRole('link', { name: 'Audit', exact: true })
+    .click();
   await expect(page).toHaveURL(/\/operator\/audit/);
   await expect(page.locator('h1')).toHaveText('Access and audit');
   await expect(page.locator('#workspace-audit')).toBeVisible();
@@ -228,7 +223,7 @@ test('V-06 and D14: the Team shell has the sidebar, renders one section at a tim
   await expect(page.locator('#workspace-delivery')).toBeVisible();
 
   // V-45 infrastructure: the inbox opens from the header and reads only the person's own items.
-  const inbox = header.getByRole('button', { name: 'Inbox', exact: true });
+  const inbox = header.getByRole('button', { name: 'Notifications', exact: true });
   await expect(inbox).toBeVisible();
   await inbox.click();
   await expect(page.getByRole('heading', { name: 'Notifications', exact: true })).toBeVisible();

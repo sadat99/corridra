@@ -40,6 +40,7 @@ describe('the Inbox and the Supply pages in the page pattern', () => {
   test('each has a title and one plain purpose line, and is in no group', () => {
     expect(ownPages).toEqual([
       'inbox',
+      'all-tools',
       'supply',
       'supply-dnc',
       'supply-mission',
@@ -102,6 +103,11 @@ describe('the Inbox and the Supply pages in the page pattern', () => {
     // The Inbox folder is a real page, so no section may ever take its word.
     expect(reservedOperatorSegments).toContain('inbox');
     expect(sectionForSlug('inbox')).toBeNull();
+    // All Tools is a real page; Delegations is held for the overview page and is no section either.
+    for (const word of ['all-tools', 'delegations']) {
+      expect(reservedOperatorSegments).toContain(word);
+      expect(sectionForSlug(word)).toBeNull();
+    }
   });
 });
 
@@ -123,7 +129,14 @@ describe('the Inbox', () => {
       `/operator/inbox?workspace=${workspace}&tab=erasure`,
     );
     expect(inboxHref('not-a-workspace', 'reports')).toBe('/operator/inbox?tab=reports');
-    expect(inboxTabIds).toEqual(['reports', 'erasure', 'applications', 'helpers']);
+    expect(inboxTabIds).toEqual([
+      'reports',
+      'erasure',
+      'applications',
+      'helpers',
+      'services',
+      'links',
+    ]);
   });
 
   test('every old address of a list inside Settings leads to the tab that holds the list', () => {
