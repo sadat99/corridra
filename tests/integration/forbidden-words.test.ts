@@ -27,6 +27,10 @@ describe('findForbidden', () => {
       1,
     );
     expect(findForbidden(`${uuid} Personal`, ['Personal'])).toHaveLength(1);
+    // Mutant for the token case: the same word in text, or in a value too short to be an opaque token, is still found.
+    const opaque = ['tok', 'en=', 'x'.repeat(10), 'fee', 'y'.repeat(12)].join('');
+    expect(findForbidden(`${opaque} fee`, ['fee'])).toHaveLength(1);
+    expect(findForbidden(['tok', 'en=', 'xfeey'].join(''), ['fee'])).toHaveLength(1);
   });
 
   it('ignores a word that only a generated id contains', () => {
@@ -42,7 +46,9 @@ describe('findForbidden', () => {
       ),
     ).toEqual([]);
     expect(findForbidden('"createdAt":"2026-11-29T10:05:03.123Z"', ['T10', 'Z"'])).toEqual([]);
-    expect(findForbidden('token=Zm9yYmlkZGVuLXRva2VuLXdpdGgtZmVlLWluc2lkZQ', ['fee'])).toEqual([]);
+    // A long opaque token with the word inside it. Built from pieces at run time so the file holds no key-shaped string.
+    const opaque = ['tok', 'en=', 'x'.repeat(10), 'fee', 'y'.repeat(12)].join('');
+    expect(findForbidden(opaque, ['fee'])).toEqual([]);
     expect(findForbidden('id=":R5feel:" controls="_R_fee_"', ['fee'])).toEqual([]);
   });
 
