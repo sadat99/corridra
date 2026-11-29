@@ -30,6 +30,7 @@ export function StageBar({
   note,
   variant,
   stepLang,
+  trackedWords = false,
 }: {
   /** The mission status a customer may read, exactly as returned (for example `MEETINGS`). */
   status: string;
@@ -48,6 +49,12 @@ export function StageBar({
   variant?: 'room';
   /** Language of the "Step N of M" words when they are not yet reviewed in the reader's language. */
   stepLang?: string;
+  /**
+   * Customer account v18 (Home's In progress rows): a stage with no record says "Not tracked yet" to assistive
+   * technology, so a grey segment is never read as "nothing needed". Off by default: the bar is as every other screen
+   * draws it.
+   */
+  trackedWords?: boolean;
 }) {
   const marker = statusToRoadStep(status);
   const states = roadStates(marker, records);
@@ -144,7 +151,11 @@ export function StageBar({
               ) : null}
               <span className="sr-only">
                 {labels.steps[step]}
-                {state === 'done' || state === 'now' ? `, ${labels.states[state]}` : ''}
+                {state === 'done' || state === 'now'
+                  ? `, ${labels.states[state]}`
+                  : trackedWords && state === 'notTracked'
+                    ? `, ${labels.states.notTracked}`
+                    : ''}
               </span>
             </li>
           );

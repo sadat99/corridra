@@ -95,11 +95,10 @@ export function ActingForMenu() {
 }
 
 /**
- * The quiet line under a list that shows one business (customer account v18): "Showing <business>. Show All
- * Businesses". The page never hides work without saying so; Show All Businesses clears the choice for every page and
- * reads this one again without its `?business=` word.
+ * "Show All Businesses" (customer account v18): clears the Acting for choice for every page and reads this one again
+ * without its `?business=` word. It is a button because it writes the choice; it looks like the text link beside it.
  */
-export function BusinessNote({ name }: { name: string }) {
+export function ShowAllBusinesses() {
   const router = useRouter();
   const showAll = () => {
     document.cookie = actingForCookieString(null, window.location.protocol === 'https:');
@@ -111,11 +110,20 @@ export function BusinessNote({ name }: { name: string }) {
     router.refresh();
   };
   return (
+    <button type="button" className="text-link acting-for-all" onClick={showAll}>
+      Show All Businesses
+    </button>
+  );
+}
+
+/**
+ * The quiet line under a list that shows one business: "Showing <business>. Show All Businesses". The page never
+ * hides work without saying so.
+ */
+export function BusinessNote({ name }: { name: string }) {
+  return (
     <p className="acting-for-note" lang="en">
-      Showing <b dir="auto">{name}</b>.{' '}
-      <button type="button" className="text-link acting-for-all" onClick={showAll}>
-        Show All Businesses
-      </button>
+      Showing <b dir="auto">{name}</b>. <ShowAllBusinesses />
     </p>
   );
 }

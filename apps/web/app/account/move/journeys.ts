@@ -172,6 +172,18 @@ export function inProgressOf(list: Pick<WorkList, 'items'>, taken: ReadonlySet<s
     }));
 }
 
+/**
+ * What customer account v18's Home reads beyond the Your Move model: the business Acting for shows, each task's business
+ * and reference (by task id, from the same work list), the In progress rows and the names of the person's businesses.
+ * The page hands it over only with the v18 switch on; without it Home is drawn exactly as it was.
+ */
+export type HomeV18 = {
+  business: { id: string; name: string } | null;
+  taskWork: Record<string, { workspaceId: string; reference?: string }>;
+  progress: ProgressRow[];
+  businessNames: Record<string, string>;
+};
+
 /** Which records the journey cards' numbers come from: only a sent request or a programme has any. */
 export function journeyTargets(cards: JourneyCard[]) {
   const card = (journey: Journey) => cards.find((c) => c.journey === journey);

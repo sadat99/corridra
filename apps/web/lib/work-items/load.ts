@@ -286,8 +286,11 @@ async function readWorkItems(
         at: text(row.createdAt) ?? '',
         atKind: 'created',
         href: options.rooms ? `/account/rooms/${seg(id)}` : `/account/requests/${seg(id)}`,
-        // The short reference the requests list already carries. With journey modes off the item is as it was.
-        ...(journeyModesOn() && text(row.reference) ? { reference: text(row.reference)! } : {}),
+        // The short reference the requests list already carries. With journey modes and customer account v18 both off
+        // the item is as it was.
+        ...((journeyModesOn() || accountV18) && text(row.reference)
+          ? { reference: text(row.reference)! }
+          : {}),
         // Customer account v18: the route of the original brief the detail read above already returned.
         ...(accountV18 ? routeOf(original) : {}),
       });

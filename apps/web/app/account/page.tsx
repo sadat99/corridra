@@ -60,6 +60,7 @@ import { activeJourneyMode } from '../../lib/ux/journey-mode-server';
 import { journeyModeOfWork, journeyModeWords } from '../../lib/ux/journey-mode';
 import { ShowEverything } from '../../components/ux/journey-note';
 import { JourneyScoped } from '../../components/ux/journey-scoped';
+import { actingForView } from '../../lib/ux/acting-for-server';
 import { readJourneyReportScope } from '../../lib/work-items/journey-scope-server';
 import './calm-lists.css';
 import '../../components/ux/row-list.css';
@@ -81,7 +82,11 @@ const headings: Record<View, { eyebrow: string; title: string }> = {
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ view?: string | string[]; work?: string | string[] }>;
+  searchParams: Promise<{
+    view?: string | string[];
+    work?: string | string[];
+    business?: string | string[];
+  }>;
 }) {
   const query = await searchParams;
   const requested = query.view;
@@ -159,6 +164,12 @@ export default async function Page({
         /* No tab: the person owns or manages nothing reachable, or the module is not installed. */
       }
   }
+  // Customer account v18: Home shows the work of the business Acting for (the address word, then the cookie). Off, or
+  // with no business chosen, every row is shown as before.
+  const homeBusiness =
+    view === 'home' && uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18')
+      ? ((await actingForView(query.business)).chosen ?? null)
+      : null;
   const heading = headings[view];
   // Journey modes (null while that switch is off): on Requests the address's own filter wins, then the journey
   // chosen in the sidebar, so a plain click on Requests opens the chosen journey.
@@ -204,6 +215,7 @@ export default async function Page({
                 subject={data.user.id}
                 issuer={workspaceIssuer}
                 rooms={uxSwitchOn('CORRIDRA_UX_ROAD')}
+                business={homeBusiness}
               />
             </Suspense>
           )}
