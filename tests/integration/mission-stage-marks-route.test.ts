@@ -211,6 +211,61 @@ describe('A7 the team route once installed', () => {
   });
 });
 
+describe('A7 input the team route checks before the database', () => {
+  const reasonWords = 'Give a reason of 10 to 500 characters';
+  test('a reason is counted in characters: five emoji are too short (400), five hundred are accepted', async () => {
+    const id = await s.mission();
+    const { POST } = await marksRoute();
+    const short = await POST(
+      post(tenantQuery(), { ...markBody(id, 'not_needed', 0), reason: '\u{1F600}'.repeat(5) }),
+    );
+    expect(short.status).toBe(400);
+    expect(await short.json()).toEqual({ error: reasonWords });
+    const long = await POST(
+      post(tenantQuery(), { ...markBody(id, 'not_needed', 0), reason: '\u{1F600}'.repeat(500) }),
+    );
+    expect(long.status).toBe(200);
+    const tooLong = await POST(
+      post(tenantQuery(), { ...markBody(id, 'needed', 1), reason: '\u{1F600}'.repeat(501) }),
+    );
+    expect(tooLong.status).toBe(400);
+  });
+
+  test('a reason the database cannot store is 400, and the same mark with plain words succeeds', async () => {
+    const id = await s.mission();
+    const { POST } = await marksRoute();
+    const refused = await POST(
+      post(tenantQuery(), {
+        ...markBody(id, 'not_needed', 0),
+        reason: 'Visit skipped \u0000 on purpose',
+      }),
+    );
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).toEqual({ error: 'Text the database cannot store' });
+    expect((await POST(post(tenantQuery(), markBody(id, 'not_needed', 0)))).status).toBe(200);
+  });
+
+  test('a retry that spells the workspace and mission ids in capitals replays the first mark', async () => {
+    const id = await s.mission();
+    const { POST } = await marksRoute();
+    const body = markBody(id, 'not_needed', 0);
+    const first = await (await POST(post(tenantQuery(), body))).json();
+    const retry = await POST(
+      post(`tenant=${s.intakeTenantId.toUpperCase()}`, { ...body, missionId: id.toUpperCase() }),
+    );
+    expect(retry.status).toBe(200);
+    expect(await retry.json()).toEqual({ ...first, replayed: true });
+    expect(
+      (
+        await s.f.owner.query(
+          'SELECT count(*)::int n FROM app.mission_stage_mark WHERE mission_id=$1',
+          [id],
+        )
+      ).rows[0].n,
+    ).toBe(1);
+  });
+});
+
 describe('A6 the request detail route once installed', () => {
   test('answers stages with no mark as an empty list and with a mark as ["visit"]', async () => {
     const r = await s.customerRequest();

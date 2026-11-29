@@ -138,8 +138,9 @@ export class MissionStageMarkService {
         if (!freshMfa) throw stepUpRequired();
         // The lock the database guard takes, taken before the replay lookup, so a retry sent while the first attempt is
         // still being written waits for it and is answered with its stored result.
+        // Lower case, as the database writes a uuid into the guard's key.
         await db.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', [
-          `mission-stage-mark:${tenantId}:${value.missionId}`,
+          `mission-stage-mark:${tenantId.toLowerCase()}:${value.missionId}`,
         ]);
         const earlier = await replay(db, tenantId, value.commandId, hash);
         if (earlier) return earlier;

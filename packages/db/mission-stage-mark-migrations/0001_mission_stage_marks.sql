@@ -133,7 +133,7 @@ GRANT EXECUTE ON FUNCTION customer.request_stage_marks(uuid) TO corridra_runtime
 -- role, as customer-real-use-migrations/0014 grants for the readers it replaces.
 DO $grant$ DECLARE helper text; holder text:=pg_get_userbyid((SELECT p.proowner FROM pg_proc p WHERE p.oid='customer.request_stage_marks(uuid)'::regprocedure));
 BEGIN
- FOREACH helper IN ARRAY ARRAY['customer_private.request_actor()','customer_private.request_result(uuid,uuid)','customer_private.workspace_member_current(uuid,uuid)'] LOOP
+ FOREACH helper IN ARRAY ARRAY['customer.actor_id()','customer_private.request_actor()','customer_private.request_result(uuid,uuid)','customer_private.workspace_member_current(uuid,uuid)'] LOOP
   IF pg_get_userbyid((SELECT h.proowner FROM pg_proc h WHERE h.oid=to_regprocedure(helper)))<>holder THEN
    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO %I',helper,holder);
   END IF;
