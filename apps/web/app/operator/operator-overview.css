@@ -342,7 +342,8 @@
     min-width: 7rem;
   }
 }
-.ux-operator-home .ux-today-tiles a {
+.ux-operator-home .ux-today-tiles a,
+.ux-operator-home .ux-today-tiles li > div {
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -367,6 +368,8 @@
   color: var(--text-2);
   font-size: var(--text-sm);
   line-height: 1.25;
+  /* A word too long for a quarter-width tile on a phone breaks at a hyphen, never at an arbitrary letter. */
+  hyphens: auto;
 }
 .ux-operator-home .ux-today-tiles [data-tone='new'] strong {
   color: var(--brand);

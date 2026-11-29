@@ -55,6 +55,7 @@ import { migrateRoutePack2a } from '../packages/db/src/route-pack-2a-migrate';
 import { migrateAiModelPolicyReal } from '../packages/db/src/ai-model-policy-real-migrate';
 import { migrateAiRealRuns } from '../packages/db/src/ai-real-runs-migrate';
 import { migrateOutreachReal } from '../packages/db/src/outreach-real-migrate';
+import { migrateOperatorAssignment } from '../packages/db/src/operator-assignment-migrate';
 import { configureSourcingWorkflow } from '../packages/auth/src/sourcing-workflow-configuration';
 import { migrateSupplySources } from '../packages/db/src/supply-source-migrate';
 import { migrateHelperInterest } from '../packages/db/src/helper-interest-migrate';
@@ -154,6 +155,8 @@ const v = z
       z.string().trim().min(10).max(500).optional(),
     ),
     OUTREACH_REAL_ACTION: z.enum(['unchanged', 'install']).default('unchanged'),
+    // ADR-094 (Option D lane 2): team assignment, service targets, next actions and count-only Today reads.
+    OPERATOR_ASSIGNMENT_ACTION: z.enum(['unchanged', 'install']).default('unchanged'),
     VIEWER_REPLY_METADATA_ACTION: z.enum(['unchanged', 'install']).default('unchanged'),
     VIEWER_EXPORT_ACCESS_ACTION: z.enum(['unchanged', 'install']).default('unchanged'),
     QUOTATION_LINK_CHECK_ACTION: z.enum(['unchanged', 'install']).default('unchanged'),
@@ -371,6 +374,8 @@ if (['enable', 'pause'].includes(v.AI_REAL_ACTION) && !v.AI_REAL_REASON)
   throw new Error('AI for real workspaces changes require an explicit reason');
 if (v.OUTREACH_REAL_ACTION !== 'unchanged' && !apply)
   throw new Error('Real outreach installation requires INSTALL_APPLY=yes');
+if (v.OPERATOR_ASSIGNMENT_ACTION !== 'unchanged' && !apply)
+  throw new Error('Team assignment installation requires INSTALL_APPLY=yes');
 if (v.VIEWER_REPLY_METADATA_ACTION !== 'unchanged' && !apply)
   throw new Error('Viewer reply metadata installation requires INSTALL_APPLY=yes');
 if (v.VIEWER_EXPORT_ACCESS_ACTION !== 'unchanged' && !apply)
@@ -480,6 +485,7 @@ const registries = [
   'view_as_migrations',
   'commercial_readiness_migrations',
   'customer_real_intake_owner_migrations',
+  'operator_assignment_migrations',
 ];
 // Order matters only for readability: each installer first installs what it depends on.
 const installers: [string, (pool: ReturnType<typeof databasePool>) => Promise<void>][] = [
@@ -1004,6 +1010,15 @@ try {
     if (v.OUTREACH_REAL_ACTION === 'install') {
       await migrateOutreachReal(pool);
       console.log('Real outreach module installed or already current (switch off, test mode)');
+    }
+    // ADR-094 (Option D lane 2) is never part of the base run. It adds the team assignment tables and functions (bulk
+    // assignment, service targets, next-action versions, the intake placeholder flag and count-only Today reads) and one
+    // trigger that keeps a due date within a service target while one exists. It assigns nothing and changes no existing
+    // row. Needs the real-use modules installed first. Reached only through field_modules_action=operator_assignment_install,
+    // and only on the owner's word.
+    if (v.OPERATOR_ASSIGNMENT_ACTION === 'install') {
+      await migrateOperatorAssignment(pool);
+      console.log('Team assignment module installed or already current (nothing reassigned)');
     }
     // Supply sources (ADR-082) are never part of the base run. Install leaves the module control closed; enable and pause
     // touch only that control and need a reason. Reached through field_modules_action (supply_sources_install,

@@ -13,6 +13,9 @@ import { describe, expect, it } from 'vitest';
 //   'signals withdrawn'    the team's read-only signal: yes or no and the date, never the reason
 const classification: Record<string, string> = {
   'app.mission_request_withdrawal': 'signals withdrawn',
+  // ADR-094 D4 (team assignment 0001): the count-only Today read gives the ids of missions whose request is withdrawn right
+  // now, never the date or the reason; a revoked request gives no signal, as in app.mission_request_withdrawal.
+  'app.operator_today_counts': 'signals withdrawn',
   'app.customer_delivery_scope': 'revoked only',
   'app.record_reply_posted': 'revoked only',
   // The staff reach list of an erasure request (account lifecycle 0005; owner decision, 11 Nov 2026: "Staff by hand, tracked
