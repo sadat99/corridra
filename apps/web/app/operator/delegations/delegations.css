@@ -6,6 +6,7 @@
 .del-views > .ux-subtabs-panel:not([hidden]),
 .del-programme-tabs > .ux-subtabs-panel:not([hidden]) {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   min-inline-size: 0;
 }
@@ -13,6 +14,7 @@
 .del-section,
 .del-programme {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
   min-inline-size: 0;
 }
@@ -135,4 +137,10 @@
 .del-note {
   color: var(--muted);
   font-size: var(--text-sm);
+}
+/* The way back is a touch target of its own on a phone. */
+.del-crumbs a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
 }

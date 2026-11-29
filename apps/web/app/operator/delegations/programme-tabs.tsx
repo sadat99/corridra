@@ -7,6 +7,7 @@ import { SubTabs } from '../../../components/ux/sub-tabs';
 import { wsLane3En as words } from '../../../lib/i18n/ws/ws-lane3';
 import { SupplyCrumbs } from '../supply/supply-ui';
 import { delegationsHref } from './delegations-read';
+import './delegations.css';
 
 let current = '';
 const listeners = new Set<() => void>();
@@ -40,12 +41,14 @@ export function ProgrammeCrumbs({ tenant }: { tenant: string }) {
     () => '',
   );
   return (
-    <SupplyCrumbs
-      trail={[
-        { label: words['l3.del.crumbs'], href: delegationsHref(tenant) },
-        { label: name || words['l3.del.programme'] },
-      ]}
-    />
+    <div className="del-crumbs">
+      <SupplyCrumbs
+        trail={[
+          { label: words['l3.del.crumbs'], href: delegationsHref(tenant) },
+          { label: name || words['l3.del.programme'] },
+        ]}
+      />
+    </div>
   );
 }
 
