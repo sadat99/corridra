@@ -23,12 +23,14 @@ type Choice = {
   words: MessageKey;
   href?: string;
   action: MessageKey | null;
+  /** Plain words for an action the catalogue has no key for. */
+  actionText?: string;
 };
 
 /**
  * Delegations (customer account v18): one page for the three things a person does with a delegation. Organise and
- * Participate open the pages that already exist; Ask Corridra to Run One has no server yet, so it is plain text
- * tagged Coming soon, never a link that does nothing.
+ * Participate open the pages that already exist; Ask Corridra to Run One opens Request assistance, which explains
+ * the steps and says plainly that sending the request is not available yet (ADR-094), never a link that does nothing.
  */
 export default function Page() {
   const choices: Choice[] = [
@@ -47,7 +49,9 @@ export default function Page() {
     {
       title: 'home.v44.acct.del.run',
       words: 'home.v44.acct.del.run.note',
+      href: '/account/delegations/assist',
       action: null,
+      actionText: 'Read how it works',
     },
   ];
   return (
@@ -65,7 +69,11 @@ export default function Page() {
                     <AccountWord k={choice.words} />
                   </span>
                   <span className="ux-row-cell">
-                    {choice.action ? <AccountWord k={choice.action} /> : null}
+                    {choice.action ? (
+                      <AccountWord k={choice.action} />
+                    ) : (
+                      (choice.actionText ?? null)
+                    )}
                   </span>
                 </Link>
               ) : (

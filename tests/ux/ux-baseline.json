@@ -39,6 +39,7 @@
   "/account/delegations": {},
   "/account/delegations/organise": {},
   "/account/delegation-hub": {},
+  "/account/delegations/assist": {},
   "/account/profile": {},
   "/account/service-requests": {},
   "/account/service-requests/new": {

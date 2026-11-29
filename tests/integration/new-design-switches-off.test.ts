@@ -106,6 +106,22 @@ describe('customer account v18', () => {
     const { default: hub } = await load('app/account/delegation-hub/page.tsx');
     expect(render(hub())).toContain('data-title="Delegations"');
   });
+  it('Request assistance explains the three steps and says plainly that sending is not available yet', async () => {
+    const { default: assist } = await load('app/account/delegations/assist/page.tsx');
+    const html = render(assist());
+    expect(html).toContain('data-title="Request assistance"');
+    for (const step of ['You describe it', 'The team proposes', 'You accept'])
+      expect(html).toContain(step);
+    expect(html).toContain('is not available yet');
+    expect(html).not.toContain('<button');
+    const { default: hub } = await load('app/account/delegation-hub/page.tsx');
+    expect(render(hub())).toContain('href="/account/delegations/assist"');
+  });
+  it('the request page has the seven tabs of the canvas', () => {
+    const source = read('apps/web/app/account/rooms/[requestId]/room-view.tsx');
+    for (const word of ['Files', 'Messages', 'Details and changes', 'Suppliers'])
+      expect(source).toContain(`'${word}'`);
+  });
   it('the company list has the Fit and Evidence columns', () => {
     const source = read('apps/web/app/account/companies/company-portfolio.tsx');
     expect(source).toContain('<th scope="col">Fit</th>');
