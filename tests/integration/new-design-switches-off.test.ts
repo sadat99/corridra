@@ -194,7 +194,10 @@ describe('customer account v18 switch', () => {
   it('off, the company list keeps its earlier words and columns', () => {
     const source = read('apps/web/app/account/companies/company-portfolio.tsx');
     expect(source).toContain("${v18 ? '' : 'Your submitted information. '}");
-    expect(source).toContain('{v18 && <th scope="col">Fit</th>}');
+    // Fit and Evidence are no longer columns on v18 either (they became Role, Came from and How far checked, with Fit
+    // inside each report disclosure); off, the table is the earlier three columns.
+    expect(source).toContain('{shown.length > 0 && !v18 && (');
+    expect(source).toContain('const filterDrawn = v18 && anyCompanyRole(rows);');
     expect(read('apps/web/app/account/companies/page.tsx')).toContain(
       "v18={uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18')}",
     );

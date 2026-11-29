@@ -32,6 +32,11 @@ export const myWorkHelpers = {
   meetings: 'Meetings and visits the Corridra team sets up for your requests, in date order.',
   results: 'Reports and results for your requests, with the request each one belongs to.',
 } as const;
+// Customer account v18 (gap spec 7.1): Companies has the canvas title and one helper line. "My Businesses" is plain words
+// here, because the sidebar already links to it. The profile link stays reachable from My Businesses.
+export const companiesTitle = 'Companies.';
+export const companiesHelper =
+  'Other companies Corridra has found or introduced for your requests: suppliers and buyers. Not your own company; that is under My Businesses.';
 export const allToolsHelper = 'Search by name, or pick a group. Every page you can open is here.';
 
 export function profileHelper(): string {

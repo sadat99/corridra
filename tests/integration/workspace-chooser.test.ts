@@ -315,15 +315,31 @@ describe('the company profiles wording follows the company links switch', () => 
     expect((await page.generateMetadata()).title).toBe('Company profiles and links | Corridra');
   });
   it('the approved companies page links to the profiles with the same words', async () => {
+    // Customer account v18 replaces this helper link with one plain line (the profile links live on My Businesses), so
+    // the earlier page is the one drawn with the v18 switch at "false".
     const page = await import(/* @vite-ignore */ companiesPath);
-    state.linksOn = false;
-    expect(anchors(renderToStaticMarkup(await page.default()))).toEqual([
-      { href: '/account/profile', name: 'Manage your company profiles' },
-    ]);
+    const before = process.env.CORRIDRA_UX_ACCOUNT_V18;
+    process.env.CORRIDRA_UX_ACCOUNT_V18 = 'false';
+    try {
+      state.linksOn = false;
+      expect(anchors(renderToStaticMarkup(await page.default()))).toEqual([
+        { href: '/account/profile', name: 'Manage your company profiles' },
+      ]);
+      state.linksOn = true;
+      expect(anchors(renderToStaticMarkup(await page.default()))).toEqual([
+        { href: '/account/profile', name: 'Manage your company profiles and links' },
+      ]);
+    } finally {
+      if (before === undefined) delete process.env.CORRIDRA_UX_ACCOUNT_V18;
+      else process.env.CORRIDRA_UX_ACCOUNT_V18 = before;
+    }
+  });
+  it('on (v18), the companies page has one plain helper line and no profile link in it', async () => {
+    const page = await import(/* @vite-ignore */ companiesPath);
     state.linksOn = true;
-    expect(anchors(renderToStaticMarkup(await page.default()))).toEqual([
-      { href: '/account/profile', name: 'Manage your company profiles and links' },
-    ]);
+    const html = renderToStaticMarkup(await page.default());
+    expect(anchors(html)).toEqual([]);
+    expect(html).toContain('that is under My Businesses.');
   });
   it('the My Work link to the profiles names links only through the switch', () => {
     const source = readFileSync(resolve('apps/web/app/account/page.tsx'), 'utf8');
