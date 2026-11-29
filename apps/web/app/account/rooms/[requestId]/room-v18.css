@@ -1,0 +1,285 @@
+/* The request Room in customer account v18 (canvas artboards 3 and 25; owner, 29 Nov 2026, relayed via G77: back-arrow
+   context links, underlined tabs, pill chips and buttons, the Details and changes cards). Tokens only. Every rule is
+   scoped to the v18 classes or to `.room[data-account='v18']`, so the Room with the switch at "false" is as it was. */
+
+/* The frame draws no heading here: the request's own title is the page's one h1. */
+.ux-page-heading:has(> .move-greeting:empty) {
+  display: none;
+}
+
+/* Header: context line, title, chips, then the stage bar; Withdraw Request at the end from 64rem. */
+.room18-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'id'
+    'withdraw'
+    'stage';
+  gap: var(--space-3) var(--space-8);
+  min-width: 0;
+}
+.room18-id {
+  grid-area: id;
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.room18-head > .room-withdraw {
+  grid-area: withdraw;
+  justify-self: start;
+  min-width: 0;
+}
+.room18-stage {
+  grid-area: stage;
+  min-width: 0;
+}
+@media (min-width: 64rem) {
+  .room18-head {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'id withdraw'
+      'stage stage';
+    /* With the 12 px the frame gives, 24 px from the top bar to the head (Sizes in use). */
+    padding-top: var(--space-3);
+  }
+  .room18-head > .room-withdraw {
+    justify-self: end;
+    align-self: start;
+  }
+}
+.room18-head h1,
+.room > h1.room18-title {
+  margin: 0;
+  color: var(--brand-deep);
+  font-family: var(--serif);
+  font-size: var(--text-h1);
+  font-weight: 500;
+  line-height: var(--leading-heading);
+  overflow-wrap: anywhere;
+}
+.room18-context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-1);
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+.room18-context > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.room18-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-2);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.room18-back:hover {
+  color: var(--ink);
+}
+.room18-back:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.room18-back .corridra-icon {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  /* The arrow points back; in a right to left page the way back is to the right. */
+  transform: scaleX(-1);
+}
+.room[dir='rtl'] .room18-back .corridra-icon {
+  transform: none;
+}
+@media (max-width: 48rem) {
+  .room18-back {
+    min-height: 44px;
+  }
+}
+.room18-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.room[data-account='v18'] .room-tag,
+.room[data-account='v18'] .room-route {
+  border-radius: 999px;
+}
+.room[data-account='v18'] .room18-chips .room-route {
+  /* The chip's words (a place, "to", a place) read at the size of the other chips. */
+  color: var(--brand-deep);
+}
+.room[data-account='v18'] .room18-id .room-meta {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+/* Withdraw Request: an outlined pill button; the reason form opens in the same place. */
+.room18-withdraw .button-secondary {
+  min-height: 44px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.room18-withdraw form {
+  display: grid;
+  gap: var(--space-2);
+  inline-size: 22rem;
+  max-inline-size: 100%;
+}
+
+/* The tabs: Overview, Suppliers, Meetings, Evidence, Files, Messages, Details and changes as one underlined text row
+   (the same look as My Work's tabs). Wrapping, never scrolling sideways, so every view stays in sight. */
+.room18-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+.room18-tab {
+  min-height: 44px;
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: inset 0 -2px 0 transparent;
+  color: var(--text-2);
+  font: 600 var(--text-base) var(--font-ui);
+  cursor: pointer;
+}
+.room18-tab:hover {
+  color: var(--ink);
+}
+.room18-tab[aria-selected='true'] {
+  box-shadow: inset 0 -2px 0 var(--brand);
+  color: var(--ink);
+}
+.room18-tab:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+@media (forced-colors: active) {
+  .room18-tab[aria-selected='true'] {
+    box-shadow: none;
+    border-bottom: 2px solid Highlight;
+  }
+}
+.room18-panel {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* Cards: Details and changes (two from 64rem), and Meetings for this request. */
+.room18-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+@media (min-width: 64rem) {
+  .room18-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.room18-card {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  justify-items: start;
+  min-width: 0;
+  padding: var(--space-4) var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  box-shadow: var(--shadow-1);
+}
+.room18-card > * {
+  max-inline-size: 100%;
+  min-width: 0;
+}
+.room18-card h3 {
+  margin: 0;
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.room18-card .room-note,
+.room18-card .ux-empty,
+.room18-meet-list li > p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+.room18-card .button-secondary {
+  min-height: 44px;
+  border-radius: 999px;
+}
+.room18-pairs {
+  display: grid;
+  gap: var(--space-2);
+  inline-size: 100%;
+  margin: 0;
+}
+.room18-pairs > div {
+  display: grid;
+  grid-template-columns: minmax(5rem, 9rem) minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+}
+.room18-pairs dt {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+.room18-pairs dd {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.room18-pairs dd ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.room18-cards .room18-card:last-child .room18-pairs > div {
+  grid-template-columns: minmax(6rem, 11rem) minmax(0, 1fr);
+}
+@media (max-width: 40rem) {
+  .room18-card {
+    padding-inline: var(--space-4);
+  }
+  .room18-pairs > div,
+  .room18-cards .room18-card:last-child .room18-pairs > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.room18-meet-list {
+  display: grid;
+  gap: var(--space-4);
+  inline-size: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.room18-meet-list > li {
+  display: grid;
+  gap: var(--space-2);
+}
+.room18-meet-list > li + li {
+  padding-block-start: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+.room > .room-note,
+.room18-panel > .room-note {
+  margin: 0;
+  color: var(--text-2);
+}

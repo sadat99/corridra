@@ -16,10 +16,13 @@ export function RoomWithdraw({
   requestId,
   subject,
   issuer,
+  outlined = false,
 }: {
   requestId: string;
   subject: string;
   issuer: string;
+  /** Customer account v18 (canvas artboard 3): the action is an outlined pill button in the header, not a text link. */
+  outlined?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -133,7 +136,11 @@ export function RoomWithdraw({
 
   if (!open) return null;
   return (
-    <div className="room-withdraw" lang="en" dir="ltr">
+    <div
+      className={outlined ? 'room-withdraw room18-withdraw' : 'room-withdraw'}
+      lang="en"
+      dir="ltr"
+    >
       {done ? (
         <p role="status">
           {note?.text ?? 'This request is withdrawn. You can restore it from My Work, Withdrawn.'}
@@ -163,7 +170,11 @@ export function RoomWithdraw({
           {note ? <p role={note.alert ? 'alert' : 'status'}>{note.text}</p> : null}
         </form>
       ) : (
-        <button type="button" className="text-link" onClick={() => setAsking(true)}>
+        <button
+          type="button"
+          className={outlined ? 'button button-secondary' : 'text-link'}
+          onClick={() => setAsking(true)}
+        >
           Withdraw Request
         </button>
       )}

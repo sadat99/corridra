@@ -163,7 +163,10 @@ describe('customer account v18 switch', () => {
     expect(view).toContain("...(accountV18 ? (['files', 'messages', 'details'] as Lens[]) : [])");
     expect(view).toContain("source && item === 'compare' && !accountV18");
     expect(view).toContain("? 'Compare Quotes'");
-    expect(view).toMatch(/\{accountV18 \? \(\s*<RoomWithdraw /);
+    // The v18 header carries Withdraw Request (an outlined pill button); the earlier header, drawn off, has none.
+    const earlier = view.slice(view.indexOf('<header className="room-head">'));
+    expect(view).toMatch(/<header className="room18-head">[\s\S]*?<RoomWithdraw [^>]*outlined/);
+    expect(earlier.slice(0, earlier.indexOf('</header>'))).not.toContain('RoomWithdraw');
     expect(read('apps/web/app/account/rooms/[requestId]/page.tsx')).toContain(
       "accountV18={uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18')}",
     );

@@ -1,5 +1,6 @@
 import './stage-bar.css';
 import './stage-bar-room.css';
+import './stage-bar-row.css';
 import { CorridraIcon } from '../corridra-icon';
 import { fill } from '../../lib/i18n/fill';
 import { mrLabels } from './labels';
@@ -31,6 +32,7 @@ export function StageBar({
   variant,
   stepLang,
   trackedWords = false,
+  skipped,
 }: {
   /** The mission status a customer may read, exactly as returned (for example `MEETINGS`). */
   status: string;
@@ -46,7 +48,7 @@ export function StageBar({
    * `room`: the Room's stage heading, a shape and a word for every stage, and "Done: ..." and "Later: ..." lines.
    * Left out, the bar is exactly as every other screen draws it.
    */
-  variant?: 'room';
+  variant?: 'room' | 'row';
   /** Language of the "Step N of M" words when they are not yet reviewed in the reader's language. */
   stepLang?: string;
   /**
@@ -55,6 +57,12 @@ export function StageBar({
    * draws it.
    */
   trackedWords?: boolean;
+  /**
+   * Hook for the skipped-stage record (ADR-0097, not built): the stages a request's own record says were skipped, and
+   * the word the record gives for them. Only `variant="row"` reads it, and no screen passes it today, so a stage with no
+   * record stays "Not tracked yet" and never reads as skipped or not needed.
+   */
+  skipped?: { steps: readonly RoadStep[]; word: string };
 }) {
   const marker = statusToRoadStep(status);
   const states = roadStates(marker, records);
@@ -130,6 +138,42 @@ export function StageBar({
             </p>
           ))}
         </div>
+        {aside ? <p className="mr-stage-line">{aside}</p> : null}
+      </div>
+    );
+  }
+  if (variant === 'row') {
+    // Customer account v18 (the request Room; canvas artboards 3 and 25): six segments in one row at every width, each
+    // with its name and its state in words under it. On a phone the six wrap to three by two so no name is cut. A stage
+    // with no record says "Not tracked yet" and has a hatched segment: never Done, never Later, never skipped.
+    return (
+      <div className="mr-stage-wrap" data-variant="row">
+        <ol className="mr-stage" aria-label={name ?? labels.title}>
+          {roadSteps.map((step: RoadStep) => {
+            const state = states[step];
+            const skippedWord = skipped?.steps.includes(step) ? skipped.word : null;
+            const word = skippedWord ?? labels.states[state];
+            return (
+              <li
+                key={step}
+                data-state={state === 'notTracked' ? 'grey' : state}
+                data-shape={skippedWord ? 'skipped' : state}
+                aria-current={state === 'now' ? 'step' : undefined}
+              >
+                <span className="mr-stage-shape" aria-hidden="true" />
+                <span className="mr-stage-name" aria-hidden="true">
+                  {labels.steps[step]}
+                </span>
+                <span className="mr-stage-state" aria-hidden="true">
+                  {word}
+                </span>
+                <span className="sr-only">
+                  {labels.steps[step]}, {word}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
         {aside ? <p className="mr-stage-line">{aside}</p> : null}
       </div>
     );
