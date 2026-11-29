@@ -244,6 +244,10 @@ test.describe('Delegations overview (S06)', () => {
       panel.getByRole('link', { name: 'Invented machinery delegation to Guangzhou' }),
     ).toBeVisible();
     await expect(panel.getByText('Showing 2 of 2 loaded, 2 in all.')).toBeVisible();
+    // The counts leave out applications made before staff could read them; the list says so once, under the summary.
+    await expect(
+      panel.getByText('Applications made before staff could read applications are not counted.'),
+    ).toHaveCount(1);
     await expect(panel.getByText('Applications: 4')).toBeVisible();
     await expect(panel.getByText('Registrations: 2')).toBeVisible();
     expect(reads.independent).toBe(2);

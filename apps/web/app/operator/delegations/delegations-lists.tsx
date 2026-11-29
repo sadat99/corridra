@@ -9,11 +9,13 @@ import { filterIndependent, type DelegationView } from '@corridra/domain/staff-d
 import type { DeskProgramme } from '@corridra/auth/staff-programme-desk';
 import { AccessState } from '../../../components/access-state';
 import { SubTabs, type SubTab } from '../../../components/ux/sub-tabs';
+import { fill } from '../../../lib/i18n/fill';
 import { wsLane3En as words } from '../../../lib/i18n/ws/ws-lane3';
 import { formatDate } from '../../../lib/ux/format';
 import {
   applicationTotal,
   dayOf,
+  mergeById,
   pageStateWords,
   programmeHref,
   readFailure,
@@ -88,7 +90,9 @@ function ManagedList({ tenant, offered }: { tenant: string; offered: boolean }) 
       try {
         const page = await readManaged(tenant, offset);
         if (token !== run.current) return;
-        setRows((current) => (offset === 0 ? page.programmes : [...current, ...page.programmes]));
+        setRows((current) =>
+          offset === 0 ? page.programmes : mergeById(current, page.programmes, 'id'),
+        );
         setTotal(page.programmeTotal);
       } catch (error) {
         if (token !== run.current) return;
@@ -134,7 +138,7 @@ function ManagedList({ tenant, offered }: { tenant: string; offered: boolean }) 
       {total !== null && rows.length > 0 ? (
         <>
           <p className="del-summary" role="status">
-            {`Showing ${rows.length} of ${total}`}
+            {fill(words['l3.del.managed.showing'], { shown: rows.length, total })}
           </p>
           <ul className="del-rows">
             {rows.map((row, index) => (
@@ -195,7 +199,9 @@ function IndependentList({ tenant, offered }: { tenant: string; offered: boolean
     try {
       const fresh = await readIndependent(tenant, after);
       if (token !== run.current) return;
-      setRows((current) => (after === null ? fresh.programmes : [...current, ...fresh.programmes]));
+      setRows((current) =>
+        after === null ? fresh.programmes : mergeById(current, fresh.programmes, 'programmeId'),
+      );
       setPage({ total: fresh.total, nextAfter: fresh.nextAfter });
     } catch (error) {
       if (token !== run.current) return;
@@ -275,9 +281,14 @@ function IndependentList({ tenant, offered }: { tenant: string; offered: boolean
             </label>
           </fieldset>
           <p className="del-summary" role="status">
-            {`Showing ${shown.length} of ${rows.length} loaded, ${page.total} in all.`}
+            {fill(words['l3.del.independent.showing'], {
+              shown: shown.length,
+              loaded: rows.length,
+              total: page.total,
+            })}
             {page.nextAfter ? ` ${words['l3.del.filter.loadedOnly']}` : ''}
           </p>
+          <p className="del-note">{words['l3.del.applicationsNote']}</p>
           <ul className="del-rows">
             {shown.map((row) => (
               <li key={row.programmeId} className="del-row">
@@ -296,7 +307,10 @@ function IndependentList({ tenant, offered }: { tenant: string; offered: boolean
                   <span>
                     {words['l3.del.datesStated']}:{' '}
                     {row.startsOn && row.endsOn
-                      ? `${formatDate(dayOf(row.startsOn), { timeZone: 'UTC' })} to ${formatDate(dayOf(row.endsOn), { timeZone: 'UTC' })}`
+                      ? fill(words['l3.del.dateRange'], {
+                          start: formatDate(dayOf(row.startsOn), { timeZone: 'UTC' }),
+                          end: formatDate(dayOf(row.endsOn), { timeZone: 'UTC' }),
+                        })
                       : words['l3.del.noDates']}
                   </span>
                   <span>

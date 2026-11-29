@@ -100,6 +100,26 @@ export async function readIndependentProgramme(
   return answer;
 }
 
+/**
+ * A list after a read of more rows: a row already shown is replaced in place by its fresh copy, and a row not seen
+ * before is added at the end. A keyset page read after the list moved can repeat a row; it is never shown twice.
+ */
+export function mergeById<T, K extends keyof T>(
+  current: readonly T[],
+  fresh: readonly T[],
+  key: K,
+): T[] {
+  const latest = new Map(fresh.map((row) => [row[key], row] as const));
+  const merged = current.map((row) => latest.get(row[key]) ?? row);
+  const seen = new Set(current.map((row) => row[key]));
+  for (const row of fresh)
+    if (!seen.has(row[key])) {
+      seen.add(row[key]);
+      merged.push(latest.get(row[key]) ?? row);
+    }
+  return merged;
+}
+
 /** The status of a failed read and the sentence to show: the server's own words when it sent some. */
 export function readFailure(error: unknown, fallback: string): { status: number; text: string } {
   // The person closed the authenticator check: a read changes nothing, so it says so.
