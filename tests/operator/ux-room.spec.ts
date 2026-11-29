@@ -1554,7 +1554,12 @@ test('works from the keyboard: lens, show all, show fewer and refresh, with a vi
   await expect(toggle).toBeVisible();
   await lens(page, 'Trip').focus();
   await expect(lens(page, 'Trip')).toBeFocused();
-  // In the page order the Trip button is followed by the toggle, then the refresh button.
+  // In the page order the Trip button is followed by Files, Messages and Details and changes, then the toggle,
+  // then the refresh button.
+  for (const name of ['Files', 'Messages', 'Details and changes']) {
+    await page.keyboard.press('Tab');
+    await expect(lens(page, name)).toBeFocused();
+  }
   await page.keyboard.press('Tab');
   await expect(toggle).toBeFocused();
   const ring = await toggle.evaluate((el) => {

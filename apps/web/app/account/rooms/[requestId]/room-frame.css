@@ -561,7 +561,8 @@
     flex-wrap: wrap;
   }
   .room[data-room='request'] .room-lens {
-    flex: 1 1 4.5rem;
+    flex: 1 1 7rem;
+    min-width: 0;
     overflow-wrap: anywhere;
   }
 }
