@@ -153,6 +153,11 @@ export function CustomerServiceRequests(props: PanelProps) {
   return <Scoped key={props.tenant} {...props} />;
 }
 function Scoped({ tenant, tabbed = false, onReadPassed }: PanelProps) {
+  // Held in a ref so a caller's inline function can never re-run the load effect.
+  const passed = useRef(onReadPassed);
+  useEffect(() => {
+    passed.current = onReadPassed;
+  });
   const [rows, setRows] = useState<Summary[] | null>(null),
     [detail, setDetail] = useState<Detail | null>(null),
     [busy, setBusy] = useState(false),
@@ -218,7 +223,7 @@ function Scoped({ tenant, tabbed = false, onReadPassed }: PanelProps) {
       return;
     }
     settle(false);
-    if (r.status === 200) onReadPassed?.();
+    if (r.status === 200) passed.current?.();
     if (r.status !== 200) {
       setRows(null);
       setFault(plainError(r.status));
@@ -231,7 +236,7 @@ function Scoped({ tenant, tabbed = false, onReadPassed }: PanelProps) {
     }
     setFault('');
     setRows(body.requests);
-  }, [call, settle, onReadPassed]);
+  }, [call, settle]);
   const open = useCallback(
     async (id: string) => {
       // Opened by the person: a lapsed authenticator check opens the in-place check and reads again once.
@@ -384,7 +389,11 @@ function Scoped({ tenant, tabbed = false, onReadPassed }: PanelProps) {
       className="detail-card"
       data-madeup-panel={realCustomerInput() ? undefined : ''}
     >
-      <h3 className={tabbed ? 'sr-only' : undefined}>Customer paid-service requests</h3>
+      {tabbed ? (
+        <h2 className="sr-only">Customer paid-service requests</h2>
+      ) : (
+        <h3>Customer paid-service requests</h3>
+      )}
       <p>
         Help requests from customers. A quote lists every cost, what is left out and what it
         assumes. Accepting a quote records an order intent only: no payment, no invoice, no billing.

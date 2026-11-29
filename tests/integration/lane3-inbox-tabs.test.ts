@@ -4,7 +4,11 @@ import {
   companyLinksOffered,
   paidServicesOffered,
 } from '../../apps/web/app/operator/inbox/inbox-offers';
-import { inboxTabOrder, type InboxOffers } from '../../apps/web/app/operator/inbox/inbox-tabs';
+import {
+  inboxTabOrder,
+  splitInboxTabs,
+  type InboxOffers,
+} from '../../apps/web/app/operator/inbox/inbox-tabs';
 
 // Option D lane 3, PR 1: the Inbox gets Paid services and Company link requests after its four lists. These tests
 // pin the order, what makes a tab absent, and the two routes the tabs rely on (a refused session gets no body).
@@ -53,6 +57,19 @@ describe('Inbox tab order', () => {
         companyLinks: false,
       }),
     ).toEqual(['erasure']);
+  });
+});
+
+describe('Inbox layout budget', () => {
+  test('the first five tabs show in order and the rest sit under More', () => {
+    expect(splitInboxTabs(inboxTabOrder(all))).toEqual({
+      visible: ['reports', 'erasure', 'applications', 'helpers', 'services'],
+      more: ['links'],
+    });
+    expect(splitInboxTabs(inboxTabOrder({ ...all, helpers: false }))).toEqual({
+      visible: ['reports', 'erasure', 'applications', 'services', 'links'],
+      more: [],
+    });
   });
 });
 
@@ -143,13 +160,19 @@ describe('the two routes refuse a session that is not allowed and send no body',
     vi.stubEnv('CORRIDRA_CUSTOMER_ORGANISATION_LINKS_ENABLED', 'true');
   };
 
-  test('operator, reviewer, viewer and contributor sessions get 403 from customer-service-requests; no session gets 401', async () => {
+  test('operator, reviewer, viewer, contributor and customer sessions get 403 from customer-service-requests; no session gets 401', async () => {
     const route = await import('../../apps/web/app/api/workspace/customer-service-requests/route');
     on();
     const ok = await route.GET(ask('customer-service-requests', 'owner-token'));
     // The route must reach the service for an allowed session, so a route that refuses everything cannot pass.
     expect(ok.status).toBe(200);
-    for (const token of ['operator-token', 'reviewer-token', 'viewer-token', 'contributor-token']) {
+    for (const token of [
+      'operator-token',
+      'reviewer-token',
+      'viewer-token',
+      'contributor-token',
+      'customer-token',
+    ]) {
       const r = await route.GET(ask('customer-service-requests', token));
       expect(r.status).toBe(403);
       expect(await r.text()).not.toContain('requests');
@@ -157,13 +180,13 @@ describe('the two routes refuse a session that is not allowed and send no body',
     expect((await route.GET(ask('customer-service-requests', null))).status).toBe(401);
   });
 
-  test('operator, viewer and contributor sessions get 403 from customer-organisation-links; a reviewer is let through', async () => {
+  test('operator, viewer, contributor and customer sessions get 403 from customer-organisation-links; a reviewer is let through', async () => {
     const route =
       await import('../../apps/web/app/api/workspace/customer-organisation-links/route');
     on();
     const ok = await route.GET(ask('customer-organisation-links', 'reviewer-token'));
     expect(ok.status).toBe(200);
-    for (const token of ['operator-token', 'viewer-token', 'contributor-token']) {
+    for (const token of ['operator-token', 'viewer-token', 'contributor-token', 'customer-token']) {
       const r = await route.GET(ask('customer-organisation-links', token));
       expect(r.status).toBe(403);
       expect(await r.text()).not.toContain('items');

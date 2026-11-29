@@ -13,7 +13,8 @@ import { ProblemReportQueue } from '../problem-report-queue';
 import { ProgrammeApplicationQueue } from '../programme-application-queue';
 import { CompanyLinksTab } from './company-links-tab';
 import { InboxCheckProvider } from './inbox-check';
-import { inboxTabOrder, type InboxTabKey } from './inbox-tabs';
+import { InboxMore } from './inbox-more-tab';
+import { inboxTabOrder, splitInboxTabs, type InboxTabKey } from './inbox-tabs';
 import { ServiceRequestsTab } from './service-requests-tab';
 import './inbox.css';
 
@@ -65,7 +66,7 @@ export function InboxLists({
     watch.observe(holder, { childList: true, subtree: true });
     return () => watch.disconnect();
   }, []);
-  const panels: Record<InboxTabKey, SubTab> = {
+  const panels: Record<InboxTabKey, SubTab & { label: string }> = {
     reports: {
       id: 'reports',
       label: 'Problem reports',
@@ -101,13 +102,18 @@ export function InboxLists({
       panel: <CompanyLinksTab tenant={tenant} />,
     },
   };
-  const tabs: SubTab[] = inboxTabOrder({
-    problemReports,
-    programmeApplications,
-    helpers,
-    paidServices,
-    companyLinks,
-  }).map((key) => panels[key]);
+  const { visible, more } = splitInboxTabs(
+    inboxTabOrder({ problemReports, programmeApplications, helpers, paidServices, companyLinks }),
+  );
+  const tabs: SubTab[] = visible.map((key) => panels[key]);
+  // More than five queues: the rest sit under More. The ids are its aliases, so ?tab=links opens More on that queue.
+  if (more.length > 0)
+    tabs.push({
+      id: 'more',
+      label: words['l3.inbox.more'],
+      aliases: more,
+      panel: <InboxMore items={more.map((key) => panels[key])} />,
+    });
   return (
     <div ref={root} className="inbox-page">
       <InboxCheckProvider>

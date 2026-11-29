@@ -18,6 +18,7 @@ import {
 } from '../../lib/organisation-link-replies';
 import { CountryName, countryName } from './country-name';
 import { useOperatorFlags } from './operator-flags';
+import { ReverifyLine } from '../../components/ux/reverify-line';
 import { useInboxOpenLoad } from './inbox/inbox-check';
 type Queue = z.infer<typeof staffQueueSchema>;
 type Review = z.infer<typeof staffReviewSchema>;
@@ -72,7 +73,8 @@ function Reviewer({ tenant, tabbed = false }: Props) {
     [message, setMessage] = useState(''),
     [decision, setDecision] = useState<Decision | ''>(''),
     [organisationId, setOrganisationId] = useState(''),
-    [pending, setPending] = useState<Pending | null>(null);
+    [pending, setPending] = useState<Pending | null>(null),
+    [recheck, setRecheck] = useState(false);
   const controller = useRef<AbortController | null>(null);
   const endpoint =
     '/api/workspace/customer-organisation-links?tenant=' + encodeURIComponent(tenant);
@@ -122,9 +124,15 @@ function Reviewer({ tenant, tabbed = false }: Props) {
             : 'The request could not be completed.';
   }
   // In the Inbox the queue loads itself once, when this tab is the open one and a list has passed the check. Anywhere
-  // else there is no Inbox check and this does nothing: the queue waits for its button.
-  const readPassed = useInboxOpenLoad(inboxAnchor, () => void loadQueue(), queue !== null);
-  async function loadQueue(next: 'open' | 'closed' = scope) {
+  // else there is no Inbox check and this does nothing: the queue waits for its button. A read the person did not ask
+  // for never opens the in-place check (it would take focus from the tab row): a lapsed check shows the quiet
+  // re-verify line and the queue waits for Load or for the code.
+  const readPassed = useInboxOpenLoad(
+    inboxAnchor,
+    () => void loadQueue(scope, true),
+    queue !== null,
+  );
+  async function loadQueue(next: 'open' | 'closed' = scope, automatic = false) {
     if (busy) return;
     controller.current?.abort();
     const task = new AbortController();
@@ -134,14 +142,19 @@ function Reviewer({ tenant, tabbed = false }: Props) {
     setReview(null);
     setPending(null);
     setMessage('');
+    setRecheck(false);
     try {
-      const r = await sendWithStepUp(() =>
+      const read = () =>
         fetch(endpoint + '&scope=' + next, {
           cache: 'no-store',
           signal: task.signal,
-        }),
-      );
-      if (await isStepUpResponse(r)) throw Error(stepUpReadMessage);
+        });
+      const r = automatic ? await read() : await sendWithStepUp(read);
+      if (await isStepUpResponse(r)) {
+        if (!automatic) throw Error(stepUpReadMessage);
+        if (!task.signal.aborted) setRecheck(true);
+        return;
+      }
       if (!r.ok) throw Error(failureText(r.status));
       const v = staffQueueSchema.parse(await r.json());
       if (v.scope !== next) throw Error('The list changed. Reload.');
@@ -314,6 +327,15 @@ function Reviewer({ tenant, tabbed = false }: Props) {
       <button className="text-link" type="button" disabled={busy} onClick={() => void loadQueue()}>
         Load Company Link Requests
       </button>
+      {recheck && (
+        <ReverifyLine
+          what="company link requests"
+          onVerified={() => {
+            setRecheck(false);
+            void loadQueue();
+          }}
+        />
+      )}
       {message && <p role="status">{message}</p>}
       {queue && queue.items.length > 0 && !review && (
         <ul>

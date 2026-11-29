@@ -16,6 +16,14 @@ export type InboxOffers = {
 
 export type InboxTabKey = 'reports' | 'erasure' | 'applications' | 'helpers' | 'services' | 'links';
 
+/** The layout budget: at most five tabs show; the rest sit under More. */
+export const inboxVisibleTabs = 5;
+
+/** The first five tabs, in order, and the rest, which sit under More. */
+export function splitInboxTabs(order: readonly InboxTabKey[]) {
+  return { visible: order.slice(0, inboxVisibleTabs), more: order.slice(inboxVisibleTabs) };
+}
+
 export function inboxTabOrder(offers: InboxOffers): InboxTabKey[] {
   return [
     ...(offers.problemReports ? (['reports'] as const) : []),
