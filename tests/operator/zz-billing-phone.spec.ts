@@ -336,10 +336,26 @@ async function openDelivery(page: Page, address: string, width: number) {
   ).toBeVisible();
 }
 // A fresh load of the Delivery panel at the given width, on the tab for mission and delegation
-// experience (L-03), which holds the phone fold whose phone rules still ship.
+// experience (L-03), which holds the phone fold whose phone rules still ship. The fold's card is drawn
+// once its options have loaded (a loading line stands there before), so this waits for that card: on
+// main the billing hub sat in the same card and its wait covered this.
 async function openDeliveryFold(page: Page, address: string, width: number) {
   await openDelivery(page, address, width);
   await openTab(page.locator('#workspace-delivery'), 'Mission and delegation experience');
+  await expect(
+    page.locator('#workspace-delivery details.phone-fold > section.detail-card').first(),
+  ).toBeAttached({ timeout: 30000 });
+  await expect(
+    page
+      .locator('#workspace-delivery details.phone-fold > section.detail-card')
+      .first()
+      // On phones the fold is closed, so its heading is looked for among hidden elements too.
+      .getByRole('heading', {
+        name: 'Mission and delegation experience',
+        level: 2,
+        includeHidden: true,
+      }),
+  ).toHaveCount(1);
 }
 // The computed frame of each selector, as compared with wideFrames.
 async function framesOf(page: Page, selectors: string[]) {
@@ -359,7 +375,7 @@ async function framesOf(page: Page, selectors: string[]) {
   );
 }
 // A fresh load of Money at the given width, with the billing hub drawn (it sits under Commercial
-// progress, with no fold or tab in the way).
+// progress in one fold, "Plans, Invoices and Payments", closed by default and opened here; no tab in the way).
 async function openMoney(page: Page, address: string, width: number) {
   await page.setViewportSize({ width, height: 900 });
   await page.goto('about:blank');
@@ -370,6 +386,10 @@ async function openMoney(page: Page, address: string, width: number) {
       .locator('#workspace-commercial')
       .getByRole('heading', { name: 'Commercial progress', exact: true, level: 2 }),
   ).toHaveCount(1);
+  const fold = page.locator('#workspace-commercial details.money-billing-fold');
+  await expect(fold).not.toHaveAttribute('open');
+  await fold.locator('summary', { hasText: 'Plans, Invoices and Payments' }).click();
+  await expect(fold).toHaveAttribute('open', '');
   await expect(
     page
       .locator('#workspace-commercial')
@@ -650,6 +670,9 @@ test('on phones the plan form selects show whole values and the jump bars keep w
     const address = await signIn(page);
     await serveBilling(page, { list: 'one', save: 'saved' });
     async function openPlanForm() {
+      // The plans read and the list read share one request slot, so the plans are opened once the list is in
+      // (as the test above does); opened sooner, the list read cancels the plans read.
+      await expect(card.locator('.billing-request')).toHaveCount(1);
       await card.getByText('Plans on offer and plan versions').click();
       await card.getByRole('button', { name: 'Add a New Plan' }).click();
       await expect(card.getByRole('form', { name: 'Plan version' })).toBeVisible();

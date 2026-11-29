@@ -256,6 +256,9 @@ async function ownerOverview(page: Page, counts: Record<string, unknown>) {
   await expect(page.getByText('Your access: owner', { exact: true })).toBeVisible();
   return page.getByRole('region', { name: 'Today' });
 }
+// Money's billing hub sits in one fold, closed by default; an address naming a block inside it opens it.
+const billingFold = (page: Page) =>
+  page.locator('#workspace-commercial details.money-billing-fold');
 const unavailableAlert = (page: Page) =>
   page.getByRole('alert').filter({ hasText: 'This section is unavailable' });
 
@@ -276,6 +279,8 @@ test('W3-6 as an owner, the paid-service requests tile opens the Money section a
   await expect(
     money.getByRole('heading', { name: 'Commercial progress', exact: true, level: 2 }),
   ).toHaveCount(1);
+  // The billing hub sits in one fold on Money; the address names a block inside it, so the fold is open.
+  await expect(billingFold(page)).toHaveAttribute('open', '');
   await expect(money.getByRole('region', { name: 'Plans, invoices and payments' })).toBeVisible();
   await expect(unavailableAlert(page)).toHaveCount(0);
   await expect(page).toHaveURL(/#billing-services$/);
@@ -308,6 +313,7 @@ test('W3-7 when the count is Not available, the tile still opens the Money secti
     money.getByRole('heading', { name: 'Commercial progress', exact: true, level: 2 }),
   ).toHaveCount(1);
   await expect(unavailableAlert(page)).toHaveCount(0);
+  await expect(billingFold(page)).toHaveAttribute('open', '');
   await expect(
     money.getByRole('heading', { name: 'Customer paid-service requests' }),
   ).toBeVisible();
@@ -362,6 +368,7 @@ test('W3-8 as an owner, each billing jump link and a full page load of a billing
     ['Invoices', 'billing-invoices'],
     ['Payments', 'billing-payments'],
   ] as const;
+  await expect(billingFold(page)).toHaveAttribute('open', '');
   await expect(jump).toBeVisible();
   // A block whose feature is off renders nothing: its link and the block itself are hidden, so nothing
   // empty can take focus. Which blocks are off depends on the switches of this database, so read it.
@@ -392,6 +399,7 @@ test('W3-8 as an owner, each billing jump link and a full page load of a billing
     );
     await expect(page.locator('#workspace-commercial')).toBeVisible({ timeout: 30000 });
     await expect(page.locator('#' + id)).toBeFocused();
+    await expect(billingFold(page)).toHaveAttribute('open', '');
     await expect(unavailableAlert(page)).toHaveCount(0);
     await expectAtTop(page, id);
   }
@@ -403,6 +411,7 @@ test('W3-8 as an owner, each billing jump link and a full page load of a billing
   await expect(page.locator('#billing-plans > section.detail-card')).toBeVisible({
     timeout: 30000,
   });
+  await expect(billingFold(page)).toHaveAttribute('open', '');
   await expect(unavailableAlert(page)).toHaveCount(0);
 });
 

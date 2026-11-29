@@ -64,6 +64,14 @@ describe('the billing addresses follow the hub to Money', () => {
     expect(hub).toContain('<StepUpReads what="plans, invoices and payments">');
     for (const block of blocks) expect(hub).toContain(`<div id="${block}" tabIndex={-1}>`);
   });
+  it('the hub sits in one fold that is closed by default, with every block mounted inside it', () => {
+    const hub = read('apps/web/app/operator/money-controls.tsx');
+    expect(hub).toContain('<details className="money-billing-fold">');
+    expect(hub).not.toMatch(/<details[^>]*\bopen\b/);
+    const inside = hub.slice(hub.indexOf('<details'), hub.indexOf('</details>'));
+    expect(inside).toContain('<h3>Plans, Invoices and Payments</h3>');
+    for (const block of blocks) expect(inside).toContain(`<div id="${block}" tabIndex={-1}>`);
+  });
 });
 
 describe('the issuer link on Money', () => {

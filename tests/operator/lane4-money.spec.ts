@@ -411,6 +411,14 @@ async function reset(page: Page) {
 }
 const money = (page: Page) => page.locator('#workspace-commercial');
 const hub = (page: Page) => page.getByRole('region', { name: 'Plans, invoices and payments' });
+// The hub sits in one closed fold on Money (page budget); its summary line is the heading.
+const fold = (page: Page) => money(page).locator('details.money-billing-fold');
+const foldSummary = (page: Page) =>
+  money(page).locator('summary', { hasText: 'Plans, Invoices and Payments' });
+async function openHub(page: Page) {
+  await foldSummary(page).click();
+  await expect(fold(page)).toHaveAttribute('open', '');
+}
 const billingReads = (seen: Seen[]) => seen.filter((s) => billingRequest.test(s.url.pathname));
 const posts = (seen: Seen[]) => seen.filter((s) => s.method === 'POST');
 const blockIds = [
@@ -429,6 +437,14 @@ test('owner and admin find Plans, invoices and payments on Money, with the five 
     await expect(
       money(page).getByRole('heading', { name: 'Commercial progress', level: 2 }),
     ).toHaveCount(1);
+    // Closed by default, with its heading on the summary line; the blocks stay mounted inside and still read.
+    await expect(fold(page), role).toHaveCount(1);
+    await expect(fold(page), role).not.toHaveAttribute('open');
+    await expect(
+      foldSummary(page).getByRole('heading', { name: 'Plans, Invoices and Payments', level: 3 }),
+    ).toBeVisible();
+    for (const id of blockIds) await expect(fold(page).locator('#' + id), role).toHaveCount(1);
+    await openHub(page);
     await expect(
       money(page).getByRole('region', { name: 'Plans, invoices and payments' }),
     ).toBeVisible();
@@ -450,6 +466,7 @@ test('Money for operator, reviewer and viewer shows Commercial progress and no b
 }) => {
   // The owner row first: the same page that keeps the controls from the other roles draws them for the owner.
   const owner = await open(page, '/operator/commercial', { role: 'owner' });
+  await openHub(page);
   await expect(hub(page)).toBeVisible();
   await expect.poll(() => billingReads(owner.seen).length).toBeGreaterThan(0);
   await reset(page);
@@ -460,6 +477,8 @@ test('Money for operator, reviewer and viewer shows Commercial progress and no b
     ).toHaveCount(1);
     await page.waitForTimeout(500);
     await expect(hub(page), role).toHaveCount(0);
+    await expect(foldSummary(page), role).toHaveCount(0);
+    await expect(page.locator('details.money-billing-fold, .billing-hub'), role).toHaveCount(0);
     for (const id of blockIds) await expect(page.locator('#' + id), role).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Invoice issuer details' })).toHaveCount(0);
     expect(billingReads(seen), role).toEqual([]);
@@ -487,6 +506,8 @@ test('an old billing address opens Money and lands on its block', async ({ page 
     // The block holds the focus inside Money. Where it scrolls to on a cold load depends on how much loads above it
     // afterwards, as it did on Reports; the jump links below are checked in view at each width.
     await expect(money(page).locator('#' + id)).toBeFocused();
+    // The address opened the fold that holds the block.
+    await expect(fold(page)).toHaveAttribute('open', '');
     await expect(
       page.getByRole('alert').filter({ hasText: 'This section is unavailable' }),
     ).toHaveCount(0);
@@ -498,6 +519,7 @@ test('Invoice issuer details sits beside the billing heading for the owner while
   page,
 }) => {
   await open(page, '/operator/commercial', { role: 'owner', issuer: true });
+  await openHub(page);
   const link = hub(page).getByRole('link', { name: 'Invoice issuer details' });
   await expect(link).toBeVisible();
   await expect(link).toHaveAttribute('href', `/operator/invoice-issuer?workspace=${tenant}`);
@@ -516,6 +538,7 @@ test('Invoice issuer details sits beside the billing heading for the owner while
     ['owner', false],
   ] as const) {
     await open(page, '/operator/commercial', { role, issuer });
+    await openHub(page);
     await expect(hub(page)).toBeVisible();
     await expect(page.getByRole('link', { name: 'Invoice issuer details' }), role).toHaveCount(0);
     await expect(page.locator('a[href^="/operator/invoice-issuer"]'), role).toHaveCount(0);
@@ -533,6 +556,7 @@ test('on Money the preparer is told a second person approves, and a refused appr
     // The server refuses: it was prepared by this person in another tab. Nothing is issued.
     command: () => ({ status: 409, json: { error: 'A second person must approve' } }),
   });
+  await openHub(page);
   const waiting = hub(page).getByRole('region', { name: 'Waiting for approval' });
   await expect(
     waiting.getByText(/You prepared this. Another person needs to approve or reject it/),
@@ -557,6 +581,7 @@ test('on Money, when one person may do both, the preparer may approve and docume
     second: false,
     proposals: [proposal({ preparedByYou: true })],
   });
+  await openHub(page);
   await expect(
     hub(page).getByText(
       /One person may prepare and approve. Each document says it was self approved/,
@@ -573,6 +598,7 @@ test('on Money a stale invoice position answers 409, the typed amount and refere
   const fixture = await open(page, '/operator/commercial', {
     command: (_, count) => (count === 1 ? { status: 409, json: { error: 'changed' } } : {}),
   });
+  await openHub(page);
   await hub(page).getByRole('button', { name: 'Open INV-2026-000001' }).click();
   await hub(page)
     .getByLabel(/Amount received in SGD minor units/)
@@ -616,6 +642,7 @@ test('on Money the authenticator check lapses while a payment is typed: the chec
   const fixture = await open(page, '/operator/commercial', {
     command: (_, count) => (count === 1 ? { status: 401, json: { code: 'STEP_UP_REQUIRED' } } : {}),
   });
+  await openHub(page);
   await hub(page).getByRole('button', { name: 'Open INV-2026-000001' }).click();
   await hub(page)
     .getByLabel(/Amount received in SGD minor units/)
@@ -673,6 +700,7 @@ test('on Money a payment entered in error is reversed by a prepared reversal wit
     ],
   });
   const { seen } = await open(page, '/operator/commercial', { rows: [paid] });
+  await openHub(page);
   await hub(page).getByRole('button', { name: 'Open INV-2026-000001' }).click();
   const detail = hub(page).getByRole('region', { name: 'Invoice detail' });
   await expect(detail.getByText(/Reversed: Entered against the wrong invoice/)).toBeVisible();
@@ -713,6 +741,7 @@ test('a sample deployment shows no real invoice or payment block on Money and ne
   page,
 }) => {
   const { seen } = await open(page, '/operator/commercial', { kind: 'sample' });
+  await openHub(page);
   await expect(hub(page)).toBeVisible();
   await expect.poll(() => billingReads(seen).length).toBeGreaterThan(0);
   await page.waitForTimeout(500);
@@ -740,6 +769,7 @@ test('a lapsed check shows one re-verify line for the Money billing group, not o
   page,
 }) => {
   const { seen } = await open(page, '/operator/commercial', { lapsed: true });
+  await openHub(page);
   const line = hub(page).getByTestId('reverify-line');
   await expect(line).toHaveCount(1);
   await expect(line).toContainText('Confirm your code to see plans, invoices and payments.');
@@ -755,6 +785,17 @@ for (const width of [320, 390, 768, 1440]) {
     page,
   }) => {
     await open(page, '/operator/commercial', { width });
+    const axe = (include: string) =>
+      new AxeBuilder({ page })
+        .include(include)
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+        .analyze()
+        .then((result) => result.violations.map((v) => v.id));
+    // The closed fold: a touch-size summary line, clean for axe, no sideways scroll.
+    await expect(fold(page)).not.toHaveAttribute('open');
+    expect((await foldSummary(page).boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
+    expect(await axe('.money-billing-fold')).toEqual([]);
+    await openHub(page);
     await expect(hub(page).getByRole('heading', { name: 'Customer invoices' })).toBeVisible();
     const sideways = () =>
       page.evaluate(
@@ -776,13 +817,8 @@ for (const width of [320, 390, 768, 1440]) {
     }
     await expect(money(page)).toBeVisible();
     expect(await sideways()).toBe(false);
-    const violations = (
-      await new AxeBuilder({ page })
-        .include('.billing-hub')
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
-        .analyze()
-    ).violations.map((v) => v.id);
-    expect(violations).toEqual([]);
+    expect(await axe('.billing-hub')).toEqual([]);
+    expect(await axe('.money-billing-fold')).toEqual([]);
   });
 }
 
@@ -793,6 +829,7 @@ test('Money pictures for review (only when LANE4_SHOTS is set)', async ({ page }
   mkdirSync(folder, { recursive: true });
   for (const width of [390, 768, 1440]) {
     await open(page, '/operator/commercial', { width, issuer: true });
+    await openHub(page);
     await expect(hub(page).getByRole('heading', { name: 'Customer invoices' })).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: `${folder}/money-page-${width}.png`, fullPage: true });
