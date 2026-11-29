@@ -156,9 +156,7 @@ test.describe('Q-05 and Q-06 email choices', () => {
     await expect(said(page)).not.toHaveText(machineWords);
     await expect(said(page)).toHaveAttribute('role', 'alert');
     await expect(save(page)).toBeEnabled();
-    await expect(
-      page.getByRole('checkbox', { name: /One thing needs your attention/ }),
-    ).toBeChecked();
+    await expect(page.getByRole('checkbox', { name: /One thing needs you/ })).toBeChecked();
   });
 
   test('Q-05 unavailable: an error page that is not JSON never shows parser words', async ({
