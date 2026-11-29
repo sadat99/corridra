@@ -14,5 +14,4 @@ export const wsLane4En = {
   'wsl4.status.healthNote':
     'A mark here comes from a recorded reading. A deployment alone never makes anything look healthy.',
   'wsl4.status.deferred': 'Not available yet: file scanning; real payments and payouts.',
-  'wsl4.money.issuerLink': 'Invoice Issuer Details',
 } as const;

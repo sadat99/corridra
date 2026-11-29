@@ -461,7 +461,7 @@ test('Money for operator, reviewer and viewer shows Commercial progress and no b
     await page.waitForTimeout(500);
     await expect(hub(page), role).toHaveCount(0);
     for (const id of blockIds) await expect(page.locator('#' + id), role).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Invoice Issuer Details' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Invoice issuer details' })).toHaveCount(0);
     expect(billingReads(seen), role).toEqual([]);
     await reset(page);
   }
@@ -494,11 +494,11 @@ test('an old billing address opens Money and lands on its block', async ({ page 
   }
 });
 
-test('Invoice Issuer Details sits beside the billing heading for the owner while the issuer screen is on, and never for an admin or with it off', async ({
+test('Invoice issuer details sits beside the billing heading for the owner while the issuer screen is on, and never for an admin or with it off', async ({
   page,
 }) => {
   await open(page, '/operator/commercial', { role: 'owner', issuer: true });
-  const link = hub(page).getByRole('link', { name: 'Invoice Issuer Details' });
+  const link = hub(page).getByRole('link', { name: 'Invoice issuer details' });
   await expect(link).toBeVisible();
   await expect(link).toHaveAttribute('href', `/operator/invoice-issuer?workspace=${tenant}`);
   await expect(link).toHaveAttribute('lang', 'en');
@@ -517,7 +517,7 @@ test('Invoice Issuer Details sits beside the billing heading for the owner while
   ] as const) {
     await open(page, '/operator/commercial', { role, issuer });
     await expect(hub(page)).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Invoice Issuer Details' }), role).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Invoice issuer details' }), role).toHaveCount(0);
     await expect(page.locator('a[href^="/operator/invoice-issuer"]'), role).toHaveCount(0);
     await reset(page);
   }
@@ -716,6 +716,16 @@ test('a sample deployment shows no real invoice or payment block on Money and ne
   await expect(hub(page)).toBeVisible();
   await expect.poll(() => billingReads(seen).length).toBeGreaterThan(0);
   await page.waitForTimeout(500);
+  // The sample block is the one that shows, with its list once the rows load.
+  const sample = page.locator('#billing-sample-invoices');
+  await expect(
+    sample.getByRole('heading', { name: 'Customer sample invoices (madeup)', exact: true }),
+  ).toBeVisible();
+  await expect(
+    sample
+      .getByRole('region', { name: 'Sample invoices', exact: true })
+      .getByRole('heading', { name: 'Sample invoices', exact: true, level: 4 }),
+  ).toBeVisible();
   await expect(hub(page).getByRole('heading', { name: 'Customer invoices' })).toHaveCount(0);
   for (const id of ['billing-invoices', 'billing-payments'])
     expect(await page.locator('#' + id).evaluate((block) => block.childElementCount), id).toBe(0);

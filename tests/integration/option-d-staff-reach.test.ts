@@ -239,6 +239,7 @@ const classification: Record<string, { place: string } | { excluded: keyof typeo
   '/operator/inbox?tab=erasure': { place: 'inbox:erasure' },
   '/operator/inbox?tab=applications': { place: 'inbox:applications' },
   '/operator/inbox?tab=helpers': { place: 'inbox:helpers' },
+  // These keys are the INVENTORY.csv addresses, kept until the records PR; the billing hub now lives on Money (COVERAGE S13a).
   '/operator#workspace-delivery (billing-services)': { place: 'workspace-commercial' },
   '/operator#workspace-delivery (billing-plans)': { place: 'workspace-commercial' },
   '/operator#workspace-delivery (billing-invoices)': { place: 'workspace-commercial' },

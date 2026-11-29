@@ -2,7 +2,7 @@ import { test, expect, type Page, type Route } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { clearSignInLimits, totp } from './operator-signin';
-import { openSection } from './workspace-nav';
+import { openSection, openTab } from './workspace-nav';
 
 // The staff billing panel inside the real workspace frame (Money, then the billing hub; Option D
 // lane 4 moved the hub there from Delivery, where a phone fold and the delivery experience card
@@ -40,7 +40,21 @@ const framedCard = {
   background: 'rgb(255, 255, 255)',
   radius: '12px',
 };
-const wideFrames = [{ selector: '#billing-plans > section.detail-card', ...framedCard }];
+const deliveryFrames = [
+  { selector: '#workspace-delivery section.delivery-ops.detail-card', ...framedCard },
+  {
+    selector: '#workspace-delivery details.phone-fold',
+    border: '0px 0px',
+    padding: '0px 0px',
+    background: 'rgba(0, 0, 0, 0)',
+    radius: '12px',
+  },
+  { selector: '#workspace-delivery details.phone-fold > section.detail-card', ...framedCard },
+];
+const wideFrames = [
+  ...deliveryFrames,
+  { selector: '#billing-plans > section.detail-card', ...framedCard },
+];
 
 const summary = (over: Record<string, unknown> = {}) => ({
   id: subscriptionId,
@@ -321,6 +335,29 @@ async function openDelivery(page: Page, address: string, width: number) {
       .getByRole('navigation', { name: 'Publication and reporting sections' }),
   ).toBeVisible();
 }
+// A fresh load of the Delivery panel at the given width, on the tab for mission and delegation
+// experience (L-03), which holds the phone fold whose phone rules still ship.
+async function openDeliveryFold(page: Page, address: string, width: number) {
+  await openDelivery(page, address, width);
+  await openTab(page.locator('#workspace-delivery'), 'Mission and delegation experience');
+}
+// The computed frame of each selector, as compared with wideFrames.
+async function framesOf(page: Page, selectors: string[]) {
+  return page.evaluate(
+    (list) =>
+      list.map((selector) => {
+        const style = getComputedStyle(document.querySelector(selector)!);
+        return {
+          selector,
+          border: style.borderLeftWidth + ' ' + style.borderTopWidth,
+          padding: style.paddingLeft + ' ' + style.paddingTop,
+          background: style.backgroundColor,
+          radius: style.borderTopLeftRadius,
+        };
+      }),
+    selectors,
+  );
+}
 // A fresh load of Money at the given width, with the billing hub drawn (it sits under Commercial
 // progress, with no fold or tab in the way).
 async function openMoney(page: Page, address: string, width: number) {
@@ -359,6 +396,11 @@ test('the staff billing panel reads in normal lines on phones and is unchanged f
     for (const width of [320, 390]) {
       mode.list = 'one';
       mode.save = 'conflict';
+      // The Delivery phone fold is closed by default on phones.
+      await openDeliveryFold(page, address, width);
+      await expect(
+        page.locator('#workspace-delivery details.phone-fold').first(),
+      ).not.toHaveAttribute('open', '');
       await open(width);
       record[`${width} panel length`] = await page
         .locator('#workspace-commercial')
@@ -436,25 +478,22 @@ test('the staff billing panel reads in normal lines on phones and is unchanged f
       for (const route of held.splice(0)) await route.abort().catch(() => undefined);
     }
 
-    // From 40rem up nothing changes: the plans card keeps its border and padding, and the conflict
-    // notice sits where it did.
+    // From 40rem up nothing changes: each Delivery frame and the plans card keep their border and
+    // padding, the Delivery phone fold has no chrome, and the conflict notice sits where it did.
     for (const width of [768, 1024, 1440]) {
       mode.list = 'one';
       mode.save = 'conflict';
+      await openDeliveryFold(page, address, width);
+      const delivery = await framesOf(
+        page,
+        deliveryFrames.map((frame) => frame.selector),
+      );
       await open(width);
       await expect(card).toBeVisible();
-      const frames = await page.evaluate(() =>
-        ['#billing-plans > section.detail-card'].map((selector) => {
-          const style = getComputedStyle(document.querySelector(selector)!);
-          return {
-            selector,
-            border: style.borderLeftWidth + ' ' + style.borderTopWidth,
-            padding: style.paddingLeft + ' ' + style.paddingTop,
-            background: style.backgroundColor,
-            radius: style.borderTopLeftRadius,
-          };
-        }),
-      );
+      const frames = [
+        ...delivery,
+        ...(await framesOf(page, ['#billing-plans > section.detail-card'])),
+      ];
       record[`${width} frames`] = frames;
       expect.soft(frames, `${width} frames`).toEqual(wideFrames);
       if (width !== 1024) {

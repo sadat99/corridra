@@ -6,8 +6,7 @@ import { CustomerInvoicing } from './customer-invoicing';
 import { CustomerRealInvoicing } from './customer-real-invoicing';
 import { CustomerSimulatedPayments } from './customer-simulated-payments';
 import { useOperatorFlags } from './operator-flags';
-import { issuerLinkFor } from '../../lib/owner-access';
-import { wsLane4En as words } from '../../lib/i18n/ws/ws-lane4';
+import { issuerLinkFor, ownerIssuerLinkLabel } from '../../lib/owner-access';
 import './money-controls.css';
 
 /**
@@ -26,7 +25,7 @@ export function MoneyControls({ tenant, role }: { tenant: string; role: string }
         <h3>Plans, invoices and payments</h3>
         {issuerLink ? (
           <a className="text-link" href={issuerLink} lang="en">
-            {words['wsl4.money.issuerLink']}
+            {ownerIssuerLinkLabel}
           </a>
         ) : null}
       </div>
