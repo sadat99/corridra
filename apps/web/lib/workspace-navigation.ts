@@ -106,11 +106,18 @@ export function sectionRefusedForRole(section: string, role: string | null | und
   return !role || !(entry?.roles as readonly string[] | undefined)?.includes(role);
 }
 
+const uuidText = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}';
+const delegationsReturn = new RegExp(
+  `^/operator/delegations(?:/(?:corridra|independent)/${uuidText})?(?:\\?workspace=${uuidText})?$`,
+);
+
 export function operatorReturnTo(value: string | undefined): string {
   if (!value || value.length > 240) return '/operator';
   // Helper (contributor) returns: the bare task page, or the task page of one workspace. Exact strings only.
   if (value === '/contributor') return value;
   if (/^\/contributor\?workspace=[0-9a-f-]{36}$/i.test(value)) return value;
+  // The Delegations overview and one programme of either kind, with at most the chosen workspace. Exact shapes only.
+  if (delegationsReturn.test(value)) return value;
   const match = /^\/operator(?:\?workspace=[0-9a-f-]{36})?(?:#([a-z-]+))?$/i.exec(value);
   if (!match) return '/operator';
   return !match[1] ||
