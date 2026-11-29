@@ -1,5 +1,8 @@
 /* More in customer account v18 (canvas artboard 11). Tokens only. Six cards in three columns from 64rem of content width
    and one column below it. A whole card is one link, its title 16px at weight 600 and one quiet line under it. */
+.ux-customer .ux-account-groups > .more18-wrap {
+  display: block;
+}
 .more18 {
   container: more18 / inline-size;
   min-width: 0;
@@ -26,10 +29,10 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--space-2);
+  gap: var(--space-1);
   min-width: 0;
   min-height: 44px;
-  padding: var(--space-6);
+  padding: var(--space-5);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   background: var(--surface-1);
@@ -55,13 +58,37 @@ a.more18-card:focus-visible {
   font-size: var(--text-sm);
   line-height: var(--leading-reading);
 }
-.more18-controls {
-  align-items: stretch;
+/* Language and Reading holds two controls, laid on one line under its words (the language button, then the three text
+   sizes) so the More page and the account settings below it stay within one screen at 1440 px. The text size row keeps
+   its group name for assistive technology and the chosen step is marked by its border and tint; only the visible label
+   and the step's word give way to the line above, which names both controls. */
+.more18-cards > li.more18-controls {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+.more18-controls > .more18-title,
+.more18-controls > .more18-line {
+  flex: 1 0 100%;
 }
 .more18-controls .more18-btn {
-  align-self: flex-start;
   min-height: 44px;
   border-radius: 999px;
+}
+.more18-controls .ux-comfort-page-row.ux-comfort-page-row {
+  position: relative;
+  flex: 1 1 auto;
+  width: auto;
+  padding: 0;
+}
+.more18-controls .ux-textsize-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 /* Under 1024 px the phone bar has no Business group: My Businesses and Plan and Invoices are two more cards under More.
    From 1024 px the sidebar lists them, so they are not drawn here. */

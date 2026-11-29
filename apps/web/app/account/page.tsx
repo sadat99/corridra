@@ -566,7 +566,8 @@ export default async function Page({
       {view === 'more' && (
         <div id="more" tabIndex={-1} className="ux-account-groups ux-account-settings">
           {uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18') && (
-            <>
+            // One grid item, drawn as a block (more-v18.css), so the empty landing point below adds no row gap.
+            <div className="more18-wrap">
               <MoreCards
                 cards={moreCards}
                 businessLinks={
@@ -580,7 +581,7 @@ export default async function Page({
               />
               {/* The Account and Privacy card lands here, on the settings below. */}
               <div id="account-settings" tabIndex={-1} />
-            </>
+            </div>
           )}
           <AccountSettings
             profile={
