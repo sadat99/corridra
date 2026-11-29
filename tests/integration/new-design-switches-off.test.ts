@@ -212,3 +212,15 @@ describe('start page switch', () => {
     );
   });
 });
+
+describe('request page withdrawal', () => {
+  it('offers Withdraw request only through the withdrawal command, with a reason of 10 to 500 characters', () => {
+    const source = read('apps/web/app/account/rooms/[requestId]/room-withdraw.tsx');
+    expect(source).toContain('/api/customer-request-withdrawals');
+    expect(source).toContain("action: 'withdraw'");
+    expect(source).toContain('if (!open) return null');
+    expect(source).toContain('minReason = 10');
+    expect(source).toContain('maxReason = 500');
+    expect(read('apps/web/app/account/rooms/[requestId]/room-view.tsx')).toContain('<RoomWithdraw');
+  });
+});

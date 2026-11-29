@@ -27,6 +27,7 @@ import { useRoomDetail } from './room-data';
 import { Place } from '../../../../components/ux/flag';
 import { RoomSave } from './room-save';
 import { TripList } from './trip-list';
+import { RoomWithdraw } from './room-withdraw';
 import './room-view.css';
 import './room-frame.css';
 import '../../../../components/ux/sub-tabs.css';
@@ -437,6 +438,7 @@ export function RoomView({
                 date: day(detail.progress.receivedAt),
               })}
             </p>
+            <RoomWithdraw requestId={requestId} subject={subject} issuer={issuer} />
             <div className="room-stage room-stage--timeline">
               <StageBar
                 status={detail.progress.status}
