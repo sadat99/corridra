@@ -1,8 +1,15 @@
 /* Option D, Money (S13): the billing hub moved here from Reports, behind one closed fold so the page keeps its length
    budget. The fold's line is the heading, with the workspace's summary look and the global focus ring; the hub stays
    mounted inside. The workspace's desktop summary is shorter, so the touch-size line is held on Money by its id. */
-.money-billing-fold {
-  margin-block-start: var(--space-6);
+/* One space-6 above the fold at every width: the panel's grid gap (space-4, space-1 from 1024px) plus this margin,
+   in place of the workspace's shared details margin. */
+#workspace-commercial > .money-billing-fold {
+  margin-block-start: calc(var(--space-6) - var(--space-4));
+}
+@media (min-width: 1024px) {
+  #workspace-commercial > .money-billing-fold {
+    margin-block-start: calc(var(--space-6) - var(--space-1));
+  }
 }
 #workspace-commercial .money-billing-fold > summary {
   display: flex;
@@ -13,7 +20,9 @@
   display: inline;
   margin: 0;
 }
-.money-billing-fold > .billing-hub {
+/* The hub's own full width would add to the workspace's inner margin of folded content and overflow the fold. */
+#workspace-commercial .money-billing-fold > .billing-hub {
+  inline-size: auto;
   margin-block-start: var(--space-3);
 }
 /* The line above the jump links holds the owner's issuer link, drawn only when the owner has it. */

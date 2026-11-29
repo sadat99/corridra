@@ -803,6 +803,31 @@ for (const width of [320, 390, 768, 1440]) {
         () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
       );
     expect(await sideways()).toBe(false);
+    // The open hub fits inside its fold, and the fold sits one space-6 below what comes before it.
+    const edges = await fold(page).evaluate((details) => {
+      const outer = details.getBoundingClientRect();
+      const inner = details.querySelector('.billing-hub')!.getBoundingClientRect();
+      const probe = document.createElement('div');
+      probe.style.marginTop = 'var(--space-6)';
+      details.parentElement!.appendChild(probe);
+      const space6 = parseFloat(getComputedStyle(probe).marginTop);
+      probe.remove();
+      const above = details.previousElementSibling!.getBoundingClientRect();
+      return {
+        left: inner.left - outer.left,
+        right: outer.right - inner.right,
+        gap: outer.top - above.bottom,
+        space6,
+      };
+    });
+    expect(edges.left).toBeGreaterThanOrEqual(-1);
+    expect(edges.right).toBeGreaterThanOrEqual(-1);
+    expect(Math.abs(edges.gap - edges.space6)).toBeLessThanOrEqual(1);
+    const widths = await page.evaluate(() => ({
+      scroll: document.documentElement.scrollWidth,
+      client: document.documentElement.clientWidth,
+    }));
+    expect(widths.scroll).toBe(widths.client);
     const jump = hub(page).getByRole('navigation', { name: 'Jump to a billing section' });
     for (const [name, id] of [
       ['Services', 'billing-services'],
@@ -823,7 +848,8 @@ for (const width of [320, 390, 768, 1440]) {
   });
 }
 
-// Evidence only: LANE4_SHOTS=<folder> saves Money, as the owner with the issuer screen on, at 390, 768 and 1440.
+// Evidence only: LANE4_SHOTS=<folder> saves Money, as the owner with the issuer screen on, at 390, 768 and 1440, and
+// the open hub as an admin at 390 and 1440.
 test('Money pictures for review (only when LANE4_SHOTS is set)', async ({ page }) => {
   test.skip(!process.env.LANE4_SHOTS, 'LANE4_SHOTS not set');
   const folder = process.env.LANE4_SHOTS!;
@@ -836,6 +862,17 @@ test('Money pictures for review (only when LANE4_SHOTS is set)', async ({ page }
     await page.screenshot({ path: `${folder}/money-page-${width}.png`, fullPage: true });
     await hub(page).evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
     await page.screenshot({ path: `${folder}/money-billing-${width}.png` });
+    await reset(page);
+  }
+  // An admin, with the issuer screen on, sees the open hub without the owner's issuer link.
+  for (const width of [390, 1440]) {
+    await open(page, '/operator/commercial', { width, role: 'admin', issuer: true });
+    await openHub(page);
+    await expect(hub(page).getByRole('heading', { name: 'Customer invoices' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Invoice issuer details' })).toHaveCount(0);
+    await page.evaluate(() => document.fonts.ready);
+    await hub(page).evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
+    await page.screenshot({ path: `${folder}/money-billing-admin-${width}.png` });
     await reset(page);
   }
 });
