@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 
 // Pocket (phone): with the switch off the customer header is byte for byte what main draws, and with it on the only
 // addition is the page title mirror, which takes the slot the customer header already left empty so no generated id
@@ -12,6 +12,15 @@ const createElement = web('react').createElement as (
   ...c: unknown[]
 ) => unknown;
 const renderToStaticMarkup = web('react-dom/server').renderToStaticMarkup as (e: unknown) => string;
+
+// The customer header draws client components that read the app router (the Acting for menu and the utility menus
+// call useRouter, the bars call usePathname). A static render has no mounted router, so the hooks get a stub, the
+// same way the other header and page tests stub next/navigation. The router is only used by click handlers.
+vi.doMock(web.resolve('next/navigation'), () => ({
+  useRouter: () => ({ push: () => {}, replace: () => {}, refresh: () => {} }),
+  useSearchParams: () => new URLSearchParams(),
+  usePathname: () => '/account',
+}));
 
 async function render(extra: Record<string, unknown>) {
   const path = '../../apps/web/components/ux/app-header';
@@ -25,6 +34,7 @@ describe('the customer header and the Pocket switch', () => {
   test('off is exactly the header without the switch', async () => {
     const plain = await render({});
     expect(await render({ pocket: false })).toBe(plain);
+    // A structural marker in the markup (a class or id), not a word in text: no generated id can spell it.
     expect(plain).not.toMatch(/pocket/i);
   });
 
