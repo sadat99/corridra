@@ -330,9 +330,10 @@ test.describe('Team Operations with team assignment', () => {
     ).toBeVisible();
     // A mission with no eligible owner is still an exception without the module, and the summary says what is known.
     await expect(page.getByTestId('assignment-exceptions')).toContainText('Sample Company 2');
-    await expect(exceptions(page)).toContainText(
-      '1 with no eligible owner. Intake owners not available',
-    );
+    // The summary is shown beside the fold's own Show or Hide button, not inside it.
+    await expect(
+      page.getByText('1 with no eligible owner. Intake owners not available', { exact: true }),
+    ).toBeVisible();
   });
 
   test('Team Operations stays within one screen at 1440 and two on a phone with every count shown', async ({
@@ -517,6 +518,7 @@ test.describe('the mission room with team assignment', () => {
     const dialog = page.getByRole('dialog', { name: 'Change Next Action' });
     const words = dialog.getByLabel('Next action', { exact: true });
     await expect(dialog.getByText('3 to 300 characters.', { exact: true })).toBeVisible();
+    await expect(words).toHaveAccessibleDescription('3 to 300 characters.');
     await words.fill('');
     await dialog.getByLabel('Reason').fill('After the call');
     await dialog.getByRole('button', { name: 'Save' }).click();

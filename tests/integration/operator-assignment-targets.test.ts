@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { rawContext } from './support';
 import { assignmentFixture, inDays, type AssignmentFixture } from './operator-assignment-support';
 import { commitmentWords, workspaceRefusal } from '../../apps/web/lib/staff-db-error';
+import { AccessService } from '../../packages/auth/src/access';
 
 // ADR-094 D3 on a real database: service targets by owner or admin, the next action by its accountable owner, both as
 // append-only versions with a stale check, and the due date kept within the commitment on every path.
@@ -188,7 +189,7 @@ describe('next actions', () => {
     expect(flags?.[0]).toMatchObject({ targetBreached: false, intakePlaceholder: false });
   });
 
-  test('a mission already past an earlier commitment can still be moved on, closed or cancelled with the due date it read', async () => {
+  test('a mission already past an earlier commitment can still be moved on, paused, resumed or cancelled with the due date it read', async () => {
     const stage = async (id: string, version: number, action: string) => {
       const m = await s.mission(id);
       // The due date resent exactly as the read gave it (to the millisecond); the stored one has microseconds.
@@ -197,20 +198,28 @@ describe('next actions', () => {
         s.command(id, version, action, m.owner_id, m.due_at.toISOString()),
       );
     };
-    const closing = await s.intakeMission();
+    // Qualify and the later stages are commercial commands, switched on for this workspace as an owner would.
+    await new AccessService(s.f.runtime).appendConfig(s.f.users.owner.ctx, {
+      key: 'opportunities.commands',
+      enabled: true,
+    });
+    const moving = await s.intakeMission();
     const cancelling = await s.intakeMission();
-    for (const id of [closing, cancelling]) {
+    for (const id of [moving, cancelling]) {
       // Intake sets the due date a day ahead; the commitment is earlier, so the mission is already past it.
       await s.service.setServiceTarget(s.admin.ctx, target(id, 0, 0.5));
     }
-    expect((await s.service.flags(s.f.users.viewer.ctx, [closing]))?.[0]).toMatchObject({
+    expect((await s.service.flags(s.f.users.viewer.ctx, [moving]))?.[0]).toMatchObject({
       targetBreached: true,
     });
-    await stage(closing, 1, 'qualify');
-    await stage(closing, 2, 'activate');
-    await stage(closing, 3, 'pipeline');
-    await stage(closing, 4, 'close');
-    expect((await s.mission(closing)).status).toBe('CLOSED');
+    // Each stage move resends the due date it read; none moves it later, so none is refused. Close needs a
+    // qualified opportunity history this fixture does not build; the trigger skips CLOSED as it skips CANCELLED.
+    await stage(moving, 1, 'qualify');
+    await stage(moving, 2, 'activate');
+    await stage(moving, 3, 'pause');
+    await stage(moving, 4, 'resume');
+    await stage(moving, 5, 'cancel');
+    expect((await s.mission(moving)).status).toBe('CANCELLED');
     await stage(cancelling, 1, 'cancel');
     expect((await s.mission(cancelling)).status).toBe('CANCELLED');
     // Moving the due date later and past the commitment is still refused, with the commitment's own words passed on.

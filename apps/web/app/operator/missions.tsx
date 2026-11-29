@@ -1039,34 +1039,35 @@ export function Missions({
           </button>
         ))}
       </div>
+      {queue && (queue.role === 'owner' || queue.role === 'admin') && (
+        // ADR-094: owners and admins assign the open missions shown here, with a result for each. It sits
+        // outside the pager row so the count and the two pager buttons keep their own line.
+        <BulkAssign
+          tenant={tenant}
+          preselect={false}
+          owners={queue.owners}
+          candidates={queue.missions
+            .filter((m) => !['CANCELLED', 'CLOSED'].includes(m.status))
+            .map((m) => ({
+              id: m.id,
+              version: m.version,
+              title: m.brief.company,
+              owner: queue.owners.find((o) => o.user_id === m.owner_id)?.name ?? null,
+            }))}
+          onAssigned={() => {
+            void request('missions')
+              .then(setQueue)
+              .catch((e) => setMessage(e.message));
+            onChanged?.();
+          }}
+        />
+      )}
       {queue && (
         <div className="hero-actions mission-pager">
           <p>
             {queue.total} matching missions · showing {queue.missions.length ? offset + 1 : 0} to{' '}
             {offset + queue.missions.length}
           </p>
-          {/* ADR-094: owners and admins assign the open missions shown here, with a result for each. */}
-          {(queue.role === 'owner' || queue.role === 'admin') && (
-            <BulkAssign
-              tenant={tenant}
-              preselect={false}
-              owners={queue.owners}
-              candidates={queue.missions
-                .filter((m) => !['CANCELLED', 'CLOSED'].includes(m.status))
-                .map((m) => ({
-                  id: m.id,
-                  version: m.version,
-                  title: m.brief.company,
-                  owner: queue.owners.find((o) => o.user_id === m.owner_id)?.name ?? null,
-                }))}
-              onAssigned={() => {
-                void request('missions')
-                  .then(setQueue)
-                  .catch((e) => setMessage(e.message));
-                onChanged?.();
-              }}
-            />
-          )}
           {/* One page: no pager. Two buttons that can never be pressed are not controls. */}
           {(offset > 0 || queue.total > 100) && (
             <>

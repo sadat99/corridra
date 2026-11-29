@@ -203,7 +203,13 @@ describe('count-only Today reads (ADR-094 D4)', () => {
     const request = await realRequest();
     await withdraw(request);
     const operator = inReal(s.f.users.operator.ctx);
-    const admin = inReal((await s.member(real, 'admin', 'real admin')).ctx);
+    const realAdmin = await s.member(real, 'admin', 'real admin');
+    // A real workspace member works under the commercial purpose, as the fixture's own members do.
+    await s.asService(
+      "UPDATE app.membership SET allowed_purposes=array_append(allowed_purposes,'commercial_qualification') WHERE tenant_id=$1 AND user_id=$2",
+      [real, realAdmin.id],
+    );
+    const admin = inReal(realAdmin.ctx);
     // Not "not withdrawn": the operator cannot know, so the screen asks for the code check instead.
     expect(await s.service.withdrawalRequested(operator, request.missionId)).toBeNull();
     expect(await s.service.withdrawalRequested(admin, request.missionId)).toBe(true);

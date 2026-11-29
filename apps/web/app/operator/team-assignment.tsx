@@ -3,7 +3,7 @@
 // commitment (service target) and the next action. Every rule and role is decided by the database through
 // /api/team-assignment; these forms only keep what the person typed through an authenticator check, a stale version or
 // a failure, and say what happened to each record. Nothing here is a second authority.
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import type { BulkAssignResult } from '@corridra/domain/operator-assignment';
 import type { AssignmentHistory } from '@corridra/auth/operator-assignment';
 import { Dialog } from '../../components/ux/dialog';
@@ -358,6 +358,8 @@ export function NextActionForm({
   mission: { id: string; version: number; next_action: string; due_at: string };
   onSaved: (text: string) => void;
 }) {
+  // Hints sit outside the labels and are linked by id, so each field's name stays exactly its label.
+  const hint = useId();
   const [current, setCurrent] = useState({
     version: mission.version,
     nextAction: mission.next_action,
@@ -437,20 +439,26 @@ export function NextActionForm({
           value={words}
           minLength={3}
           maxLength={300}
+          aria-describedby={`${hint}-words`}
           onChange={(e) => setWords(e.currentTarget.value)}
         />
-        <span className="guide-hint">{w('ws2.room.nextActionHint')}</span>
       </label>
+      <p className="guide-hint" id={`${hint}-words`}>
+        {w('ws2.room.nextActionHint')}
+      </p>
       <DateTimeInput label={w('ws2.room.nextActionDue')} value={due} onChange={setDue} required />
       <label className="field">
         {w('ws2.assign.reason')}
         <textarea
           value={reason}
           maxLength={500}
+          aria-describedby={`${hint}-reason`}
           onChange={(e) => setReason(e.currentTarget.value)}
         />
-        <span className="guide-hint">{w('ws2.room.nextActionReasonHint')}</span>
       </label>
+      <p className="guide-hint" id={`${hint}-reason`}>
+        {w('ws2.room.nextActionReasonHint')}
+      </p>
       {notice && (
         <p role={notice.kind} className={notice.kind === 'alert' ? 'ux-error-summary' : undefined}>
           {notice.text}
