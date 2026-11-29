@@ -16,7 +16,15 @@ import {
   type RealInvoicingOverview,
 } from './billing-client';
 
-type Props = { subject: string; issuer: string; workspaceId: string };
+import { InvoiceSummary } from './invoice-summary-v18';
+
+type Props = {
+  subject: string;
+  issuer: string;
+  workspaceId: string;
+  /** Customer account v18: a table of the invoices above the documents. Left out, the section is as it was. */
+  v18?: boolean;
+};
 
 // ADR-064: real invoices, read-only. Corridra collects nothing through this page; it shows what the team issued and the
 // payments the team recorded. A document whose supplier details are not yet real says so on its face.
@@ -203,7 +211,7 @@ function InvoiceDocument({ i }: { i: RealInvoice }) {
   );
 }
 
-function ScopedInvoices({ subject, issuer, workspaceId }: Props) {
+function ScopedInvoices({ subject, issuer, workspaceId, v18 = false }: Props) {
   const id = useId();
   const [data, setData] = useState<RealInvoicingOverview | null>(null),
     [state, setState] = useState<'loading' | 'ready' | 'error' | 'denied' | 'off' | 'gone'>(
@@ -336,6 +344,7 @@ function ScopedInvoices({ subject, issuer, workspaceId }: Props) {
               </tbody>
             </table>
           </div>
+          {v18 && <InvoiceSummary invoices={data.invoices} kind="real" />}
           <ul className="guide-list">
             {data.invoices.map((i) => (
               <InvoiceDocument key={i.id} i={i} />

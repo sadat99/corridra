@@ -53,6 +53,12 @@ export const businessesHelper = 'Acting for a company is a choice at the top of 
 export const businessIntroTitle = 'What is a business here?';
 export const businessIntro =
   'A business is a company you act for. It holds the team, the company profile, the requests sent for it, its invoices and its delegations. You can belong to several. What you can do depends on your role: owner, admin or member.';
+// Customer account v18 (gap spec 13.1): Plan and Invoices has the canvas title. The helper names the business when it is
+// known; the canvas sentence about members seeing fees needs server work (ADR-096 contract 6) and is not shown.
+export const billingTitle = 'Plan, invoices and billing.';
+export function billingHelper(business: string | null): string {
+  return business ? `${business} · owners and admins.` : 'Owners and admins.';
+}
 export const allToolsHelper = 'Search by name, or pick a group. Every page you can open is here.';
 
 export function profileHelper(): string {

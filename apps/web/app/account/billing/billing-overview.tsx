@@ -1,7 +1,7 @@
 'use client';
 import '../page-budget.css';
 import './billing.css';
-import { SubTabs } from '../../../components/ux/sub-tabs';
+import { SubTabs, type SubTab } from '../../../components/ux/sub-tabs';
 import {
   useCallback,
   useEffect,
@@ -42,6 +42,11 @@ type Props = {
   sampleOnly?: ReactNode;
   /** Further tabs after the plan tabs: the real invoices and the simulated payments. */
   extraTabs?: { id: string; label: string; panel: ReactNode }[];
+  /**
+   * Customer account v18: the tabs are Invoices first, then Plan and Quotes (Your plan, Included and Plans as three
+   * sections, Plans folded), then any other tab; the row is underlined. Left out, the tabs are exactly as they were.
+   */
+  v18?: boolean;
 };
 type Panel = { kind: 'request'; plan: BillingPlan } | { kind: 'cancel' | 'withdraw' } | null;
 
@@ -49,6 +54,37 @@ export function BillingOverviewView(props: Props) {
   return (
     <ScopedOverview key={props.issuer + ':' + props.subject + ':' + props.workspaceId} {...props} />
   );
+}
+
+/**
+ * Customer account v18 (gap spec 13.2): Invoices first, then Plan and Quotes, which holds Your plan, Included and Plans as
+ * three sections with Plans folded, then any other tab (Payments). Every panel is the one that was; only their order and
+ * grouping change. The earlier ?tab= words (includes, plans) still land on the combined tab. Off, the tabs are as given.
+ */
+export function arrangeTabs(v18: boolean, tabs: SubTab[]): SubTab[] {
+  if (!v18) return tabs;
+  const [plan, includes, offer, ...rest] = tabs;
+  if (!plan || !includes || !offer) return tabs;
+  const invoices = rest.find((tab) => tab.id === 'invoices');
+  return [
+    ...(invoices ? [invoices] : []),
+    {
+      id: 'plan',
+      label: 'Plan and Quotes',
+      aliases: ['includes', 'plans'],
+      panel: (
+        <>
+          {plan.panel}
+          {includes.panel}
+          <details className="account-fold">
+            <summary lang="en">See the plans on offer</summary>
+            {offer.panel}
+          </details>
+        </>
+      ),
+    },
+    ...rest.filter((tab) => tab !== invoices),
+  ];
 }
 
 function periodText(s: SubscriptionSummary) {
@@ -74,6 +110,7 @@ function ScopedOverview({
   invoicing = false,
   sampleOnly,
   extraTabs,
+  v18 = false,
 }: Props) {
   const id = useId();
   const [overview, setOverview] = useState<BillingOverview | null>(null),
@@ -287,7 +324,8 @@ function ScopedOverview({
 
             <SubTabs
               label="Plan and billing sections"
-              tabs={[
+              className={v18 ? 'billing18-tabs' : undefined}
+              tabs={arrangeTabs(v18, [
                 {
                   id: 'plan',
                   label: 'Your plan',
@@ -630,7 +668,7 @@ function ScopedOverview({
                   ? [{ id: 'invoices', label: 'Invoices', panel: sampleOnly }]
                   : []),
                 ...(extraTabs ?? []),
-              ]}
+              ])}
             />
           </>
         )}
