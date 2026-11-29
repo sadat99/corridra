@@ -156,7 +156,7 @@
    last part when it is cut, and hides below 640 px where the page title carries the place. */
 .ux-team-header .ux-team-breadcrumb {
   min-width: 0;
-  flex: 0 1 auto;
+  flex: 1 1 0;
   overflow: hidden;
   font-weight: 600;
   color: var(--text-2);

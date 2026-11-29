@@ -71,6 +71,7 @@
   "/offline": {},
   "/network": {},
   "/operator": {},
+  "/operator/all-tools": {},
   "/operator/forgot-password": {},
   "/operator/inbox": {
     "unavailable": 6
