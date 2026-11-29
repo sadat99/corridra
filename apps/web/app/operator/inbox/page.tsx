@@ -13,6 +13,7 @@ import { canOpenInbox } from '../../../lib/ux/team-inbox';
 import { uxSwitchOn } from '../../../lib/ux-switches';
 import { operatorSignInPath } from '../../../lib/workspace-navigation';
 import { OperatorFlags } from '../operator-flags';
+import { companyLinksOffered, paidServicesOffered } from './inbox-offers';
 import { InboxLists } from './inbox-lists';
 
 export const dynamic = 'force-dynamic';
@@ -73,6 +74,8 @@ export default async function Page({
             role={tenant.role}
             problemReports={await problemReportsOffered()}
             programmeApplications={await programmeApplicationsOffered()}
+            paidServices={paidServicesOffered()}
+            companyLinks={companyLinksOffered()}
           />
         </OperatorFlags>
       ) : (

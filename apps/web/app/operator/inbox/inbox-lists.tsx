@@ -6,11 +6,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { SubTabs, type SubTab } from '../../../components/ux/sub-tabs';
 import { helperInterestInstalled } from '../../../lib/helper-interest-client';
+import { wsLane3En as words } from '../../../lib/i18n/ws/ws-lane3';
 import { ErasureQueue } from '../erasure-queue';
 import { HelperInterestList } from '../helper-interest-list';
 import { ProblemReportQueue } from '../problem-report-queue';
+import { CompanyLinkReview } from '../company-link-review';
 import { ProgrammeApplicationQueue } from '../programme-application-queue';
 import { InboxCheckProvider } from './inbox-check';
+import { inboxTabOrder, type InboxTabKey } from './inbox-tabs';
+import { ServiceRequestsTab } from './service-requests-tab';
 import './inbox.css';
 
 export function InboxLists({
@@ -18,6 +22,8 @@ export function InboxLists({
   role,
   problemReports,
   programmeApplications,
+  paidServices,
+  companyLinks,
 }: {
   tenant: string;
   role: string;
@@ -25,6 +31,10 @@ export function InboxLists({
   problemReports: boolean;
   /** Programme applications are offered, so their list exists. */
   programmeApplications: boolean;
+  /** The paid service request queue is offered; its tab reads nothing until it is open and the check has passed. */
+  paidServices: boolean;
+  /** The company link review is offered; its tab reads nothing until it is open and the check has passed. */
+  companyLinks: boolean;
 }) {
   const [helpers, setHelpers] = useState(false);
   useEffect(() => {
@@ -55,44 +65,49 @@ export function InboxLists({
     watch.observe(holder, { childList: true, subtree: true });
     return () => watch.disconnect();
   }, []);
-  const tabs: SubTab[] = [
-    ...(problemReports
-      ? [
-          {
-            id: 'reports',
-            label: 'Problem reports',
-            aliases: ['settings-reports'],
-            panel: <ProblemReportQueue tenant={tenant} role={role} tabbed />,
-          },
-        ]
-      : []),
-    {
+  const panels: Record<InboxTabKey, SubTab> = {
+    reports: {
+      id: 'reports',
+      label: 'Problem reports',
+      aliases: ['settings-reports'],
+      panel: <ProblemReportQueue tenant={tenant} role={role} tabbed />,
+    },
+    erasure: {
       id: 'erasure',
       label: 'Erasure requests',
       aliases: ['settings-erasure', 'erasure-queue-title'],
       panel: <ErasureQueue tenant={tenant} role={role} problemReports={problemReports} tabbed />,
     },
-    ...(programmeApplications
-      ? [
-          {
-            id: 'applications',
-            label: 'Programme applications',
-            aliases: ['settings-applications'],
-            panel: <ProgrammeApplicationQueue tenant={tenant} role={role} tabbed />,
-          },
-        ]
-      : []),
-    ...(helpers
-      ? [
-          {
-            id: 'helpers',
-            label: 'Helper interest',
-            // The register already answered that it is installed, so the list does not ask again.
-            panel: <HelperInterestList tenant={tenant} role={role} installed tabbed />,
-          },
-        ]
-      : []),
-  ];
+    applications: {
+      id: 'applications',
+      label: 'Programme applications',
+      aliases: ['settings-applications'],
+      panel: <ProgrammeApplicationQueue tenant={tenant} role={role} tabbed />,
+    },
+    helpers: {
+      id: 'helpers',
+      label: 'Helper interest',
+      // The register already answered that it is installed, so the list does not ask again.
+      panel: <HelperInterestList tenant={tenant} role={role} installed tabbed />,
+    },
+    services: {
+      id: 'services',
+      label: words['l3.inbox.services'],
+      panel: <ServiceRequestsTab tenant={tenant} />,
+    },
+    links: {
+      id: 'links',
+      label: words['l3.inbox.links'],
+      panel: <CompanyLinkReview tenant={tenant} tabbed />,
+    },
+  };
+  const tabs: SubTab[] = inboxTabOrder({
+    problemReports,
+    programmeApplications,
+    helpers,
+    paidServices,
+    companyLinks,
+  }).map((key) => panels[key]);
   return (
     <div ref={root} className="inbox-page">
       <InboxCheckProvider>

@@ -142,10 +142,17 @@ function plainError(status: number | null) {
           : 'This could not be completed. Try again.';
 }
 
-export function CustomerServiceRequests({ tenant }: { tenant: string }) {
-  return <Scoped key={tenant} tenant={tenant} />;
+type PanelProps = {
+  tenant: string;
+  /** Drawn as a tab of the Inbox: the tab names the panel, so its heading is for screen readers only. */
+  tabbed?: boolean;
+  /** Called after a list read was answered by the server, which means the fresh authenticator check passed. */
+  onReadPassed?: () => void;
+};
+export function CustomerServiceRequests(props: PanelProps) {
+  return <Scoped key={props.tenant} {...props} />;
 }
-function Scoped({ tenant }: { tenant: string }) {
+function Scoped({ tenant, tabbed = false, onReadPassed }: PanelProps) {
   const [rows, setRows] = useState<Summary[] | null>(null),
     [detail, setDetail] = useState<Detail | null>(null),
     [busy, setBusy] = useState(false),
@@ -211,6 +218,7 @@ function Scoped({ tenant }: { tenant: string }) {
       return;
     }
     settle(false);
+    if (r.status === 200) onReadPassed?.();
     if (r.status !== 200) {
       setRows(null);
       setFault(plainError(r.status));
@@ -223,7 +231,7 @@ function Scoped({ tenant }: { tenant: string }) {
     }
     setFault('');
     setRows(body.requests);
-  }, [call, settle]);
+  }, [call, settle, onReadPassed]);
   const open = useCallback(
     async (id: string) => {
       // Opened by the person: a lapsed authenticator check opens the in-place check and reads again once.
@@ -376,7 +384,7 @@ function Scoped({ tenant }: { tenant: string }) {
       className="detail-card"
       data-madeup-panel={realCustomerInput() ? undefined : ''}
     >
-      <h3>Customer paid-service requests</h3>
+      <h3 className={tabbed ? 'sr-only' : undefined}>Customer paid-service requests</h3>
       <p>
         Help requests from customers. A quote lists every cost, what is left out and what it
         assumes. Accepting a quote records an order intent only: no payment, no invoice, no billing.

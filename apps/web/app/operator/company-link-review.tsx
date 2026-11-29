@@ -18,6 +18,7 @@ import {
 } from '../../lib/organisation-link-replies';
 import { CountryName, countryName } from './country-name';
 import { useOperatorFlags } from './operator-flags';
+import { useInboxOpenLoad } from './inbox/inbox-check';
 type Queue = z.infer<typeof staffQueueSchema>;
 type Review = z.infer<typeof staffReviewSchema>;
 type Decision = (typeof staffDecisions)[number];
@@ -53,11 +54,16 @@ const stateLabel: Record<string, string> = {
   withdrawn: 'Withdrawn',
   ended: 'Link ended',
 };
-type Props = { tenant: string };
+type Props = {
+  tenant: string;
+  /** Drawn as a tab of the Inbox: it opens with the tab and loads once a list of the Inbox has passed the check. */
+  tabbed?: boolean;
+};
+const inboxAnchor = 'company-link-review';
 export function CompanyLinkReview(props: Props) {
   return <Reviewer key={props.tenant} {...props} />;
 }
-function Reviewer({ tenant }: Props) {
+function Reviewer({ tenant, tabbed = false }: Props) {
   const { teamDeskV41: deskV41 } = useOperatorFlags();
   const [queue, setQueue] = useState<Queue | null>(null),
     [review, setReview] = useState<Review | null>(null),
@@ -115,6 +121,9 @@ function Reviewer({ tenant }: Props) {
             ? 'The request changed or conflicts with a recorded decision. Reload the requests.'
             : 'The request could not be completed.';
   }
+  // In the Inbox the queue loads itself once, when this tab is the open one and a list has passed the check. Anywhere
+  // else there is no Inbox check and this does nothing: the queue waits for its button.
+  const readPassed = useInboxOpenLoad(inboxAnchor, () => void loadQueue(), queue !== null);
   async function loadQueue(next: 'open' | 'closed' = scope) {
     if (busy) return;
     controller.current?.abort();
@@ -138,6 +147,7 @@ function Reviewer({ tenant }: Props) {
       if (v.scope !== next) throw Error('The list changed. Reload.');
       if (!task.signal.aborted) {
         setQueue(v);
+        readPassed();
         if (v.items.length === 0) setMessage('No requests to show.');
       }
     } catch (e) {
@@ -271,10 +281,19 @@ function Reviewer({ tenant }: Props) {
       if (!task.signal.aborted) setBusy(false);
     }
   }
+  const Frame = tabbed ? 'div' : 'details';
   const chosen = review?.candidates.organisations.find((o) => o.id === organisationId);
   return (
-    <details className="ux-mission-detail" style={{ overflowWrap: 'anywhere' }}>
-      <summary>Customer company link requests</summary>
+    <Frame
+      id={tabbed ? inboxAnchor : undefined}
+      className={tabbed ? 'ux-panel' : 'ux-mission-detail'}
+      style={{ overflowWrap: 'anywhere' }}
+    >
+      {tabbed ? (
+        <h2 className="sr-only">Customer company link requests</h2>
+      ) : (
+        <summary>Customer company link requests</summary>
+      )}
       <p>
         Review a customer&apos;s request to link their workspace to a company on the list. A link
         records that staff checked the evidence the customer wrote. It does not verify a person, and
@@ -518,6 +537,6 @@ function Reviewer({ tenant }: Props) {
           </button>
         </section>
       )}
-    </details>
+    </Frame>
   );
 }

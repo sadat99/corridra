@@ -78,7 +78,7 @@ export async function startP5cFixture(root = resolve('.')) {
           <WorkspaceShell title={frame.title} lead={frame.lead} className={'ux-operator-home ' + frame.className}>
             <TeamContextPublisher tenant={tenant} role={role}/>
             {canOpenInbox(role)
-              ? <OperatorFlags replyReview={false} teamDeskV41><InboxLists tenant={tenant} role={role} problemReports={flag('reports') !== 'off'} programmeApplications={flag('applications') !== 'off'}/></OperatorFlags>
+              ? <OperatorFlags replyReview={false} teamDeskV41><InboxLists tenant={tenant} role={role} problemReports={flag('reports') !== 'off'} programmeApplications={flag('applications') !== 'off'} paidServices={flag('services') === 'on'} companyLinks={flag('links') === 'on'}/></OperatorFlags>
               : <AccessState kind="denied"><p>Only owners and admins can open the Inbox.</p></AccessState>}
           </WorkspaceShell>);
       } else if (path.startsWith('/operator/supply')) {
