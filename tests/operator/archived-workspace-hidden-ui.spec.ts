@@ -41,6 +41,8 @@ store.setCustomerCompanies(true);
 store.setCustomerBilling(true);
 store.setCustomerNotificationSettings(true);
 store.setCustomerOrganisationProfiles(true);
+// Customer account v18 is on unless the address says off (the page reads the switch on the server; exactly "false" turns it off).
+store.setCustomerAccountV18(new URLSearchParams(location.search).get('v18')!=='off');
 const words={navLabel:'Navigation',menuLabel:'Menu',closeLabel:'Close menu',collapseLabel:'Collapse menu',expandLabel:'Expand menu'};
 const items=customerTabs({companies:true,move:false}).map(t=>({key:t.key,label:t.label,href:t.href,icon:t.icon}));
 createRoot(document.getElementById('fixture')).render(
@@ -215,7 +217,11 @@ const workspaceGroup = (menu: ReturnType<Page['getByRole']>) =>
   menu.getByRole('group', { name: 'Workspace', exact: true });
 const railNew = (page: Page) => page.locator('a.ux-rail-new');
 async function searchPages(page: Page) {
-  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  // Customer account v18: the wide search field from 1024 px is named Search Your Work, the icon below it Search.
+  const wide = page.viewportSize()!.width >= 1024;
+  await page
+    .getByRole('button', { name: wide ? 'Search Your Work' : 'Search', exact: true })
+    .click();
   const dialog = page.getByRole('dialog', { name: 'Search Requests, Companies and pages' });
   await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: 'Pages', exact: true }).click();
@@ -270,6 +276,23 @@ test('an archived workspace is absent from the account menu, the rail New Reques
   const pages = await searchPages(page);
   expect(pages.find((p) => p.label === 'New Request')?.href).toBe(workHref);
   expect(pages.map((p) => p.href).filter((href) => href.includes(archived))).toEqual([]);
+});
+
+test('with customer account v18 off the rail New Request goes to where requests are made, as it did', async ({
+  page,
+}) => {
+  await serve(page, {
+    rows: [
+      { id: archived, role: 'owner', archived: true },
+      { id: active, role: 'owner', archived: false },
+    ],
+    versions: {},
+  });
+  await visit(page, '/account/move?v18=off');
+  // One active workspace: v18 on opens its request page at once (the first test); off, the list of workspaces.
+  await expect(railNew(page)).toHaveAttribute('href', workHref);
+  await expect(page.getByRole('button', { name: 'Search', exact: true })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Search Your Work' })).toHaveCount(0);
 });
 
 test('with every workspace archived the menu says so, and New Request goes to the plan page', async ({
