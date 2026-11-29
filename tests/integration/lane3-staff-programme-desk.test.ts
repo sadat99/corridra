@@ -14,6 +14,7 @@ import { migrateCustomerProgrammePublication } from '../../packages/db/src/custo
 import { migrateOperatorDelegations } from '../../packages/db/src/operator-delegations-migrate';
 import { CustomerProgrammeService } from '../../packages/auth/src/customer-programmes';
 import { CustomerProgrammePublicationService } from '../../packages/auth/src/customer-programme-publication';
+import { CustomerParticipantService } from '../../packages/auth/src/customer-participants';
 import { provisionSyntheticContributor } from '../../packages/auth/src/bootstrap';
 import {
   StaffProgrammeDesk,
@@ -46,6 +47,8 @@ const pages = (person: string) =>
   new CustomerProgrammePublicationService(f.runtime, f.auth, options, async () => session(person));
 const programmes = (person: string) =>
   new CustomerProgrammeService(f.runtime, f.auth, options, async () => session(person));
+const participants = (person: string) =>
+  new CustomerParticipantService(f.runtime, f.auth, options, async () => session(person));
 const ctxOf = (who: string): RequestContext => f.users[who]!.ctx;
 const as = (ctx: RequestContext, text: string, params: unknown[] = []) =>
   rawContext(f.runtime, ctx, text, params).then((result) => result.rows[0]);
@@ -199,6 +202,34 @@ beforeAll(async () => {
     });
   await decide('carol', 'DECLINED', 'Synthetic private note: places are full this round.');
   await decide('dana', 'WAITLISTED');
+  // Two people register through the organiser's invitation; the organiser then revokes one. Staff count the current one.
+  const registrationIds: string[] = [];
+  for (const person of ['bob', 'carol']) {
+    const invitation = await participants('alice').command({
+      action: 'invite',
+      commandId: randomUUID(),
+      workspaceId,
+      programmeId: published,
+      label: 'Synthetic desk invitation',
+      acknowledged: true,
+    });
+    registrationIds.push(
+      (
+        await participants(person).command({
+          action: 'accept',
+          commandId: randomUUID(),
+          programmeId: published,
+          token: invitation.token,
+          displayLabel: `Synthetic ${person} participant`,
+          consented: true,
+        })
+      ).id,
+    );
+  }
+  await f.owner.query(
+    "INSERT INTO customer_private.programme_participant_revocation(workspace_id,programme_id,registration_id,created_by,reason) SELECT workspace_id,programme_id,id,(SELECT created_by FROM customer_private.programme_invitation WHERE id=r.invitation_id),'Synthetic organiser revoked this registration' FROM customer_private.programme_registration r WHERE id=$1",
+    [registrationIds[0]],
+  );
   await publish('gita', otherWorkspace, withdrawn, 0, 'Synthetic withdrawn page title');
   await pages('gita').publication({
     action: 'withdraw',
@@ -333,7 +364,8 @@ describe('who may read', () => {
       archived: false,
       counts: {
         applications: { SUBMITTED: 2, DECLINED: 1, WAITLISTED: 1 },
-        registrations: 0,
+        // Two registered, one of them revoked by the organiser.
+        registrations: 1,
       },
     });
     expect(Object.keys(row).sort()).toEqual(
@@ -365,6 +397,9 @@ describe('who may read', () => {
       f.users.owner!.id,
       'Synthetic private programme name',
       'Synthetic bob traders',
+      'Synthetic bob participant',
+      'Synthetic carol participant',
+      'Synthetic desk invitation',
       statementOf('erin'),
       'Synthetic private note',
       '@example.invalid',
@@ -556,7 +591,7 @@ describe('what staff see', () => {
     ).rejects.toMatchObject({ code: '22023' });
   });
 
-  test('sample staff read only sample workspaces; real staff read nothing while real use is not allowed', async () => {
+  test('sample staff read only sample workspaces; real staff read real ones only while real use is allowed', async () => {
     await f.owner.query('UPDATE app.tenant SET synthetic=false WHERE id=$1', [otherWorkspace]);
     try {
       const page = await desk.list(ctxOf('owner'), {});
@@ -574,6 +609,79 @@ describe('what staff see', () => {
     } finally {
       await f.owner.query('UPDATE app.tenant SET synthetic=true WHERE id=$1', [f.tenantA]);
     }
+    // Real use allowed (the switch, an enabled real-use configuration and the real processing purpose on the owner's
+    // membership): the owner of a real staff workspace reads the real organiser workspace's programme and never a
+    // sample one. Only the database owner can change these rows, as in ai-connect.test.ts.
+    const existing = (
+      await f.owner.query('SELECT enabled FROM customer_private.real_use_configuration')
+    ).rows[0] as { enabled: boolean } | undefined;
+    const configuration = async (enabled: boolean | null) => {
+      await f.owner.query(
+        'ALTER TABLE customer_private.real_use_configuration DISABLE TRIGGER USER',
+      );
+      try {
+        if (enabled === null)
+          await f.owner.query('DELETE FROM customer_private.real_use_configuration');
+        else
+          await f.owner.query('UPDATE customer_private.real_use_configuration SET enabled=$1', [
+            enabled,
+          ]);
+      } finally {
+        await f.owner.query(
+          'ALTER TABLE customer_private.real_use_configuration ENABLE TRIGGER USER',
+        );
+      }
+    };
+    const purposesBefore = (
+      await f.owner.query(
+        'SELECT allowed_purposes FROM app.membership WHERE tenant_id=$1 AND user_id=$2',
+        [f.tenantA, f.users.owner!.id],
+      )
+    ).rows[0].allowed_purposes as string[];
+    const purposes = async (next: string[]) => {
+      await f.owner.query('ALTER TABLE app.membership DISABLE TRIGGER USER');
+      try {
+        await f.owner.query(
+          'UPDATE app.membership SET allowed_purposes=$3 WHERE tenant_id=$1 AND user_id=$2',
+          [f.tenantA, f.users.owner!.id, next],
+        );
+      } finally {
+        await f.owner.query('ALTER TABLE app.membership ENABLE TRIGGER USER');
+      }
+    };
+    const switchBefore = process.env.CORRIDRA_REAL_USE_ENABLED;
+    try {
+      if (existing) await configuration(true);
+      else
+        await f.owner.query(
+          "INSERT INTO customer_private.real_use_configuration(issuer,executor_id,intake_tenant_id,owner_id,notice_version,enabled) VALUES('https://delegations-desk-fixture.example/auth',$1,$2,$3,'real-intake-2026-10-21-v1',true)",
+          [f.serviceId, f.tenantA, f.users.owner!.id],
+        );
+      await purposes([...purposesBefore, 'commercial_qualification']);
+      await f.owner.query('UPDATE app.tenant SET synthetic=false WHERE id = ANY($1::uuid[])', [
+        [f.tenantA, otherWorkspace],
+      ]);
+      process.env.CORRIDRA_REAL_USE_ENABLED = 'true';
+      const page = await desk.list(ctxOf('owner'), {});
+      expect(page.programmes.map((row) => row.programmeId)).toEqual([withdrawn]);
+      expect(page.total).toBe(1);
+      expect((await desk.detail(ctxOf('owner'), withdrawn)).programmeId).toBe(withdrawn);
+      await expect(desk.detail(ctxOf('owner'), published)).rejects.toMatchObject({
+        status: 403,
+      });
+      // The same staff workspace with real use switched off again reads nothing.
+      await configuration(false);
+      await expect(desk.list(ctxOf('owner'), {})).rejects.toMatchObject({ status: 403 });
+    } finally {
+      if (switchBefore === undefined) delete process.env.CORRIDRA_REAL_USE_ENABLED;
+      else process.env.CORRIDRA_REAL_USE_ENABLED = switchBefore;
+      await f.owner.query('UPDATE app.tenant SET synthetic=true WHERE id = ANY($1::uuid[])', [
+        [f.tenantA, otherWorkspace],
+      ]);
+      await purposes(purposesBefore);
+      await configuration(existing ? existing.enabled : null);
+    }
+    expect((await desk.list(ctxOf('owner'), {})).total).toBe(2);
   });
 });
 
