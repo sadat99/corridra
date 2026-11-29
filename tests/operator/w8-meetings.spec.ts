@@ -723,7 +723,7 @@ test('Show All stays open and keeps focus when the tab is switched away and back
 // header, footer, fonts, stylesheets, language provider and page are the real ones (w8-meetings-real-page.ts).
 test.describe('the real page', () => {
   test.beforeAll(async () => {
-    real = await serveRealMeetingsPage();
+    real = await serveRealMeetingsPage('false');
   });
   test.afterAll(async () => {
     await real.close();
@@ -1018,6 +1018,66 @@ test.describe('the real page', () => {
     await expect(page.locator('main h2')).toHaveCount(0);
     await expect(page.getByText('Your requests list is not available here yet.')).toBeVisible();
   });
+});
+
+// The same page with customer account v18 on (the default; the describe above holds the switch at exactly "false"). Meetings
+// is a My Work tab (ui-direction.md "Customer account v18 amendment" rows, customer-account-v18.md My Work): the title is
+// My work, the three My Work links replace the Meetings and Your Requests tabs, and the meetings are one list. The page
+// length limits of the Page length row still hold on it.
+const withNoMeetings = (state: RealPageState): RealPageState => ({
+  ...state,
+  meetings: { ...state.meetings, rows: [] },
+});
+test.describe('the real page with customer account v18 on', () => {
+  let on: RealPage;
+  test.beforeAll(async () => {
+    on = await serveRealMeetingsPage();
+  });
+  test.afterAll(async () => {
+    await on.close();
+  });
+  const openOn = async (page: Page, state: RealPageState) => {
+    await page.goto(realPageUrl(on, state));
+    await expect(page.locator('main h1')).toHaveText('My work.');
+    await page.evaluate(() => document.fonts.ready);
+  };
+  const heightNow = (page: Page) =>
+    page.evaluate(() =>
+      Math.max(
+        document.documentElement.scrollHeight,
+        document.body ? document.body.scrollHeight : 0,
+      ),
+    );
+
+  test('is titled My work, with the three My Work links and the meetings as one list and no Meetings or Your Requests tab', async ({
+    page,
+  }) => {
+    await openOn(page, typicalState());
+    const links = page.getByRole('navigation', { name: 'My Work sections' }).getByRole('link');
+    await expect(links).toHaveText(['Requests', 'Meetings', 'Results']);
+    await expect(links.nth(1)).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByRole('tablist')).toHaveCount(0);
+    await expect(page.getByRole('tab', { name: 'Your Requests' })).toHaveCount(0);
+    await expect(
+      page.getByRole('list', { name: 'Meetings and visits' }).getByRole('listitem'),
+    ).toHaveCount(3);
+  });
+
+  for (const [name, state] of [
+    ['typical: 3 meetings, 2 requests', typicalState],
+    ['no meetings, 2 requests', () => withNoMeetings(typicalState())],
+  ] as const)
+    test(`${name} fits the page budget at 390 and 1440`, async ({ page }) => {
+      for (const viewport of viewports) {
+        await page.setViewportSize({ width: viewport.width, height: viewport.height });
+        await openOn(page, state());
+        await expect(page.locator('footer')).toBeVisible();
+        expect(
+          screensOf(await heightNow(page), viewport),
+          `${name} at ${viewport.width}`,
+        ).toBeLessThanOrEqual(viewport.hard);
+      }
+    });
 });
 
 test('moves nothing: no animation, and no transition except the design system link hover', async ({
