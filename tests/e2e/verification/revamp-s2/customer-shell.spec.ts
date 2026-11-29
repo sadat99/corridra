@@ -189,17 +189,16 @@ test('CX-03 the avatar menu is Account, Company Profile, Plan and Billing, Notif
   await expect(trigger).toBeFocused();
 });
 
-test('CX-03 the phone drawer follows the chosen language as the sidebar does, and a new word is marked English', async ({
+test('CX-03 the phone bottom bar follows the chosen language as the sidebar does, and a new word is marked English', async ({
   page,
 }) => {
   await page.addInitScript(() => localStorage.setItem('corridra.language', 'bn'));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/account');
-  await page
-    .getByRole('button', { name: /Menu|মেনু/ })
-    .first()
-    .click();
-  const links = mainLinks(page);
+  // Customer account v18 (owner, 29 Nov 2026, relayed via G77: phone bottom bar instead of drawer): the bar is the phone's
+  // list of the five places, so it takes the drawer's place in this case, and there is no Menu button to open.
+  await expect(page.getByRole('button', { name: /Menu|মেনু/ })).toHaveCount(0);
+  const links = page.getByRole('navigation', { name: /Main places/ }).getByRole('link');
   // Home keeps the word it always had in the chosen language.
   await expect(links.nth(0)).toHaveText('হোম');
   // My Work, Delegations and More are new words with no reviewed translation yet (native review is open): each goes
@@ -255,7 +254,7 @@ test('CX-03 the language control is the top bar sheet: the languages in their ow
   await expect(trigger).toContainText('ES');
 });
 
-test('W1-A2 the language code is in the customer header from 360 px, and in the drawer under it; Listen is not in the signed-in menus (account v18)', async ({
+test('W1-A2 the language code is in the customer header from 360 px, and in More under it; Listen is not in the signed-in header (account v18)', async ({
   page,
 }) => {
   const barTools = header(page).locator('.ux-bar-topbar');
@@ -271,15 +270,19 @@ test('W1-A2 the language code is in the customer header from 360 px, and in the 
 
   await page.setViewportSize({ width: 320, height: 800 });
   await expect(barTools).toBeHidden();
-  await page.locator('[data-leftnav-opener]').click();
-  const drawer = page.getByRole('dialog', { name: 'Customer navigation' });
-  const language = drawer.getByRole('button', { name: /Language/ });
+  // Customer account v18 (owner, 29 Nov 2026, relayed via G77: phone bottom bar instead of drawer): there is no drawer to
+  // hold the language under 360 px. The language is then in the Language and Reading card of More, a 44 px button that
+  // opens the same language sheet, and Listen is not offered there either (the public header and the Help sheet keep it).
+  await expect(page.locator('[data-leftnav-opener]')).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: 'Customer navigation' })).toHaveCount(0);
+  await page.goto('/account?view=more');
+  const language = page.locator('main').getByRole('button', { name: /Language/ });
   await expect(language).toBeVisible();
-  // No Listen in the signed-in drawer either (customer-account-v18.md): the public header offers it.
-  await expect(drawer.getByRole('button', { name: 'Listen to This Page' })).toHaveCount(0);
-  // The language is a group of its own above the choices, not a choice itself.
-  const first = await drawer.getByRole('link', { name: 'New Request' }).boundingBox();
-  expect((await language.boundingBox())!.y).toBeLessThan(first!.y);
+  expect((await language.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
+  await expect(page.getByRole('button', { name: 'Listen to This Page' })).toHaveCount(0);
+  await language.click();
+  await expect(page.getByRole('dialog', { name: 'Language' })).toBeVisible();
+  await page.keyboard.press('Escape');
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
   ).toBeLessThanOrEqual(0);
@@ -946,7 +949,14 @@ test('the Meetings tab opens a real page: it says what it is for, has no Coming 
     .getByRole('link', { name: 'Meetings' })
     .click();
   await expect(page).toHaveURL(/\/account\/meetings$/);
-  await expect(page.locator('main h1')).toHaveText('Meetings');
+  // Customer account v18 (docs/revamp/specs/customer-account-v18.md, My Work: one title per tab, Meetings is a tab of My Work):
+  // the one h1 is the My Work title, and the tab row marks Meetings as the current tab.
+  await expect(page.locator('main h1')).toHaveText('My work.');
+  await expect(
+    page
+      .getByRole('navigation', { name: 'My Work sections' })
+      .getByRole('link', { name: 'Meetings' }),
+  ).toHaveAttribute('aria-current', 'page');
   await expect(sidebar(page).getByRole('link', { name: 'My Work' })).toHaveAttribute(
     'aria-current',
     'page',
