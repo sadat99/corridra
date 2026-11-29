@@ -82,6 +82,7 @@ export default async function Page({
       frame={{ helper: registrationsHelper() }}
     >
       <div className="account-compact">
+        <p>Join with an invitation code or a link, or pick up where you left off.</p>
         {pagesOn && (
           <ProgrammeApplications
             subject={session.data.user.id}

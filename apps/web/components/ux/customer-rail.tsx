@@ -20,7 +20,7 @@ import {
 import { usePathname } from 'next/navigation';
 import { CorridraIcon } from '../corridra-icon';
 import { OperatorIcon } from '../operator-icon';
-import { customerGroupHere, newRequestHref } from '../../lib/ux/customer-navigation';
+import { customerGroupHere, newRequestFor } from '../../lib/ux/customer-navigation';
 import { groupsShownInJourney, type JourneyMode } from '../../lib/ux/journey-mode';
 import { JourneySwitch } from './journey-switch';
 import { useWorkspaces } from './customer-bar';
@@ -33,8 +33,8 @@ import {
 } from '../../lib/work-items/journey-counts';
 
 /**
- * New Request: a person with a workspace that is not archived goes to where requests are made, otherwise to the plan
- * page.
+ * New Request: a person with exactly one workspace that is not archived goes straight to its request page, one with
+ * several to where requests are made, and one with none to the plan page.
  */
 export function NewRequestLink({ className = 'ux-rail-new' }: { className?: string }) {
   const pathname = usePathname() ?? '';
@@ -43,7 +43,7 @@ export function NewRequestLink({ className = 'ux-rail-new' }: { className?: stri
     <Link
       prefetch={false}
       className={className}
-      href={newRequestHref(!!workspaces && activeWorkspaces(workspaces).length > 0)}
+      href={newRequestFor(workspaces ? activeWorkspaces(workspaces) : [])}
     >
       <CorridraIcon name="draft" className="ux-rail-new-icon" />
       <span>New Request</span>

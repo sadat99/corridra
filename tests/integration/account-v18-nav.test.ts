@@ -26,3 +26,14 @@ describe('customer account v18 navigation', () => {
     expect(tabs.length).toBeLessThanOrEqual(5);
   });
 });
+
+describe('New Request in one window', () => {
+  it('opens the only active workspace at once, the list when there are several, the plan page when none', async () => {
+    const { newRequestFor } = await import('../../apps/web/lib/ux/customer-navigation');
+    expect(newRequestFor([{ id: 'abc' }])).toBe('/account/request/abc');
+    expect(newRequestFor([{ id: 'a' }, { id: 'b' }])).toBe(
+      '/account?view=work#customer-workspaces',
+    );
+    expect(newRequestFor([])).toBe('/plan');
+  });
+});

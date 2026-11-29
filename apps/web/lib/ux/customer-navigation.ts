@@ -12,7 +12,13 @@ import { activeWorkspaces } from '../workspace-choice';
 import { journeyScopedHref, type JourneyMode } from './journey-mode';
 
 export type CustomerTabKey =
-  'home' | 'requests' | 'companies' | 'meetings' | 'reports' | 'delegations' | 'more';
+  | 'home'
+  | 'requests'
+  | 'companies'
+  | 'meetings'
+  | 'reports'
+  | 'delegations'
+  | 'more';
 export type CustomerTab = {
   key: CustomerTabKey;
   label: string;
@@ -75,6 +81,9 @@ export type CustomerNavigationInput = {
 /** Where New Request goes: a person with a workspace goes to where requests are made, otherwise to the plan page. */
 export const newRequestHref = (hasWorkspace: boolean) =>
   hasWorkspace ? '/account?view=work#customer-workspaces' : '/plan';
+/** New Request in one window: with exactly one active workspace it opens that workspace's request page at once. */
+export const newRequestFor = (active: readonly { id: string }[]) =>
+  active.length === 1 ? `/account/request/${active[0]!.id}` : newRequestHref(active.length > 0);
 export const manageWorkspacesHref = '/account?view=work#customer-workspaces';
 
 /**
