@@ -681,8 +681,8 @@ export function RoomView({
             <section className="room-strip" aria-label="Files">
               <h3 lang="en">Files</h3>
               <p className="ux-empty" role="status" lang="en">
-                Files for this request are not available here yet. Your original brief and any saved
-                report stay on their own pages.
+                Files for this request are not available here yet. Your original request and any
+                saved report stay on their own pages.
               </p>
             </section>
           )}
