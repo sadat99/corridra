@@ -19,6 +19,7 @@ import { bodyNotAvailable } from '../../lib/body-access';
 import { formatDateTime } from '../../lib/ux/format';
 import { readJson, withStepUp } from '../../lib/ux/step-up';
 import { useFormDraft } from '../../lib/ux/use-form-draft';
+import { wsLane4En as words } from '../../lib/i18n/ws/ws-lane4';
 type MissionChoice = {
   id: string;
   company: string;
@@ -455,6 +456,19 @@ export function Delivery({ tenant, revision }: { tenant: string; revision: numbe
         <h3 className={deskV41 ? 'sr-only' : undefined} data-page-title="workspace-delivery">
           Reports
         </h3>
+        <p className="ux-report-note" lang="en">
+          {words['wsl4.reports.purpose']}
+        </p>
+        <p className="ux-report-note" lang="en" data-report-count>
+          {(reports.length >= 1000
+            ? words['wsl4.reports.count.capped']
+            : reports.length === 1
+              ? words['wsl4.reports.count.one']
+              : words['wsl4.reports.count.other']
+          ).replace('{count}', String(reports.length))}
+          {reports.length > 0 &&
+            `: ${reports.filter((p) => !p.revoked).length} ${words['wsl4.reports.approved'].toLowerCase()}, ${reports.filter((p) => p.revoked).length} ${words['wsl4.reports.withdrawn'].toLowerCase()}`}
+        </p>
         {missionId && (
           <p className="ux-report-scope">
             Showing reports for {missionName ?? 'the chosen mission'}.{' '}
