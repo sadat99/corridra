@@ -12,6 +12,7 @@ import { customerServiceRequestsEnabled } from '@corridra/auth/customer-service-
 import { customerWorkspacesEnabled } from '@corridra/auth/customer-workspaces';
 import { foundations } from '../foundations';
 import { journeyModesOn } from '../ux/journey-modes-on';
+import { uxSwitchOn } from '../ux-switches';
 import { movePageCap, moveWorkspaceCap } from '../move-constants';
 import { followPages } from '../move-pages';
 import { requestTitle } from '../../app/account/request-words';
@@ -26,6 +27,22 @@ type Obj = Record<string, unknown>;
 const text = (value: unknown): string | null =>
   typeof value === 'string' && value.length > 0 ? value : null;
 const seg = encodeURIComponent;
+
+/**
+ * The route of an original brief, as the request page reads it (room-view.tsx): where the company is, and the market
+ * it chose; a top-level value is the fallback for older briefs. Nothing when either side is missing.
+ */
+function routeOf(original: unknown): { route?: { from: string; to: string } } {
+  const brief = (original ?? {}) as {
+    companyCountry?: unknown;
+    market?: unknown;
+    marketCode?: unknown;
+    experience?: { companyCountry?: unknown; marketCode?: unknown } | null;
+  };
+  const from = text(brief.experience?.companyCountry) ?? text(brief.companyCountry);
+  const to = text(brief.market) ?? text(brief.marketCode) ?? text(brief.experience?.marketCode);
+  return from && to ? { route: { from, to } } : {};
+}
 
 async function attempt<T>(read: () => Promise<T>): Promise<T | null> {
   try {
@@ -235,6 +252,7 @@ async function readWorkItems(
       )
       .sort((a, b) => created(b) - created(a));
     const readDetails = customerRequestDetailsEnabled();
+    const accountV18 = uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18');
     // Requests beyond the cap are still listed, but their family and title are not known, so say so.
     if (readDetails && rows.length > workDetailCap) partial = true;
     // The objective and title are in the request's original brief, one session-checked read each. A
@@ -270,6 +288,8 @@ async function readWorkItems(
         href: options.rooms ? `/account/rooms/${seg(id)}` : `/account/requests/${seg(id)}`,
         // The short reference the requests list already carries. With journey modes off the item is as it was.
         ...(journeyModesOn() && text(row.reference) ? { reference: text(row.reference)! } : {}),
+        // Customer account v18: the route of the original brief the detail read above already returned.
+        ...(accountV18 ? routeOf(original) : {}),
       });
     });
   }

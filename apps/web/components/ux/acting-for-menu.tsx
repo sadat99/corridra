@@ -93,3 +93,29 @@ export function ActingForMenu() {
     </details>
   );
 }
+
+/**
+ * The quiet line under a list that shows one business (customer account v18): "Showing <business>. Show All
+ * Businesses". The page never hides work without saying so; Show All Businesses clears the choice for every page and
+ * reads this one again without its `?business=` word.
+ */
+export function BusinessNote({ name }: { name: string }) {
+  const router = useRouter();
+  const showAll = () => {
+    document.cookie = actingForCookieString(null, window.location.protocol === 'https:');
+    const state = readActingFor();
+    setActingFor({ workspaces: state.workspaces, chosenId: null });
+    const url = new URL(window.location.href);
+    url.searchParams.delete('business');
+    router.replace(url.pathname + url.search + url.hash, { scroll: false });
+    router.refresh();
+  };
+  return (
+    <p className="acting-for-note" lang="en">
+      Showing <b dir="auto">{name}</b>.{' '}
+      <button type="button" className="text-link acting-for-all" onClick={showAll}>
+        Show All Businesses
+      </button>
+    </p>
+  );
+}

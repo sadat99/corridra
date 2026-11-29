@@ -110,6 +110,15 @@ export function journeyOfTask(
   list: Pick<WorkList, 'items'>,
   task: { kind: string; id: string; requestId?: string },
 ): Journey | null {
+  const item = workItemOfTask(list, task);
+  return item ? journeyOfFamily(item.family) : null;
+}
+
+/** The work-list item a task on Home belongs to (see `journeyOfTask`), or null when the list does not hold it. */
+export function workItemOfTask(
+  list: Pick<WorkList, 'items'>,
+  task: { kind: string; id: string; requestId?: string },
+): WorkItem | null {
   // A draft card and a request row carry the work list's own key; a Move, report or reply carries its request.
   const key =
     task.kind === 'draft' || task.kind === 'request'
@@ -118,8 +127,49 @@ export function journeyOfTask(
         ? `request:${task.requestId}`
         : null;
   if (!key) return null;
-  const item = list.items.find((entry) => entry.key === key);
-  return item ? journeyOfFamily(item.family) : null;
+  return list.items.find((entry) => entry.key === key) ?? null;
+}
+
+/** One row of Home's In progress list (customer account v18, canvas artboard 1). */
+export type ProgressRow = {
+  key: string;
+  title: string | null;
+  kind: WorkItem['kind'];
+  journey: Journey | null;
+  workspaceId: string;
+  reference?: string;
+  route?: { from: string; to: string };
+  /** The request's own status for the mini stage bar; empty for anything that is not a sent request. */
+  status: string;
+  statusWords: string;
+  dateWords: string;
+  at: string;
+  href: string;
+};
+
+/**
+ * Home's In progress rows (customer account v18): the person's sent requests, programmes and service requests that are
+ * not already a task above (`taken`, by work-list key), newest first. A saved request is never here: an unsent request
+ * is a task. Nothing is invented: every word comes from the item.
+ */
+export function inProgressOf(list: Pick<WorkList, 'items'>, taken: ReadonlySet<string>) {
+  return list.items
+    .filter((item) => item.kind !== 'draft' && !taken.has(item.key))
+    .sort(newestFirst)
+    .map((item): ProgressRow => ({
+      key: item.key,
+      title: item.title,
+      kind: item.kind,
+      journey: journeyOfFamily(item.family),
+      workspaceId: item.workspaceId,
+      ...(item.reference ? { reference: item.reference } : {}),
+      ...(item.route ? { route: item.route } : {}),
+      status: item.kind === 'request' ? item.status : '',
+      statusWords: workStatusWords(item),
+      dateWords: workDateWords(item),
+      at: item.at,
+      href: item.href,
+    }));
 }
 
 /** Which records the journey cards' numbers come from: only a sent request or a programme has any. */

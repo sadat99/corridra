@@ -197,7 +197,7 @@ function CustomerFrame({
   // Your Journeys and Groups (owner-approved mockups, revision 2): pages that were reachable only from links inside
   // pages, now in the sidebar too, each under the same switch or gate as its page and its account-page link.
   // Customer account v18 draws no Your Journeys; their counts are read only for the Journey switcher (journey modes).
-  const journeys: CustomerSideItem[] = customerJourneyLinks(move && (!v18 || !!mode)).map(
+  const journeys: CustomerSideItem[] = (!v18 || mode ? customerJourneyLinks(move) : []).map(
     (link) => ({
       ...link,
       label: <span lang="en">{link.label}</span>,

@@ -133,3 +133,21 @@
     padding: 0 var(--space-3);
   }
 }
+/* The quiet line under a list that shows one business: a plain paragraph, never a box or an alert. */
+.acting-for-note {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+.acting-for-note b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.acting-for-all {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
