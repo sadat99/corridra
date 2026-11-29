@@ -116,6 +116,7 @@ test('each field-module choice maps to install only and reaches the exact-head c
     'outreach_real_install',
     'route_pack_install',
     'route_pack_install_2a',
+    'operator_delegations',
   ]);
   const defaults = Object.fromEntries(
     Object.entries(declared).map(([name, input]) => [name, input.default]),
@@ -175,6 +176,7 @@ test('each field-module choice maps to install only and reaches the exact-head c
     ['outreach_real_install', u, u, u, u, u, u, u, u],
     ['route_pack_install', u, u, u, u, u, u, u, u],
     ['route_pack_install_2a', u, u, u, u, u, u, u, u],
+    ['operator_delegations', u, u, u, u, u, u, u, u],
   ]) {
     const inputs = { ...defaults, field_modules_action: choice };
     assert.equal(evaluate(env.SPECIFICATION_CONFIRMATION_ACTION, inputs), confirmation);
@@ -236,7 +238,13 @@ test('each field-module choice maps to install only and reaches the exact-head c
           ? 'install_2a'
           : u,
     );
+    // Option D lane 3 (ADR-095): the Delegations desk choice installs its module and nothing else.
+    assert.equal(
+      evaluate(env.OPERATOR_DELEGATIONS_ACTION, inputs),
+      choice === 'operator_delegations' ? 'install' : u,
+    );
     for (const [own, line] of [
+      ['operator_delegations', 'OPERATOR_DELEGATIONS_ACTION'],
       ['route_pack_install', 'ROUTE_PACK_ACTION'],
       ['route_pack_install_2a', 'ROUTE_PACK_ACTION'],
       ['personal_profile', 'PERSONAL_PROFILE_ACTION'],

@@ -102,6 +102,9 @@ export const permissions = {
   'problems.triage': ['owner', 'admin'],
   // Reading public programme applications (ADR-080, owner decision 12 Nov 2026): read only, owners and admins with a fresh authenticator check.
   'programme.applications.read': ['owner', 'admin'],
+  // The staff Delegations desk of independent organiser programmes (ADR-095 section 1, ADR-084 S6): page metadata and counts only,
+  // owners and admins with a fresh authenticator check.
+  'programme.desk.read': ['owner', 'admin'],
   // The helper interest register (ADR-0085): owners and admins read the entries and delete one on request, with a fresh authenticator check.
   'helper.interest.read': ['owner', 'admin'],
   'helper.interest.remove': ['owner', 'admin'],
