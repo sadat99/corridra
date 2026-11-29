@@ -46,9 +46,20 @@ export function ActingForMenu() {
     readActingFor,
     readServerActingFor,
   );
+  if (workspaces.length === 0) return null;
+  return <ActingForChoices workspaces={workspaces} chosenId={chosenId} />;
+}
+
+// The router is read only here, where the menu is drawn, so a header with no businesses never needs it.
+function ActingForChoices({
+  workspaces,
+  chosenId,
+}: {
+  workspaces: readonly ActingForChoice[];
+  chosenId: string | null;
+}) {
   const router = useRouter();
   const menu = useRef<HTMLDetailsElement>(null);
-  if (workspaces.length === 0) return null;
   const chosen = workspaces.find((w) => w.id === chosenId) ?? null;
   const shown = chosen ?? (workspaces.length === 1 ? workspaces[0]! : null);
   const pick = (id: string | null) => {

@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { SegmentedFilter } from '../../../components/ux/segmented-filter';
 import { translate } from '../../../lib/i18n/messages';
 import type { MeetingCard } from '../../../lib/meetings/cards';
-import { StatusPill } from '../move/move-v18';
+import { StatusPill } from '../move/status-pill';
 import type { Journey } from '../move/journeys';
 import { MyWorkRow, RowLine } from '../my-work-row-v18';
 import '../my-work-v18.css';

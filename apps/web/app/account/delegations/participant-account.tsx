@@ -19,7 +19,7 @@ import { useParticipantView, type ParticipantScope } from './participant-client'
 import { ParticipantLabelEditor, dropLabelDrafts } from './participant-label';
 import type { OwnFeeStatus, OwnPlace } from '@corridra/auth/customer-programme-terms';
 import { homeLines, placeWords, wayIn } from './participant-home-model';
-import { StatusPill } from '../move/move-v18';
+import { StatusPill } from '../move/status-pill';
 import { ActingCard, LinkCard, StartRequestCard, WayInLine } from './join-cards-v18';
 
 /** Customer account v18 (canvas artboard 14): what the page hands in for the three cards and the apply card. */

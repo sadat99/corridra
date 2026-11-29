@@ -3,7 +3,7 @@
 // what it is for, its exact amount in its own currency, its status in the words of the record and a way to open the
 // document below it. Every figure is the record's own: nothing is converted, summed across currencies or turned into a
 // payment action (payment happens outside Corridra, and the team records it).
-import { StatusPill } from '../move/move-v18';
+import { StatusPill } from '../move/status-pill';
 import { invoiceStatusLabel, money, type Invoice, type RealInvoice } from './billing-client';
 import './billing-v18.css';
 

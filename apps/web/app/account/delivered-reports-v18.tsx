@@ -15,7 +15,7 @@ import { v18Count } from '../../lib/ux/account-v18-words';
 import { reportsInJourney, type JourneyReportScope } from '../../lib/work-items/journey-scope';
 import type { WorkList } from '../../lib/work-items/types';
 import { ReportsNotSorted } from '../../components/ux/journey-not-sorted';
-import { StatusPill } from './move/move-v18';
+import { StatusPill } from './move/status-pill';
 import { journeyOfFamily, type Journey } from './move/journeys';
 import { MyWorkRow, RowLine } from './my-work-row-v18';
 import './library-ac1.css';

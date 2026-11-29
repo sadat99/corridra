@@ -15,7 +15,7 @@ import {
   type CompanyRoleFilter,
 } from '../../../lib/ux/company-roles';
 import { v18Count } from '../../../lib/ux/account-v18-words';
-import { StatusPill } from '../move/move-v18';
+import { StatusPill } from '../move/status-pill';
 import { placeName } from '../request-words';
 import './company-table.css';
 import '../my-work-v18.css';

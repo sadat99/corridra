@@ -3,9 +3,8 @@
 // second line, the person's role as a capsule and the existing Actions menu as "Manage". The second line holds only what
 // was read: the profile line from the company profile (a trust label, or "no profile yet"), never a count nobody read.
 // The cards under the list (Invite a colleague, Business profile) use the same reads and commands the page already had.
-import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { StatusPill } from '../move/move-v18';
+import { StatusPill } from '../move/status-pill';
 import { businessProfileWords, type BusinessProfileLine } from '../../../lib/ux/business-profile';
 import './businesses-v18.css';
 
@@ -141,9 +140,10 @@ export function ProfileCard({
         <p lang="en">The profile could not be read just now.</p>
       )}
       <p lang="en">Everything in a company profile is self-reported and unverified.</p>
-      <Link prefetch={false} className="button button-secondary biz18-btn" href={href} lang="en">
+      {/* A plain link, as the menu rows of this list are: the workspaces screen leaves by a page load and does not carry the router. */}
+      <a className="button button-secondary biz18-btn" href={href} lang="en">
         {canEdit ? 'Edit Company Profile' : 'View Company Profile'}
-      </Link>
+      </a>
     </section>
   );
 }

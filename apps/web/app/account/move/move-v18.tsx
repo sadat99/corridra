@@ -12,6 +12,7 @@ import { formatDate } from '../../../lib/ux/format';
 import { v18JourneyWords } from '../../../lib/ux/account-v18-words';
 import { contentLang, kindWords } from '../../../lib/work-items/view';
 import type { Journey, ProgressRow } from './journeys';
+import { StatusPill } from './status-pill';
 import './move-v18.css';
 
 /** How many In progress rows open before Show More (canvas artboard 1). */
@@ -45,24 +46,6 @@ export function JourneyTag({ journey }: { journey: Journey }) {
   return (
     <span className="move18-tag" data-journey={journey} lang="en">
       {v18JourneyWords[journey]}
-    </span>
-  );
-}
-
-/** A status as a capsule with its word; the dot is decoration, the word is the meaning (colour never alone). */
-export function StatusPill({
-  words,
-  tone: given,
-}: {
-  words: string;
-  /** A status the record itself calls good or needing care (a meeting's); left out, the capsule is blue or grey as on Home. */
-  tone?: 'positive' | 'caution' | 'info' | 'unknown';
-}) {
-  const tone = given ?? (!words || words === 'No status yet' ? 'unknown' : 'info');
-  return (
-    <span className="move18-pill" data-tone={tone} lang="en">
-      <i aria-hidden="true" />
-      {words || 'No status yet'}
     </span>
   );
 }

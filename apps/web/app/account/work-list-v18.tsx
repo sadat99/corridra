@@ -20,7 +20,7 @@ import {
   workStatusWords,
   type WorkFilter,
 } from '../../lib/work-items/view';
-import { StatusPill } from './move/move-v18';
+import { StatusPill } from './move/status-pill';
 import { journeyOfFamily } from './move/journeys';
 import { RowLine } from './my-work-row-v18';
 import { WorkFilterBar } from './work-filter';
