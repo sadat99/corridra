@@ -51,6 +51,7 @@ import { migrateCounterpartyChanges } from '../../packages/db/src/counterparty-c
 import { migrateSupplySources } from '../../packages/db/src/supply-source-migrate';
 import { migrateCustomerPaymentsSimulated } from '../../packages/db/src/customer-payments-simulated-migrate';
 import { migrateOperatorAssignment } from '../../packages/db/src/operator-assignment-migrate';
+import { migrateMissionStageMarks } from '../../packages/db/src/mission-stage-mark-migrate';
 import {
   migrateCustomerWorkspaceLifecycle,
   refreshCustomerWorkspaceLifecycle,
@@ -118,6 +119,8 @@ export const localInstallers: Installer[] = [
   ['view as', migrateViewAs],
   // ADR-094 (Option D lane 2): needs the real-use modules above.
   ['team assignment', migrateOperatorAssignment],
+  // ADR-097: needs the current real-use modules above.
+  ['stage marks', migrateMissionStageMarks],
 ];
 
 export async function installLocalModules(
