@@ -732,8 +732,9 @@ test('Money shows reported receipts and confirmed cash as separate values in the
     const card = money(page).getByLabel(`${code} commercial totals`);
     await expect(card).toContainText(`Reported receipts: ${reported}`);
     await expect(card).toContainText(`Confirmed cash: ${confirmed}`);
-    // Each currency stands alone: no figure in one currency's card is in, or added to, the other.
-    await expect(card).not.toContainText(other);
+    // Each currency stands alone: no figure in one currency's card is in, or added to, the other. The code is matched
+    // as a whole word, so a reference or id that merely contains the letters (for example 5USD39) is not a leak.
+    await expect(card).not.toContainText(new RegExp('\\b' + other + '\\b'));
   }
 });
 

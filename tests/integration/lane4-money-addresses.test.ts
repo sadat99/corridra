@@ -56,7 +56,8 @@ describe('the billing addresses follow the hub to Money', () => {
       'StepUpReads',
       'billing-hub',
     ])
-      expect(experience, gone).not.toContain(gone);
+      // Whole identifiers only, so a longer name or id that merely contains one is not counted.
+      expect(experience, gone).not.toMatch(new RegExp('\\b' + gone + '\\b'));
   });
   it('the hub keeps the owner and admin check, the group re-verify and every block id', () => {
     const hub = read('apps/web/app/operator/money-controls.tsx');
