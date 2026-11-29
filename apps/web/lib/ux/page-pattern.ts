@@ -10,6 +10,7 @@ type SectionId = (typeof workspaceSections)[number]['id'];
 /** A team page that is not one of the seventeen places and has its own address: the Inbox and the Supply pages. */
 export const deskOwnPages = {
   inbox: '/operator/inbox',
+  'all-tools': '/operator/all-tools',
   supply: '/operator/supply',
   'supply-dnc': '/operator/supply/do-not-contact',
   'supply-mission': '/operator/supply',
@@ -31,12 +32,12 @@ export const deskGroups: Record<DeskGroupKey, { title: string; segments: readonl
       title: 'Companies',
       segments: [
         { id: 'workspace-research', label: 'Companies' },
-        { id: 'workspace-sources', label: 'Sources and claims' },
-        { id: 'workspace-evidence', label: 'Evidence review' },
+        { id: 'workspace-sources', label: 'Sources and Claims' },
+        { id: 'workspace-evidence', label: 'Evidence Review' },
       ],
     },
     status: {
-      title: 'Status',
+      title: 'System Status',
       segments: [
         { id: 'workspace-operations', label: 'Operations' },
         { id: 'ops-dashboard', label: 'Dashboard' },
@@ -45,19 +46,19 @@ export const deskGroups: Record<DeskGroupKey, { title: string; segments: readonl
       ],
     },
     team: {
-      title: 'Team and access',
+      title: 'Team & Access',
       segments: [
-        { id: 'workspace-controls', label: 'People and access' },
+        { id: 'workspace-controls', label: 'Team & Access' },
         { id: 'workspace-audit', label: 'Audit' },
       ],
     },
     settings: {
-      title: 'Settings',
+      title: 'Routes & Settings',
       segments: [
-        { id: 'workspace-settings', label: 'Routes and settings' },
+        { id: 'workspace-settings', label: 'Routes & Settings' },
         { id: 'workspace-ai', label: 'Assistance' },
         { id: 'ops-center', label: 'Control Center' },
-        { id: 'owner', label: 'Owner page' },
+        { id: 'owner', label: 'Owner Controls' },
       ],
     },
   };
@@ -110,6 +111,10 @@ const places: Record<DeskPlaceId, { title?: string; purpose: string }> = {
     purpose: 'Readiness reviews, budgets, documents and effort records for each route.',
   },
   owner: { purpose: 'What is blocked, what is still open and which features are switched on.' },
+  'all-tools': {
+    title: 'All Tools',
+    purpose: 'Every page you can open in this workspace.',
+  },
   inbox: {
     title: 'Inbox',
     purpose: 'Problem reports, erasure requests, programme applications and helper interest.',
@@ -224,4 +229,18 @@ export function deskTabTitle(place: DeskPlaceId): string {
   const { title, segments } = deskGroups[group];
   const label = segments.find((segment) => segment.id === place)!.label;
   return label === title ? title : `${label} \u00b7 ${title}`;
+}
+
+/**
+ * Whether the page itself draws the segment strip under its title, so the shell must not draw a second one. The
+ * workspace header (operator-header.ts) draws it only with the team desk context on AND section addresses on (the
+ * server then knows the place); the owner page draws it whenever the context is on. In every other case the shell
+ * draws it.
+ */
+export function pageDrawsOwnStrip(options: {
+  deskContext: boolean;
+  urls: boolean;
+  place: DeskPlaceId;
+}): boolean {
+  return options.deskContext && (options.urls || options.place === 'owner');
 }

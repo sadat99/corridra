@@ -4,8 +4,15 @@ import { describe, expect, test, vi } from 'vitest';
 import { translate } from '../../apps/web/lib/i18n/messages';
 import { operatorSlugs, sectionForSlug } from '../../apps/web/lib/operator-urls';
 import { workspaceSections } from '../../apps/web/lib/workspace-navigation';
-import { currentTeamSection } from '../../apps/web/lib/ux/shells';
-import { itemForPlace, teamAccountLinks, type TeamPlaceId } from '../../apps/web/lib/ux/team-map';
+import {
+  allToolsFor,
+  menuGroupsFor,
+  menuItemForAddress,
+  menuItemHref,
+  menuPlacesFor,
+  teamAccountLinks,
+  type TeamPlaceId,
+} from '../../apps/web/lib/ux/team-map';
 
 // Team navigation as rendered (Navigation v1, docs/revamp/specs/navigation-v1.md; it replaced the
 // Signal Desk map S-01 to S-04). The map and its rules are in team-navigation-map.test.ts; this file
@@ -35,7 +42,7 @@ const render = async (
   vi.resetModules();
   // A static render reads the server snapshot; the address `#` part is read from the client snapshot, so a
   // store that returns a string (the hash) is answered from it and every other store from its server value.
-  vi.stubGlobal('window', { location: { hash: options.hash ?? '' } });
+  vi.stubGlobal('window', { location: { hash: options.hash ?? '', search: '' } });
   vi.doMock(web.resolve('react'), async (original) => {
     const react = await original<Record<string, unknown>>();
     return {
@@ -90,130 +97,129 @@ const render = async (
 const hrefs = (html: string) => [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]!);
 const roles = ['owner', 'admin', 'operator', 'reviewer', 'viewer'];
 
-describe('NAV-04 the sidebar holds the five daily items, and Admin only for owner and admin', () => {
-  test('the words in order, and Admin lists its five', async () => {
+const decode = (text: string) => text.replaceAll('&amp;', '&');
+
+describe('NAV-04 the sidebar holds Today, four headed groups and All Tools, and Routes and Team only for owner and admin', () => {
+  test('the words in order, and the headings of the groups', async () => {
     const { sidebar } = await render('owner');
-    const words = [...sidebar.matchAll(/<span>([^<]+)<\/span>/g)].map((m) => m[1]);
+    const words = [...sidebar.matchAll(/<span>([^<]+)<\/span>/g)].map((m) => decode(m[1]!));
     expect(words).toEqual([
+      'All Workspaces',
       'Today',
       'Missions',
-      'Companies',
       'Meetings',
+      'Inbox',
+      'Companies',
+      'Helpers',
       'Money',
-      'Admin',
-      'Health',
-      'Readiness',
-      'Audit',
-      'People and access',
-      'Settings',
+      'Reports',
+      'Routes & Settings',
+      'Team & Access',
+      'System Status',
+      'All Tools',
     ]);
-  });
-  test('Admin carries the board caption as its description, and the name stays Admin', async () => {
-    const { sidebar } = await render('owner');
-    const summary = sidebar.match(/<summary[^>]*title="Admin"[^>]*>/)?.[0] ?? '';
-    const id = summary.match(/aria-describedby="([^"]+)"/)?.[1];
-    expect(id, summary).toBeTruthy();
-    expect(sidebar).toContain(
-      `id="${id}" class="ux-team-caption" aria-hidden="true">Owner and admin<`,
+    const headings = [...sidebar.matchAll(/class="ux-team-menu-heading">([^<]+)<\/p>/g)].map((m) =>
+      decode(m[1]!),
     );
-    expect(sidebar).toMatch(/<span>Admin<\/span>/);
+    expect(headings).toEqual(['Commercial Work', 'Network', 'Business']);
+    // Each group names itself: role="group" with aria-labelledby the heading. Today and the foot have none.
+    expect(sidebar.match(/role="group"/g)).toHaveLength(3);
+    expect(sidebar).toContain('data-menu="staff"');
+    expect(sidebar).not.toContain('<details');
   });
-  test('no other role sees Admin or its pages; an operator keeps the daily items', async () => {
+  test('no other role sees Routes and Settings or Team and Access; an operator keeps the daily items', async () => {
     for (const role of ['operator', 'reviewer', 'viewer', null]) {
       const { sidebar } = await render(role);
-      expect(sidebar, String(role)).not.toContain('Admin');
-      expect(sidebar).not.toContain('<details');
+      expect(sidebar, String(role)).not.toContain('Routes &amp; Settings');
+      expect(sidebar).not.toContain('Team &amp; Access');
       expect(hrefs(sidebar)).not.toContain('/operator/audit');
+      expect(hrefs(sidebar)).toContain('/operator/all-tools');
     }
-    expect((await render('admin')).sidebar).toContain('Admin');
+    expect((await render('admin')).sidebar).toContain('Routes &amp; Settings');
+    expect(hrefs((await render('operator')).sidebar)).toContain('/operator/missions');
   });
 });
 
 describe('NAV-05 every address and hash marks its place current, for every role that may open it', () => {
-  const currentLink = (html: string, href: string) =>
-    new RegExp(
-      '<a [^>]*aria-current="page"[^>]*href="' +
-        href +
-        '"|<a href="' +
-        href +
-        '"[^>]*aria-current="page"',
-    ).test(html);
+  const markedLinks = (html: string) =>
+    [...html.matchAll(/<a [^>]*aria-current="(page|true)"[^>]*>/g)].map((m) => ({
+      tag: m[0],
+      kind: m[1]!,
+      href: /href="([^"]+)"/.exec(m[0])?.[1] ?? '',
+    }));
   for (const [id, slug] of Object.entries(operatorSlugs)) {
     const allowed = roles.filter((role) =>
       (workspaceSections.find((s) => s.id === id)!.roles as readonly string[]).includes(role),
     );
     test(`/operator/${slug} (${id}) for ${allowed.join(', ')}`, async () => {
       for (const role of allowed) {
-        const item = itemForPlace(id as TeamPlaceId, role);
-        const { sidebar, second, account } = await render(role, '/operator/' + slug);
-        if (item === 'none') {
-          // The Authenticator, and Health and Readiness for a role with no Admin, are reached from the avatar menu:
-          // no sidebar item or row link claims the page, and the menu's own link is the current page.
-          expect(account, `${role} ${slug} in the avatar menu`).toContain(
-            'href="/operator/' + slug + '"',
-          );
-          expect(sidebar + second, `${role} ${slug} no item current`).not.toContain('aria-current');
-          const here = teamAccountLinks(role, true, '', id as TeamPlaceId).find((l) => l.id === id);
-          expect(here?.current, `${role} ${slug} menu link is current`).toBe(true);
-          expect(
-            teamAccountLinks(role, true, '', id as TeamPlaceId).filter((l) => l.current),
-            `${role} ${slug} only one current`,
-          ).toHaveLength(1);
-          const hashed = await render(role, '/operator', 'en', true, {
-            urls: false,
-            hash: '#' + id,
-          });
-          expect(hashed.account).toContain('href="/operator#' + id + '"');
+        const lit = menuItemForAddress(
+          { place: id as TeamPlaceId, pathname: '/operator/' + slug },
+          role,
+          {},
+        );
+        const { sidebar, account } = await render(role, '/operator/' + slug);
+        if (lit === 'none') {
+          // The Authenticator is reached from the account menu: no sidebar row claims the page, and the menu's
+          // own link is the current page. Assistance for an operator or reviewer is reached from All Tools.
+          expect(sidebar, `${role} ${slug} no row current`).not.toContain('aria-current');
+          if (id === 'workspace-authenticator') {
+            expect(account, `${role} ${slug} in the account menu`).toContain(
+              'href="/operator/' + slug + '"',
+            );
+            const here = teamAccountLinks(role, true, '', id as TeamPlaceId).find(
+              (l) => l.id === id,
+            );
+            expect(here?.current, `${role} ${slug} menu link is current`).toBe(true);
+            const hashed = await render(role, '/operator', 'en', true, {
+              urls: false,
+              hash: '#' + id,
+            });
+            expect(hashed.account).toContain('href="/operator#' + id + '"');
+          } else expect(id).toBe('workspace-ai');
           continue;
         }
-        // The place is the page's own link in the sidebar or the second level, and only that link says "page".
-        expect(
-          [sidebar, second].some((html) => currentLink(html, '/operator/' + slug)),
-          `${role} ${slug} current`,
-        ).toBe(true);
-        // Every link marked "page" leads to the current page itself; a parent is "true", never "page".
-        const marked = [...(sidebar + second).matchAll(/<a [^>]*>/g)]
-          .map((m) => m[0])
-          .filter((tag) => tag.includes('aria-current="page"'));
-        expect(marked.length, `${role} ${slug} has a page link`).toBeGreaterThan(0);
-        for (const tag of marked)
-          expect(tag, `${role} ${slug}`).toContain('href="/operator/' + slug + '"');
-        // A hash link names the same item.
-        expect(
-          itemForPlace(
-            currentTeamSection('/operator', '#' + id, sectionForSlug) as TeamPlaceId,
-            role,
-          ),
-        ).toBe(item);
-        // With section addresses off the hash still wins and marks the same place.
+        // Exactly one row is current; it is the row that holds the place, and "page" only when the row leads here.
+        const marked = markedLinks(sidebar);
+        expect(marked, `${role} ${slug} one row current`).toHaveLength(1);
+        const row = menuGroupsFor(role, {})
+          .flatMap((group) => group.items)
+          .find((entry) => entry.key === lit)!;
+        expect(marked[0]!.href).toBe(menuItemHref(row, role, true, ''));
+        const leads = menuPlacesFor(row, role)[0]?.id === id;
+        expect(marked[0]!.kind, `${role} ${slug}`).toBe(leads ? 'page' : 'true');
+        // A hash link names the same row; with section addresses off the hash still wins.
         const hashed = await render(role, '/operator', 'en', true, { urls: false, hash: '#' + id });
-        expect(
-          [hashed.sidebar, hashed.second].some((html) => currentLink(html, '/operator#' + id)),
-          `${role} #${id} current`,
-        ).toBe(true);
+        const hashedMarked = markedLinks(hashed.sidebar);
+        expect(hashedMarked, `${role} #${id} one row current`).toHaveLength(1);
+        expect(hashedMarked[0]!.href).toBe(menuItemHref(row, role, false, ''));
       }
     });
   }
-  test('a mission address belongs to Missions, and the owner page to Admin', async () => {
-    expect(
-      itemForPlace(
-        currentTeamSection('/operator/missions/abc', '', sectionForSlug) as TeamPlaceId,
-        'operator',
-      ),
-    ).toBe('missions');
-    const { sidebar } = await render('owner', '/operator/owner');
-    expect(sidebar).toMatch(/<details[^>]*open=""/);
+  test('a mission address belongs to Missions, and the owner page to Routes and Settings', async () => {
+    const mission = markedLinks((await render('operator', '/operator/missions/abc')).sidebar);
+    expect(mission).toHaveLength(1);
+    expect(mission[0]).toMatchObject({ kind: 'true', href: '/operator/missions' });
+    const owner = markedLinks((await render('owner', '/operator/owner')).sidebar);
+    expect(owner).toHaveLength(1);
+    expect(owner[0]).toMatchObject({ kind: 'true', href: '/operator/settings' });
+  });
+  test('All Tools is current on its own page, and the Inbox page lights Inbox', async () => {
+    const tools = markedLinks((await render('viewer', '/operator/all-tools')).sidebar);
+    expect(tools).toEqual([expect.objectContaining({ kind: 'page', href: '/operator/all-tools' })]);
+    const inbox = markedLinks((await render('owner', '/operator/inbox')).sidebar);
+    expect(inbox).toEqual([expect.objectContaining({ kind: 'page', href: '/operator/inbox' })]);
   });
   test('a parent item says aria-current="true", the page itself says "page"', async () => {
-    const { sidebar } = await render('owner', '/operator/operations');
-    expect(sidebar).toMatch(/<a [^>]*title="Missions"[^>]*aria-current="true"/);
-    expect(sidebar).not.toMatch(/<a [^>]*title="Missions"[^>]*aria-current="page"/);
+    const { sidebar } = await render('owner', '/operator/health');
+    expect(sidebar).toMatch(/<a [^>]*title="System Status"[^>]*aria-current="true"/);
+    expect(sidebar).not.toMatch(/<a [^>]*title="Missions"[^>]*aria-current/);
     const own = await render('owner', '/operator/missions');
     expect(own.sidebar).toMatch(/<a [^>]*title="Missions"[^>]*aria-current="page"/);
   });
-  test('every link and summary has a tooltip, in the words shown', async () => {
+  test('every link has a tooltip, in the words shown', async () => {
     const { sidebar } = await render('owner', '/operator', 'bn');
-    const items = [...sidebar.matchAll(/<(a|summary)\b[^>]*>/g)].map((m) => m[0]);
+    const items = [...sidebar.matchAll(/<a\b[^>]*>/g)].map((m) => m[0]);
     expect(items.length).toBeGreaterThan(0);
     for (const tag of items) expect(tag, tag).toMatch(/title="[^"]+"/);
     expect(sidebar).toContain('title="' + translate('bn', 'wse.team.today') + '"');
@@ -246,8 +252,12 @@ describe('NAV-06 every role reaches every one of its sections by following links
       seen.set(key, idOf(path, hash));
       const { sidebar, second, account } = await render(role, path, 'en', true, { urls, hash });
       all += sidebar + second + account;
-      for (const next of hrefs(sidebar + second + account))
-        if (next.startsWith('/operator')) queue.push(next);
+      const found = hrefs(sidebar + second + account);
+      // All Tools is a page of links, built on the server from the same gates.
+      if (path === '/operator/all-tools')
+        for (const section of allToolsFor(role, { urls, supply: false, problemReports: false }))
+          for (const row of section.items) found.push(row.href);
+      for (const next of found) if (next.startsWith('/operator')) queue.push(next);
     }
     return { ids: new Set(seen.values()), html: all };
   }
@@ -262,7 +272,7 @@ describe('NAV-06 every role reaches every one of its sections by following links
         expect(ids.has('owner')).toBe(role === 'owner' || role === 'admin');
       });
 
-  test('while the role is unknown only what every role may open is reachable, with no Admin and no owner page', async () => {
+  test('while the role is unknown only what every role may open is reachable, with no Settings row and no owner page', async () => {
     for (const urls of [true, false]) {
       const { ids, html } = await walk(null, urls);
       for (const id of [
@@ -291,16 +301,16 @@ describe('NAV-06 every role reaches every one of its sections by following links
       ])
         expect(ids.has(id), String(urls) + ' not ' + id).toBe(false);
       expect(html).not.toContain('/operator/owner');
-      expect(html).not.toContain('>Admin<');
-      expect(html).not.toContain('>Outcomes<');
+      expect(html).not.toContain('Routes &amp; Settings');
+      expect(html).not.toContain('Team &amp; Access');
     }
   });
 });
 
 describe('language: words with no text in the chosen language are marked English', () => {
-  test('Money, Admin and the places carry lang="en"; translated words do not', async () => {
+  test('words without a translation carry lang="en"; translated words do not', async () => {
     const { sidebar } = await render('owner', '/operator', 'bn');
-    for (const word of ['Money', 'Admin'])
+    for (const word of ['Helpers', 'System Status', 'All Tools'])
       expect(sidebar, word).toContain('<span lang="en">' + word + '</span>');
     expect(sidebar).toContain(translate('bn', 'wse.team.today'));
     expect(sidebar).not.toContain('<span lang="en">' + translate('bn', 'wse.team.today'));

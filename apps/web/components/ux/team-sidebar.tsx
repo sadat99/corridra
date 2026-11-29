@@ -1,33 +1,26 @@
 'use client';
-// The Team shell sidebar (Navigation v1, docs/revamp/specs/navigation-v1.md): Today, Missions,
-// Companies, Meetings and Money, and an Admin group for owner and admin. Every workspace section,
-// the owner page and the mission page keep their address; lib/ux/team-map.ts says where each is
-// found and the second level (team-second-level.tsx) lists the places inside an item. Convenience
-// only: each section still checks the role and the server decides every action. Owner: S4.
+// The staff sidebar (Operator OS Option D): Today, then Commercial Work, Delegations, Network and Business, and the
+// All Tools index at the foot. Every workspace section, the owner page and the mission page keep their address;
+// lib/ux/team-map.ts says where each is found and the page draws the segments of a group under its title.
+// Convenience only: each section still checks the role and the server decides every action. Owner: S4.
 import './shells.css';
 import './team-nav.css';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useId, useRef, useSyncExternalStore, type ReactNode } from 'react';
+import { useId, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { OperatorIcon } from '../operator-icon';
 import { useLanguage } from '../language-provider';
 import { translate } from '../../lib/i18n/messages';
 import { subscribeToHash } from '../../lib/address-store';
 import { sectionForSlug } from '../../lib/operator-urls';
 import { currentTeamSection } from '../../lib/ux/shells';
-import { inboxPath } from '../../lib/ux/team-inbox';
 import {
-  itemForPlace,
   menuGroupsFor,
   menuItemForAddress,
   menuItemHref,
-  menuPlacesFor,
-  placeHref,
-  supplyPath,
-  teamItemsFor,
-  teamPins,
-  teamPlacesFor,
-  type TeamItem,
+  menuItemIsOwnPage,
+  type MenuItemKey,
+  type MenuOptions,
   type TeamPlaceId,
 } from '../../lib/ux/team-map';
 import {
@@ -43,20 +36,19 @@ import {
   teamPageForWorkspace,
   type TeamWorkspace,
 } from '../../lib/ux/team-desk-v41';
-import {
-  readPinCounts,
-  readServerPinCounts,
-  subscribePinCounts,
-} from '../../lib/ux/team-pin-counts';
-
-const translated: Partial<
-  Record<TeamItem['key'], Parameters<ReturnType<typeof useLanguage>['t']>[0]>
-> = {
+type Message = Parameters<ReturnType<typeof useLanguage>['t']>[0];
+// The words that have a translation today. Every other label is an English word marked lang="en" until the native
+// review of the new words is done (the review gate is open); no key is added for them.
+const translated: Partial<Record<MenuItemKey, Message>> = {
   today: 'wse.team.today',
   missions: 'wse.team.missions',
   companies: 'wse.team.companies',
   meetings: 'wse.team.meetings',
+  money: 'wse.team.quotes',
+  reports: 'wse.team.reports',
+  inbox: 'wse.shell.inbox',
 };
+const translatedHeadings: Record<string, Message | undefined> = { network: 'wse.team.network' };
 
 type Words = ReturnType<typeof useLanguage>;
 
@@ -75,7 +67,7 @@ function labelFor(
   label: string,
   { t, locale }: Pick<Words, 't' | 'locale'>,
 ): { text: string; words: ReactNode } {
-  const message = translated[key as TeamItem['key']];
+  const message = translated[key as MenuItemKey];
   const text = message ? t(message) : label;
   const untranslated = !message || text === translate('en', message);
   return { text, words: locale !== 'en' && untranslated ? <span lang="en">{text}</span> : text };
@@ -118,40 +110,6 @@ function NavLink({
   );
 }
 
-type SidebarProps = {
-  urls: boolean;
-  ownerPage?: boolean;
-  /** CORRIDRA_UX_OPERATOR_DESK: five groups, Settings and checks, and the pinned queues. */
-  desk?: boolean;
-  /** Report a Problem is offered: only then is its queue pinned. */
-  problemReports?: boolean;
-  /** CORRIDRA_UX_TEAM_DESK_V41: menu v3. Off, the sidebar is the one above this switch, unchanged. */
-  deskV41?: boolean;
-  /** CORRIDRA_SUPPLY_SOURCES: the Supply Sources pages exist, so menu v3 may list Supply. */
-  supply?: boolean;
-  /** Menu v3: the workspaces this person belongs to, as the server read them. Empty when it could not. */
-  workspaces?: readonly TeamWorkspace[];
-};
-
-/** The team sidebar: menu v3 behind CORRIDRA_UX_TEAM_DESK_V41, otherwise the sidebar as it was. */
-export function TeamSidebar({
-  deskV41 = false,
-  supply = false,
-  workspaces = [],
-  ...legacy
-}: SidebarProps) {
-  return deskV41 ? (
-    <TeamMenuV3
-      urls={legacy.urls}
-      supply={supply}
-      problemReports={!!legacy.problemReports}
-      workspaces={workspaces}
-    />
-  ) : (
-    <TeamSidebarV1 {...legacy} />
-  );
-}
-
 // The whole address after the path, for the item that is lit. The Settings sub-tabs change ?tab= without a page load
 // or an event (history.replaceState), so the address is read again after a click or a key inside the page.
 function subscribeToAddress(notify: () => void) {
@@ -168,23 +126,37 @@ function subscribeToAddress(notify: () => void) {
 const readAddress = () => window.location.search + window.location.hash;
 const readServerAddress = () => '';
 
-/**
- * Menu v3 (team desk v4.1, decision 1): Work, People and companies, Results, Admin. Every item is one link; there is
- * no second level and no expander. Which item a role sees and where it leads is lib/ux/team-map.ts (`menuV3`); the
- * addresses are the ones every earlier link used. Inbox shows no number (decision 5): this menu reads no queue.
- */
-function TeamMenuV3({
-  urls,
-  supply,
-  problemReports,
-  workspaces,
-}: {
+type SidebarProps = {
   urls: boolean;
-  supply: boolean;
+  ownerPage?: boolean;
   /** Report a Problem is offered (the Inbox page then has its Problem reports list). */
-  problemReports: boolean;
-  workspaces: readonly TeamWorkspace[];
-}) {
+  problemReports?: boolean;
+  /** CORRIDRA_SUPPLY_SOURCES: the Supply Sources pages exist, so the menu may list Supply. */
+  supply?: boolean;
+  /** The Inbox page exists. Off, Inbox and Programmes open the Settings tabs that hold those lists. */
+  inboxPage?: boolean;
+  /** The applications list is offered, so Delegations has its one row. */
+  programmeApplications?: boolean;
+  invoiceIssuer?: boolean;
+  /** The workspaces this person belongs to, as the server read them. Empty when it could not. */
+  workspaces?: readonly TeamWorkspace[];
+};
+
+/**
+ * The staff menu. Every item is one link; there is no second level and no expander. Which item a role sees and
+ * where it leads is lib/ux/team-map.ts (`staffMap`); the addresses are the ones every earlier link used. Inbox shows
+ * no number (team desk decision 5): this menu reads no queue.
+ */
+export function TeamSidebar({
+  urls,
+  ownerPage = false,
+  problemReports = false,
+  supply = false,
+  inboxPage = true,
+  programmeApplications = false,
+  invoiceIssuer = false,
+  workspaces = [],
+}: SidebarProps) {
   const language = useLanguage();
   const { t, locale } = language;
   const pathname = usePathname() ?? '/operator';
@@ -212,16 +184,51 @@ function TeamMenuV3({
   const search = cut < 0 ? address : address.slice(0, cut);
   const hash = cut < 0 ? '' : address.slice(cut);
   const place = (currentTeamSection(pathname, hash, sectionForSlug) || 'home') as TeamPlaceId;
-  const options = { supply, problemReports };
+  const options: MenuOptions = {
+    supply,
+    problemReports,
+    inboxPage,
+    programmeApplications,
+    ownerPage,
+    invoiceIssuer,
+  };
   const lit = menuItemForAddress({ place, pathname, search, hash }, role, options);
   // As in the sidebar before it: a section word on a page that is not the workspace is a full page change.
   const plain = pathname !== '/operator' && !sectionForSlug(pathname.split('/')[2] ?? '');
+  // After a workspace change, one polite line says where the person is now. Nothing is said for the first workspace.
+  const [known, setKnown] = useState({ id: chosen, said: '' });
+  if (known.id !== chosen) {
+    const name = choices.find((entry) => entry.id === chosen)?.name;
+    setKnown({ id: chosen, said: known.id && name ? `Now in ${name}.` : '' });
+  }
+  const groups = menuGroupsFor(role, options);
+  const renderItem = (item: (typeof groups)[number]['items'][number]) => {
+    const { text, words } = labelFor(item.key, item.label, language);
+    const target = menuItemHref(item, role, urls, tenant, options);
+    // "page" only on the item whose own address is open; "true" when a segment, another queue tab or a page inside
+    // it is open.
+    const own = menuItemIsOwnPage(item, role, place, pathname);
+    const current = lit !== item.key ? undefined : own ? 'page' : 'true';
+    return (
+      <li key={item.key}>
+        <NavLink
+          href={target}
+          name={text}
+          icon={item.icon}
+          plain={plain || !!item.special}
+          current={current}
+        >
+          {words}
+        </NavLink>
+      </li>
+    );
+  };
   return (
     <nav
       id="workspace-navigation"
       tabIndex={-1}
       className="ux-team-sidebar ux-team-menu"
-      data-menu="v3"
+      data-menu="staff"
       aria-label={t('wse.team.nav')}
     >
       {/* The workspace switch sits at the top of the menu, on every team page. */}
@@ -254,8 +261,19 @@ function TeamMenuV3({
           <span>{english(locale, 'All Workspaces')}</span>
         </a>
       </div>
-      {menuGroupsFor(role, options).map((group) => {
+      {groups.map((group) => {
+        // Today and the foot carry no heading: a heading "Today" over a row "Today" would be read twice.
+        if (!group.label)
+          return (
+            <div
+              key={group.key}
+              className={group.key === 'tools' ? 'ux-team-menu-foot' : 'ux-team-menu-top'}
+            >
+              <ul>{group.items.map(renderItem)}</ul>
+            </div>
+          );
         const heading = `${base}-${group.key}`;
+        const message = translatedHeadings[group.key];
         return (
           <div
             key={group.key}
@@ -264,180 +282,15 @@ function TeamMenuV3({
             aria-labelledby={heading}
           >
             <p id={heading} className="ux-team-menu-heading">
-              {english(locale, group.label)}
+              {message && t(message) !== group.label ? t(message) : english(locale, group.label)}
             </p>
-            <ul>
-              {group.items.map((item) => {
-                const { text, words } = labelFor(item.key, item.label, language);
-                const target = menuItemHref(item, role, urls, tenant);
-                const lead = menuPlacesFor(item, role)[0]?.id;
-                // "page" only on the item whose own address is open; "true" when a segment, another queue tab or a
-                // page inside it is open.
-                const own =
-                  item.special === 'supply'
-                    ? pathname === supplyPath
-                    : item.special === 'inbox'
-                      ? pathname === inboxPath
-                      : lead === place && !/^\/operator\/[^/]+\/[^/]+/.test(pathname);
-                const current = lit !== item.key ? undefined : own ? 'page' : 'true';
-                return (
-                  <li key={item.key}>
-                    <NavLink
-                      href={target}
-                      name={text}
-                      icon={item.icon}
-                      plain={plain || !!item.special}
-                      current={current}
-                    >
-                      {words}
-                    </NavLink>
-                  </li>
-                );
-              })}
-            </ul>
+            <ul>{group.items.map(renderItem)}</ul>
           </div>
         );
       })}
-    </nav>
-  );
-}
-
-function TeamSidebarV1({
-  urls,
-  desk = false,
-  problemReports = false,
-}: Omit<SidebarProps, 'deskV41' | 'supply'>) {
-  const language = useLanguage();
-  const { t, locale } = language;
-  const pathname = usePathname() ?? '/operator';
-  const hash = useSyncExternalStore(
-    subscribeToHash,
-    () => window.location.hash,
-    () => '',
-  );
-  const { tenant, role } = useSyncExternalStore(
-    subscribeTeamContext,
-    readTeamContext,
-    readServerTeamContext,
-  );
-  const counts = useSyncExternalStore(subscribePinCounts, readPinCounts, readServerPinCounts);
-  const section = currentTeamSection(pathname, hash, sectionForSlug);
-  const place = (section || 'home') as TeamPlaceId;
-  const current = itemForPlace(place, role, desk);
-  const adminNote = useId();
-  const admin = useRef<HTMLDetailsElement | null>(null);
-  // The Admin group opens by itself on one of its pages, so a deep link lands visibly.
-  useEffect(() => {
-    if (admin.current && current === 'admin') admin.current.open = true;
-  }, [current]);
-  // A section word on a mission page, the owner page or a `#` link is a full page change: the
-  // workspace reads the address once, so a soft change could show the old section.
-  const plain = pathname !== '/operator' && !sectionForSlug(pathname.split('/')[2] ?? '');
-  // The visible words of an item, in the chosen language where one exists; also its tooltip.
-  const labelText = (item: TeamItem): string => labelFor(item.key, item.label, language).text;
-  const label = (item: TeamItem): ReactNode => labelFor(item.key, item.label, language).words;
-  type Current = 'page' | 'true' | undefined;
-  /** "page" only on the link of the page itself; a parent of the current page is "true". */
-  const mark = (own: boolean, parent: boolean): Current =>
-    own ? 'page' : parent ? 'true' : undefined;
-  const link = (
-    key: string,
-    text: ReactNode,
-    name: string,
-    icon: string | null,
-    target: string,
-    current: Current,
-  ) => (
-    <NavLink key={key} href={target} name={name} icon={icon} plain={plain} current={current}>
-      {text}
-    </NavLink>
-  );
-  const items = teamItemsFor(role, desk);
-  const pins = desk ? teamPins(role, problemReports, urls, tenant) : [];
-  const daily = items.filter((item) => item.key !== 'admin');
-  const adminItem = items.find((item) => item.key === 'admin');
-  return (
-    <nav
-      id="workspace-navigation"
-      tabIndex={-1}
-      className="ux-team-sidebar"
-      data-desk={desk ? 'true' : undefined}
-      aria-label={t('wse.team.nav')}
-    >
-      <ul>
-        {daily.map((item) => {
-          const first = teamPlacesFor(item, role)[0];
-          if (!first) return null;
-          return (
-            <li key={item.key}>
-              {link(
-                item.key,
-                label(item),
-                labelText(item),
-                item.icon,
-                placeHref(first.id, urls, tenant),
-                mark(place === first.id, current === item.key),
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      {adminItem ? (
-        <details ref={admin} className="ux-team-group" open={current === 'admin'}>
-          <summary
-            title={labelText(adminItem)}
-            aria-describedby={adminNote}
-            aria-current={current === 'admin' ? 'true' : undefined}
-          >
-            <OperatorIcon name={adminItem.icon} />
-            <span>{label(adminItem)}</span>
-            {/* The board's caption. Hidden from the name (the name stays "Admin") and read as its description. */}
-            <small id={adminNote} className="ux-team-caption" aria-hidden="true">
-              {english(locale, 'Owner and admin')}
-            </small>
-            <OperatorIcon name="chevron" className="ux-team-chevron" />
-          </summary>
-          <ul>
-            {teamPlacesFor(adminItem, role).map((entry) => (
-              <li key={entry.id}>
-                {link(
-                  entry.id,
-                  english(locale, entry.label),
-                  entry.label,
-                  null,
-                  placeHref(entry.id, urls, tenant),
-                  mark(
-                    place === entry.id,
-                    entry.id === 'workspace-settings' &&
-                      (place === 'ops-center' || place === 'owner'),
-                  ),
-                )}
-              </li>
-            ))}
-          </ul>
-        </details>
-      ) : null}
-      {pins.length > 0 ? (
-        <ul className="ux-team-pins" aria-label="Queues">
-          {pins.map((pin) => {
-            const count = pin.id === 'problem-reports' ? counts.problemReports : counts.erasure;
-            const text =
-              count === null
-                ? null
-                : pin.id === 'erasure' && counts.erasureAtLeast
-                  ? `${count}+`
-                  : count;
-            return (
-              <li key={pin.id}>
-                <a href={pin.href} title={pin.label}>
-                  <span>{english(locale, pin.label)}</span>
-                  {text !== null ? <span className="ux-team-pin-count">{text}</span> : null}
-                </a>
-              </li>
-            );
-          })}
-        </ul>
-      ) : null}
+      <p className="sr-only" role="status" lang={locale !== 'en' ? 'en' : undefined}>
+        {known.said}
+      </p>
     </nav>
   );
 }

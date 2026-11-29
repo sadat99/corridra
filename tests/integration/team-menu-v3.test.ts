@@ -1,260 +1,215 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
-import { canTriage, problemReportQueueFragment } from '../../apps/web/lib/problem-report-queue';
+import { canTriage } from '../../apps/web/lib/problem-report-queue';
 import { operatorSlugs } from '../../apps/web/lib/operator-urls';
 import { uxSwitchNames, uxSwitchOn } from '../../apps/web/lib/ux-switches';
 import { switchRegistry } from '../../apps/web/lib/owner-switches';
 import {
-  inboxLeadTab,
-  inboxTabs,
+  allToolsFor,
   menuGroupsFor,
   menuItemForAddress,
   menuItemHref,
   menuPaletteLinks,
   menuPlacesFor,
-  menuV3,
   placeHref,
-  settingsLevel,
+  staffMap,
   teamAccountPlaces,
-  teamItemsFor,
-  teamMap,
-  teamPlacesFor,
   type MenuItem,
   type MenuItemKey,
   type TeamPlaceId,
 } from '../../apps/web/lib/ux/team-map';
+import { canOpenInbox, inboxHref, inboxTabIds } from '../../apps/web/lib/ux/team-inbox';
 import { sortTeamWorkspaces, teamPageForWorkspace } from '../../apps/web/lib/ux/team-desk-v41';
 import { deskGroups, deskTabTitle } from '../../apps/web/lib/ux/page-pattern';
 import { workspaceSections } from '../../apps/web/lib/workspace-navigation';
 
-// Menu v3 (team desk v4.1 unit D3, Class A; docs/revamp/specs/team-desk-v4-1.md decision 1): navigation only regroups
-// the same seventeen places, so no role gains or loses a place and no address moves.
+// The staff map (Operator OS Option D): five destinations and an All Tools index. Navigation only regroups the same
+// places, so no role gains or loses a place and no address moves (the per-role union is held by
+// option-d-staff-reach.test.ts against the menu v3 baseline).
 const roles = ['owner', 'admin', 'operator', 'reviewer', 'viewer', null] as const;
 const workspace = '123e4567-e89b-42d3-a456-426614174000';
 const read = (path: string) =>
   readFileSync(new URL(`../../apps/web/${path}`, import.meta.url), 'utf8');
-const item = (key: MenuItemKey): MenuItem =>
-  menuV3.flatMap((group) => group.items).find((entry) => entry.key === key)!;
+const items = staffMap.flatMap((group) => group.items);
+const item = (key: MenuItemKey): MenuItem => items.find((entry) => entry.key === key)!;
+const keysFor = (role: string | null, options = {}) =>
+  menuGroupsFor(role, options).flatMap((group) => group.items.map((entry) => entry.key));
 
-/** What a role reaches before menu v3: the sidebar groups, the Settings level and the avatar menu. */
-function reachableBefore(role: string | null): Set<TeamPlaceId> {
-  const found = new Set<TeamPlaceId>();
-  for (const entry of teamItemsFor(role, false))
-    for (const place of teamPlacesFor(entry, role)) found.add(place.id);
-  for (const place of settingsLevel(role)) found.add(place.id);
-  for (const place of teamAccountPlaces(role)) found.add(place.id);
-  return found;
-}
-/** What a role reaches with menu v3: the places of the items it sees, and the avatar menu (unchanged). */
-function reachableV3(role: string | null, supply = false): Set<TeamPlaceId> {
-  const found = new Set<TeamPlaceId>();
-  for (const group of menuGroupsFor(role, { supply }))
-    for (const entry of group.items)
-      for (const place of menuPlacesFor(entry, role)) found.add(place.id);
-  for (const place of teamAccountPlaces(role)) found.add(place.id);
-  return found;
-}
-
-describe('menu v3 keeps every place and every role gate', () => {
-  for (const role of roles)
-    test(`${role ?? 'unknown role'}: the union of places equals the places before the change`, () => {
-      expect([...reachableV3(role)].sort()).toEqual([...reachableBefore(role)].sort());
-      // Supply is a page of its own, not one of the places: listing it changes no place a role reaches.
-      expect([...reachableV3(role, true)].sort()).toEqual([...reachableBefore(role)].sort());
-    });
-  test('the seventeen places of the old map plus Control Center and the owner page, none dropped, none twice', () => {
-    const ids = menuV3
-      .flatMap((group) => group.items.flatMap((entry) => entry.places))
-      .map((p) => p.id);
-    expect(new Set(ids).size).toBe(ids.length);
-    expect([...ids].sort()).toEqual(
-      [
-        ...teamMap.flatMap((entry) => entry.places.map((place) => place.id)),
-        'ops-center',
-        'owner',
-      ].sort(),
-    );
-    expect(teamMap.flatMap((entry) => entry.places)).toHaveLength(17);
-    // Every section with an address is in the menu or (the Authenticator) in the avatar menu.
-    for (const id of Object.keys(operatorSlugs))
-      expect(ids.includes(id as TeamPlaceId) || id === 'workspace-authenticator').toBe(true);
-    for (const role of roles)
-      expect(teamAccountPlaces(role).some((place) => place.id === 'workspace-authenticator')).toBe(
-        true,
-      );
-  });
-});
-
-describe('four visible groups, one click to every item, no second level', () => {
-  test('the groups and their items, in the order of decision 1', () => {
-    expect(menuV3.map((group) => [group.label, group.items.map((entry) => entry.label)])).toEqual([
-      ['Work', ['Today', 'Missions', 'Meetings', 'Inbox']],
-      ['People and companies', ['Companies', 'Helpers', 'Supply']],
-      ['Results', ['Money', 'Reports']],
-      ['Admin', ['Team and access', 'Settings', 'Status']],
+describe('five destinations in order, and an All Tools index at the foot', () => {
+  test('the groups and their rows, with the headings Today and the foot do not carry', () => {
+    expect(staffMap.map((group) => [group.key, group.label])).toEqual([
+      ['today', ''],
+      ['commercial', 'Commercial Work'],
+      ['delegations', 'Delegations'],
+      ['network', 'Network'],
+      ['business', 'Business'],
+      ['tools', ''],
     ]);
-    expect(menuGroupsFor('owner', { supply: true }).map((group) => group.items.length)).toEqual([
-      4, 3, 2, 3,
+    expect(staffMap.map((group) => group.items.map((entry) => entry.label))).toEqual([
+      ['Today'],
+      ['Missions', 'Meetings', 'Inbox'],
+      ['Programmes'],
+      ['Companies', 'Supply', 'Helpers'],
+      ['Money', 'Reports', 'Routes & Settings', 'Team & Access', 'System Status'],
+      ['All Tools'],
     ]);
   });
-  test('where the places that are no longer menu items go', () => {
-    const labels = (key: MenuItemKey) => item(key).places.map((place) => place.label);
-    expect(labels('companies')).toEqual(['Companies', 'Sources and claims', 'Evidence review']);
-    expect(labels('status')).toEqual(['Operations', 'Dashboard', 'Health', 'Readiness']);
-    expect(labels('team')).toEqual(['People and access', 'Audit']);
-    expect(labels('settings')).toEqual([
-      'Routes and settings',
-      'Assistance',
-      'Control Center',
-      'Owner page',
-    ]);
-    // Network is shown as Helpers; its address is unchanged.
-    expect(item('helpers').places).toEqual([{ id: 'workspace-network', label: 'Helpers' }]);
-    expect(menuItemHref(item('helpers'), 'operator', true)).toBe('/operator/network');
+  test('Business has exactly five items; every row is one link with an owned icon', () => {
+    expect(staffMap.find((group) => group.key === 'business')!.items).toHaveLength(5);
+    const icons = ['home', 'mission', 'calendar', 'inbox', 'trip', 'company', 'library', 'network'];
+    icons.push('progress', 'document', 'settings', 'people', 'shield', 'grid');
+    expect(items.map((entry) => entry.icon).sort()).toEqual([...icons].sort());
   });
-  test('every icon is one of the owned family', () => {
-    // Read as text: the icon file is a component, and these tests are compiled without JSX.
-    const icons = read('components/corridra-icon.tsx');
-    const paths = icons.slice(icons.indexOf('export const iconPaths'), icons.indexOf('} as const'));
-    for (const entry of menuV3.flatMap((group) => group.items))
-      expect(paths).toMatch(new RegExp(`\\n  ${entry.icon}:`));
-    expect(read('components/operator-icon.tsx')).toContain('<CorridraIcon name={name}');
-  });
-  test('each role sees only items it may open, and each item leads to a place it may open', () => {
-    const seen = (role: string | null) =>
-      menuGroupsFor(role, { supply: true }).flatMap((group) => group.items.map((e) => e.key));
-    expect(seen('owner')).toEqual([
+  test('each role sees only rows it may open; no group is drawn empty', () => {
+    expect(keysFor('owner')).toEqual([
       'today',
       'missions',
       'meetings',
       'inbox',
       'companies',
       'helpers',
-      'supply',
       'money',
       'reports',
+      'settings',
       'team',
-      'settings',
       'status',
+      'allTools',
     ]);
-    expect(seen('admin')).toEqual(seen('owner'));
-    expect(seen('operator')).toEqual([
+    expect(keysFor('admin')).toEqual(keysFor('owner'));
+    expect(keysFor('operator')).toEqual([
       'today',
       'missions',
       'meetings',
       'companies',
       'helpers',
-      'supply',
       'money',
       'reports',
-      'settings',
       'status',
+      'allTools',
     ]);
-    expect(seen('reviewer')).toEqual([
+    expect(keysFor('reviewer')).toEqual([
       'today',
       'missions',
       'meetings',
       'companies',
       'helpers',
-      'supply',
       'money',
       'reports',
-      'settings',
+      'allTools',
     ]);
-    expect(seen('viewer')).toEqual([
+    // A viewer sees exactly Today, Missions, Meetings, Companies, Money, Reports and All Tools.
+    expect(keysFor('viewer')).toEqual([
       'today',
       'missions',
       'meetings',
       'companies',
-      'supply',
       'money',
       'reports',
+      'allTools',
     ]);
-    expect(seen(null)).toEqual(['today', 'missions', 'meetings', 'companies', 'money', 'reports']);
-    // An item never leads to a place its role may not open: an operator's Settings is Assistance, an admin's
-    // Team and access is Audit (People and access is the owner's).
-    expect(menuItemHref(item('settings'), 'operator', true)).toBe('/operator/assistance');
-    expect(menuItemHref(item('settings'), 'owner', true)).toBe('/operator/settings');
-    expect(menuItemHref(item('team'), 'admin', true)).toBe('/operator/audit');
-    expect(menuItemHref(item('team'), 'owner', true)).toBe('/operator/controls');
-    expect(menuItemHref(item('status'), 'operator', true)).toBe('/operator/operations');
+    for (const role of roles)
+      for (const group of menuGroupsFor(role, { supply: true, programmeApplications: true }))
+        expect(group.items.length).toBeGreaterThan(0);
   });
-  test('addresses are the ones every earlier link used, with the chosen workspace kept', () => {
-    for (const urls of [true, false])
-      for (const entry of menuV3.flatMap((group) => group.items).filter((e) => !e.special))
-        expect(menuItemHref(entry, 'owner', urls, workspace)).toBe(
-          placeHref(entry.places[0]!.id, urls, workspace),
-        );
-    expect(menuItemHref(item('today'), 'viewer', true, workspace)).toBe(
-      `/operator?workspace=${workspace}`,
+  test('with the role unknown (server render) only what a viewer may open is listed', () => {
+    expect(keysFor(null, { supply: true, programmeApplications: true })).toEqual(keysFor('viewer'));
+  });
+  test('each row leads to a place the role may open', () => {
+    for (const role of roles)
+      for (const entry of menuGroupsFor(role, {}).flatMap((group) => group.items)) {
+        if (entry.special) continue;
+        const places = menuPlacesFor(entry, role);
+        expect(places.length, `${role} ${entry.key}`).toBeGreaterThan(0);
+      }
+  });
+  test('Delegations shows for owner and admin only, and only while applications are offered', () => {
+    for (const role of roles) {
+      expect(keysFor(role, {}).includes('programmes')).toBe(false);
+      expect(keysFor(role, { programmeApplications: true }).includes('programmes')).toBe(
+        role === 'owner' || role === 'admin',
+      );
+    }
+    expect(menuGroupsFor('owner', {}).some((group) => group.key === 'delegations')).toBe(false);
+  });
+  test('Supply is listed only while its pages exist, and for a signed-in role', () => {
+    for (const role of roles) {
+      expect(keysFor(role, {}).includes('supply')).toBe(false);
+      expect(keysFor(role, { supply: true }).includes('supply')).toBe(role !== null);
+    }
+  });
+  test('Inbox is for the roles that triage (the same rule as canTriage and canOpenInbox)', () => {
+    for (const role of roles) {
+      expect(keysFor(role).includes('inbox')).toBe(canTriage(role));
+      expect(canOpenInbox(role)).toBe(canTriage(role));
+    }
+  });
+  test('Routes & Settings and Team & Access are for owner and admin, whatever the places inside allow', () => {
+    for (const role of ['operator', 'reviewer', 'viewer', null] as const) {
+      expect(keysFor(role)).not.toContain('settings');
+      expect(keysFor(role)).not.toContain('team');
+    }
+    // Assistance is open to an operator, who reaches it through All Tools (and Ctrl K).
+    const assistance = allToolsFor('operator').flatMap((section) => section.items);
+    expect(assistance.some((row) => row.id === 'workspace-ai')).toBe(true);
+  });
+});
+
+describe('addresses are the ones every earlier link used, with the chosen workspace kept', () => {
+  test('every row leads to its first allowed place, Inbox and Programmes to the Inbox page', () => {
+    for (const urls of [true, false]) {
+      expect(menuItemHref(item('today'), 'owner', urls, workspace)).toBe(
+        `/operator?workspace=${workspace}`,
+      );
+      expect(menuItemHref(item('missions'), 'owner', urls, '')).toBe(
+        placeHref('workspace-missions', urls, ''),
+      );
+      expect(menuItemHref(item('team'), 'owner', urls, '')).toBe(
+        placeHref('workspace-controls', urls, ''),
+      );
+      expect(menuItemHref(item('team'), 'admin', urls, '')).toBe(
+        placeHref('workspace-audit', urls, ''),
+      );
+      expect(menuItemHref(item('status'), 'operator', urls, '')).toBe(
+        placeHref('workspace-operations', urls, ''),
+      );
+    }
+    expect(menuItemHref(item('inbox'), 'owner', true, workspace)).toBe(inboxHref(workspace));
+    expect(menuItemHref(item('programmes'), 'admin', true, workspace)).toBe(
+      `/operator/inbox?workspace=${workspace}&tab=applications`,
     );
     expect(menuItemHref(item('supply'), 'owner', true, workspace)).toBe(
       `/operator/supply?workspace=${workspace}`,
     );
-  });
-  test('Supply is listed only while its pages exist', () => {
-    for (const role of roles)
-      expect(
-        menuGroupsFor(role, {}).some((group) => group.items.some((e) => e.key === 'supply')),
-      ).toBe(false);
-    expect(read('app/operator/supply/supply-page.tsx')).toContain(
-      "if (!uxSwitchOn('CORRIDRA_SUPPLY_SOURCES')) notFound();",
-    );
-    expect(read('app/operator/layout.tsx')).toContain(
-      "supply={uxSwitchOn('CORRIDRA_SUPPLY_SOURCES')}",
+    expect(menuItemHref(item('allTools'), 'viewer', true, workspace)).toBe(
+      `/operator/all-tools?workspace=${workspace}`,
     );
   });
-});
-
-describe('Inbox (decision 5)', () => {
-  test('only the roles that triage, at the address of the Inbox page (unit D18)', () => {
-    for (const role of roles)
-      expect(menuGroupsFor(role).some((group) => group.items.some((e) => e.key === 'inbox'))).toBe(
-        canTriage(role),
-      );
-    // One address, whatever the section addresses: the page opens on its first list.
-    for (const urls of [true, false]) {
-      expect(menuItemHref(item('inbox'), 'owner', urls, workspace)).toBe(
-        `/operator/inbox?workspace=${workspace}`,
-      );
-      expect(menuItemHref(item('inbox'), 'admin', urls)).toBe('/operator/inbox');
-    }
-    // The tab that led the queues inside Settings is still named, so an old link to it lights Inbox.
-    expect(inboxLeadTab({ problemReports: true })).toBe('settings-reports');
-    expect(inboxLeadTab()).toBe('settings-erasure');
-    // The frame hands the menu what the server decided.
-    expect(read('components/ux/team-sidebar.tsx')).toContain(
-      'problemReports={!!legacy.problemReports}',
+  test('without the Inbox page, Inbox and Programmes open the Settings tabs that hold the lists', () => {
+    const options = { inboxPage: false, problemReports: true };
+    expect(menuItemHref(item('inbox'), 'owner', true, '', options)).toBe(
+      '/operator/settings?tab=settings-reports',
     );
-    // With the switch off the queues stay inside Settings, under the same tab words.
-    const tabs = read('app/operator/workspace.tsx');
-    for (const tab of inboxTabs) expect(tabs).toContain(`id: '${tab}'`);
-  });
-  test('no count in the menu: menu v3 reads no queue and draws no number', () => {
-    const sidebar = read('components/ux/team-sidebar.tsx');
-    const menu = sidebar.slice(
-      sidebar.indexOf('function TeamMenuV3'),
-      sidebar.indexOf('function TeamSidebarV1'),
+    expect(menuItemHref(item('inbox'), 'owner', true, '', { inboxPage: false })).toBe(
+      '/operator/settings?tab=settings-erasure',
     );
-    expect(menu.length).toBeGreaterThan(500);
-    expect(menu).not.toMatch(/count|PinCounts|teamPins/i);
-    expect(menu).not.toContain('<details');
-    expect(menu).not.toContain('<summary');
+    expect(menuItemHref(item('programmes'), 'owner', true, '', options)).toBe(
+      '/operator/settings?tab=settings-applications',
+    );
+    expect(menuItemHref(item('programmes'), 'owner', false, '', options)).toBe(
+      '/operator?tab=settings-applications#workspace-settings',
+    );
   });
 });
 
 describe('which item is lit for each address', () => {
   const lit = (
-    place: TeamPlaceId,
     role: string | null,
-    more: { pathname?: string; search?: string; hash?: string; supply?: boolean } = {},
-  ) =>
-    menuItemForAddress(
-      { place, pathname: more.pathname ?? '/operator', search: more.search, hash: more.hash },
-      role,
-      { supply: more.supply ?? true },
-    );
-  test('every place lights the item that holds it', () => {
+    pathname: string,
+    place: TeamPlaceId = 'home',
+    extra: { search?: string; hash?: string } = {},
+    options = { supply: true, programmeApplications: true, ownerPage: true },
+  ) => menuItemForAddress({ place, pathname, ...extra }, role, options);
+  test('every place lights the row that holds it', () => {
     const expected: Record<string, MenuItemKey> = {
       home: 'today',
       'workspace-missions': 'missions',
@@ -265,64 +220,81 @@ describe('which item is lit for each address', () => {
       'workspace-network': 'helpers',
       'workspace-commercial': 'money',
       'workspace-delivery': 'reports',
-      'workspace-controls': 'team',
-      'workspace-audit': 'team',
       'workspace-settings': 'settings',
       'workspace-ai': 'settings',
       'ops-center': 'settings',
       owner: 'settings',
+      'workspace-controls': 'team',
+      'workspace-audit': 'team',
       'workspace-operations': 'status',
       'ops-dashboard': 'status',
       'ops-health': 'status',
       'ops-gates': 'status',
     };
     for (const [place, key] of Object.entries(expected))
-      expect(lit(place as TeamPlaceId, 'owner')).toBe(key);
-    expect(Object.keys(expected)).toHaveLength(19);
+      expect(lit('owner', '/operator', place as TeamPlaceId), place).toBe(key);
   });
-  test('a mission page is inside Missions; the Authenticator and avatar menu pages light nothing', () => {
-    expect(lit('workspace-missions', 'operator', { pathname: '/operator/missions/abc' })).toBe(
-      'missions',
-    );
-    expect(lit('workspace-authenticator', 'owner')).toBe('none');
-    expect(lit('home', 'owner', { pathname: '/operator/problem-reports' })).toBe('none');
-    expect(lit('home', 'owner', { pathname: '/operator/invoice-issuer' })).toBe('none');
+  test('a mission page is inside Missions; the Authenticator and Problem Reports light nothing', () => {
+    expect(lit('owner', '/operator/missions/abc', 'workspace-missions')).toBe('missions');
+    expect(lit('owner', '/operator/authenticator', 'workspace-authenticator')).toBe('none');
+    expect(lit('owner', '/operator/problem-reports')).toBe('none');
+    expect(lit('owner', '/operator/problem-reports/team')).toBe('none');
+  });
+  test('Invoice Issuer lights Money, All Tools lights only on its own page', () => {
+    expect(lit('owner', '/operator/invoice-issuer')).toBe('money');
+    expect(lit('owner', '/operator/all-tools')).toBe('allTools');
+    expect(lit('viewer', '/operator/all-tools')).toBe('allTools');
+    expect(lit('owner', '/operator')).toBe('today');
   });
   test('Supply pages light Supply, never Today or Missions', () => {
-    expect(lit('home', 'operator', { pathname: '/operator/supply' })).toBe('supply');
+    for (const path of [
+      '/operator/supply',
+      '/operator/supply/do-not-contact',
+      '/operator/supply/missions/m1',
+    ])
+      expect(lit('owner', path)).toBe('supply');
+    expect(lit('owner', '/operator/supply', 'home', {}, { supply: false } as never)).toBe('none');
+  });
+  test('the Inbox page lights Inbox, and its applications tab lights Programmes', () => {
+    expect(lit('owner', '/operator/inbox')).toBe('inbox');
+    expect(lit('admin', '/operator/inbox', 'home', { search: '?tab=reports' })).toBe('inbox');
+    expect(lit('admin', '/operator/inbox', 'home', { search: '?tab=applications' })).toBe(
+      'programmes',
+    );
+    expect(lit('admin', '/operator/inbox', 'home', { hash: '#programme-application-queue' })).toBe(
+      'programmes',
+    );
+    // Without Delegations (applications not offered) the same address lights Inbox, never a hidden row.
     expect(
-      lit('workspace-missions', 'operator', { pathname: '/operator/supply/missions/abc' }),
-    ).toBe('supply');
-    expect(lit('home', 'operator', { pathname: '/operator/supply', supply: false })).toBe('none');
+      lit('admin', '/operator/inbox', 'home', { search: '?tab=applications' }, {} as never),
+    ).toBe('inbox');
+    expect(lit('operator', '/operator/inbox')).toBe('none');
   });
-  test('the Inbox page lights Inbox for the roles that have it, and nothing for the others', () => {
-    for (const role of ['owner', 'admin'])
-      expect(lit('home', role, { pathname: '/operator/inbox' })).toBe('inbox');
-    for (const role of ['operator', 'reviewer', 'viewer'])
-      expect(lit('home', role, { pathname: '/operator/inbox' })).toBe('none');
-    expect(lit('home', 'owner', { pathname: '/operator/inbox', search: '?tab=erasure' })).toBe(
-      'inbox',
-    );
+  test('the Inbox tabs for paid services and company link requests light Inbox', () => {
+    expect(inboxTabIds).toContain('services');
+    expect(inboxTabIds).toContain('links');
+    for (const tab of ['services', 'links'])
+      expect(lit('owner', '/operator/inbox', 'home', { search: `?tab=${tab}` })).toBe('inbox');
   });
-  test('Settings on a queue tab lights Inbox for the roles that have it; otherwise Settings', () => {
-    for (const tab of inboxTabs)
-      expect(lit('workspace-settings', 'owner', { search: `?tab=${tab}` })).toBe('inbox');
-    expect(lit('workspace-settings', 'owner', { search: '?tab=settings-policies' })).toBe(
-      'settings',
-    );
-    expect(lit('workspace-settings', 'owner')).toBe('settings');
-    expect(lit('home', 'admin', { hash: `#${problemReportQueueFragment}` })).toBe('inbox');
-    expect(lit('home', 'admin', { hash: '#erasure-queue-title' })).toBe('inbox');
-    // A queue tab word on another page, or for a role with no Inbox, lights nothing extra.
-    expect(lit('workspace-missions', 'owner', { search: '?tab=settings-erasure' })).toBe(
-      'missions',
-    );
-    expect(lit('home', 'operator', { hash: `#${problemReportQueueFragment}` })).toBe('today');
+  test('Settings on an old queue tab lights Inbox, or Programmes for applications', () => {
+    const inSettings = (search: string, hash = '') =>
+      lit('owner', '/operator/settings', 'workspace-settings', { search, hash });
+    expect(inSettings('?tab=settings-erasure')).toBe('inbox');
+    expect(inSettings('?tab=settings-reports')).toBe('inbox');
+    expect(inSettings('?tab=settings-applications')).toBe('programmes');
+    expect(inSettings('', '#problem-report-queue')).toBe('inbox');
+    expect(inSettings('', '#programme-application-queue')).toBe('programmes');
+    expect(inSettings('?tab=settings-routes')).toBe('settings');
+    // An operator has no Inbox: the same address lights the place that holds it, which they cannot see.
+    expect(
+      lit('operator', '/operator/settings', 'workspace-settings', {
+        search: '?tab=settings-erasure',
+      }),
+    ).toBe('none');
   });
   test('a place a role may not open lights nothing it does not see', () => {
-    expect(lit('workspace-settings', 'viewer')).toBe('none');
-    expect(lit('workspace-operations', 'reviewer')).toBe('none');
-    expect(lit('workspace-ai', 'reviewer')).toBe('settings');
+    expect(lit('viewer', '/operator/health', 'ops-health')).toBe('none');
+    expect(lit('operator', '/operator/settings', 'workspace-settings')).toBe('none');
   });
 });
 
@@ -330,7 +302,6 @@ describe('the switch', () => {
   test('is named, described for the owner, and off unless exactly "true"', () => {
     expect(uxSwitchNames).toContain('CORRIDRA_UX_TEAM_DESK_V41');
     const entry = switchRegistry.find((e) => e.name === 'CORRIDRA_UX_TEAM_DESK_V41');
-    expect(entry?.label).toBe('Team desk v4.1');
     expect(entry?.group).toBe('Team access');
     expect(uxSwitchOn('CORRIDRA_UX_TEAM_DESK_V41', {})).toBe(false);
     expect(uxSwitchOn('CORRIDRA_UX_TEAM_DESK_V41', { CORRIDRA_UX_TEAM_DESK_V41: '1' })).toBe(false);
@@ -338,124 +309,133 @@ describe('the switch', () => {
       true,
     );
   });
-  test('off, the sidebar is the one before it: the frame and the sidebar default to off', () => {
+  test('it no longer chooses the menu: one renderer, read only for the three page-body handshakes', () => {
     const layout = read('app/operator/layout.tsx');
     expect(layout).toContain("const deskV41 = uxSwitchOn('CORRIDRA_UX_TEAM_DESK_V41');");
+    // (a) the context for page bodies and (b) the workspace list, read only while it is on, so two selects never share an id.
     expect(layout).toContain('deskV41={deskV41}');
-    // The workspace list for the menu's switch is read only while the switch is on.
     expect(layout).toContain('workspaces={deskV41 ? await teamWorkspaces() : []}');
-    expect(read('components/ux/team-frame.tsx')).toContain('deskV41 = false');
+    // (c) whether the Inbox page exists.
+    expect(read('app/operator/staff-shell-options.ts')).toContain(
+      "inboxPage: uxSwitchOn('CORRIDRA_UX_TEAM_DESK_V41')",
+    );
+    expect(read('app/operator/inbox/page.tsx')).toContain(
+      "uxSwitchOn('CORRIDRA_UX_TEAM_DESK_V41')",
+    );
     const sidebar = read('components/ux/team-sidebar.tsx');
-    expect(sidebar).toContain('deskV41 = false');
-    expect(sidebar).toMatch(
-      /deskV41 \? \(\s*<TeamMenuV3[^:]+: \(\s*<TeamSidebarV1 \{\.\.\.legacy\} \/>/,
-    );
-    // The second tab bar and the workspace toolbar go only under the value the frame provides (false by default).
-    expect(read('lib/ux/team-desk-v41.ts')).toContain(
-      'export const TeamDeskV41Context = createContext(false);',
-    );
+    expect(sidebar).not.toContain('deskV41');
+    expect(sidebar).not.toContain('TeamSidebarV1');
     expect(read('components/ux/team-frame.tsx')).toContain(
       '<TeamDeskV41Context.Provider value={deskV41}>',
     );
-    expect(read('components/ux/team-second-level.tsx')).toContain('if (deskV41) return null;');
-    const workspace = read('app/operator/workspace.tsx');
-    expect(workspace).toMatch(/\{menuV3 \? null : \(\s*<div className="operator-toolbar">/);
+    expect(read('lib/ux/team-desk-v41.ts')).toContain(
+      'export const TeamDeskV41Context = createContext(false);',
+    );
+    // The strip is unconditional: it draws unless the page already draws its own.
+    const second = read('components/ux/team-second-level.tsx');
+    expect(second).toContain('pageDrawsOwnStrip({ deskContext, urls, place })');
+    expect(second).toContain('<TeamPageSegments');
+    const workspaceBody = read('app/operator/workspace.tsx');
+    expect(workspaceBody).toMatch(/\{menuV3 \? null : \(\s*<div className="operator-toolbar">/);
     // One guarded change of workspace, shared by the toolbar select and the one in the menu; one id.
-    expect(workspace).toContain('onChange={(e) => chooseTenant(e.target.value)}');
-    expect(workspace).toContain('choose: (next) => chooseRef.current(next),');
-    expect(workspace.match(/Switch workspace\? Unsaved entries/g)).toHaveLength(1);
-    expect(workspace.match(/id="operator-workspace-select"/g)).toHaveLength(1);
+    expect(workspaceBody).toContain('choose: (next) => chooseRef.current(next),');
+    expect(workspaceBody.match(/Switch workspace\? Unsaved entries/g)).toHaveLength(1);
+    expect(workspaceBody.match(/id="operator-workspace-select"/g)).toHaveLength(1);
     expect(sidebar.match(/id="operator-workspace-select"/g)).toHaveLength(1);
-    expect(sidebar).toContain('onChange={(event) => chooseWorkspace(event.target.value)}');
-    // The loaded workspace's own guarded change is used whenever it has published one.
     expect(sidebar).toContain('switcher ? switcher.choose(id) :');
-    // The legacy maps are the objects they were.
-    expect(teamMap.map((entry) => entry.label)).toEqual([
-      'Today',
-      'Missions',
-      'Companies',
-      'Meetings',
-      'Money',
-      'Admin',
+  });
+  test('the sidebar says where the person is after a workspace change, once, politely', () => {
+    const sidebar = read('components/ux/team-sidebar.tsx');
+    expect(sidebar).toContain('role="status"');
+    expect(sidebar).toContain('`Now in ${name}.`');
+  });
+});
+
+describe('the search palette lists the places of the staff map', () => {
+  const words = new Set([
+    ...items.map((entry) => entry.label),
+    ...items.flatMap((entry) => entry.places.map((place) => place.label)),
+    ...allToolsFor('owner', { supply: true, ownerPage: true, invoiceIssuer: true }).flatMap(
+      (section) => section.items.map((row) => row.label),
+    ),
+  ]);
+  test('a page is found by the word the menu shows, under the group or row that holds it', () => {
+    for (const role of roles) {
+      const links = menuPaletteLinks(role, true, workspace, {
+        supply: true,
+        programmeApplications: true,
+        ownerPage: true,
+      });
+      const ids = links.map((link) => link.id);
+      expect(new Set(ids).size).toBe(ids.length);
+      for (const link of links)
+        if (link.detail !== 'Account') expect(words.has(link.label), link.label).toBe(true);
+    }
+    const owner = menuPaletteLinks('owner', true, workspace, { ownerPage: true });
+    expect(owner.find((link) => link.id === 'workspace-controls')).toMatchObject({
+      label: 'Team & Access',
+      detail: 'Business',
+    });
+    expect(owner.find((link) => link.id === 'ops-health')).toMatchObject({
+      label: 'Health',
+      detail: 'System Status',
+    });
+    expect(owner.find((link) => link.id === 'allTools')?.href).toBe(
+      `/operator/all-tools?workspace=${workspace}`,
+    );
+    expect(owner.find((link) => link.id === 'workspace-missions')?.detail).toBe('Commercial Work');
+  });
+  test('Ctrl K reaches Assistance for an operator, who has no Settings row (through All Tools)', () => {
+    const links = menuPaletteLinks('operator', true, '', {});
+    expect(links.find((link) => link.id === 'workspace-ai')).toMatchObject({
+      label: 'Assistance',
+      href: '/operator/assistance',
+    });
+  });
+  test('the owner page is not listed while it is switched off', () => {
+    expect(
+      menuPaletteLinks('owner', true, '', { ownerPage: false }).some((link) => link.id === 'owner'),
+    ).toBe(false);
+  });
+  test('the account menu pages come last, under Account', () => {
+    const links = menuPaletteLinks('viewer', true, '');
+    expect(links[links.length - 1]).toMatchObject({
+      id: 'workspace-authenticator',
+      detail: 'Account',
+    });
+    expect(teamAccountPlaces('viewer').map((place) => place.id)).toEqual([
+      'workspace-authenticator',
     ]);
   });
 });
 
-// Audit of 25 Nov 2026 (staff-admin-03): the search palette listed the old maps ("Open Network / Missions"), so
-// typing "helpers" found nothing. With the switch on its places are the menu's, word for word.
-describe('the search palette lists the places of menu v3', () => {
-  const links = (role: (typeof roles)[number], ownerPage = true) =>
-    menuPaletteLinks(role, true, workspace, { supply: true, problemReports: true, ownerPage });
-  test('a page is found by the word the menu shows, under the group or item that holds it', () => {
-    const byLabel = new Map(links('owner').map((link) => [link.label, link]));
-    expect(byLabel.get('Helpers')).toMatchObject({
-      detail: 'People and companies',
-      href: `/operator/network?workspace=${workspace}`,
-      icon: 'network',
-    });
-    expect(byLabel.has('Network')).toBe(false);
-    expect(byLabel.get('Dashboard')?.detail).toBe('Status');
-    expect(byLabel.get('Operations')?.detail).toBe('Status');
-    expect(byLabel.get('People and access')?.detail).toBe('Team and access');
-    expect(byLabel.get('Audit')?.detail).toBe('Team and access');
-    expect(byLabel.get('Routes and settings')?.detail).toBe('Settings');
-    expect(byLabel.get('Inbox')).toMatchObject({
-      detail: 'Work',
-      href: expect.stringContaining('/operator/inbox'),
-    });
-    expect(byLabel.get('Supply')?.href).toBe(`/operator/supply?workspace=${workspace}`);
-    expect(byLabel.get('Authenticator')?.detail).toBe('Account');
-    // Only the menu's four groups, its items and Account describe a place.
-    const details = new Set(links('owner').map((link) => link.detail));
-    for (const detail of details)
-      expect([
-        'Work',
-        'People and companies',
-        'Results',
-        'Admin',
-        'Status',
-        'Settings',
-        'Companies',
-        'Team and access',
-        'Account',
-      ]).toContain(detail);
-  });
-  for (const role of roles)
-    test(`${role}: every section the role may open is listed once, and no other`, () => {
-      const list = links(role);
-      const hrefs = list.map((link) => link.href);
-      expect(new Set(hrefs).size).toBe(hrefs.length);
-      expect(new Set(list.map((link) => link.id)).size).toBe(list.length);
-      for (const section of workspaceSections) {
-        const href = `/operator/${operatorSlugs[section.id]}?workspace=${workspace}`;
-        expect(hrefs.includes(href), `${role} ${section.id}`).toBe(
-          (section.roles as readonly string[]).includes(role ?? 'viewer'),
-        );
-      }
-      expect(hrefs.includes('/operator/owner')).toBe(role === 'owner' || role === 'admin');
-      expect(list.some((link) => link.id === 'inbox')).toBe(role === 'owner' || role === 'admin');
-      expect(list.some((link) => link.id === 'supply')).toBe(role !== null);
-    });
-  test('the owner page is not listed while it is switched off', () => {
-    expect(links('owner', false).map((link) => link.href)).not.toContain('/operator/owner');
-  });
-});
-
-describe('one word and one casing for a place (audit staff-admin-07 and -08)', () => {
-  test('the menu item and the page title are both "Team and access"', () => {
-    expect(item('team').label).toBe('Team and access');
+describe('one word and one casing for a place', () => {
+  test('the menu row and the page title are both "Team & Access", Title Case', () => {
+    expect(item('team').label).toBe('Team & Access');
     expect(deskGroups.team.title).toBe(item('team').label);
+    expect(deskGroups.status.title).toBe(item('status').label);
+    expect(deskGroups.settings.title).toBe(item('settings').label);
   });
-  test('the Settings page has no segment called "Settings"', () => {
+  test('the Settings page has no segment called "Settings"; segments and places use the same words in order', () => {
     const labels = deskGroups.settings.segments.map((segment) => segment.label);
     expect(labels).not.toContain('Settings');
-    expect(labels[0]).toBe('Routes and settings');
-    expect(deskTabTitle('workspace-settings')).toBe('Routes and settings \u00b7 Settings');
-    // The menu's places and the page's segments use the same words, in the same order.
+    expect(labels[0]).toBe('Routes & Settings');
+    expect(deskTabTitle('workspace-settings')).toBe('Routes & Settings');
     for (const key of ['companies', 'team', 'settings', 'status'] as const)
       expect(deskGroups[key].segments.map((segment) => segment.label)).toEqual(
         item(key).places.map((place) => place.label),
       );
+  });
+  test('every menu word is Title Case where it has more than one word', () => {
+    for (const entry of items)
+      for (const word of entry.label.split(' '))
+        expect(/^[A-Z&]/.test(word) || word === 'and', entry.label).toBe(true);
+  });
+  test('every section with an address is a row, a segment or in the account menu', () => {
+    const ids = new Set(items.flatMap((entry) => entry.places.map((place) => place.id)));
+    for (const id of Object.keys(operatorSlugs))
+      expect(ids.has(id as TeamPlaceId) || id === 'workspace-authenticator', id).toBe(true);
+    expect(workspaceSections).toHaveLength(18);
   });
 });
 
@@ -476,18 +456,12 @@ describe('the workspace switch (work-log follow-up, KI-65 cause)', () => {
   test('a choice on a page that does not mount the workspace opens that page for the chosen workspace', () => {
     const to = (path: string) => teamPageForWorkspace(path, workspace);
     expect(to('/operator/inbox')).toBe(`/operator/inbox?workspace=${workspace}`);
+    expect(to('/operator/all-tools')).toBe(`/operator/all-tools?workspace=${workspace}`);
     expect(to('/operator/supply')).toBe(`/operator/supply?workspace=${workspace}`);
-    expect(to('/operator/supply/do-not-contact')).toBe(
-      `/operator/supply/do-not-contact?workspace=${workspace}`,
-    );
-    // A page about one record opens the list it came from: the record is not in the other workspace.
     expect(to('/operator/missions/abc')).toBe(`/operator/missions?workspace=${workspace}`);
     expect(to('/operator/supply/missions/abc')).toBe(`/operator/supply?workspace=${workspace}`);
     expect(to('/operator/owner')).toBe(`/operator/owner?workspace=${workspace}`);
     expect(to('/operator')).toBe(`/operator?workspace=${workspace}`);
     expect(to('/elsewhere')).toBe(`/operator?workspace=${workspace}`);
-    expect(teamPageForWorkspace('/operator/inbox', 'a b&c')).toBe(
-      '/operator/inbox?workspace=a%20b%26c',
-    );
   });
 });

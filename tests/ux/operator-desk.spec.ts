@@ -77,7 +77,7 @@ createRoot(document.getElementById('mount')).render(
   <main id="desk-fixture" className="ux-workspace ux-operator-home">
     <h1>Operator desk fixture, sample data</h1>
     {mode === 'sidebar' ? (
-      <TeamSidebar urls={false} desk problemReports />
+      <TeamSidebar urls={false} problemReports />
     ) : (
       <div className="ux-panel ux-overview">
         <TodayPanel tenant="sample-workspace" revision={0} role={role} problemReports desk />
@@ -302,19 +302,21 @@ test('page length at 1440 with the rows closed is measured', async ({ page }) =>
 });
 
 for (const width of [320, 390, 768, 1440]) {
-  test(`sidebar at ${width}px: the owner has five groups and the Queues list`, async ({ page }) => {
+  test(`sidebar at ${width}px: the owner has Today, the headed groups and All Tools, and no Queues list`, async ({
+    page,
+  }) => {
     await mount(page, width, 'busy', { role: 'owner', mode: 'sidebar' });
     const nav = page.locator('nav.ux-team-sidebar');
-    await expect(nav).toHaveAttribute('data-desk', 'true');
-    const groups = await nav.locator(':scope > ul:not(.ux-team-pins) > li > a').allInnerTexts();
-    expect(groups).toEqual(['Today', 'Missions', 'Companies', 'Money']);
-    await expect(nav.locator('summary')).toContainText('Settings and checks');
-    const queues = nav.getByRole('list', { name: 'Queues' });
-    await expect(queues.getByRole('link')).toHaveText(['Problem Reports', 'Erasure Requests']);
-    // No count is shown until a successful read published one.
-    await expect(queues.locator('.ux-team-pin-count')).toHaveCount(0);
+    await expect(nav).toHaveAttribute('data-menu', 'staff');
+    expect(await nav.locator('.ux-team-menu-heading').allInnerTexts()).toEqual([
+      'Commercial Work',
+      'Network',
+      'Business',
+    ]);
+    await expect(nav.getByRole('link', { name: 'All Tools', exact: true })).toBeVisible();
+    await expect(nav.locator('summary, .ux-team-pins')).toHaveCount(0);
     for (const box of await nav
-      .locator('a, summary')
+      .locator('a')
       .evaluateAll((els) =>
         els
           .filter((el) => (el as HTMLElement).offsetParent !== null)
@@ -330,12 +332,13 @@ for (const width of [320, 390, 768, 1440]) {
   });
 }
 
-test('an operator sees neither Settings and checks nor the Queues list', async ({ page }) => {
+test('an operator sees neither Routes & Settings nor Team & Access', async ({ page }) => {
   await mount(page, 390, 'busy', { role: 'operator', mode: 'sidebar' });
   const nav = page.locator('nav.ux-team-sidebar');
   await expect(nav.getByRole('link', { name: 'Today' })).toBeVisible();
   await expect(nav.locator('summary')).toHaveCount(0);
-  await expect(nav.getByText('Settings and checks')).toHaveCount(0);
+  await expect(nav.getByText('Routes & Settings')).toHaveCount(0);
+  await expect(nav.getByText('Team & Access')).toHaveCount(0);
   await expect(nav.getByRole('list', { name: 'Queues' })).toHaveCount(0);
   await shot(page, 'sidebar-operator-390');
 });

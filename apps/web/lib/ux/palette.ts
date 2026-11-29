@@ -1,15 +1,6 @@
-// The team command palette's pure parts (Navigation v1): the actions a role may open, the scopes, and
-// the keyboard rules. Nothing here reads data or grants access: actions come from the same map the sidebar
-// uses and are listed only for a role that may open the place; the server still decides every page. Owner: S4.
-import {
-  placeHref,
-  settingsLevel,
-  teamAccountPlaces,
-  teamItemsFor,
-  teamPlacesFor,
-  type TeamPlace,
-} from './team-map';
-
+// The team command palette's pure parts: the scopes and the keyboard rules. Nothing here reads data or grants
+// access: the actions come from the staff map (menuPaletteLinks in team-map.ts), listed only for a role that may
+// open the place; the server still decides every page. Owner: S4.
 export const paletteScopeList = [
   { id: 'all', label: 'All' },
   { id: 'missions', label: 'Missions' },
@@ -42,35 +33,6 @@ export type PaletteEntry = {
   /** A row that runs something instead of opening an address. */
   command?: 'retry' | 'clear-recents';
 };
-
-/** Every place the role may open, as an "Open ..." action. Each place appears once. */
-export function paletteActions(
-  role: string | null,
-  urls: boolean,
-  tenant: string,
-  ownerPage: boolean,
-  desk = false,
-): PaletteEntry[] {
-  const seen = new Set<string>();
-  const entries: PaletteEntry[] = [];
-  const add = (place: TeamPlace, detail: string) => {
-    if (place.id === 'owner' && !ownerPage) return;
-    if (seen.has(place.id)) return;
-    seen.add(place.id);
-    entries.push({
-      key: 'action:' + place.id,
-      group: 'Actions',
-      label: 'Open ' + place.label,
-      detail,
-      href: placeHref(place.id, urls, tenant),
-    });
-  };
-  for (const item of teamItemsFor(role, desk))
-    for (const place of teamPlacesFor(item, role)) add(place, item.label);
-  for (const place of settingsLevel(role)) add(place, 'Settings');
-  for (const place of teamAccountPlaces(role)) add(place, 'Account');
-  return entries;
-}
 
 /** Actions whose words all appear in the query, in order of the map. */
 export function filterActions(entries: PaletteEntry[], query: string): PaletteEntry[] {

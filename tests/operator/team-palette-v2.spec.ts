@@ -226,7 +226,10 @@ test.describe('P8 the Search control in the top bar', () => {
         };
       });
       expect(m.scroll, `sideways scroll in px at ${width}, rail open`).toBeLessThanOrEqual(0);
-      expect(m.keycapDisplay, `the keycap yields in a narrow container at ${width}`).toBe('none');
+      // The staff header names the place with a short breadcrumb where it once carried the shell name, so at 1440 the
+      // container is wide enough to keep the hint; at 1280 it still yields. Either way nothing runs past the window.
+      if (width === 1280)
+        expect(m.keycapDisplay, `the keycap yields in a narrow container at ${width}`).toBe('none');
       expect(m.keycapRight, `no keycap runs past the window at ${width}`).toBeLessThanOrEqual(
         width,
       );

@@ -3,15 +3,15 @@ import { headers } from 'next/headers';
 import { foundations } from '../../lib/foundations';
 import type { TeamWorkspace } from '../../lib/ux/team-desk-v41';
 import { TeamFrame } from '../../components/ux/team-frame';
-import { ownerPageEnabled } from '../../lib/owner-access';
-import { problemReportsOffered } from '../../lib/problem-reports-offered';
 import { uxSwitchOn } from '../../lib/ux-switches';
+import { staffShellOptions } from './staff-shell-options';
 
 /**
- * The Team shell (D14), behind CORRIDRA_UX_SHELLS_V2. With the switch off this layout adds nothing
- * and every team page renders exactly as before. With it on, workspace pages get the left sidebar
- * and the in-place authenticator dialog (D12); sign-in and recovery pages stay plain. Who may see
- * what is still decided by each page and the server; the sidebar is navigation only.
+ * The staff shell (D14 and Operator OS Option D), behind CORRIDRA_UX_SHELLS_V2, the platform switch of every signed-in
+ * shell. With it off this layout adds nothing. With it on, workspace pages get the left sidebar and the in-place
+ * authenticator dialog (D12); sign-in and recovery pages stay plain. There is no switch for the Option D menu itself:
+ * CORRIDRA_UX_TEAM_DESK_V41 is read only for what the page bodies still need (see below) and the operator desk switch
+ * is not read. Who may see what is still decided by each page and the server; the sidebar is navigation only.
  */
 /**
  * Team desk v4.1: the workspaces of the signed-in person, for the menu's workspace switch on the team pages that
@@ -39,17 +39,12 @@ async function teamWorkspaces(): Promise<TeamWorkspace[]> {
 
 export default async function OperatorLayout({ children }: { children: ReactNode }) {
   if (!uxSwitchOn('CORRIDRA_UX_SHELLS_V2')) return children;
+  // Page bodies still read the team desk switch: the context tells the workspace page to publish its guarded switcher
+  // and hide its own select, and the list is read only then so two selects never share one id.
   const deskV41 = uxSwitchOn('CORRIDRA_UX_TEAM_DESK_V41');
+  const options = await staffShellOptions();
   return (
-    <TeamFrame
-      urls={uxSwitchOn('CORRIDRA_UX_OPERATOR_URLS')}
-      ownerPage={ownerPageEnabled()}
-      desk={uxSwitchOn('CORRIDRA_UX_OPERATOR_DESK')}
-      problemReports={await problemReportsOffered()}
-      deskV41={deskV41}
-      supply={uxSwitchOn('CORRIDRA_SUPPLY_SOURCES')}
-      workspaces={deskV41 ? await teamWorkspaces() : []}
-    >
+    <TeamFrame {...options} deskV41={deskV41} workspaces={deskV41 ? await teamWorkspaces() : []}>
       {children}
     </TeamFrame>
   );
