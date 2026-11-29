@@ -82,7 +82,8 @@ function shellHrefs(role: Role, options: Options, urls: boolean): string[] {
   const menuOptions: Parameters<typeof api.menuGroupsFor>[1] & Options = options;
   const hrefs: string[] = [];
   for (const group of api.menuGroupsFor(role, menuOptions))
-    for (const item of group.items) hrefs.push(api.menuItemHref(item, role, urls, workspace));
+    for (const item of group.items)
+      hrefs.push(api.menuItemHref(item, role, urls, workspace, menuOptions));
   for (const link of api.teamAccountLinks(
     role,
     urls,
@@ -354,4 +355,51 @@ describe('the 142 action inventory rows', () => {
     ]);
     for (const key of universe) expect(known.has(key), key).toBe(true);
   });
+});
+
+describe('recovery: with the Inbox page absent the lists stay reachable', () => {
+  // CORRIDRA_UX_TEAM_DESK_V41 still decides whether the Inbox page body exists. Without it the Inbox and Programmes
+  // rows open the Settings tabs that hold the same lists.
+  for (const role of ['owner', 'admin'] as const)
+    it(`${role}: Inbox and Programmes open their Settings tabs`, () => {
+      const options = {
+        supply: false,
+        problemReports: true,
+        ownerPage: true,
+        programmeApplications: true,
+        invoiceIssuer: false,
+        inboxPage: false,
+      };
+      const hrefs = shellHrefs(role, options, true);
+      expect(
+        hrefs.some(
+          (href) => href.includes('/operator/settings') && href.includes('tab=settings-reports'),
+        ),
+      ).toBe(true);
+      expect(
+        hrefs.some(
+          (href) =>
+            href.includes('/operator/settings') && href.includes('tab=settings-applications'),
+        ),
+      ).toBe(true);
+      expect(hrefs.some((href) => href.startsWith('/operator/inbox'))).toBe(false);
+      const found = reach(role, options);
+      for (const key of ['inbox:reports', 'inbox:applications']) expect(found, key).toContain(key);
+    });
+});
+
+describe('All Tools lists every permitted place once, for every role', () => {
+  const allTools = api.allToolsFor!;
+  for (const role of roles)
+    for (const options of combos)
+      it(`${caseKey(role, options)}: each place once, with a plain line`, () => {
+        const rows = allTools(role, { ...options, urls: true, workspace }).flatMap(
+          (section) => section.items,
+        );
+        const ids = rows.map((row) => row.id);
+        expect(new Set(ids).size).toBe(ids.length);
+        const hrefs = rows.map((row) => row.href);
+        expect(new Set(hrefs).size).toBe(hrefs.length);
+        for (const row of rows) expect(row.line.length, row.id).toBeGreaterThan(0);
+      });
 });

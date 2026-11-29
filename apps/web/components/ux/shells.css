@@ -170,3 +170,47 @@
     transition: none;
   }
 }
+
+/* The breadcrumb of the staff header: plain text naming the place in view, in the slot of the shell name. It keeps the
+   last part when it is cut, and hides below 640 px where the page title carries the place. */
+.ux-team-header .ux-team-breadcrumb {
+  min-width: 0;
+  flex: 0 1 auto;
+  overflow: hidden;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.ux-team-header .ux-team-breadcrumb ol {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  white-space: nowrap;
+}
+.ux-team-header .ux-team-breadcrumb li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ux-team-header .ux-team-breadcrumb li + li::before {
+  content: '/';
+  margin-inline-end: var(--space-2);
+}
+.ux-team-header .ux-team-breadcrumb li:last-child {
+  flex: 0 0 auto;
+  color: var(--ink);
+}
+@media (max-width: 639.98px) {
+  .ux-team-header .ux-team-breadcrumb {
+    display: none;
+  }
+}
+/* Below 1024 px only the destination is named (the last part). */
+@media (max-width: 1023.98px) {
+  .ux-team-header .ux-team-breadcrumb li:not(:last-child) {
+    display: none;
+  }
+  .ux-team-header .ux-team-breadcrumb li:last-child::before {
+    content: none;
+  }
+}

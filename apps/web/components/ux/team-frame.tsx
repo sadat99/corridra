@@ -1,7 +1,7 @@
 'use client';
-// The Team shell frame (D14): the shared left navigation (components/ux/left-nav.tsx) holding the
-// Navigation v1 sidebar. On wide screens the bar sits beside the page; on phones it is a drawer opened
-// from the "Sections" button in the header. Sign-in and recovery pages under /operator keep the plain
+// The Team shell frame (D14): the shared left navigation (components/ux/left-nav.tsx) holding the Option D
+// staff sidebar. On wide screens the bar sits beside the page; on phones it is a drawer opened from the "Menu"
+// button in the header. Sign-in and recovery pages under /operator keep the plain
 // public frame. Owner: WS-E.
 import './shells.css';
 import { usePathname } from 'next/navigation';
@@ -12,6 +12,7 @@ import { subscribeToHash } from '../../lib/address-store';
 import { teamSidebarShown } from '../../lib/ux/shells';
 import { TeamDeskV41Context, type TeamWorkspace } from '../../lib/ux/team-desk-v41';
 import { publishTeamFlags } from '../../lib/ux/team-flags';
+import { publishTeamNavOptions } from '../../lib/ux/team-nav-options';
 import { LeftNavFrame } from './left-nav';
 import { setLeftNavOpen } from './left-nav-store';
 import { useMarkedWord } from './marked-word';
@@ -24,9 +25,11 @@ export function TeamFrame({
   urls,
   ownerPage,
   problemReports,
-  desk = false,
   deskV41 = false,
   supply = false,
+  inboxPage = true,
+  programmeApplications = false,
+  invoiceIssuer = false,
   workspaces = [],
 }: {
   children: ReactNode;
@@ -34,13 +37,19 @@ export function TeamFrame({
   ownerPage: boolean;
   /** Report a Problem is installed with the customer's own word removal: the header menus link it. */
   problemReports: boolean;
-  /** CORRIDRA_UX_OPERATOR_DESK: five groups and pinned queues. Off, the sidebar is Navigation v1 as it was. */
-  desk?: boolean;
-  /** CORRIDRA_UX_TEAM_DESK_V41: menu v3 (four groups, no second level). Off, nothing here changes. */
+  /**
+   * CORRIDRA_UX_TEAM_DESK_V41, read for the page bodies only (the context below): it no longer chooses the menu.
+   */
   deskV41?: boolean;
-  /** CORRIDRA_SUPPLY_SOURCES: the Supply Sources pages exist, so menu v3 may list Supply. */
+  /** CORRIDRA_SUPPLY_SOURCES: the Supply Sources pages exist, so the menu may list Supply. */
   supply?: boolean;
-  /** Menu v3: the workspaces this person belongs to, for the switch on a page that does not mount the workspace. */
+  /** The Inbox page exists. Off, Inbox and Programmes open the Settings tabs that hold those lists. */
+  inboxPage?: boolean;
+  /** The programme applications list is offered, so Delegations has its row. */
+  programmeApplications?: boolean;
+  /** The invoice issuer page exists (the All Tools index and the breadcrumb read it). */
+  invoiceIssuer?: boolean;
+  /** The workspaces this person belongs to, for the switch on a page that does not mount the workspace. */
   workspaces?: readonly TeamWorkspace[];
 }) {
   const pathname = usePathname();
@@ -49,6 +58,19 @@ export function TeamFrame({
   const shown = teamSidebarShown(pathname);
   // The header's account menu builds its addresses the way the sidebar does.
   useEffect(() => publishTeamFlags({ urls, problemReports }), [urls, problemReports]);
+  // The header breadcrumb names the row that is lit, so it reads the same options as the sidebar.
+  useEffect(
+    () =>
+      publishTeamNavOptions({
+        supply,
+        problemReports,
+        inboxPage,
+        programmeApplications,
+        ownerPage,
+        invoiceIssuer,
+      }),
+    [supply, problemReports, inboxPage, programmeApplications, ownerPage, invoiceIssuer],
+  );
   // A new page closes the drawer. An old "Back to workspace sections" link (#workspace-navigation)
   // opens it (on a wide screen the bar is already beside the page).
   useEffect(() => {
@@ -70,7 +92,7 @@ export function TeamFrame({
         dir={meta.dir}
         words={{
           navLabel: t('wse.team.nav'),
-          menuLabel: t('wse.shell.menu'),
+          menuLabel: t('header.menu'),
           closeLabel: word('wse.shell.closeMenu'),
           collapseLabel: word('wse.shell.collapseMenu'),
           expandLabel: word('wse.shell.expandMenu'),
@@ -79,10 +101,11 @@ export function TeamFrame({
           <TeamSidebar
             urls={urls}
             ownerPage={ownerPage}
-            desk={desk}
             problemReports={problemReports}
-            deskV41={deskV41}
             supply={supply}
+            inboxPage={inboxPage}
+            programmeApplications={programmeApplications}
+            invoiceIssuer={invoiceIssuer}
             workspaces={workspaces}
           />
         }
@@ -92,9 +115,11 @@ export function TeamFrame({
       <TeamPalette
         urls={urls}
         ownerPage={ownerPage}
-        desk={desk}
         supply={supply}
         problemReports={problemReports}
+        inboxPage={inboxPage}
+        programmeApplications={programmeApplications}
+        invoiceIssuer={invoiceIssuer}
       />
       <StepUpDialog />
     </TeamDeskV41Context.Provider>

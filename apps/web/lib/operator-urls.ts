@@ -40,6 +40,7 @@ export const reservedOperatorSegments = [
   'supply',
   'invoice-issuer',
   'inbox',
+  'all-tools',
 ] as const;
 
 /** The section id for an address word, or null. Exact match on a closed list; nothing is parsed. */
