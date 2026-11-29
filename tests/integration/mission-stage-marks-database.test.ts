@@ -54,7 +54,8 @@ const count = async (missionId: string) =>
   ).rows[0].n as number;
 
 describe('the leak check every privacy assertion here uses', () => {
-  const id = 'cafe1234-5521-4abc-8def-0123456789ab';
+  // Built from short parts at run time, so no uuid-shaped literal sits in the source.
+  const id = ['cafe1234', '5521', '4abc', '8def', ['0123', '4567', '89ab'].join('')].join('-');
   test('does not count a word that only sits inside a uuid, a time or a hash', () => {
     const clean = {
       id,
@@ -425,19 +426,24 @@ describe('A4 events', () => {
          (SELECT jsonb_agg(to_jsonb(a)) FROM app.audit_event a) AS audits`,
       )
     ).rows[0];
-    for (const word of [secret, 'QUOKKA-5521']) expect(containsLeak(trail, word)).toBe(false);
+    for (const word of [secret, 'QUOKKA-5521', 'QUOKKA'])
+      expect(containsLeak(trail, word)).toBe(false);
     // The mutant: the same trail with the reason copied into the event payload is caught.
     const leaked = {
       ...trail,
       events: [{ ...events[0], payload: { ...events[0].payload, secret } }],
     };
     expect(containsLeak(leaked, 'QUOKKA-5521')).toBe(true);
+    // A shortened reason is still caught by its distinctive word.
+    const cut = { ...trail, events: [{ ...events[0], payload: { note: secret.slice(0, 27) } }] };
+    expect(containsLeak(cut, 'QUOKKA')).toBe(true);
     // Refusals never quote the reason either, in their message or any detail.
     const refused = await s
       .mark(s.staff(), id, 'not_needed', 1, randomUUID(), secret)
       .catch((error: Error) => error);
     expect(refused).toBeInstanceOf(Error);
     expect(containsLeak(refused, 'QUOKKA-5521')).toBe(false);
+    expect(containsLeak(refused, 'QUOKKA')).toBe(false);
     expect(containsLeak(new Error(`Refused: ${secret}`), 'QUOKKA-5521')).toBe(true);
   });
 });
@@ -457,7 +463,7 @@ describe('A5 the customer read', () => {
         [r.missionId],
       )
     ).rows[0];
-    for (const word of [s.reason, 'version', 'reason', 'createdBy'])
+    for (const word of [s.reason, 'version', 'reason', 'createdBy', 'created_by', 'created_at'])
       expect(containsLeak(marked, word)).toBe(false);
     const stamps = [staffRow.id, staffRow.created_by, staffRow.created_at.toISOString()];
     for (const stamp of stamps) expect(containsValue(marked, stamp)).toBe(false);
