@@ -176,6 +176,9 @@ async function handle(request: Request, { params }: { params: Promise<{ action: 
               stage: query.get('stage') || undefined,
               route: query.get('route') || undefined,
               job: query.get('job') || undefined,
+              mine: query.get('mine') === 'yes' || undefined,
+              unassigned: query.get('unassigned') === 'yes' || undefined,
+              updatedBefore: query.get('updatedBefore') || undefined,
             }),
           );
         },
