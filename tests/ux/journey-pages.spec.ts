@@ -91,6 +91,9 @@ test.describe('choosing a journey on each page', () => {
         'href',
         '/account?view=work&work=source',
       );
+      // Account v18 draws no Groups link in any journey: Delegations is the way in, and Programmes is not drawn. Delegations
+      // being visible keeps the second check from passing on an empty sidebar.
+      await expect(nav(page).getByRole('link', { name: 'Delegations', exact: true })).toBeVisible();
       await expect(nav(page).getByRole('link', { name: 'Programmes' })).toHaveCount(0);
       if (line) await expect(page.locator('.ux-journey-note').first()).toContainText(line);
     });
@@ -267,8 +270,11 @@ test.describe('the "Switch to" line', () => {
     await mismatch(page).getByRole('button', { name: 'Switch to Organising', exact: true }).click();
     await expect(mismatch(page)).toHaveCount(0);
     await expect(summary(page)).toHaveAccessibleName(/^Journey, Organising/);
-    // Organising draws Groups again.
-    await expect(nav(page).getByRole('link', { name: 'Programmes' })).toBeVisible();
+    // Customer account v18 (gap spec 1.4; ui-direction row "Customer sidebar", amended 29 Nov 2026): the sidebar draws no
+    // Programmes or Groups link in any journey. Organising keeps its way in through Delegations, which is drawn, so
+    // "Organising draws Groups again" becomes: Delegations is visible and Programmes is not drawn.
+    await expect(nav(page).getByRole('link', { name: 'Delegations', exact: true })).toBeVisible();
+    await expect(nav(page).getByRole('link', { name: 'Programmes' })).toHaveCount(0);
     await signInAs(context, seed.busy, 'organise');
     await page.goto(at(`/account/delegations/${seed.programmeRoom}`));
     await expect(page.locator('main h1')).toBeAttached();
