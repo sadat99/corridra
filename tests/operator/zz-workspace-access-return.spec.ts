@@ -607,7 +607,6 @@ test('a soft entry into sign-in returns once, with a new document, to the addres
   }
 });
 
-// Last in this file: it ends the session.
 test('signed out, each Delegations page sends sign-in back to itself and to its workspace', async ({
   page,
 }) => {
@@ -647,6 +646,7 @@ test('signed out, each Delegations page sends sign-in back to itself and to its 
   await expectNewDocument(page, page.getByRole('heading', { level: 1, name: 'Delegations' }));
 });
 
+// Last in this file: it ends the session.
 test('signing out is a full page load and the next sign-in opens the overview, not the last section', async ({
   page,
 }) => {
