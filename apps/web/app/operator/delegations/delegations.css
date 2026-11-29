@@ -1,0 +1,138 @@
+/* Option D, S06 and S07: the Delegations page and the two programme pages. Lines and spacing group the rows; a row is
+   not a card. Tokens only. */
+.del-page {
+  margin-block-start: var(--space-4);
+}
+.del-views > .ux-subtabs-panel:not([hidden]),
+.del-programme-tabs > .ux-subtabs-panel:not([hidden]) {
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+.del-list,
+.del-section,
+.del-programme {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+.del-intro,
+.del-section > p {
+  max-width: 48rem;
+  margin: 0;
+}
+.del-actions,
+.del-failure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.del-actions > button,
+.del-failure > button {
+  margin: 0;
+  min-block-size: 2.75rem;
+}
+.del-failure > p {
+  margin: 0;
+}
+.del-summary {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.del-rows {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.del-row {
+  display: grid;
+  gap: var(--space-2);
+  padding-block: var(--space-3);
+  border-block-start: 1px solid var(--line);
+  min-inline-size: 0;
+}
+.del-row > p {
+  margin: 0;
+}
+.del-row-title {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+  inline-size: fit-content;
+  min-block-size: 2.75rem;
+  display: inline-flex;
+  align-items: center;
+}
+.del-row-line {
+  overflow-wrap: anywhere;
+}
+.del-row-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  font-size: var(--text-sm);
+}
+.del-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+.del-filters > label {
+  display: grid;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+.del-filters select {
+  min-block-size: 2.75rem;
+  max-inline-size: 100%;
+}
+.del-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--space-3) var(--space-6);
+  margin: 0;
+}
+.del-facts dt {
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.del-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.del-subhead {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-lg);
+}
+.del-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+.del-table th,
+.del-table td {
+  padding: var(--space-2) var(--space-3) var(--space-2) 0;
+  border-block-end: 1px solid var(--line);
+  text-align: start;
+  vertical-align: middle;
+}
+.del-counts,
+.del-history {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.del-note {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}

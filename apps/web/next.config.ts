@@ -341,6 +341,14 @@ const nextConfig: NextConfig = {
           { key: 'Cache-Control', value: 'no-store' },
         ],
       },
+      // Option D lane 3: the staff Delegations reads (ADR-095).
+      {
+        source: '/api/team-delegations/:path*',
+        headers: [
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+          { key: 'Cache-Control', value: 'no-store' },
+        ],
+      },
       {
         source: '/api/workspace/programme-applications',
         headers: [

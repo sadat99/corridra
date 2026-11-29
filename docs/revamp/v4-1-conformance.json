@@ -1200,6 +1200,63 @@
       "notes": ""
     },
     {
+      "route": "/operator/delegations",
+      "file": "apps/web/app/operator/delegations/page.tsx",
+      "wave": "D",
+      "decisions": {
+        "L1": "not_assessed",
+        "L2": "not_assessed",
+        "L3": "not_assessed",
+        "L4": "n/a",
+        "L5": "n/a",
+        "L6": "n/a",
+        "L7": "n/a",
+        "L8": "n/a",
+        "L9": "n/a",
+        "L10": "not_assessed"
+      },
+      "evidence": [],
+      "notes": ""
+    },
+    {
+      "route": "/operator/delegations/corridra/[programmeId]",
+      "file": "apps/web/app/operator/delegations/corridra/[programmeId]/page.tsx",
+      "wave": "D",
+      "decisions": {
+        "L1": "not_assessed",
+        "L2": "not_assessed",
+        "L3": "not_assessed",
+        "L4": "n/a",
+        "L5": "n/a",
+        "L6": "n/a",
+        "L7": "n/a",
+        "L8": "n/a",
+        "L9": "n/a",
+        "L10": "not_assessed"
+      },
+      "evidence": [],
+      "notes": ""
+    },
+    {
+      "route": "/operator/delegations/independent/[programmeId]",
+      "file": "apps/web/app/operator/delegations/independent/[programmeId]/page.tsx",
+      "wave": "D",
+      "decisions": {
+        "L1": "not_assessed",
+        "L2": "not_assessed",
+        "L3": "not_assessed",
+        "L4": "n/a",
+        "L5": "n/a",
+        "L6": "n/a",
+        "L7": "n/a",
+        "L8": "n/a",
+        "L9": "n/a",
+        "L10": "not_assessed"
+      },
+      "evidence": [],
+      "notes": ""
+    },
+    {
       "route": "/operator/forgot-password",
       "file": "apps/web/app/operator/forgot-password/page.tsx",
       "wave": "D",
