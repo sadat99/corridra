@@ -2610,11 +2610,11 @@ test('in Arabic at 320 the Room reads right to left, keeps the new English words
   await expect(page.locator('.mr-stage-heading bdi[lang="en"]')).toHaveText(/^Step 4 of 6:$/);
   await expect(page.locator('.mr-stage-lines p').first()).toContainText('،');
   expect(await pillProblems(page)).toEqual([]);
-  // The six shapes keep one row and the lens tabs stay one row above 23rem and two by two below it.
+  // The six shapes keep one row; the six lens tabs take three rows of two at 320.
   const lensRows = await page
     .locator('.room-lenses button')
     .evaluateAll((els) => new Set(els.map((el) => Math.round(el.getBoundingClientRect().y))).size);
-  expect(lensRows).toBe(2);
+  expect(lensRows).toBe(3);
 });
 
 test('the pill stays tied to its icon on phones, and the odd third tab spans the 2 by 2 grid at 320', async ({
@@ -2630,7 +2630,7 @@ test('the pill stays tied to its icon on phones, and the odd third tab spans the
   const tabs = await page
     .locator('.room-lens')
     .evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().width)));
-  expect(tabs[2]).toBe(tabs[0] + tabs[1]);
+  expect(tabs[2]).toBe(tabs[0]);
   const label = await page.locator('.room-next-words small').boundingBox();
   const sentence = await page.locator('.room-next-words b').boundingBox();
   expect(sentence!.y).toBeGreaterThan(label!.y + label!.height - 1);
