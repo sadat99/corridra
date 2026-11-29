@@ -31,7 +31,10 @@ export default async function Page({
 }) {
   const { programmeId } = await params;
   if (!uuid.test(programmeId)) notFound();
-  const session = await delegationsSession((await searchParams).workspace);
+  const session = await delegationsSession(
+    `/operator/delegations/independent/${programmeId}`,
+    (await searchParams).workspace,
+  );
   if (session.kind === 'page') return session.page;
   const { services, tenant } = session;
   const allowed = delegationViews(tenant.role).includes('independent');

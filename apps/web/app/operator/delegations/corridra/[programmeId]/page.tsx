@@ -32,7 +32,10 @@ export default async function Page({
   const { programmeId } = await params;
   if (!uuid.test(programmeId)) notFound();
   const { workspace, page } = await searchParams;
-  const session = await delegationsSession(workspace);
+  const session = await delegationsSession(
+    `/operator/delegations/corridra/${programmeId}`,
+    workspace,
+  );
   if (session.kind === 'page') return session.page;
   const { tenant } = session;
   const offset = /^\d{1,6}$/.test(page ?? '') ? Math.min(Number(page), 100000) : 0;

@@ -608,6 +608,45 @@ test('a soft entry into sign-in returns once, with a new document, to the addres
 });
 
 // Last in this file: it ends the session.
+test('signed out, each Delegations page sends sign-in back to itself and to its workspace', async ({
+  page,
+}) => {
+  test.setTimeout(180000);
+  const seed = JSON.parse(await readFile('.cache/part03-browser.json', 'utf8'));
+  const { secret } = JSON.parse(await readFile('.cache/part06-browser-authenticator.json', 'utf8'));
+  const local = JSON.parse(await readFile('.cache/part03-local.json', 'utf8'));
+  const tenant = seed.tenantId as string;
+  const programme = randomUUID();
+  const overview = '/operator/delegations?workspace=' + tenant;
+  for (const next of [
+    overview,
+    '/operator/delegations/corridra/' + programme + '?workspace=' + tenant,
+    '/operator/delegations/independent/' + programme + '?workspace=' + tenant,
+  ]) {
+    await page.goto('about:blank');
+    await page.goto(next);
+    await expect(page.getByLabel('Email', { exact: true })).toBeVisible();
+    const url = new URL(page.url());
+    expect(url.pathname).toBe('/operator/signin');
+    expect([...url.searchParams.keys()]).toEqual(['next']);
+    expect(url.searchParams.get('next')).toBe(next);
+    expect(operatorReturnTo(next)).toBe(next);
+  }
+  // Signing in from the overview's address lands on the overview of the same workspace, as a new page.
+  await page.goto('about:blank');
+  await page.goto(overview);
+  await clearSignInLimits(local.ownerPassword);
+  await page.waitForTimeout(30000 - (Date.now() % 30000) + 1000);
+  await page.getByLabel('Email', { exact: true }).fill('browser@example.invalid');
+  await page.getByLabel('Password', { exact: true }).fill(seed.password);
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByLabel('Six-digit code', { exact: true }).fill(totp(secret));
+  await markPage(page);
+  await page.getByRole('button', { name: 'Verify and Open Workspace' }).click();
+  await expect(page).toHaveURL(origin + overview);
+  await expectNewDocument(page, page.getByRole('heading', { level: 1, name: 'Delegations' }));
+});
+
 test('signing out is a full page load and the next sign-in opens the overview, not the last section', async ({
   page,
 }) => {

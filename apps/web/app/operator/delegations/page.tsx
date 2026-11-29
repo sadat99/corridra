@@ -28,7 +28,7 @@ export default async function Page({
 }: {
   searchParams: Promise<{ workspace?: string }>;
 }) {
-  const session = await delegationsSession((await searchParams).workspace);
+  const session = await delegationsSession('/operator/delegations', (await searchParams).workspace);
   if (session.kind === 'page') return session.page;
   const { services, tenant } = session;
   const views = delegationViews(tenant.role);
