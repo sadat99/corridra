@@ -27,7 +27,17 @@ function LanguageReadingCard({ title }: { title: string }) {
   );
 }
 
-export function MoreCards({ cards }: { cards: readonly MoreCardData[] }) {
+/** A Business link kept under More on phones (the phone bar has no room for it); the sidebar lists it from 1024 px. */
+export type MoreBusinessLink = { key: string; label: string; href: string };
+
+export function MoreCards({
+  cards,
+  businessLinks = [],
+}: {
+  cards: readonly MoreCardData[];
+  /** Phones only, while the phone bar replaces the drawer: My Businesses and Plan and Invoices. */
+  businessLinks?: readonly MoreBusinessLink[];
+}) {
   return (
     <div className="more18">
       <nav aria-label="More">
@@ -45,6 +55,17 @@ export function MoreCards({ cards }: { cards: readonly MoreCardData[] }) {
             ),
           )}
         </ul>
+        {businessLinks.length ? (
+          <ul className="more18-cards more18-business" aria-label="Business">
+            {businessLinks.map((link) => (
+              <li key={link.key}>
+                <Link prefetch={false} className="more18-card" href={link.href} lang="en">
+                  <strong className="more18-title">{link.label}</strong>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </nav>
     </div>
   );

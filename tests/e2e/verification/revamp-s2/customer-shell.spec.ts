@@ -6,7 +6,7 @@ import type { Page } from '@playwright/test';
 // UtilityMenus), run on a production build with the test-only customer sign-in. Supersedes the CX PR 1 shell cases
 // that described the left drawer and the account menu at the foot of the bar; the case ids are kept.
 // Case ids: L-01 (sidebar from 1024 px; below it the same sidebar as a left drawer from the header's Menu button,
-// owner rule of 12 Nov 2026; the phone bottom tab bar is gone, owner 14 Nov 2026 "B": drawer only), CX-02 (every old destination is still
+// owner rule of 12 Nov 2026; the phone bottom tab bar was removed, owner 14 Nov 2026 "B", and returns as the v18 phone bar, owner 29 Nov 2026 via G77), CX-02 (every old destination is still
 // reachable), CX-03 (the header row and its menus), CX-06 (no banner, no eyebrow, no tab row).
 const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Customer navigation' });
 // The five destinations are the sidebar's first list; Your Journeys and Groups follow it under their own switches.
@@ -67,53 +67,56 @@ test('L-01 at 1440 the destinations are a sidebar beside the page, with New Requ
   await expect(page.locator('a[href*="wa.me"]')).toHaveCount(0);
 });
 
+// Customer account v18 phone bottom bar (owner, 29 Nov 2026, relayed via G77): below 1024 px the five places are a bar at
+// the bottom edge instead of the drawer, with the v18 switch on (live by default) and journey modes off, as on this server.
+// The earlier drawer case ("B", 14 Nov 2026) is replaced; the drawer stays with journey modes on, which this server has off.
 for (const width of [320, 390, 768]) {
-  test(`L-01 at ${width} the destinations are in the drawer opened from Menu, there is no bottom tab bar, and nothing scrolls sideways`, async ({
+  test(`L-01 at ${width} the five places are a bottom bar with no Menu button or drawer, and nothing scrolls sideways`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto('/account');
     await expect(tabs(page)).toHaveCount(0);
     await expect(page.locator('.ux-customer-tabs')).toHaveCount(0);
-    // The sidebar is a closed drawer, out of view and out of the tab order, until Menu opens it.
-    const menu = page.getByRole('button', { name: 'Menu', exact: true });
-    await expect(menu).toBeVisible();
-    expect((await menu.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
+    // One navigation landmark: the bar. The sidebar is hidden below 1024 px and there is no Menu button.
+    const bar = page.getByRole('navigation', { name: 'Main places' });
+    await expect(bar).toBeVisible();
+    await expect(sidebar(page)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Menu', exact: true })).toHaveCount(0);
     await expect(page.locator('.ux-leftnav-panel')).toBeHidden();
-    await menu.click();
-    const drawer = page.getByRole('dialog', { name: 'Customer navigation' });
-    await expect(drawer).toBeVisible();
-    await expect(mainLinks(page)).toHaveText(destinations.map(([name]) => name));
-    expect(await hrefsOf(mainLinks(page))).toEqual(destinations.map(([, href]) => href));
-    await expect(mainLinks(page).filter({ hasText: 'Home' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
-    for (const box of await mainLinks(page).evaluateAll((all) =>
+    const links = bar.getByRole('link');
+    await expect(links).toHaveCount(destinations.length);
+    expect(await hrefsOf(links)).toEqual(destinations.map(([, href]) => href));
+    for (const [name] of destinations) await expect(bar.getByRole('link', { name })).toBeVisible();
+    await expect(bar.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
+    await expect(bar.locator('[aria-current]')).toHaveCount(1);
+    for (const box of await links.evaluateAll((all) =>
       all.map((a) => a.getBoundingClientRect().toJSON()),
     ))
       expect(box.height).toBeGreaterThanOrEqual(43.5);
-    await expect(drawer.getByRole('link', { name: 'New Request' })).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(page.locator('.ux-leftnav-panel')).toBeHidden();
-    await expect(menu).toBeFocused();
+    // The bar is fixed to the bottom edge.
+    const barBox = (await bar.boundingBox())!;
+    expect(Math.abs(barBox.y + barBox.height - 844)).toBeLessThanOrEqual(1);
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
     ).toBe(true);
-    // The last of the page is not covered by anything fixed to the bottom edge: the footer's link is the top element
-    // at its own centre once the page is scrolled to its end.
+    // The last of the page is not covered by the bar: the footer's link is the top element at its own centre once the
+    // page is scrolled to its end, and it ends above the bar.
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     const clear = await page.evaluate(() => {
       const link = document.querySelector('footer.hv7-footer-quiet a')!;
       const box = link.getBoundingClientRect();
+      const bar = document.querySelector('.ux-phone-bar')!.getBoundingClientRect();
       const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-      return box.bottom <= window.innerHeight && !!top && link.contains(top);
+      return box.bottom <= bar.top + 1 && !!top && link.contains(top);
     });
     expect(clear).toBe(true);
-    // Reaching another destination takes the drawer: open it, choose My Work (account v18, was Requests).
-    await menu.click();
-    await mainLinks(page).filter({ hasText: 'My Work' }).click();
+    // Reaching another destination is one tap on the bar: choose My Work (account v18, was Requests).
+    await bar.getByRole('link', { name: 'My Work' }).click();
     await expect(page).toHaveURL(/\/account\?view=work/);
+    await expect(
+      page.getByRole('navigation', { name: 'Main places' }).locator('[aria-current]'),
+    ).toHaveText(/My Work/);
   });
 }
 

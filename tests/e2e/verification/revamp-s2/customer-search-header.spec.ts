@@ -142,14 +142,16 @@ test('CX-03 still holds with the button: the header is at most 64 px at 1440 and
 });
 
 for (const width of [320, 390, 768] as const)
-  test(`below 1024 px at ${width} there is no bottom tab bar, and the drawer lists the same destinations as 44 px targets with one current page`, async ({
+  test(`below 1024 px at ${width} the phone bar lists the same destinations as 44 px targets with one current page`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto('/account');
     await expect(phoneTabs(page)).toHaveCount(0);
-    await page.getByRole('button', { name: 'Menu', exact: true }).click();
-    const links = sidebar(page).locator(':scope > ul').getByRole('link');
+    // Customer account v18 (owner, 29 Nov 2026, relayed via G77): the bar replaces the drawer, so no Menu button.
+    await expect(page.getByRole('button', { name: 'Menu', exact: true })).toHaveCount(0);
+    const bar = page.getByRole('navigation', { name: 'Main places' });
+    const links = bar.getByRole('link');
     const count = await links.count();
     // Five destinations, or four where the approved-companies module is off (it is off on this server).
     expect([4, 5]).toContain(count);
@@ -157,7 +159,7 @@ for (const width of [320, 390, 768] as const)
       all.map((link) => link.getBoundingClientRect().height),
     ))
       expect(box).toBeGreaterThanOrEqual(44);
-    await expect(sidebar(page).locator(':scope > ul [aria-current]')).toHaveCount(1);
+    await expect(bar.locator('[aria-current]')).toHaveCount(1);
   });
 
 for (const width of [1024, 1440] as const)

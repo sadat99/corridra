@@ -66,8 +66,14 @@ describe('CX PR 1: the customer frame follows the shells switch', () => {
 
   it('Home is Your Move only with both the navigation and the Move switches, as before', async () => {
     vi.stubEnv('CORRIDRA_UX_SHELLS_V2', 'true');
+    // The phone bar (customer account v18, account-v18-phone-bar.test.ts) is a second drawing of the same five links that the
+    // stylesheet shows below 1024 px in place of the drawer, so it is taken out here: this test is about the sidebar's Home.
     const home = (html: string) =>
-      [...html.matchAll(/<a[^>]*href="([^"]*)"[^>]*>(?:(?!<\/a>).)*?Home/g)].map((m) => m[1]);
+      [
+        ...html
+          .replace(/<nav class="ux-phone-bar"[\s\S]*?<\/nav>/, '')
+          .matchAll(/<a[^>]*href="([^"]*)"[^>]*>(?:(?!<\/a>).)*?Home/g),
+      ].map((m) => m[1]);
     vi.stubEnv('CORRIDRA_UX_MOVE', 'true');
     vi.stubEnv('CORRIDRA_UX_NAV', '');
     // One Home link now (the sidebar, which is also the phone drawer): the bottom tab bar's second Home link is gone.

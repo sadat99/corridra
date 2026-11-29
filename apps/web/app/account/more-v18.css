@@ -63,3 +63,13 @@ a.more18-card:focus-visible {
   min-height: 44px;
   border-radius: 999px;
 }
+/* Under 1024 px the phone bar has no Business group: My Businesses and Plan and Invoices are two more cards under More.
+   From 1024 px the sidebar lists them, so they are not drawn here. */
+.more18-business {
+  margin-block-start: var(--space-4);
+}
+@media (min-width: 1024px) {
+  .more18-business {
+    display: none;
+  }
+}

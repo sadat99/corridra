@@ -30,6 +30,7 @@ import { PocketButton } from './ux/pocket-button';
 import { CustomerBarNote } from './ux/customer-bar-note';
 import { CustomerBarIdentity } from './ux/customer-bar-identity';
 import { LeftNavFrame } from './ux/left-nav';
+import { CustomerPhoneBar } from './ux/customer-phone-bar';
 import {
   CustomerRailFoot,
   CustomerRailTop,
@@ -41,6 +42,8 @@ import { pageFrameSlots, type PageFrameProps } from './ux/page-frame';
 import { IdentifiedClosedAccountGate } from './customer-closed-account-server';
 
 const navId = 'customer-navigation';
+/** The phone bar's landmark name (customer account v18). Below 1024 px it is the one navigation landmark; the sidebar is hidden then. */
+const barLabel = 'Main places';
 const words = {
   navLabel: 'Customer navigation',
   menuLabel: 'Menu',
@@ -217,10 +220,20 @@ function CustomerFrame({
         billing: customerBillingEnabled(),
       }).map((link) => ({ ...link, label: <span lang="en">{link.label}</span> }))
     : undefined;
+  // Customer account v18, phone bottom bar (owner, 29 Nov 2026, relayed via G77): below 1024 px the five places are a bar
+  // at the bottom edge instead of the drawer. With journey modes on the drawer stays (it holds the Journey switcher), and
+  // with the v18 switch at "false" nothing here changes.
+  const phoneBar = v18 && !journeyModesOn();
   return (
     <LeftNavFrame
       navId={navId}
       words={words}
+      narrow={phoneBar ? 'tabs' : 'drawer'}
+      bar={
+        phoneBar ? (
+          <CustomerPhoneBar label={barLabel} items={items} current={here ?? ''} />
+        ) : undefined
+      }
       nav={
         <CustomerSideNav
           id={navId}

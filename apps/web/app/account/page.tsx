@@ -65,6 +65,8 @@ import {
 } from './frame-copy';
 import { MoreCards } from './more-cards-v18';
 import { moreCardList } from '../../lib/ux/more-cards';
+import { customerBusinessLinks } from '../../lib/ux/customer-navigation';
+import { journeyModesOn } from '../../lib/ux/journey-modes-on';
 import { problemReportsOffered } from '../../lib/problem-reports-offered';
 import { notificationSettingsAvailable } from '../../lib/ux/notification-settings';
 import { supportWhatsappHref } from '../../lib/ux/support-whatsapp';
@@ -565,7 +567,17 @@ export default async function Page({
         <div id="more" tabIndex={-1} className="ux-account-groups ux-account-settings">
           {uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18') && (
             <>
-              <MoreCards cards={moreCards} />
+              <MoreCards
+                cards={moreCards}
+                businessLinks={
+                  journeyModesOn()
+                    ? []
+                    : customerBusinessLinks({
+                        businesses: customerWorkspacesEnabled(),
+                        billing: customerBillingEnabled(),
+                      })
+                }
+              />
               {/* The Account and Privacy card lands here, on the settings below. */}
               <div id="account-settings" tabIndex={-1} />
             </>

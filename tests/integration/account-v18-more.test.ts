@@ -180,7 +180,7 @@ describe('the page on and off', () => {
   it('draws the cards, and reads what they need, only behind the v18 switch', () => {
     expect(page).toContain('v18 && view === moreView\n      ? moreCardList({');
     expect(page).toMatch(
-      /\{uxSwitchOn\('CORRIDRA_UX_ACCOUNT_V18'\) && \(\s*<>\s*<MoreCards cards=\{moreCards\} \/>/,
+      /\{uxSwitchOn\('CORRIDRA_UX_ACCOUNT_V18'\) && \(\s*<>\s*<MoreCards\s+cards=\{moreCards\}/,
     );
     expect(page.match(/<MoreCards/g)).toHaveLength(1);
   });
