@@ -1,6 +1,6 @@
 # Customer account v18 (canvas Home_V18_Account, 28 Nov 2026)
 
-Live by default; set CORRIDRA_UX_ACCOUNT_V18 to exactly "false" and the earlier account comes back (owner, 28 Nov 2026: new designs ship live and keep an off switch). Presentation over existing pages; no new server command, migration or permission.
+Always on: it has no switch (owner, 29 Nov 2026: "no switch"; PR 709 had shipped it live with CORRIDRA_UX_ACCOUNT_V18, which is removed). Presentation over existing pages; no new server command, migration or permission in this part.
 
 ## Built
 

@@ -7,7 +7,6 @@ import { liveByDefaultSwitches, uxSwitchNames, uxSwitchOn } from '../../apps/web
 // and keep an off switch: on unless the setting is exactly "false". Every earlier switch keeps "on only when true".
 const live = [
   'CORRIDRA_UX_HOME_V44',
-  'CORRIDRA_UX_ACCOUNT_V18',
   'CORRIDRA_UX_ACCESS_WINDOW_V11',
   'CORRIDRA_UX_WORK_SIGNIN_V12',
   'CORRIDRA_UX_PLAN_V10',
