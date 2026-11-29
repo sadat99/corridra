@@ -142,10 +142,22 @@ function plainError(status: number | null) {
           : 'This could not be completed. Try again.';
 }
 
-export function CustomerServiceRequests({ tenant }: { tenant: string }) {
-  return <Scoped key={tenant} tenant={tenant} />;
+type PanelProps = {
+  tenant: string;
+  /** Drawn as a tab of the Inbox: the tab names the panel, so its heading is for screen readers only. */
+  tabbed?: boolean;
+  /** Called after a list read was answered by the server, which means the fresh authenticator check passed. */
+  onReadPassed?: () => void;
+};
+export function CustomerServiceRequests(props: PanelProps) {
+  return <Scoped key={props.tenant} {...props} />;
 }
-function Scoped({ tenant }: { tenant: string }) {
+function Scoped({ tenant, tabbed = false, onReadPassed }: PanelProps) {
+  // Held in a ref so a caller's inline function can never re-run the load effect.
+  const passed = useRef(onReadPassed);
+  useEffect(() => {
+    passed.current = onReadPassed;
+  });
   const [rows, setRows] = useState<Summary[] | null>(null),
     [detail, setDetail] = useState<Detail | null>(null),
     [busy, setBusy] = useState(false),
@@ -211,6 +223,7 @@ function Scoped({ tenant }: { tenant: string }) {
       return;
     }
     settle(false);
+    if (r.status === 200) passed.current?.();
     if (r.status !== 200) {
       setRows(null);
       setFault(plainError(r.status));
@@ -376,7 +389,11 @@ function Scoped({ tenant }: { tenant: string }) {
       className="detail-card"
       data-madeup-panel={realCustomerInput() ? undefined : ''}
     >
-      <h3>Customer paid-service requests</h3>
+      {tabbed ? (
+        <h2 className="sr-only">Customer paid-service requests</h2>
+      ) : (
+        <h3>Customer paid-service requests</h3>
+      )}
       <p>
         Help requests from customers. A quote lists every cost, what is left out and what it
         assumes. Accepting a quote records an order intent only: no payment, no invoice, no billing.

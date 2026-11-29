@@ -91,3 +91,27 @@
   margin: 0;
   min-block-size: 2.75rem;
 }
+/* More: the queues past the fifth tab. The chooser is a row of buttons that wraps; every target is 44 px. */
+.inbox-lists .inbox-more {
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+.inbox-lists .inbox-more-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.inbox-lists .inbox-more-choice > button {
+  margin: 0;
+  min-block-size: 2.75rem;
+}
+.inbox-lists .inbox-more-choice > button[aria-pressed='true'] {
+  border-color: var(--selected);
+  background: var(--selected-surface);
+  color: var(--brand-deep);
+}
+/* A panel the code moves focus to after Load is a container, not a control: no ring around the whole panel. */
+.inbox-lists .inbox-focus-target:focus {
+  outline: none;
+}
