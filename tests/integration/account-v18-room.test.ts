@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import { expectNoForbidden, findForbidden } from './support/forbidden-words';
 
 // Customer account v18 Request Room (canvas artboards 3 and 25; owner, 29 Nov 2026, relayed via G77): the request title is
 // the one h1; a context line with a way back to My Work, the business and the reference; chips for the journey (Buying,
@@ -86,6 +87,26 @@ const count = (html: string, pattern: RegExp) => (html.match(pattern) ?? []).len
 const tabWords = (html: string) =>
   [...html.matchAll(/role="tab"[^>]*><span[^>]*>([^<]*)<\/span>/g)].map((m) => m[1]);
 
+// Words are checked on what is read, with generated ids taken out first: the tabs carry React useId values and the links carry
+// request ids, so a plain substring search of the markup could meet a word inside one of them. Tags, classes, attributes and
+// the arrow glyph (`<time`, `room18`, `aria-pressed`, `>Meetings<`) stay plain markup checks: no id can spell them.
+const seen = { html: true };
+const seenAnyCase = { html: true, ignoreCase: true };
+const askTheTeam = 'Ask the Team About This Visit';
+
+describe('the forbidden-word checks of this file', () => {
+  it('catches a leaked word (mutant) and ignores a generated id', () => {
+    const leak =
+      '<p>Stages can be skipped</p><button>Ask the Team About This Visit</button><p>Version 2</p>';
+    expect(findForbidden(leak, ['Stages can be skipped', askTheTeam], seen)).toHaveLength(2);
+    expect(findForbidden(leak, ['skipped', 'v2'], seenAnyCase)).toHaveLength(1);
+    expect(findForbidden('<p>Version 2</p>', ['Version 2'], seen)).toHaveLength(1);
+    const id =
+      '<button id="room-tab-5fee39aa-1c2d-4e0b-9a42-0c6f1d8e2b37" aria-controls=":R5fee:" role="tab">Overview</button>';
+    expect(findForbidden(id, ['fee', 'skipped', 'v2', 'Withdraw'], seenAnyCase)).toEqual([]);
+  });
+});
+
 describe('the Room header on v18', () => {
   it('has the request title as the one h1, with the context line, chips and stage bar', async () => {
     const html = await draw();
@@ -112,7 +133,7 @@ describe('the Room header on v18', () => {
     const html = await draw({ business: undefined, reference: undefined });
     expect(html).toContain('My Work');
     expect(html).not.toContain('data-request-reference');
-    expect(html).not.toContain('Atelier Rahman');
+    expectNoForbidden(html, ['Atelier Rahman'], seen);
   });
 
   it('draws the stage bar as six named segments and says "Not tracked yet", never skipped or not needed', async () => {
@@ -125,8 +146,8 @@ describe('the Room header on v18', () => {
     expect(html).toContain('Compare, Not tracked yet');
     expect(html).toContain('Decide, Not tracked yet');
     expect(html).toContain('>Not tracked yet<');
-    expect(html.toLowerCase()).not.toContain('not needed');
-    expect(html.toLowerCase()).not.toContain('skipped');
+    expectNoForbidden(html, ['not needed', 'skipped'], seenAnyCase);
+    expect(html).not.toContain('data-shape="skipped"');
     // No vertical timeline wrapper and no heading of the earlier variant.
     expect(html).not.toContain('room-stage--timeline');
     expect(html).not.toContain('mr-stage-heading');
@@ -295,14 +316,14 @@ describe('Details and changes on v18', () => {
     expect(html).toContain(
       'Changing your answers and a version history are not available yet. Your original is kept as sent.',
     );
-    expect(html).not.toMatch(/Change Your Answers|Version 2|v2/i);
+    expectNoForbidden(html, ['Change Your Answers', 'Version 2', 'v2'], seenAnyCase);
     expect(count(html, /<button/g)).toBe(7);
     // The footer line.
     expect(html).toContain(
       'Withdrawing can be undone from My Work, Withdrawn. Your answers are not checked by Corridra. A request is not a contract, a confirmed meeting or a deal.',
     );
     expect(html).not.toMatch(/[\u2013\u2014]/);
-    expect(html).not.toContain('Stages can be skipped');
+    expectNoForbidden(html, ['Stages can be skipped'], seen);
   });
 
   it('writes "Not provided" for a missing goal and draws no route when the request names no places', async () => {
@@ -360,13 +381,13 @@ describe('Meetings on v18', () => {
     expect(html).toContain('href="/account/service-requests/new?kind=request&amp;ref=r1"');
     expect(html).toContain('This is the same meeting as in My Work, Meetings.');
     // The meeting record names no attendees, so none are drawn.
-    expect(html).not.toContain('Who comes');
+    expectNoForbidden(html, ['Who comes'], seen);
     expect(html).toContain('Nothing is booked from this page.');
   });
 
   it('shows the help button only where the help link applies', async () => {
     const html = await list({ helpHref: null });
-    expect(html).not.toContain('Ask the Team About This Visit');
+    expectNoForbidden(html, [askTheTeam], seen);
     expect(html).toContain('<dt>Visit</dt>');
   });
 
@@ -379,7 +400,7 @@ describe('Meetings on v18', () => {
     expect(html).toContain('Date changed');
     expect(html).toContain('We do not show the old time.');
     expect(html).not.toContain('<time');
-    expect(html).not.toContain('Foshan, China');
+    expectNoForbidden(html, ['Foshan, China'], seen);
   });
 
   it('says so when a meeting has no time yet', async () => {
@@ -393,8 +414,7 @@ describe('Meetings on v18', () => {
     expect(html).toContain(
       'No meetings yet. The Corridra team adds them here when they are set up.',
     );
-    expect(html).not.toContain('This is the same meeting');
-    expect(html).not.toContain('Ask the Team About This Visit');
+    expectNoForbidden(html, ['This is the same meeting', askTheTeam], seen);
   });
 
   it('is only used by the Room on v18; the earlier list is drawn off', () => {
@@ -416,7 +436,7 @@ describe('the Room with CORRIDRA_UX_ACCOUNT_V18 at "false"', () => {
     expect(html).toContain('data-variant="room"');
     expect(html).toContain('mr-stage-heading');
     expect(html).toContain('Step 4 of 6');
-    expect(html).not.toContain('Withdraw');
+    expectNoForbidden(html, ['Withdraw'], seen);
     expect(html).not.toContain('move18-pill');
     expect(html).toContain('aria-pressed');
     expect(html).toContain('>Compare Quotes<');

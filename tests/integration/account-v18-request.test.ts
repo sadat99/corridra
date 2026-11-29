@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { expectNoForbidden, findForbidden } from './support/forbidden-words';
 
 // Customer account v18 New Request (gap spec 6.1 to 6.5; canvas artboard 4; owner, 29 Nov 2026): the signed-in request
 // page keeps its question as the one h1 and its progress words, and gains the "Sending for" card (the person, the
@@ -101,6 +102,20 @@ const open = async () => {
   return render(await page({ params: Promise.resolve({ workspaceId: business }) }));
 };
 
+// Words are checked on what is read, with generated ids taken out first (the business id sits in `data-intake` and in links).
+// `<h1` and the class and element names stay plain markup checks: no id can spell them.
+const seen = { html: true };
+
+describe('the forbidden-word checks of this file', () => {
+  it('catches a leaked word (mutant) and ignores a generated id', () => {
+    const leak = '<section><p>Sending for Atelier</p><p>Personal</p></section>';
+    expect(findForbidden(leak, ['Sending for', 'Personal'], seen)).toHaveLength(2);
+    const id =
+      '<form data-intake="5fee39aa-1c2d-4e0b-9a42-0c6f1d8e2b37"><a href="/account/request/5fee39aa-1c2d-4e0b-9a42-0c6f1d8e2b37">Go</a></form>';
+    expect(findForbidden(id, ['Sending for', 'Personal', 'fee'], seen)).toEqual([]);
+  });
+});
+
 describe('the "Sending for" card', () => {
   it('on, says who and for which business, with Change, above the form', async () => {
     const html = await open();
@@ -114,7 +129,7 @@ describe('the "Sending for" card', () => {
     expect(html).toContain('data-title="What do you want to achieve?"');
     expect(html).toContain('data-intake="' + business + '"');
     expect(html).not.toMatch(/<h1/);
-    expect(html).not.toMatch(/Personal|Reuse|Add files|No account needed/);
+    expectNoForbidden(html, ['Personal', 'Reuse', 'Add files', 'No account needed'], seen);
     expect(html).not.toMatch(/ — | – /);
   });
 
@@ -123,7 +138,7 @@ describe('the "Sending for" card', () => {
     expect(await open()).toContain('<strong dir="auto">amira@example.invalid</strong> · signed in');
     user = { name: '', email: '' };
     const html = await open();
-    expect(html).not.toContain('You are');
+    expectNoForbidden(html, ['You are'], seen);
     expect(html).toContain('On behalf of');
   });
 
@@ -151,7 +166,7 @@ describe('with CORRIDRA_UX_ACCOUNT_V18 at "false"', () => {
   it('the page is exactly as before: no card, no new words', async () => {
     process.env.CORRIDRA_UX_ACCOUNT_V18 = 'false';
     const html = await open();
-    expect(html).not.toMatch(/Sending for|signed in|On behalf of|Change/);
+    expectNoForbidden(html, ['Sending for', 'signed in', 'On behalf of', 'Change'], seen);
     expect(html).toContain('data-intake="' + business + '"');
     expect(source('app/account/request/[workspaceId]/page.tsx')).toContain(
       "{uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18') && <SendingFor",

@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import { expectNoForbidden, findForbidden } from './support/forbidden-words';
 import { buildMoveModel, type MoveInput } from '../../apps/web/lib/move-cards';
 
 // CX PR 2a, the Move page (/account/move, Home once the front door switch is on): what others hold is a row
@@ -401,7 +402,14 @@ describe('Your Move redesign: one honest h1', () => {
     const { MoveView } = await load('app/account/move/move-view');
     const html = render(MoveView, { model: busy, startHref: '/plan', accountV18: false });
     expect(html).toContain('<h1 class="move-lede">One thing needs you.</h1>');
-    expect(html).not.toContain('your attention');
+    // The earlier words are checked on what is read, with generated ids taken out, so an id cannot fail it.
+    expectNoForbidden(html, ['your attention'], { html: true });
+  });
+  it('mutant: the check for "your attention" catches the new words and ignores a generated id', () => {
+    const leak = '<h1 class="move-lede">One thing needs your attention.</h1>';
+    expect(findForbidden(leak, ['your attention'], { html: true })).toHaveLength(1);
+    const id = '<a href="/account/drafts/5fee39aa-1c2d-4e0b-9a42-0c6f1d8e2b37">Finish</a>';
+    expect(findForbidden(id, ['your attention', 'fee'], { html: true })).toEqual([]);
   });
 
   it('keeps the filter sentence visible under the h1 when a journey has nothing sorted into it', async () => {

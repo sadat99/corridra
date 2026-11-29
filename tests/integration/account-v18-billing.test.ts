@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import { expectNoForbidden, findForbidden } from './support/forbidden-words';
 
 // Customer account v18 Plan and Invoices (gap spec 13; canvas artboard 10; owner, 29 Nov 2026): the canvas title, a helper
 // that names the business when it is known, the tabs Invoices then Plan and Quotes (Your plan, Included and Plans as
@@ -138,7 +139,7 @@ describe('the invoice table', () => {
     );
     expect(html).toContain(money('4500000', 'BDT'));
     expect(html).toContain(money('12000', 'USD'));
-    expect(html).not.toMatch(/Total|Sum|Converted/i);
+    expectNoForbidden(html, notAdded, { html: true, ignoreCase: true });
     expect((html.match(/<td data-label="Amount"/g) ?? []).length).toBe(2);
   });
 
@@ -161,7 +162,7 @@ describe('the invoice table', () => {
       'app/account/billing/invoice-summary-v18.tsx',
       'app/account/billing/billing-overview.tsx',
     ])
-      expect(source(path), path).not.toMatch(/Download PDF|Declare Payment|Payment declared/);
+      expectNoForbidden(source(path), notDrawn, {}, path);
     expect(source('app/account/billing/real-invoices-section.tsx')).toContain(
       'Print or Save As PDF',
     );
@@ -224,6 +225,22 @@ describe('the tabs', () => {
   it('sample plans keep the word sample', () => {
     const overview = source('app/account/billing/billing-overview.tsx');
     expect(overview).toContain('Plans here are samples.');
+  });
+});
+
+// The words these pages must not show. Checked on what is read, with generated ids (an invoice id such as
+// "5fee39aa-...") taken out first, so a random id can never fail a case and a leaked word still does.
+const notAdded = ['Total', 'Sum', 'Converted'];
+const notDrawn = ['Download PDF', 'Declare Payment', 'Payment declared'];
+
+describe('the forbidden-word checks of this file', () => {
+  it('catches a leaked word (mutant) and ignores a generated id', () => {
+    const leak = '<td data-label="Amount">Total owed</td><button>Download PDF</button>';
+    expect(findForbidden(leak, notAdded, { html: true, ignoreCase: true })).not.toEqual([]);
+    expect(findForbidden(leak, notDrawn)).not.toEqual([]);
+    const id = '<a href="#invoice-5fee39aa-1c2d-4e0b-9a42-0c6f1d8e2b37">INV-1</a>';
+    expect(findForbidden(id, [...notAdded, 'fee'], { html: true, ignoreCase: true })).toEqual([]);
+    expect(findForbidden('5fee39aa-1c2d-4e0b-9a42-0c6f1d8e2b37', ['fee'])).toEqual([]);
   });
 });
 

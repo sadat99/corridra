@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import { expectNoForbidden, findForbidden } from './support/forbidden-words';
 import { isTitleCase } from '../../apps/web/lib/ux/title-case';
 
 // Customer account v18 Organise (gap spec 9; canvas artboards 13, 16, 17, 18, 19, 20 and 7; owner, 29 Nov 2026, relayed
@@ -120,6 +121,25 @@ describe('the wizard words', () => {
   });
 });
 
+// Words are checked on what is read, with generated ids (programme and workspace ids such as "5fee39aa-...") and dates taken
+// out first. Tags, field names, classes and the share host (`<progress`, `name="first-fee"`, `org18-`, `wa.me`) stay plain
+// markup checks: they sit in markup or links that no id can spell. Source files and CSS are static text and stay as they were.
+const seen = { html: true };
+const seenAnyCase = { html: true, ignoreCase: true };
+
+describe('the forbidden-word checks of this file', () => {
+  it('catches a leaked word (mutant) and ignores a generated id', () => {
+    const leak =
+      '<ol><li>Name: Done</li><li>Not needed</li></ol><button>Save and Finish Later</button>';
+    expect(findForbidden(leak, ['Not tracked yet', 'Done'], seen)).toHaveLength(1);
+    expect(findForbidden(leak, ['skipped', 'not needed'], seenAnyCase)).toHaveLength(1);
+    expect(findForbidden(leak, ['Save and Finish Later'], seenAnyCase)).toHaveLength(1);
+    const id =
+      '<a href="/account/delegations/organise?programme=5fee39aa-1c2d-4e0b-9a42-0c6f1d8e2b37" data-id="5fee39aa-1c2d-4e0b-9a42-0c6f1d8e2b37">Open</a>';
+    expect(findForbidden(id, ['Done', 'fee', 'Copy Link'], seen)).toEqual([]);
+  });
+});
+
 describe('the four bars', () => {
   it('name every step, mark the current one, and keep the words "Step N of 4: Name" with the next step', async () => {
     const { OrganiseSteps } = await load('app/account/delegations/organise-v18.tsx');
@@ -139,7 +159,7 @@ describe('the four bars', () => {
     expect(second).toContain(', done');
     const last = render(OrganiseSteps, { step: 3 });
     expect(last).toContain('Step 4 of 4: Review and publish');
-    expect(last).not.toContain('Next:');
+    expectNoForbidden(last, ['Next:'], seen);
   });
 });
 
@@ -163,9 +183,9 @@ describe('the first run with the switch on', () => {
     // No other step's lines, no old step heading, no single progress element.
     expect(html).not.toContain('name="first-fee"');
     expect(html).not.toContain('<progress');
-    expect(html).not.toContain('Set up your delegation');
+    expectNoForbidden(html, ['Set up your delegation'], seen);
     // Not drawn: the button that only repeats what the first run already does.
-    expect(html).not.toMatch(/Save and Finish Later/i);
+    expectNoForbidden(html, ['Save and Finish Later'], seenAnyCase);
     expect(html.match(/<h1/g)).toHaveLength(1);
   });
 
@@ -181,7 +201,8 @@ describe('the first run with the switch on', () => {
       expect(html).toContain(`name="${field}"`);
     expect(html).toContain('Eligibility helps you assess applicants. You still decide each place.');
     // Structured eligibility, a minimum to run and a waiting list need the server: no control is drawn for them.
-    expect(html).not.toMatch(/Minimum to run|Waiting list|type="checkbox" name="first-eligib/);
+    expect(html).not.toContain('type="checkbox" name="first-eligib');
+    expectNoForbidden(html, ['Minimum to run', 'Waiting list'], seen);
     expect(html).toContain('Back');
   });
 
@@ -217,8 +238,8 @@ describe('the first run with the switch on', () => {
     expect(html).toContain('name="first-ack-planning"');
     expect(html).toContain('name="first-ack-page"');
     expect(html).toContain('Publish Programme');
-    expect(html).not.toContain('Publish the Page');
-    expect(html).not.toMatch(/Save and Finish Later/i);
+    expectNoForbidden(html, ['Publish the Page'], seen);
+    expectNoForbidden(html, ['Save and Finish Later'], seenAnyCase);
     expect(html).toContain('aria-label="Edit Fee"');
   });
 
@@ -239,7 +260,7 @@ describe('the first run with the switch off', () => {
     expect(html).toContain('Set up your delegation');
     expect(html).toContain('Step 1 of 4: Name and place');
     expect(html).toContain('<progress');
-    expect(html).not.toContain('Set up a delegation.');
+    expectNoForbidden(html, ['Set up a delegation.'], seen);
     expect(html).not.toContain('org18-');
     expect(html).not.toContain('<h1');
     draft.value = kept(1);
@@ -249,7 +270,7 @@ describe('the first run with the switch off', () => {
     draft.value = kept(3);
     const review = render(FirstRun, { ...base });
     expect(review).toContain('Publish the Page');
-    expect(review).not.toContain('Publish Programme');
+    expectNoForbidden(review, ['Publish Programme'], seen);
   });
 
   it('keeps the first run lines and its existing keys; the new lines are separate constants', async () => {
@@ -331,15 +352,14 @@ describe('the live page', () => {
     expect(html).toContain('Open the Organiser Room');
     expect(html.match(/primary-link/g)).toHaveLength(1);
     // Before the page's own record is read there is no link, no date and no share link: nothing is invented.
-    expect(html).not.toContain('Copy Link');
+    expectNoForbidden(html, ['Copy Link', 'is open for applications'], seen);
     expect(html).not.toContain('wa.me');
-    expect(html).not.toContain('is open for applications');
     expect(html).not.toMatch(dashes);
   });
   it('draws no invitation card where the room has no Participants view', async () => {
     const { OrganiseLive } = await load('app/account/delegations/organise-v18.tsx');
     const html = render(OrganiseLive, { ...props, canInvite: false });
-    expect(html).not.toContain('Create Invitation Code');
+    expectNoForbidden(html, ['Create Invitation Code'], seen);
     expect(html).toContain('Open the Organiser Room');
   });
   it('shows the link, the date and the share links only from the page record, for an open page', () => {
@@ -391,7 +411,7 @@ describe('the Organise room stage bar', () => {
     // Set up is done because the programme exists; the others have no record behind them.
     expect(none).toContain('Set up, Done');
     expect(none.match(/Not tracked yet/g)?.length).toBeGreaterThanOrEqual(5);
-    expect(none).not.toMatch(/skipped|not needed/i);
+    expectNoForbidden(none, ['skipped', 'not needed'], seenAnyCase);
     expect(none).not.toContain('aria-current="step"');
     const started = render(ProgrammeStageRow, {
       counts: { invitations: 0, used: 0, open: 0, registered: 0, complete: true },
@@ -402,8 +422,7 @@ describe('the Organise room stage bar', () => {
     // Before the first read answers: no state is claimed, and the line says the room is checking.
     const checking = render(ProgrammeStageRow, { counts: null, checking: true });
     expect(checking).toContain('Checking where this programme stands');
-    expect(checking).not.toContain('Not tracked yet');
-    expect(checking).not.toContain('Done');
+    expectNoForbidden(checking, ['Not tracked yet', 'Done'], seen);
   });
   it('keeps the Invite stage a shortcut to Participants', async () => {
     const { ProgrammeStageRow } = await load('app/account/delegations/programme-stage-v18.tsx');

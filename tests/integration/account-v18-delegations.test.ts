@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import { expectNoForbidden, findForbidden } from './support/forbidden-words';
 
 // Customer account v18 Delegations (gap spec 8, 10 and 11; canvas artboards 6, 14, 8 and 15; owner, 29 Nov 2026, relayed
 // via G77: back-arrow context links, pill filters and buttons, progress bars with their words). The hub has the canvas
@@ -110,6 +111,24 @@ const registration = (id: string, over: Record<string, unknown> = {}) => ({
 });
 const regId = '44444444-4444-4444-8444-444444444444';
 
+// Words are checked on what is read, with generated ids (programme, registration and request ids such as "5fee39aa-...")
+// and dates taken out first. Tags, classes, hrefs and the arrow glyph (`<details`, `ux-segment`, `join18`) stay plain markup
+// checks: no id can spell them.
+const seen = { html: true };
+const seenAnyCase = { html: true, ignoreCase: true };
+
+describe('the forbidden-word checks of this file', () => {
+  it('catches a leaked word (mutant) and ignores a generated id', () => {
+    const leak = '<p>Managed by Corridra</p><p>Step 2 of 6</p><button>Start a Request</button>';
+    expect(findForbidden(leak, ['Managed by Corridra'], seen)).not.toEqual([]);
+    expect(findForbidden(leak, [/\d+ of \d+/], seen)).not.toEqual([]);
+    expect(findForbidden('<p>Not Signed In</p>', ['not signed in'], seenAnyCase)).not.toEqual([]);
+    const id =
+      '<a href="/account/delegations#registration-5fee39aa-1c2d-4e0b-9a42-0c6f1d8e2b37" id="registration-5fee39aa-1c2d-4e0b-9a42-0c6f1d8e2b37">Open</a>';
+    expect(findForbidden(id, ['Managed by Corridra', 'Step ', 'fee'], seen)).toEqual([]);
+  });
+});
+
 describe('the hub rows', () => {
   it('lists the programmes the work list holds and the current registrations, and nothing else', async () => {
     const { organiseRows, participateRows } = await load(
@@ -177,13 +196,13 @@ describe('the hub list', () => {
     expect(html).toMatch(/All<span class="ux-segment-count"> 2<\/span>/);
     expect(html).toMatch(/I organise<span class="ux-segment-count"> 1<\/span>/);
     expect(html).toMatch(/I take part<span class="ux-segment-count"> 1<\/span>/);
-    expect(html).not.toContain('Managed by Corridra');
+    expectNoForbidden(html, ['Managed by Corridra'], seen);
     expect(html).toContain('Guangzhou buying trip');
     expect(html).toContain('Dhaka buyers programme');
     expect(html).toContain('>Organise<');
     expect(html).toContain('>Participate<');
     expect(html).toContain('Acme Textiles');
-    expect(html).not.toMatch(/\d+ of \d+/);
+    expectNoForbidden(html, [/\d+ of \d+/], seen);
     expect(html).not.toMatch(/ — | – /);
   });
 
@@ -208,7 +227,7 @@ describe('the hub list', () => {
     const failed = render(DelegationList, { ...props, rows: [], unread: true });
     expect(failed).toContain('We could not check everything just now.');
     expect(failed).toContain('Try again');
-    expect(failed).not.toContain('not organising or taking part');
+    expectNoForbidden(failed, ['not organising or taking part'], seen);
   });
 });
 
@@ -235,7 +254,7 @@ describe('the hub cards', () => {
     expect(html).toContain('href="/account/delegations/assist"');
     expect(html).toContain('>Request Assistance<');
     expect(html.match(/class="button deleg18-btn"/g)).toHaveLength(1);
-    expect(html).not.toMatch(/Open Organise|Open Participate|Read how it works/);
+    expectNoForbidden(html, ['Open Organise', 'Open Participate', 'Read how it works'], seen);
     expect(html).not.toMatch(/ — | – /);
   });
 
@@ -346,9 +365,11 @@ describe('the way in', () => {
     expect(html).toContain('class="join18-bar" aria-hidden="true"');
     expect(html.match(/<i /g)).toHaveLength(6);
     expect(html.match(/data-state="done"/g)).toHaveLength(3);
-    expect(
+    expectNoForbidden(
       render(WayInLine, { way: { step: 6, name: 'Take part and results', next: null } }),
-    ).not.toContain('Next:');
+      ['Next:'],
+      seen,
+    );
   });
 });
 
@@ -376,9 +397,8 @@ describe('Join or continue, on', () => {
     expect(html).toContain('<h2> Continue </h2>');
     // The disclosure of the earlier page is not drawn; a person with no registration sees no step.
     expect(html).not.toContain('<details');
-    expect(html).not.toContain('Step ');
-    expect(html).not.toContain('No account is needed');
-    expect(html).not.toMatch(/not signed in/i);
+    expectNoForbidden(html, ['Step ', 'No account is needed'], seen);
+    expectNoForbidden(html, ['not signed in'], seenAnyCase);
     expect(html).not.toMatch(/ — | – /);
   });
 
@@ -388,7 +408,7 @@ describe('Join or continue, on', () => {
       ...props,
       v18: { acting: null, startRequestHref: '/plan' },
     });
-    expect(html).not.toContain('Acting for');
+    expectNoForbidden(html, ['Acting for'], seen);
     expect(html).toContain('I have a link');
   });
 
@@ -431,7 +451,7 @@ describe('Join or continue, on', () => {
     expect(withOne).toMatch(/href="\/account\/request\/abc"[^>]*>Start a Request</);
     participant.registrations = [];
     // With no registration there is no programme to be on, so no card.
-    expect(render(ParticipantAccount, onProps)).not.toContain('Start a Request');
+    expectNoForbidden(render(ParticipantAccount, onProps), ['Start a Request'], seen);
   });
 
   it('uses the place and fee reads the registration already makes, and reads nothing more', () => {
@@ -454,7 +474,8 @@ describe('Join or continue, off', () => {
     expect(html).toMatch(/Your (sample )?registrations/);
     expect(html).toMatch(/Check an invitation|Inspect a sample invitation/);
     expect(html).toMatch(/Preview (Sample )?Invitation/);
-    expect(html).not.toMatch(/join18|Paste the code|Find the (Sample )?Programme|Continue/);
+    expect(html).not.toContain('join18');
+    expectNoForbidden(html, ['Paste the code', /Find the (Sample )?Programme/, 'Continue'], seen);
   });
 
   it('the page keeps its earlier title, tab, helper and order when the switch is "false"', () => {
@@ -522,7 +543,7 @@ describe('the apply card', () => {
     expect(on).toContain('Your private requests, contacts and prices');
     expect(on).toContain('Send Application');
     const off = render(ProgrammeApplications, base);
-    expect(off).not.toContain('Never shared');
+    expectNoForbidden(off, ['Never shared'], seen);
     expect(off).toContain('Send Application');
   });
 
@@ -560,7 +581,7 @@ describe('Request assistance', () => {
     for (const step of ['You describe it', 'The team proposes', 'You accept'])
       expect(html).toContain(`<h3>${step}</h3>`);
     expect(html).toContain('You read it in your request and can ask questions.');
-    expect(html).not.toContain('Messages');
+    expectNoForbidden(html, ['Messages'], seen);
     expect(html).toContain('Sending this request from here is not available yet.');
     expect(html).toContain('href="/account/service-requests"');
     expect(html).toContain('href="/account/delegations/organise"');
