@@ -250,8 +250,15 @@ export function RoomView({
           ? sellLensWords[item]
           : say(lensKey[item]);
   const lensLang = (item: Lens) =>
-    (source || sell || item === 'trip' || item === 'files' || item === 'messages' || item === 'details') &&
-    locale !== 'en' ? 'en' : undefined;
+    (source ||
+      sell ||
+      item === 'trip' ||
+      item === 'files' ||
+      item === 'messages' ||
+      item === 'details') &&
+    locale !== 'en'
+      ? 'en'
+      : undefined;
   const next: {
     words: string;
     small: string;
@@ -729,8 +736,8 @@ export function RoomView({
                 ) : null}
               </dl>
               <p className="room-note" lang="en">
-                Changing your answers and a version history are not available yet. Your original is kept as
-                sent.
+                Changing your answers and a version history are not available yet. Your original is
+                kept as sent.
               </p>
               <Link prefetch={false} className="text-link" href={`/account/requests/${requestId}`}>
                 {say('room.open.request')}

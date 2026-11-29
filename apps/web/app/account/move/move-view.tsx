@@ -362,7 +362,10 @@ export function MoveView({
   // workspaces left unread make "all caught up" and "everything else is moving" unprovable.
   const incomplete = unreadable || partial || skippedWorkspaces > 0;
   const where = journey ? ` in ${journeyWords[journey].toLowerCase()}` : '';
-  const needs = count === 1 ? `One thing needs your attention${where}` : `${count} things need your attention${where}`;
+  const needs =
+    count === 1
+      ? `One thing needs your attention${where}`
+      : `${count} things need your attention${where}`;
   // A journey view shows only tasks the work list could sort. Tasks it could not sort, or a work list that was
   // not read in full, mean the view may miss some: it says so and points to All, never "nothing needs you".
   const unsorted = allItems.filter((item) => !taskJourneys[String(item.key)]).length;
@@ -394,7 +397,10 @@ export function MoveView({
         : { head: `${needs} so far.`, body: 'This page may not show everything yet.' }
       : nothing
         ? journey
-          ? { head: `Nothing needs your attention${where} right now.`, body: 'Here is where it stands.' }
+          ? {
+              head: `Nothing needs your attention${where} right now.`,
+              body: 'Here is where it stands.',
+            }
           : { head: 'You are all caught up.', body: 'Here is where your work stands.' }
         : { head: `${needs}.`, body: 'Everything else is moving.' };
 

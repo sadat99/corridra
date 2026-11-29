@@ -110,12 +110,7 @@ function validPage(value: unknown): value is Page {
 export function CompanyPortfolio(props: Props) {
   return <ScopedPortfolio key={props.issuer + ':' + props.subject} {...props} />;
 }
-function ScopedPortfolio({
-  subject,
-  issuer,
-  serviceRequestsEnabled = false,
-  emptyAction,
-}: Props) {
+function ScopedPortfolio({ subject, issuer, serviceRequestsEnabled = false, emptyAction }: Props) {
   const [rows, setRows] = useState<Company[]>([]),
     [next, setNext] = useState<string | null>(null),
     [scopes, setScopes] = useState(0),
