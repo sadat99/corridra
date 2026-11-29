@@ -4,11 +4,12 @@ import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { isTitleCase } from '../../apps/web/lib/ux/title-case';
 
-// Customer account v18 Organise wizard (gap spec 9.1 to 9.6; canvas artboards 13, 16, 17 and 18; owner, 29 Nov 2026,
-// relayed via G77: progress bars with their words, five fields on step 1, back-arrow context line). The wizard has the
-// canvas sentence as its h1 on every step, four labelled bars with "Step N of 4", Who can join and Terms and fees as
-// steps 2 and 3, a review checklist with Done or Not set and Publish Programme. With CORRIDRA_UX_ACCOUNT_V18 at "false"
-// the wizard and its page are as they were.
+// Customer account v18 Organise (gap spec 9; canvas artboards 13, 16, 17, 18, 19, 20 and 7; owner, 29 Nov 2026, relayed
+// via G77: progress bars with their words, five fields on step 1, back-arrow context line, the horizontal stage bar and
+// underlined views). The wizard has the canvas sentence as its h1 on every step, four labelled bars with "Step N of 4",
+// Who can join and Terms and fees as steps 2 and 3, a review checklist with Done or Not set, Publish Programme, and a
+// live page after Publish. The room draws the request Room's row stage bar and underlined views. With
+// CORRIDRA_UX_ACCOUNT_V18 at "false" the wizard, the page and the room are as they were.
 const web = createRequire(resolve('apps/web/package.json'));
 const createElement = web('react').createElement as (
   type: unknown,
@@ -310,9 +311,132 @@ describe('the review checklist', () => {
   });
 });
 
-describe('the page with the switch off', () => {
+describe('the live page', () => {
+  const props = {
+    subject: 'synthetic-alice',
+    issuer: 'https://issuer.example',
+    workspaceId,
+    programmeId: '33333333-3333-4333-8333-333333333333',
+    name: 'Guangzhou buying trip',
+    onOpenRoom: () => {},
+  };
+  it('is "Your programme is live." with the invitation card, what happens next and one primary', async () => {
+    const { OrganiseLive } = await load('app/account/delegations/organise-v18.tsx');
+    const html = render(OrganiseLive, { ...props, canInvite: true });
+    expect(html).toContain('Your programme is live.');
+    expect(html).toContain('Invite people directly');
+    expect(html).toContain('Create Invitation Code');
+    expect(html).toContain('What happens next');
+    expect(html.match(/<li>/g)).toHaveLength(4);
+    expect(html).toContain('Open the Organiser Room');
+    expect(html.match(/primary-link/g)).toHaveLength(1);
+    // Before the page's own record is read there is no link, no date and no share link: nothing is invented.
+    expect(html).not.toContain('Copy Link');
+    expect(html).not.toContain('wa.me');
+    expect(html).not.toContain('is open for applications');
+    expect(html).not.toMatch(dashes);
+  });
+  it('draws no invitation card where the room has no Participants view', async () => {
+    const { OrganiseLive } = await load('app/account/delegations/organise-v18.tsx');
+    const html = render(OrganiseLive, { ...props, canInvite: false });
+    expect(html).not.toContain('Create Invitation Code');
+    expect(html).toContain('Open the Organiser Room');
+  });
+  it('shows the link, the date and the share links only from the page record, for an open page', () => {
+    const live = source('app/account/delegations/organise-v18.tsx');
+    // Only a published page has a public address, and the date is read from the record.
+    expect(live).toContain("const open = view?.state === 'OPEN';");
+    expect(live).toContain(
+      "open && view?.address && origin ? `${origin}/delegations/${view.address}` : ''",
+    );
+    expect(live).toContain('open && view?.closesAt ? shortDay(view.closesAt)');
+    expect(live).toContain('{url ? (');
+    // The share links are plain links to the providers' public share addresses, in a new tab, said in words, and
+    // carry nothing but the public address.
+    expect(live).toContain('https://wa.me/?text=${encodeURIComponent(url)}');
+    expect(live).toContain(
+      'https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}',
+    );
+    expect(live.match(/target="_blank"/g)).toHaveLength(2);
+    expect(live.match(/rel="noopener noreferrer"/g)).toHaveLength(2);
+    expect(live.match(/\(opens in a new tab\)/g)).toHaveLength(2);
+    expect(live).toContain('<CopyButton value={url}');
+    expect(live).toContain('label="Copy Link"');
+    expect(live).toContain('Share on WhatsApp');
+    expect(live).toContain('Share on Facebook');
+    // It writes nothing: one read of the page the editor already reads.
+    expect(live).not.toMatch(/method:\s*'POST'/);
+    expect(live).toContain('/api/customer-programme-pages?view=page');
+  });
+  it('hands over to the room: the Participants view for the invitation, the Overview for the room', () => {
+    const live = source('app/account/delegations/organise-v18.tsx');
+    expect(live).toContain("onOpenRoom('people')");
+    expect(live).toContain("onOpenRoom('overview')");
+    const list = source('app/account/delegations/customer-programmes.tsx');
+    expect(list).toContain('onOpenRoom={openRoom}');
+    expect(list).toContain('canInvite={participantsEnabled && roomEnabled}');
+    expect(list).toContain('openLens={roomLens?.programmeId === p.id ? roomLens : null}');
+    const run = source('app/account/delegations/first-run.tsx');
+    expect(run).toContain('if (v18) setLive({ id: programmeId, name: page.title.trim() });');
+  });
+});
+
+describe('the Organise room stage bar', () => {
+  it('is the six programme stages as a row; a stage with no record says Not tracked yet', async () => {
+    const { ProgrammeStageRow } = await load('app/account/delegations/programme-stage-v18.tsx');
+    const none = render(ProgrammeStageRow, { counts: null });
+    expect(none).toContain('data-variant="row"');
+    for (const name of ['Set up', 'Invite', 'Register', 'Plan the days', 'Run', 'Report'])
+      expect(none).toContain(name);
+    // Set up is done because the programme exists; the others have no record behind them.
+    expect(none).toContain('Set up, Done');
+    expect(none.match(/Not tracked yet/g)?.length).toBeGreaterThanOrEqual(5);
+    expect(none).not.toMatch(/skipped|not needed/i);
+    expect(none).not.toContain('aria-current="step"');
+    const started = render(ProgrammeStageRow, {
+      counts: { invitations: 0, used: 0, open: 0, registered: 0, complete: true },
+    });
+    expect(started).toContain('Invite, Now');
+    expect(started).toContain('Register, Later');
+    expect(started.match(/aria-current="step"/g)).toHaveLength(1);
+    // Before the first read answers: no state is claimed, and the line says the room is checking.
+    const checking = render(ProgrammeStageRow, { counts: null, checking: true });
+    expect(checking).toContain('Checking where this programme stands');
+    expect(checking).not.toContain('Not tracked yet');
+    expect(checking).not.toContain('Done');
+  });
+  it('keeps the Invite stage a shortcut to Participants', async () => {
+    const { ProgrammeStageRow } = await load('app/account/delegations/programme-stage-v18.tsx');
+    const html = render(ProgrammeStageRow, { counts: null, onInvite: () => {} });
+    expect(html).toContain('aria-label="Invite: Open Participants"');
+  });
+});
+
+describe('the room and the page with the switch off', () => {
+  const room = source('app/account/delegations/programme-room.tsx');
   const list = source('app/account/delegations/customer-programmes.tsx');
   const page = source('app/account/delegations/[workspaceId]/page.tsx');
+  it('the room draws the earlier vertical stage and chip views unless v18 is passed', () => {
+    expect(room).toContain('v18 = false,');
+    expect(room).toContain("data-account={v18 ? 'v18' : undefined}");
+    // The row bar is a branch at the top of Stage; the earlier markup below it is untouched.
+    expect(room).toMatch(/if \(v18\)\s+return \(\s+<ProgrammeStageRow/);
+    expect(room).toContain('<div className="mr-stage-wrap programme-stage" data-named="true">');
+    expect(room).toContain('className="room-stage room-stage--timeline"');
+    expect(room.match(/<Stage\s+counts=/g)).toHaveLength(1);
+    // The row look and the underlined views are scoped to the v18 attribute.
+    const css = source('app/account/delegations/programme-room-v18.css');
+    for (const rule of css.match(/^[^\s/@}][^{]*\{/gm) ?? [])
+      expect(rule, rule).toContain("[data-account='v18']");
+    expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b|\brgba?\(/);
+  });
+  it('the list takes v18 as a prop that defaults to off, and the earlier publish path is kept', () => {
+    expect(list).toContain('v18 = false,');
+    expect(list).toContain('if (!v18) url.hash = `${id}-page`;');
+    expect(list).toContain("if (!v18) setMessage(pp('pp.first.published'));");
+    expect(list).toContain('setNewChoice(v18);');
+    expect(list).toContain('v18={v18}');
+  });
   it('the page passes the switch, and with it off keeps the earlier tab, title and no context line', () => {
     expect(page).toContain("const v18 = uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18');");
     expect(page).toContain("tab={v18 ? 'delegations' : 'work'}");
@@ -324,10 +448,6 @@ describe('the page with the switch off', () => {
     // Off, the business is never read.
     expect(page).toContain('const business = v18 ? await businessName(id.data) : null;');
   });
-  it('the list takes v18 as a prop that defaults to off', () => {
-    expect(list).toContain('v18 = false,');
-    expect(list).toContain('v18={v18}');
-  });
   it('the wizard h1 stands in for the frame h1, and the page keeps exactly one h1', () => {
     expect(list).toContain(
       "{v18 && !(firstRun && status === 'ready' && (roomEnabled ? creating : true)) && (",
@@ -337,6 +457,7 @@ describe('the page with the switch off', () => {
   it('the new stylesheets use tokens only', () => {
     for (const file of [
       'app/account/delegations/organise-v18.css',
+      'app/account/delegations/programme-room-v18.css',
       'app/account/delegations/[workspaceId]/organise-page-v18.css',
     ]) {
       const css = source(file);

@@ -1,6 +1,6 @@
-/* The Organise wizard of customer account v18 (canvas artboards 13, 16, 17 and 18; owner, 29 Nov 2026, relayed via
-   G77): four labelled progress bars with the step words, cards for the form and the preview, and the review
-   checklist. Tokens only. Every rule is scoped to the v18 classes, so the first run with the switch at "false" is as
+/* The Organise pages of customer account v18 (canvas artboards 13, 16, 17, 18 and 19; owner, 29 Nov 2026, relayed via
+   G77): four labelled progress bars with the step words, cards for the form and the preview, the review checklist and
+   the live page. Tokens only. Every rule is scoped to the v18 classes, so the first run with the switch at "false" is as
    it was. The words carry the meaning; a bar or a tick only draws them. */
 .org18-steps {
   display: grid;
@@ -90,7 +90,9 @@
   padding-inline: 0;
 }
 .first-run[data-account='v18'] .first-run-form .primary-link,
-.first-run[data-account='v18'] .first-run-form .secondary-link {
+.first-run[data-account='v18'] .first-run-form .secondary-link,
+.org18-live .primary-link,
+.org18-live .secondary-link {
   min-height: 44px;
   border-radius: 999px;
 }
@@ -209,4 +211,72 @@
     background: CanvasText;
     color: Canvas;
   }
+}
+
+/* The live page. */
+.org18-live {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+}
+.org18-live > h1,
+.org18-live > p {
+  margin: 0;
+}
+.org18-lead {
+  color: var(--text-2);
+  font-size: var(--text-base);
+}
+.org18-card {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  justify-items: start;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  box-shadow: var(--shadow-1);
+}
+.org18-card p {
+  margin: 0;
+}
+.org18-link {
+  width: 100%;
+}
+.org18-link .ux-copy-row {
+  width: 100%;
+  align-items: center;
+}
+.org18-link .ux-copy-row > .field {
+  margin: 0;
+}
+.org18-link .ux-copy-row .secondary-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.org18-note {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+.org18-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+  width: 100%;
+}
+@media (min-width: 64rem) {
+  .org18-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.org18-next {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-inline-start: var(--space-5);
 }

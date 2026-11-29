@@ -589,16 +589,30 @@ function ScopedProgrammes({
     url.searchParams.set('programme', id);
     if (roomEnabled) {
       url.searchParams.set('tab', 'programmes');
-      url.hash = `${id}-page`;
+      if (!v18) url.hash = `${id}-page`;
     }
     window.history.replaceState(window.history.state, '', url);
     setShowArchived(false);
     setChosenId(id);
     setLinkTarget(null);
-    setMessage(pp('pp.first.published'));
-    setNewChoice(false);
+    // v18: the live page (the first run draws it) stays on screen until the person opens the room from it.
+    if (!v18) setMessage(pp('pp.first.published'));
+    setNewChoice(v18);
     if (roomEnabled) resolveSubTabsAgain();
     void load();
+  };
+  // v18: "Open the Organiser Room" and "Create Invitation Code" on the live page. The room opens on its Overview or on
+  // its Participants view, where invitation codes are made.
+  const [roomLens, setRoomLens] = useState<{
+    programmeId: string;
+    key: 'overview' | 'people';
+    turn: number;
+  } | null>(null);
+  const openRoom = (id: string, key: 'overview' | 'people') => {
+    setRoomLens((last) => ({ programmeId: id, key, turn: (last?.turn ?? 0) + 1 }));
+    setChosenId(id);
+    if (roomEnabled) showNew(false);
+    else setNewChoice(false);
   };
   // Rename, archive and restore. The answer replaces the row in place, so the room, tabs and typed text stay where they are.
   // An archive keeps an Undo for ten seconds; a restore that the cap refuses says so in plain words.
@@ -781,6 +795,8 @@ function ScopedProgrammes({
                   termsEnabled={termsEnabled}
                   decisionsFirst={firstRun}
                   boardFirst={board}
+                  v18={v18}
+                  openLens={roomLens?.programmeId === p.id ? roomLens : null}
                   panels={{
                     companies: projectionsEnabled ? (
                       <ProgrammeProjectionPanel
@@ -1292,6 +1308,8 @@ function ScopedProgrammes({
           onPublished={published}
           onDenied={deny}
           v18={v18}
+          onOpenRoom={openRoom}
+          canInvite={participantsEnabled && roomEnabled}
           plain={
             <details className="first-run-plain">
               <summary>{pp('pp.first.plain')}</summary>

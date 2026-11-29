@@ -26,6 +26,7 @@ import {
 import {
   OrganiseSteps,
   ReviewChecklist,
+  OrganiseLive,
   organiseAfterPublishing,
   organiseEligibilityHelper,
   organiseHeadings,
@@ -54,6 +55,10 @@ type Props = {
   plain?: ReactNode;
   /** Customer account v18 (live by default): the canvas wizard and live page. Off, the first run is as it was. */
   v18?: boolean;
+  /** v18: the live page's buttons hand over to the room, on its Overview or its Participants view. */
+  onOpenRoom?: (programmeId: string, lens: 'overview' | 'people') => void;
+  /** v18: the room has its Participants view, where invitation codes are made. */
+  canInvite?: boolean;
 };
 // What is kept in the session. The four lines under "More Page Lines" are absent until the organiser changes one,
 // so the workspace's own name and the page's plain "Not stated yet" stand in for them and are seen in the preview.
@@ -183,6 +188,8 @@ function ScopedFirstRun({
   onDenied,
   plain,
   v18 = false,
+  onOpenRoom,
+  canInvite = false,
 }: Props) {
   const sample = !realCustomerInput();
   const store = useFormDraft<FirstRunKept>(
@@ -199,6 +206,8 @@ function ScopedFirstRun({
   const [error, setError] = useState('');
   const [moreOpen, setMoreOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
+  // v18: set once Publish finished; the live page then stands in place of the questions.
+  const [live, setLive] = useState<{ id: string; name: string } | null>(null);
   const writing = useRef(false);
   const moved = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -467,6 +476,7 @@ function ScopedFirstRun({
       setBusy('');
       store.clear();
       onPublished(programmeId);
+      if (v18) setLive({ id: programmeId, name: page.title.trim() });
     } catch {
       stop(now.programmeId ? pp('pp.first.error.page') : pp('pp.first.error.create'));
     }
@@ -575,6 +585,21 @@ function ScopedFirstRun({
   // Customer account v18: the canvas wizard (artboards 13, 16, 17 and 18). The h1 is the step's own sentence; the four
   // bars come with the step words; Publish Programme ends it and the live page (artboard 19) stands in place of the
   // questions. The commands, the lines and their rules are the first run's own.
+  if (v18 && live)
+    return (
+      <OrganiseLive
+        subject={subject}
+        issuer={issuer}
+        workspaceId={workspaceId}
+        programmeId={live.id}
+        name={live.name}
+        canInvite={canInvite}
+        onOpenRoom={(lens) => {
+          setLive(null);
+          onOpenRoom?.(live.id, lens);
+        }}
+      />
+    );
   if (v18) {
     const valid = (...keys: FirstRunLine[]) => keys.every((key) => !lineProblem(key, page, sample));
     const joined = (...values: string[]) =>
