@@ -121,6 +121,7 @@ function CustomerFrame({
   if (!translated)
     return (
       <WorkspaceShell
+        className={uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18') ? 'ux-account-v18' : undefined}
         eyebrow={eyebrow}
         title={title}
         quietTitle={quietTitle}

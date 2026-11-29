@@ -42,6 +42,15 @@ describe('CX PR 1: the customer frame follows the shells switch', () => {
     expect(html).toContain('ACCOUNT');
     expect(html).not.toContain('ux-leftnav-frame');
   });
+  it('customer account v18 marks the tab-row frame so its tab row can stay below the sticky header; "false" leaves the page as it was', async () => {
+    vi.stubEnv('CORRIDRA_UX_SHELLS_V2', '');
+    vi.stubEnv('CORRIDRA_UX_ACCOUNT_V18', '');
+    expect(await render()).toMatch(/<main[^>]*class="[^"]*\bux-account-v18\b/);
+    vi.stubEnv('CORRIDRA_UX_ACCOUNT_V18', 'false');
+    const off = await render();
+    expect(off).not.toContain('ux-account-v18');
+    expect(off).toContain('guide-tabs');
+  });
   it('with the switch on the left bar replaces the tab row, notice and eyebrow', async () => {
     vi.stubEnv('CORRIDRA_UX_SHELLS_V2', 'true');
     const html = await render();
