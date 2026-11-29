@@ -526,3 +526,56 @@ test.describe('the mission room with team assignment', () => {
     await page.screenshot({ path: `${shots}/room-history-768.png` });
   });
 });
+
+test.describe('the withdrawal line before a code check (ADR-094 D4)', () => {
+  for (const [requested, shows] of [
+    [true, true],
+    [false, false],
+  ] as const)
+    test(`the boolean read says ${requested ? 'withdrawn' : 'not withdrawn'}: ${shows ? 'the line and a code ask for the date' : 'no line and no code asked'}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.route('**/api/**', (route) =>
+        route.fulfill({ status: 404, json: { error: 'Not here' } }),
+      );
+      await page.route('**/api/team-work/flags', (route) =>
+        route.fulfill({ json: { missionsV2: true } }),
+      );
+      await page.route('**/api/team-work/mission?*', (route) =>
+        route.fulfill({
+          json: {
+            role: 'operator',
+            missions: [roomMission(4)],
+            total: 1,
+            owners: [{ user_id: id(900), name: 'Sample Ana', role: 'operator' }],
+            history: [],
+            replies: [],
+          },
+        }),
+      );
+      await page.route('**/api/mission-withdrawal?*', (route) =>
+        route.fulfill({
+          status: 401,
+          json: { error: 'Verify your authenticator again to continue', code: 'STEP_UP_REQUIRED' },
+        }),
+      );
+      await page.route('**/api/team-assignment/withdrawal-flag?*', (route) =>
+        route.fulfill({ json: { requested } }),
+      );
+      await page.goto(room.origin);
+      await expect(page.getByRole('heading', { name: 'Next step' })).toBeVisible();
+      if (shows) {
+        await expect(page.getByTestId('withdrawal-requested')).toHaveText(
+          'The customer withdrew this request.',
+        );
+        await expect(
+          page.getByText('Confirm your code to see when it was withdrawn.'),
+        ).toBeVisible();
+      } else {
+        await page.waitForLoadState('networkidle');
+        await expect(page.getByTestId('withdrawal-requested')).toHaveCount(0);
+        await expect(page.getByRole('button', { name: 'Confirm Code' })).toHaveCount(0);
+      }
+    });
+});
