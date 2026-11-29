@@ -395,7 +395,8 @@ describe('who may read', () => {
     expect(
       privacyLeaks(page, {
         ids: [...principals, ...Object.values(applicationIds), f.users.owner!.id],
-        randomTokens: [address],
+        // Only the random end of the public address (ten characters); its readable words stay in the scan.
+        randomTokens: [address.slice(-10)],
         words: [
           'Synthetic private programme name',
           'Synthetic bob traders',
