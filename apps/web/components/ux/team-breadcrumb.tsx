@@ -2,8 +2,9 @@
 // The breadcrumb of the staff header (Operator OS Option D): plain text that names where the person is, such as
 // "Commercial Work / Missions" or "Business / System Status". It is text, not links: the menu is the one path to a
 // place (no repeated links), and the page title carries the rest. At 1024 px and wider the workspace name leads it, so
-// the person always sees which workspace is open without a second select. It hides below 640 px (shells.css).
-// Its name is "You are in", so a page that draws its own Breadcrumb (the mission and Supply pages) never has two.
+// the person always sees which workspace is open without a second select. It shows from 640 px (shells.css).
+// Its name is "You are in" (an English word for now: no translation key exists and the native review is pending), so
+// a page that draws its own Breadcrumb (the mission and Supply pages) never has two.
 // A place that no menu row holds (the Authenticator, Problem Reports) shows no breadcrumb.
 import { usePathname } from 'next/navigation';
 import { useSyncExternalStore } from 'react';

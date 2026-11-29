@@ -43,56 +43,80 @@ async function signIn(page: Page) {
 }
 
 const sectionNote = /This section is unavailable for your current workspace role/;
+// Two passes in CI. Without these switches the Inbox and the Invoice Issuer pages do not exist (404); with both on
+// (second pass) the pages exist and the role refusal itself is what is asserted.
+const pagesExist =
+  process.env.CORRIDRA_UX_TEAM_DESK_V41 === 'true' &&
+  process.env.CORRIDRA_INVOICE_ISSUER === 'true';
 
-test('a role that may not open a page is refused exactly as before, whatever the new menu shows', async ({
-  page,
-}) => {
-  test.setTimeout(300_000);
+async function scopes(page: Page) {
   await signIn(page);
   const seed = JSON.parse(await readFile('.cache/part03-browser.json', 'utf8'));
   const local = JSON.parse(await readFile('.cache/part03-local.json', 'utf8'));
-  const scope = {
-    admin: await ensureRoleScope(seed.principalId, local.ownerPassword, 'admin'),
-    operator: await ensureRoleScope(seed.principalId, local.ownerPassword, 'operator'),
-    reviewer: await ensureRoleScope(seed.principalId, local.ownerPassword, 'reviewer'),
-    viewer: await ensureRoleScope(seed.principalId, local.ownerPassword, 'viewer'),
+  const make = (role: 'admin' | 'operator' | 'reviewer' | 'viewer') =>
+    ensureRoleScope(seed.principalId, local.ownerPassword, role);
+  return {
+    admin: await make('admin'),
+    operator: await make('operator'),
+    reviewer: await make('reviewer'),
+    viewer: await make('viewer'),
   };
+}
 
-  // Sections: the person lands on Today with the refusal note first in the page, whatever the address says.
-  for (const [role, path] of [
-    ['operator', '/operator/settings'],
-    ['viewer', '/operator/network'],
-    ['reviewer', '/operator/health'],
+test('sections: a role that may not open one lands on Today with the refusal note, and the menu never offered it', async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  const scope = await scopes(page);
+  for (const [role, path, row] of [
+    ['operator', '/operator/settings', 'Routes & Settings'],
+    ['viewer', '/operator/network', 'Helpers'],
+    ['reviewer', '/operator/health', 'System Status'],
   ] as const) {
     await page.goto(`${path}?workspace=${scope[role]}`, { waitUntil: 'domcontentloaded' });
     // The address stays; the workspace shows Today with the refusal note first in the page.
-    const alert = page.getByRole('alert').first();
-    await expect(alert, `${role} ${path}`).toContainText(sectionNote);
-    // The sidebar did not offer it, and All Tools offers the role a way back to Today.
-    await expect(
-      page.locator('#workspace-navigation').getByRole('link', { name: 'Today', exact: true }),
-    ).toBeVisible();
-  }
-
-  // The Inbox page: with the team desk switch off the page does not exist (404, as before); with it on, the same refusal
-  // note first in the page for a role that does not triage. Either way the sidebar never offered it.
-  const inbox = await page.goto(`/operator/inbox?workspace=${scope.operator}`, {
-    waitUntil: 'domcontentloaded',
-  });
-  if (inbox!.status() === 404) await expect(page.getByText('This page isn’t here.')).toBeVisible();
-  else
-    await expect(page.getByRole('alert').first()).toContainText(
-      'Only owners and admins can open the Inbox.',
+    await expect(page.getByRole('alert').first(), `${role} ${path}`).toContainText(sectionNote);
+    const menu = page.locator('#workspace-navigation');
+    await expect(menu.getByRole('link', { name: 'Today', exact: true })).toBeVisible();
+    // The row that leads to the refused section is not in the menu for this role.
+    await expect(menu.getByRole('link', { name: row, exact: true }), `${role} ${row}`).toHaveCount(
+      0,
     );
-  await page.goto(`/operator?workspace=${scope.operator}`, { waitUntil: 'domcontentloaded' });
-  await expect(
-    page.locator('#workspace-navigation').getByRole('link', { name: 'Inbox' }),
-  ).toHaveCount(0);
-
-  // The Invoice Issuer: an admin is never shown the form. With the issuer switch off the page does not exist (404);
-  // with it on the page says it is for the owner. Either way no issuer field is drawn.
-  const issuer = await page.goto(`/operator/invoice-issuer?workspace=${scope.admin}`);
-  if (issuer!.status() !== 404)
-    await expect(page.getByText(/This page is for the workspace owner/)).toBeVisible();
-  await expect(page.getByLabel(/Legal name|Company name/i)).toHaveCount(0);
+  }
 });
+
+test(
+  pagesExist
+    ? 'with the Inbox page on: an operator gets the Inbox note (the Invoice Issuer page opens only for a workspace the person owns)'
+    : 'with the Inbox and Invoice Issuer pages off: both addresses are a 404, and the menu has no Inbox row for an operator',
+  async ({ page }) => {
+    test.setTimeout(300_000);
+    const scope = await scopes(page);
+    const inbox = await page.goto(`/operator/inbox?workspace=${scope.operator}`, {
+      waitUntil: 'domcontentloaded',
+    });
+    if (pagesExist) {
+      expect(inbox!.status()).toBe(200);
+      await expect(page.getByRole('alert').first()).toContainText(
+        'Only owners and admins can open the Inbox.',
+      );
+    } else {
+      expect(inbox!.status()).toBe(404);
+      await expect(page.getByText('This page isn’t here.')).toBeVisible();
+    }
+    await page.goto(`/operator?workspace=${scope.operator}`, { waitUntil: 'domcontentloaded' });
+    await expect(
+      page.locator('#workspace-navigation').getByRole('link', { name: 'Inbox', exact: true }),
+    ).toHaveCount(0);
+
+    // The Invoice Issuer. Off: the page does not exist. On: the page opens the workspace the person OWNS whatever
+    // workspace the address names (chooseIssuerTenant), so this identity, which owns one, is never refused here; the
+    // refusal of a person with no owned workspace (the owner-only note, never the form) is held by
+    // tests/integration/invoice-issuer-access.test.ts.
+    const issuer = await page.goto(`/operator/invoice-issuer?workspace=${scope.admin}`, {
+      waitUntil: 'domcontentloaded',
+    });
+    expect(issuer!.status()).toBe(pagesExist ? 200 : 404);
+    if (!pagesExist) await expect(page.getByLabel(/Legal name|Company name/i)).toHaveCount(0);
+  },
+);

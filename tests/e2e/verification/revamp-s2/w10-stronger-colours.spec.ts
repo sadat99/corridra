@@ -441,10 +441,12 @@ const underlineOf = (page: Page, selector: string) =>
 
 /**
  * The Team sidebar lists what the person's role allows, and the role arrives with the workspace read, after the page
- * has drawn. Until then it lists only the places every member sees, with no Admin group. A signed-in owner's sidebar is
- * ready when the Admin group is in the page (at 800 wide its row is drawn hidden, so it is waited for as attached, not
- * visible); counting before that read the half-built sidebar (a flake on main, CI run 42951732751, attempt 1). The
- * count and its bound are not changed.
+ * has drawn. Until then it lists only the places every member sees (eight links: All Workspaces, Today, Missions,
+ * Meetings, Companies, Money, Reports, All Tools), with no Routes & Settings or Team & Access rows. A signed-in owner's
+ * sidebar is ready when the Routes & Settings row is in the page (at 800 wide the sidebar is a closed drawer, so it is
+ * waited for as attached, not visible); counting before that read the half-built sidebar (a flake on main, CI run
+ * 42951732751, attempt 1). The bound on the half-built list is now 8 (it was 5 with the old six-item menu: the
+ * rows a viewer sees grew with the Option D menu); the count after the role arrives must exceed it.
  */
 const sidebarReady = (page: Page) =>
   expect(
