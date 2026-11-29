@@ -58,15 +58,14 @@ test('a role that may not open a page is refused exactly as before, whatever the
     viewer: await ensureRoleScope(seed.principalId, local.ownerPassword, 'viewer'),
   };
 
-  // Sections: the server sends the person to Today with the unavailable flag and the note first in the page.
+  // Sections: the person lands on Today with the refusal note first in the page, whatever the address says.
   for (const [role, path] of [
     ['operator', '/operator/settings'],
     ['viewer', '/operator/network'],
     ['reviewer', '/operator/health'],
   ] as const) {
-    await page.goto(`${path}?workspace=${scope[role]}`);
-    await page.waitForURL((url) => url.searchParams.get('unavailable') === '1');
-    expect(new URL(page.url()).pathname, `${role} ${path}`).toBe('/operator');
+    await page.goto(`${path}?workspace=${scope[role]}`, { waitUntil: 'domcontentloaded' });
+    // The address stays; the workspace shows Today with the refusal note first in the page.
     const alert = page.getByRole('alert').first();
     await expect(alert, `${role} ${path}`).toContainText(sectionNote);
     // The sidebar did not offer it, and All Tools offers the role a way back to Today.
@@ -75,11 +74,17 @@ test('a role that may not open a page is refused exactly as before, whatever the
     ).toBeVisible();
   }
 
-  // The Inbox page: the same refusal note, first in the page, for a role that does not triage.
-  await page.goto(`/operator/inbox?workspace=${scope.operator}`);
-  await expect(page.getByRole('alert').first()).toContainText(
-    'Only owners and admins can open the Inbox.',
-  );
+  // The Inbox page: with the team desk switch off the page does not exist (404, as before); with it on, the same refusal
+  // note first in the page for a role that does not triage. Either way the sidebar never offered it.
+  const inbox = await page.goto(`/operator/inbox?workspace=${scope.operator}`, {
+    waitUntil: 'domcontentloaded',
+  });
+  if (inbox!.status() === 404) await expect(page.getByText('This page isn’t here.')).toBeVisible();
+  else
+    await expect(page.getByRole('alert').first()).toContainText(
+      'Only owners and admins can open the Inbox.',
+    );
+  await page.goto(`/operator?workspace=${scope.operator}`, { waitUntil: 'domcontentloaded' });
   await expect(
     page.locator('#workspace-navigation').getByRole('link', { name: 'Inbox' }),
   ).toHaveCount(0);
