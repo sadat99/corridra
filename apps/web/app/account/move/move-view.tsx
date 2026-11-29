@@ -362,14 +362,17 @@ export function MoveView({
   // workspaces left unread make "all caught up" and "everything else is moving" unprovable.
   const incomplete = unreadable || partial || skippedWorkspaces > 0;
   const where = journey ? ` in ${journeyWords[journey].toLowerCase()}` : '';
-  const needs = count === 1 ? `One thing needs you${where}` : `${count} things need you${where}`;
+  const needs =
+    count === 1
+      ? `One thing needs your attention${where}`
+      : `${count} things need your attention${where}`;
   // A journey view shows only tasks the work list could sort. Tasks it could not sort, or a work list that was
   // not read in full, mean the view may miss some: it says so and points to All, never "nothing needs you".
   const unsorted = allItems.filter((item) => !taskJourneys[String(item.key)]).length;
   const unsortedWords =
     unsorted === 1
-      ? 'One more thing needs you under All.'
-      : `${unsorted} more things need you under All.`;
+      ? 'One more thing needs your attention under All.'
+      : `${unsorted} more things need your attention under All.`;
   // A waiting row with no journey is hidden by a journey filter too, so a lane must not say nothing waits.
   const unsortedWaiting = model.waiting.filter((row) => !taskJourneys[row.id]).length;
   const filterGap = !!journey && (unsorted > 0 || unsortedWaiting > 0 || sortIncomplete);
@@ -378,7 +381,7 @@ export function MoveView({
   const lede = filterGap
     ? nothing
       ? {
-          head: `Nothing sorted into ${journeyWords[journey!].toLowerCase()} needs you.`,
+          head: `Nothing sorted into ${journeyWords[journey!].toLowerCase()} needs your attention.`,
           body: unsorted > 0 ? unsortedWords : `This view may not show everything${where} yet.`,
         }
       : {
@@ -388,13 +391,16 @@ export function MoveView({
     : incomplete
       ? nothing
         ? {
-            head: 'We cannot say yet what needs you.',
+            head: 'We cannot say yet what needs your attention.',
             body: 'This page may not show everything yet.',
           }
         : { head: `${needs} so far.`, body: 'This page may not show everything yet.' }
       : nothing
         ? journey
-          ? { head: `Nothing needs you${where} right now.`, body: 'Here is where it stands.' }
+          ? {
+              head: `Nothing needs your attention${where} right now.`,
+              body: 'Here is where it stands.',
+            }
           : { head: 'You are all caught up.', body: 'Here is where your work stands.' }
         : { head: `${needs}.`, body: 'Everything else is moving.' };
 

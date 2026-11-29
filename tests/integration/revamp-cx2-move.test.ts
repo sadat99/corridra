@@ -187,7 +187,7 @@ describe('Home summary never claims more than the page could read (Codex review 
     for (const extra of [{ unreadable: true }, { partial: true }, { skippedWorkspaces: 2 }]) {
       const html = render(MoveView, { model: buildMoveModel(empty), startHref: '/plan', ...extra });
       expect(html).not.toContain('all caught up');
-      expect(html).toContain('We cannot say yet what needs you.');
+      expect(html).toContain('We cannot say yet what needs your attention.');
       expect(html).toContain('This page may not show everything yet.');
       expect(html).toContain('href="/account/move"');
       expect(html).not.toMatch(/>0<|nothing waiting/);
@@ -198,7 +198,7 @@ describe('Home summary never claims more than the page could read (Codex review 
     const { MoveView } = await load('app/account/move/move-view');
     const html = render(MoveView, { model: busy, startHref: '/plan', partial: true });
     expect(html).not.toContain('Everything else is moving');
-    expect(html).toContain('One thing needs you so far.');
+    expect(html).toContain('One thing needs your attention so far.');
     expect(html).toContain('This page may not show everything yet.');
   });
 
@@ -212,7 +212,9 @@ describe('Home summary never claims more than the page could read (Codex review 
     const unsorted = render(MoveView, { model: busy, startHref: '/plan', journey: 'source' });
     expect(unsorted).not.toContain('Nothing in this journey needs you right now.');
     expect(unsorted).not.toContain('all caught up');
-    expect(unsorted).toMatch(/(One more thing needs|\d+ more things need) you under All\./);
+    expect(unsorted).toMatch(
+      /(One more thing needs|\d+ more things need) your attention under All\./,
+    );
     const cutShort = render(MoveView, {
       model: busy,
       startHref: '/plan',
@@ -390,7 +392,7 @@ describe('Your Move redesign: one honest h1', () => {
     const { MoveView } = await load('app/account/move/move-view');
     const html = render(MoveView, { model: busy, startHref: '/plan' });
     expect(html.match(/<h1/g)).toHaveLength(1);
-    expect(html).toContain('<h1 class="move-lede">One thing needs you.</h1>');
+    expect(html).toContain('<h1 class="move-lede">One thing needs your attention.</h1>');
     expect(html).toContain('Everything else is moving.');
     for (const id of ['move-you', 'move-latest', 'move-others'])
       expect(html).toContain(`aria-labelledby="${id}"`);
@@ -404,7 +406,9 @@ describe('Your Move redesign: one honest h1', () => {
       journey: 'sell',
       sortIncomplete: true,
     });
-    expect(html).toContain('<h1 class="move-lede">Nothing sorted into selling needs you.</h1>');
+    expect(html).toContain(
+      '<h1 class="move-lede">Nothing sorted into selling needs your attention.</h1>',
+    );
     expect(html).toContain('Show All');
     expect(html).not.toMatch(/all caught up/i);
   });
