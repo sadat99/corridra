@@ -55,7 +55,19 @@ import { customerAccountLifecycleEnabled } from '@corridra/auth/customer-account
 import { customerNotificationsEnabled } from '@corridra/auth/customer-notifications';
 import { InvitationProvider, OpenInvitationButton } from './invitation-dialog';
 import { parseWorkFilter } from '../../lib/work-items/view';
-import { homeHelper, myWorkHelpers, myWorkTitle, requestsHelper } from './frame-copy';
+import {
+  homeHelper,
+  moreHelper,
+  moreTitle,
+  myWorkHelpers,
+  myWorkTitle,
+  requestsHelper,
+} from './frame-copy';
+import { MoreCards } from './more-cards-v18';
+import { moreCardList } from '../../lib/ux/more-cards';
+import { problemReportsOffered } from '../../lib/problem-reports-offered';
+import { notificationSettingsAvailable } from '../../lib/ux/notification-settings';
+import { supportWhatsappHref } from '../../lib/ux/support-whatsapp';
 import { activeJourneyMode } from '../../lib/ux/journey-mode-server';
 import { journeyModeOfWork, journeyModeWords } from '../../lib/ux/journey-mode';
 import { ShowEverything } from '../../components/ux/journey-note';
@@ -84,6 +96,8 @@ export const metadata = {
 const views = ['home', 'work', 'results', 'more'] as const;
 /** The Reports view, named once for the journey scope below. */
 const reportsView = views[2];
+/** The More view, named once for the v18 title and cards. */
+const moreView = views[3];
 type View = (typeof views)[number];
 const headings: Record<View, { eyebrow: string; title: string }> = {
   home: { eyebrow: 'HOME', title: 'What would you like to do?' },
@@ -192,7 +206,9 @@ export default async function Page({
   const heading =
     v18 && (view === 'work' || view === reportsView)
       ? { ...headings[view], title: myWorkTitle }
-      : headings[view];
+      : v18 && view === moreView
+        ? { ...headings.more, title: moreTitle }
+        : headings[view];
   // Journey modes (null while that switch is off): on Requests the address's own filter wins, then the journey
   // chosen in the sidebar, so a plain click on Requests opens the chosen journey.
   const mode = await activeJourneyMode(view === 'work' ? journeyModeOfWork(query.work) : null);
@@ -232,6 +248,17 @@ export default async function Page({
         savedMissionIssuer && customerDeliveryEnabled() ? undefined : deliveredCount(read, shown),
     };
   }
+  // Customer account v18, More: the cards, from what is on. Read only for that view.
+  const moreCards =
+    v18 && view === moreView
+      ? moreCardList({
+          problemReports: await problemReportsOffered(),
+          whatsapp: supportWhatsappHref() !== null,
+          notifications: notificationSettingsAvailable(),
+          programmes: customerProgrammesEnabled(),
+          allTools: uxSwitchOn('CORRIDRA_UX_NAV'),
+        })
+      : [];
   return (
     <CustomerShell
       tab={view}
@@ -241,11 +268,13 @@ export default async function Page({
       frame={
         v18 && (view === 'work' || view === reportsView)
           ? { helper: myWorkHelpers[view === 'work' ? 'requests' : 'results'] }
-          : view === 'home'
-            ? { helper: homeHelper }
-            : view === 'work'
-              ? { helper: requestsHelper }
-              : undefined
+          : v18 && view === moreView
+            ? { helper: moreHelper }
+            : view === 'home'
+              ? { helper: homeHelper }
+              : view === 'work'
+                ? { helper: requestsHelper }
+                : undefined
       }
     >
       <AccountHashRedirect view={view} v18={v18} />
@@ -535,38 +564,11 @@ export default async function Page({
       {view === 'more' && (
         <div id="more" tabIndex={-1} className="ux-account-groups ux-account-settings">
           {uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18') && (
-            <nav aria-label="More" className="ux-rows">
-              <ul>
-                {customerWorkspacesEnabled() && (
-                  <li className="ux-row">
-                    <Link prefetch={false} className="ux-row-link" href="/account/businesses">
-                      <span className="ux-row-title">My Businesses</span>
-                      <span className="ux-row-cell">Your team, company profile and plan.</span>
-                    </Link>
-                  </li>
-                )}
-                {customerBillingEnabled() && (
-                  <li className="ux-row">
-                    <Link prefetch={false} className="ux-row-link" href="/account/billing">
-                      <span className="ux-row-title">Plan and Invoices</span>
-                      <span className="ux-row-cell">Your plan and the invoices for it.</span>
-                    </Link>
-                  </li>
-                )}
-                <li className="ux-row">
-                  <Link prefetch={false} className="ux-row-link" href="/account/notifications">
-                    <span className="ux-row-title">Notifications</span>
-                    <span className="ux-row-cell">Choose which emails you get.</span>
-                  </Link>
-                </li>
-                <li className="ux-row">
-                  <Link prefetch={false} className="ux-row-link" href="/how-it-works">
-                    <span className="ux-row-title">Help and Support</span>
-                    <span className="ux-row-cell">How Corridra works and how to reach us.</span>
-                  </Link>
-                </li>
-              </ul>
-            </nav>
+            <>
+              <MoreCards cards={moreCards} />
+              {/* The Account and Privacy card lands here, on the settings below. */}
+              <div id="account-settings" tabIndex={-1} />
+            </>
           )}
           <AccountSettings
             profile={

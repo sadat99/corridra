@@ -59,6 +59,10 @@ export const billingTitle = 'Plan, invoices and billing.';
 export function billingHelper(business: string | null): string {
   return business ? `${business} · owners and admins.` : 'Owners and admins.';
 }
+// Customer account v18 (gap spec 14.1): More has the canvas title and helper. My Businesses and Plan and Invoices are in the
+// sidebar's Business group, so More no longer lists them.
+export const moreTitle = 'More.';
+export const moreHelper = 'Everything else, in one place.';
 export const allToolsHelper = 'Search by name, or pick a group. Every page you can open is here.';
 
 export function profileHelper(): string {

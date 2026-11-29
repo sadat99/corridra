@@ -1,0 +1,65 @@
+/* More in customer account v18 (canvas artboard 11). Tokens only. Six cards in three columns from 64rem of content width
+   and one column below it. A whole card is one link, its title 16px at weight 600 and one quiet line under it. */
+.more18 {
+  container: more18 / inline-size;
+  min-width: 0;
+}
+.more18-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@container more18 (min-width: 64rem) {
+  .more18-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.more18-cards > li {
+  display: grid;
+  min-width: 0;
+}
+.more18-cards > li.more18-card,
+.more18-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  box-shadow: var(--shadow-1);
+  color: var(--ink);
+  text-decoration: none;
+}
+a.more18-card:hover {
+  background: var(--surface-2);
+}
+a.more18-card:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.more18-title {
+  color: var(--ink);
+  font-size: var(--text-base);
+  font-weight: 600;
+  line-height: var(--leading-title);
+}
+.more18-line {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  line-height: var(--leading-reading);
+}
+.more18-controls {
+  align-items: stretch;
+}
+.more18-controls .more18-btn {
+  align-self: flex-start;
+  min-height: 44px;
+  border-radius: 999px;
+}
