@@ -18,6 +18,8 @@ export type CustomerScopeId = (typeof customerScopeList)[number]['id'];
 /** Every fixed word the dialog and its trigger show, in one place so one test can read them all. */
 export const customerSearchWords = {
   trigger: 'Search',
+  /** Customer account v18: the wide field's words, which are its accessible name too. */
+  triggerV18: 'Search Your Work',
   dialogName: 'Search Requests, Companies and pages',
   placeholder: 'Search Requests and Companies',
   close: 'Close',

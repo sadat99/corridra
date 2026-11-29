@@ -81,3 +81,80 @@ describe('the request page views', () => {
     expect(view).toContain("original?.objective?.trim() || 'Not provided'");
   });
 });
+
+describe('the v18 sidebar Business group', () => {
+  it('lists My Businesses and Plan and Invoices under their own gates, and nothing when both are off', async () => {
+    const { customerBusinessLinks } = await import('../../apps/web/lib/ux/customer-navigation');
+    expect(
+      customerBusinessLinks({ businesses: true, billing: true }).map((l) => [l.label, l.href]),
+    ).toEqual([
+      ['My Businesses', '/account/businesses'],
+      ['Plan and Invoices', '/account/billing'],
+    ]);
+    expect(customerBusinessLinks({ businesses: false, billing: true }).map((l) => l.key)).toEqual([
+      'billing',
+    ]);
+    expect(customerBusinessLinks({ businesses: false, billing: false })).toEqual([]);
+  });
+  it('marks the Business row on its own pages and Delegations on Organise, Participate and a programme', async () => {
+    const { customerV18Here } = await import('../../apps/web/lib/ux/customer-navigation');
+    expect(customerV18Here('/account/businesses')).toBe('businesses');
+    expect(customerV18Here('/account/billing')).toBe('billing');
+    expect(customerV18Here('/account/billing/0b5c1d3e-1111-4222-8333-944455556666')).toBe(
+      'billing',
+    );
+    expect(customerV18Here('/account/delegations')).toBe('delegations');
+    expect(customerV18Here('/account/delegations/organise')).toBe('delegations');
+    expect(customerV18Here('/account/delegations/assist')).toBe('delegations');
+    expect(customerV18Here('/account/companies')).toBeNull();
+    expect(customerV18Here('/account')).toBeNull();
+  });
+  it('the shell draws the Business group only with v18 on, and no Your Journeys or Groups then', () => {
+    const shell = readFileSync(resolve('apps/web/components/customer-shell.tsx'), 'utf8');
+    expect(shell).toMatch(/const business: CustomerSideItem\[\] \| undefined = v18\s*\?/);
+    const rail = readFileSync(resolve('apps/web/components/ux/customer-rail.tsx'), 'utf8');
+    const v18Nav = rail.slice(rail.indexOf('function V18SideNav'));
+    expect(v18Nav.slice(0, v18Nav.indexOf('\n}\n'))).not.toMatch(/Your Journeys|label="Groups"/);
+  });
+});
+
+describe('Acting for choice', () => {
+  it('takes the address first, then the cookie, and only a business of the person', async () => {
+    const { resolveActingFor } = await import('../../apps/web/lib/ux/acting-for-choice');
+    const ids = ['a', 'b'];
+    expect(resolveActingFor({ param: 'b', cookie: 'a', ids })).toBe('b');
+    expect(resolveActingFor({ param: 'all', cookie: 'a', ids })).toBeNull();
+    expect(resolveActingFor({ cookie: 'a', ids })).toBe('a');
+    // A value that is not one of theirs is no choice: nothing is hidden by a stale or planted id.
+    expect(resolveActingFor({ param: 'zzz', cookie: 'yyy', ids })).toBeNull();
+    expect(resolveActingFor({ param: ['a', 'b'], ids })).toBeNull();
+    expect(resolveActingFor({ ids: [] })).toBeNull();
+  });
+  it('filters a list to one business, or keeps every item with none chosen', async () => {
+    const { forBusiness } = await import('../../apps/web/lib/ux/acting-for-choice');
+    const items = [
+      { id: 1, workspaceId: 'a' },
+      { id: 2, workspaceId: 'b' },
+    ];
+    expect(forBusiness(items, 'a').map((i) => i.id)).toEqual([1]);
+    expect(forBusiness(items, null).map((i) => i.id)).toEqual([1, 2]);
+  });
+  it('writes one display cookie for the account pages and clears it', async () => {
+    const { actingForCookieString } = await import('../../apps/web/lib/ux/acting-for-choice');
+    expect(actingForCookieString('a b', true)).toBe(
+      'corridra_business=a%20b; Max-Age=31536000; Path=/account; SameSite=Lax; Secure',
+    );
+    expect(actingForCookieString(null, false)).toBe(
+      'corridra_business=; Max-Age=0; Path=/account; SameSite=Lax',
+    );
+  });
+  it('sits in the header before Search, fills Start a Request with the action colour, never navy', () => {
+    const header = readFileSync(resolve('apps/web/components/ux/customer-header.tsx'), 'utf8');
+    expect(header.indexOf('<ActingForMenu />')).toBeGreaterThan(-1);
+    expect(header.indexOf('<ActingForMenu />')).toBeLessThan(header.indexOf('<CustomerSearch />'));
+    const css = readFileSync(resolve('apps/web/components/ux/acting-for.css'), 'utf8');
+    const go = css.slice(css.indexOf('.acting-for-go {'));
+    expect(go.slice(0, go.indexOf('}'))).toContain('background: var(--action);');
+    expect(css).not.toContain('var(--ink);\n  color: var(--paper)');
+  });
+});

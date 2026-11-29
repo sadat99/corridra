@@ -1,38 +1,69 @@
-/* Acting for (customer account v18): tokens only, a 44 px target on every control. */
+/* Acting for (customer account v18, canvas artboard 1): an outlined capsule in the header before Search (owner, 29 Nov
+   2026: the canvas wins on pill-shaped controls), a small mono label, the business name and a chevron. Tokens only,
+   a 44 px target on every control. */
 .acting-for {
   position: relative;
-  margin-block: var(--space-2);
+  flex: none;
+  min-width: 0;
 }
 .acting-for > summary {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+  max-width: 100%;
   min-height: 44px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
   background: var(--surface-1);
   color: var(--ink);
-  font: 500 var(--text-sm) var(--font-ui);
+  font: 600 var(--text-sm) var(--font-ui);
+  list-style: none;
   cursor: pointer;
+}
+.acting-for > summary::-webkit-details-marker {
+  display: none;
 }
 .acting-for-label {
   color: var(--text-2);
+  font: 500 var(--text-xs) var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.acting-for-name {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.acting-for-chevron {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  transform: rotate(90deg);
+}
+.acting-for[open] .acting-for-chevron {
+  transform: rotate(-90deg);
 }
 .acting-for > summary:focus-visible,
 .acting-for button:focus-visible,
 .acting-for a:focus-visible {
   outline: 3px solid var(--focus);
-  outline-offset: -3px;
+  outline-offset: 2px;
 }
 .acting-for-panel {
+  position: absolute;
+  inset-block-start: calc(100% + var(--space-2));
+  inset-inline-start: 0;
+  z-index: 60;
   display: grid;
   gap: var(--space-2);
-  margin-top: var(--space-1);
+  width: min(20rem, calc(100vw - var(--space-8)));
   padding: var(--space-3);
-  max-width: 24rem;
   border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-lg);
   background: var(--surface-1);
   box-shadow: var(--shadow-1);
 }
@@ -71,14 +102,34 @@
   color: var(--text-2);
   font-size: var(--text-sm);
 }
+/* The one primary of the panel: the action fill, never navy (Brand row). */
 .acting-for-go {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: 44px;
-  border-radius: var(--radius-sm);
-  background: var(--ink);
-  color: var(--paper);
+  border-radius: 999px;
+  background: var(--action);
+  color: var(--on-action);
   font: 600 var(--text-base) var(--font-ui);
   text-decoration: none;
+}
+.acting-for-go:hover {
+  background: var(--brand-hover);
+}
+/* Phones: the name alone in the capsule, the label kept for assistive technology only, so the header row still fits
+   at 320 px. */
+@media (max-width: 640px) {
+  .acting-for-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .acting-for > summary {
+    max-width: 9.5rem;
+    padding: 0 var(--space-3);
+  }
 }

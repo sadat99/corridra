@@ -1,62 +1,89 @@
 'use client';
 import Link from 'next/link';
-import { useState, useSyncExternalStore } from 'react';
+import { useRouter } from 'next/navigation';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { CorridraIcon } from '../corridra-icon';
+import { actingForCookieString } from '../../lib/ux/acting-for-choice';
+import { newRequestFor } from '../../lib/ux/customer-navigation';
+import type { ActingForChoice } from '../../lib/acting-for-workspaces';
+import {
+  readActingFor,
+  readServerActingFor,
+  setActingFor,
+  subscribeActingFor,
+} from './acting-for-store';
 import './acting-for.css';
 
-type Choice = { id: string; name: string; role: 'owner' | 'admin' | 'member' };
-const KEY = 'corridra-acting-for';
 const roleWord = { owner: 'Owner', admin: 'Admin', member: 'Member' } as const;
 
-// The saved choice, read from this browser; another tab's change arrives as a storage event. Storage can be refused,
-// and the server has none, so both read as no choice.
-function subscribeSaved(onChange: () => void) {
-  window.addEventListener('storage', onChange);
-  return () => window.removeEventListener('storage', onChange);
-}
-function readSaved(): string | null {
-  try {
-    return window.localStorage.getItem(KEY);
-  } catch {
-    return null;
-  }
+/** Hands the header the businesses the server read for this page and the one it shows. Draws nothing. */
+export function ActingForNote({
+  workspaces,
+  chosenId,
+}: {
+  workspaces: readonly ActingForChoice[];
+  chosenId: string | null;
+}) {
+  useEffect(() => {
+    setActingFor({ workspaces, chosenId });
+    return () => setActingFor(null);
+  }, [workspaces, chosenId]);
+  return null;
 }
 
 /**
- * The choice is a display preference kept in this browser only; it opens nothing by itself. Start a Request goes to
- * the request page of the chosen business, which checks the person's role again.
+ * Acting for in the customer header (customer account v18, canvas artboard 1): the chosen business, or All Businesses
+ * when the person has several and chose none. The choice is one display cookie; the page is read again so Home and My
+ * Work show that business. It opens nothing by itself: Start a Request goes to the request page of the chosen
+ * business, which checks the person's role again.
  */
-export function ActingForMenu({ workspaces }: { workspaces: readonly Choice[] }) {
-  const saved = useSyncExternalStore(subscribeSaved, readSaved, () => null);
-  const [picked, setPicked] = useState<string | null>(null);
-  // Only a business in the list the server read can be chosen; anything else falls back to the first one.
-  const chosen = [picked, saved].find((id) => id && workspaces.some((w) => w.id === id));
-  const current = workspaces.find((w) => w.id === chosen) ?? workspaces[0]!;
-  const pick = (id: string) => {
-    setPicked(id);
-    try {
-      window.localStorage.setItem(KEY, id);
-    } catch {
-      /* Not kept; the choice still applies on this page. */
-    }
+export function ActingForMenu() {
+  const { workspaces, chosenId } = useSyncExternalStore(
+    subscribeActingFor,
+    readActingFor,
+    readServerActingFor,
+  );
+  const router = useRouter();
+  const menu = useRef<HTMLDetailsElement>(null);
+  if (workspaces.length === 0) return null;
+  const chosen = workspaces.find((w) => w.id === chosenId) ?? null;
+  const shown = chosen ?? (workspaces.length === 1 ? workspaces[0]! : null);
+  const pick = (id: string | null) => {
+    document.cookie = actingForCookieString(id, window.location.protocol === 'https:');
+    setActingFor({ workspaces, chosenId: id });
+    if (menu.current) menu.current.open = false;
+    router.refresh();
   };
   return (
-    <details className="acting-for" lang="en">
+    <details className="acting-for" lang="en" ref={menu}>
       <summary>
         <span className="acting-for-label">Acting for</span>
-        <strong>{current.name}</strong>
+        <strong className="acting-for-name">{shown ? shown.name : 'All Businesses'}</strong>
+        <CorridraIcon name="chevron" className="acting-for-chevron" />
       </summary>
       <div className="acting-for-panel">
         <ul>
+          {workspaces.length > 1 ? (
+            <li>
+              <button type="button" aria-pressed={!chosen} onClick={() => pick(null)}>
+                <span>All Businesses</span>
+              </button>
+            </li>
+          ) : null}
           {workspaces.map((w) => (
             <li key={w.id}>
-              <button type="button" aria-pressed={w.id === current.id} onClick={() => pick(w.id)}>
+              <button type="button" aria-pressed={w.id === shown?.id} onClick={() => pick(w.id)}>
                 <span>{w.name}</span>
                 <span className="acting-for-role">{roleWord[w.role]}</span>
               </button>
             </li>
           ))}
         </ul>
-        <Link prefetch={false} className="acting-for-go" href={`/account/request/${current.id}`}>
+        <Link
+          prefetch={false}
+          className="acting-for-go"
+          href={shown ? `/account/request/${shown.id}` : newRequestFor(workspaces)}
+        >
           Start a Request
         </Link>
         <Link prefetch={false} className="text-link" href="/account/businesses">

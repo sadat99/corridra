@@ -17,6 +17,7 @@ import { customerParticipantsEnabled } from '@corridra/auth/customer-participant
 import { customerWorkspacesEnabled } from '@corridra/auth/customer-workspaces';
 import { readNeonAuthConfig } from '@corridra/config';
 import {
+  customerBusinessLinks,
   customerGroupLinks,
   customerJourneyLinks,
   customerTabs,
@@ -195,10 +196,13 @@ function CustomerFrame({
   }));
   // Your Journeys and Groups (owner-approved mockups, revision 2): pages that were reachable only from links inside
   // pages, now in the sidebar too, each under the same switch or gate as its page and its account-page link.
-  const journeys: CustomerSideItem[] = customerJourneyLinks(move).map((link) => ({
-    ...link,
-    label: <span lang="en">{link.label}</span>,
-  }));
+  // Customer account v18 draws no Your Journeys; their counts are read only for the Journey switcher (journey modes).
+  const journeys: CustomerSideItem[] = customerJourneyLinks(move && (!v18 || !!mode)).map(
+    (link) => ({
+      ...link,
+      label: <span lang="en">{link.label}</span>,
+    }),
+  );
   const groups: CustomerSideItem[] = customerGroupLinks({
     programmes: customerProgrammesEnabled(),
     registrations:
@@ -206,6 +210,13 @@ function CustomerFrame({
       customerWorkspacesEnabled() &&
       !!readNeonAuthConfig()?.NEON_AUTH_BASE_URL,
   }).map((link) => ({ ...link, label: <span lang="en">{link.label}</span> }));
+  // Customer account v18: the Business group replaces Your Journeys and Groups (customer-rail.tsx, V18SideNav).
+  const business: CustomerSideItem[] | undefined = v18
+    ? customerBusinessLinks({
+        businesses: customerWorkspacesEnabled(),
+        billing: customerBillingEnabled(),
+      }).map((link) => ({ ...link, label: <span lang="en">{link.label}</span> }))
+    : undefined;
   return (
     <LeftNavFrame
       navId={navId}
@@ -220,6 +231,7 @@ function CustomerFrame({
           journeyCounts={journeys.length ? readJourneyCounts() : undefined}
           journeyMode={mode}
           groups={groups}
+          business={business}
         />
       }
       top={<CustomerRailTop />}
@@ -238,6 +250,7 @@ function CustomerFrame({
             : 'Preview workspace: use made-up names and details here.'
         }
       />
+      {/* Acting for: the page reads the person's businesses and the header draws the menu (customer-header.tsx). */}
       {v18 ? <ActingFor /> : null}
       {/* Streams after the frame: the identity is for the header's Search only and nothing waits for it. */}
       <Suspense fallback={null}>

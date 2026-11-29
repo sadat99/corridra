@@ -1,4 +1,5 @@
 import 'server-only';
+import { cache } from 'react';
 import { foundations } from './foundations';
 import { activeWorkspaces } from './workspace-choice';
 
@@ -10,7 +11,10 @@ export type ActingForChoice = { id: string; name: string; role: 'owner' | 'admin
  * be read (no database, a slow start, the workspaces module off) is an empty list, so the menu is simply not drawn.
  * The result is for display; choosing one grants nothing, and the request page and its API check the role again.
  */
-export async function actingForWorkspaces(): Promise<ActingForChoice[]> {
+export const actingForWorkspaces = cache(readActingForWorkspaces);
+
+// One read per request: the header's Acting for and the page's business filter share it.
+async function readActingForWorkspaces(): Promise<ActingForChoice[]> {
   const services = foundations();
   if (!services) return [];
   try {

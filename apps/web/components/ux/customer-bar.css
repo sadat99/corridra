@@ -209,3 +209,11 @@ body:has(.ux-customer-header) .corner-dock:not(.header-help) {
     }
   }
 }
+
+/* Customer account v18: the phone New Request is a capsule too (owner, 29 Nov 2026: the canvas wins on pill-shaped
+   buttons). */
+.ux-bar-primary[data-account='v18'] {
+  border-radius: 999px;
+  background: var(--action);
+  color: var(--on-action);
+}
