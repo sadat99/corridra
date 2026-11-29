@@ -289,6 +289,33 @@ describe('the hub page', () => {
     expect(css).toContain('@container deleg18 (min-width: 64rem)');
     expect(css).toContain('grid-template-columns: repeat(3, minmax(0, 1fr));');
   });
+
+  it('draws its buttons and filter at 8px (UX guard pillControls 0) while the other v18 screens keep their pills', () => {
+    const hub = source('app/account/delegation-hub/delegation-hub.css');
+    expect(hub).not.toMatch(/999px|radius-full|radius-pill/);
+    expect(hub).toMatch(/\.deleg18-btn \{[^}]*border-radius: var\(--radius-sm\);/);
+    // The shared pill filter rules are overridden only below the hub root, so no other screen changes.
+    expect(hub).toMatch(
+      /\.deleg18 \.work18-pills \.ux-segments-row \{\s*border-radius: var\(--radius-sm\);/,
+    );
+    expect(hub).toMatch(
+      /\.deleg18 \.work18-pills \.ux-segment \{\s*border-radius: var\(--radius-sm\);/,
+    );
+    for (const file of [
+      'app/account/my-work-v18.css',
+      'app/account/move/move-v18.css',
+      'app/account/delegations/organise-v18.css',
+      'app/account/delegations/join-v18.css',
+      'app/account/more-v18.css',
+      'app/account/businesses/businesses-v18.css',
+    ]) {
+      expect(source(file), file).toContain('border-radius: 999px;');
+    }
+    // The shared pill filter is still drawn by My Work's rules, which the hub only overrides under .deleg18.
+    expect(source('app/account/my-work-v18.css')).toMatch(
+      /\.work18-pills \.ux-segment,[^{]*\{\s*border-radius: 999px;/,
+    );
+  });
 });
 
 // ---- Participate: Join or continue (gap spec 10.1 to 10.5) ----
