@@ -1,0 +1,109 @@
+diff --git a/apps/web/app/account/move/greeting.tsx b/apps/web/app/account/move/greeting.tsx
+index 8f2c8908..714a6db6 100644
+--- a/apps/web/app/account/move/greeting.tsx
++++ b/apps/web/app/account/move/greeting.tsx
+@@ -10,8 +10,21 @@ function partOfDay(): string {
+   return hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+ }
+ 
+-export function Greeting({ name }: { name: string | null }) {
++export function Greeting({ name, business }: { name: string | null; business?: string }) {
+   const first = name && !name.includes('@') ? name.split(/\s+/)[0] : null;
+   const opening = useSyncExternalStore(noop, partOfDay, () => 'Hello');
+-  return <>{first ? `${opening}, ${first}` : opening}</>;
++  return (
++    <>
++      {first ? `${opening}, ${first}` : opening}
++      {/* Customer account v18 (canvas artboard 1): the business Acting for shows, only when one is chosen. */}
++      {business ? (
++        <>
++          {' · acting for '}
++          <b className="move-greeting-business" dir="auto">
++            {business}
++          </b>
++        </>
++      ) : null}
++    </>
++  );
+ }
+diff --git a/apps/web/app/account/move/page.tsx b/apps/web/app/account/move/page.tsx
+index fb6d320f..81aed8d2 100644
+--- a/apps/web/app/account/move/page.tsx
++++ b/apps/web/app/account/move/page.tsx
+@@ -15,7 +15,16 @@ import { AccountHashRedirect } from '../hash-redirect';
+ import { MoveView } from './move-view';
+ import { Greeting } from './greeting';
+ import { loadWorkItems } from '../../../lib/work-items/load';
+-import { isJourney, journeyOfTask, journeyTargets, journeysOf, type Journey } from './journeys';
++import {
++  inProgressOf,
++  isJourney,
++  journeyOfTask,
++  journeyTargets,
++  journeysOf,
++  workItemOfTask,
++  type Journey,
++} from './journeys';
++import { actingForView } from '../../../lib/ux/acting-for-server';
+ import { loadJourneyFacts } from '../../../lib/home-journeys/load';
+ import { activeJourneyMode } from '../../../lib/ux/journey-mode-server';
+ import { journeyModeOfJourney } from '../../../lib/ux/journey-mode';
+@@ -37,9 +46,10 @@ export const metadata = {
+ export default async function Page({
+   searchParams,
+ }: {
+-  searchParams: Promise<{ journey?: string | string[] }>;
++  searchParams: Promise<{ journey?: string | string[]; business?: string | string[] }>;
+ }) {
+-  const asked = (await searchParams).journey;
++  const params = await searchParams;
++  const asked = params.journey;
+   // Only a known journey filters; anything else shows everything, never an empty page.
+   const inAddress: Journey | null = isJourney(asked) ? asked : null;
+   if (!uxSwitchOn('CORRIDRA_UX_MOVE')) notFound();
+@@ -90,6 +100,25 @@ export default async function Page({
+       if (j) taskJourneys[`reply:${reply.requestId}`] = j;
+     }
+   }
++  // Customer account v18: the business Acting for shows (the address word, then the cookie), each task's business, and
++  // the In progress rows (the person's other work, newest first). Off, none of it is read or drawn.
++  const accountV18 = uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18');
++  const acting = accountV18 ? await actingForView(params.business) : null;
++  const taskBusiness: Record<string, string> = {};
++  const taken = new Set<string>();
++  if (accountV18 && work) {
++    const note = (id: string, task: { kind: string; id: string; requestId?: string }) => {
++      const item = workItemOfTask(work, task);
++      if (!item) return;
++      taskBusiness[id] = item.workspaceId;
++      taken.add(item.key);
++    };
++    for (const card of model.cards) note(card.id, card);
++    for (const reply of model.replyCandidates)
++      note(`reply:${reply.requestId}`, { kind: 'reply', id: reply.requestId, requestId: reply.requestId });
++  }
++  const progress = accountV18 && work ? inProgressOf(work, taken) : [];
++  const businessNames = Object.fromEntries((work?.workspaces ?? []).map((w) => [w.id, w.name]));
+   const startHref = loaded.requestCreationEnabled
+     ? '/account?view=work#customer-workspaces'
+     : '/plan';
+@@ -97,7 +126,7 @@ export default async function Page({
+     <CustomerShell
+       tab="move"
+       eyebrow="YOUR MOVE"
+-      title={<Greeting name={session.name} />}
++      title={<Greeting name={session.name} business={acting?.chosen?.name} />}
+       quietTitle
+       count={model.cards.length}
+       journeyMode={mode}
+@@ -121,6 +150,10 @@ export default async function Page({
+           taskJourneys={taskJourneys}
+           viewer={session.subject}
+           accountV18={uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18')}
++          business={acting?.chosen ? { id: acting.chosen.id, name: acting.chosen.name } : null}
++          taskBusiness={taskBusiness}
++          progress={progress}
++          businessNames={businessNames}
+           sortIncomplete={
+             !work || work.partial || work.unreadable.length > 0 || work.skippedWorkspaces > 0
+           }
