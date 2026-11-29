@@ -32,13 +32,16 @@ import './room-frame.css';
 import '../../../../components/ux/sub-tabs.css';
 import './room-budget.css';
 
-type Lens = 'overview' | 'compare' | 'evidence' | 'trip';
+type Lens = 'overview' | 'compare' | 'evidence' | 'trip' | 'files' | 'messages' | 'details';
 /** One existing icon per view, drawn above its word in the segmented control. */
 const lensIcon: Record<Lens, string> = {
   overview: 'grid',
   compare: 'list',
   evidence: 'evidence',
   trip: 'trip',
+  files: 'document',
+  messages: 'inbox',
+  details: 'draft',
 };
 
 const lensKey: Record<Lens, MessageKey> = {
@@ -46,14 +49,20 @@ const lensKey: Record<Lens, MessageKey> = {
   compare: 'room.lens.compare',
   evidence: 'room.lens.evidence',
   trip: 'room.lens.trip',
+  files: 'room.lens.overview',
+  messages: 'room.lens.overview',
+  details: 'room.lens.overview',
 };
 // The approved Source room names its views for the sourcing job (owner, 5 Nov 2026). Launch language is
 // English only, so these words carry lang="en" in every locale.
 const sourceLensWords: Record<Lens, string> = {
   overview: 'Overview',
-  compare: 'Compare Quotes',
+  compare: 'Suppliers',
   evidence: 'Evidence',
   trip: 'Visit',
+  files: 'Files',
+  messages: 'Messages',
+  details: 'Details and changes',
 };
 // The approved Sell room: the buyers, then the meetings (owner, 5 Nov 2026).
 const sellLensWords: Record<Lens, string> = {
@@ -61,6 +70,9 @@ const sellLensWords: Record<Lens, string> = {
   compare: 'Buyers',
   evidence: 'Evidence',
   trip: 'Meetings',
+  files: 'Files',
+  messages: 'Messages',
+  details: 'Details and changes',
 };
 const journeyWords = { SOURCE: 'Sourcing', SELL: 'Selling', ORGANISE: 'Organising' } as const;
 const journeyKey = { SOURCE: 'source', SELL: 'sell', ORGANISE: 'organise' } as const;
@@ -230,9 +242,16 @@ export function RoomView({
   const mission = report.data?.missions[0] ?? null;
   const board = sell && experience ? sellFacts([experience]) : null;
   const lensWords = (item: Lens) =>
-    source ? sourceLensWords[item] : sell ? sellLensWords[item] : say(lensKey[item]);
+    item === 'files' || item === 'messages' || item === 'details'
+      ? sourceLensWords[item]
+      : source
+        ? sourceLensWords[item]
+        : sell
+          ? sellLensWords[item]
+          : say(lensKey[item]);
   const lensLang = (item: Lens) =>
-    (source || sell || item === 'trip') && locale !== 'en' ? 'en' : undefined;
+    (source || sell || item === 'trip' || item === 'files' || item === 'messages' || item === 'details') &&
+    locale !== 'en' ? 'en' : undefined;
   const next: {
     words: string;
     small: string;
@@ -321,18 +340,27 @@ export function RoomView({
         ? fullReport || (report.status !== 'ready' && report.status !== 'loading')
           ? 'compare'
           : 'none'
-        : lens;
+        : lens === 'files' || lens === 'messages' || lens === 'details'
+          ? 'none'
+          : lens;
 
-  const lensItems: Lens[] = trip
-    ? sell
-      ? ['overview', 'compare', 'trip', 'evidence']
-      : ['overview', 'compare', 'evidence', 'trip']
-    : ['overview', 'compare', 'evidence'];
+  // The board's seven tabs (Overview, Suppliers or Buyers, Meetings, Evidence, Files, Messages, Details and changes).
+  const lensItems: Lens[] = [
+    ...(trip
+      ? sell
+        ? (['overview', 'compare', 'trip', 'evidence'] as Lens[])
+        : (['overview', 'compare', 'evidence', 'trip'] as Lens[])
+      : (['overview', 'compare', 'evidence'] as Lens[])),
+    'files',
+    'messages',
+    'details',
+  ];
   const lensCount = (item: Lens) => {
     if (item === 'compare') {
       const n = sell ? (experience?.shortlist.length ?? 0) : quotes.length;
       return n > 0 ? n : undefined;
     }
+    if (item === 'messages' && replies.length > 0) return replies.length;
     if (item === 'trip' && sell && mission && mission.itinerary.length > 0)
       return mission.itinerary.length;
     return undefined;
@@ -642,6 +670,77 @@ export function RoomView({
             </div>
           )}
 
+          {lenses && lens === 'files' && (
+            <section className="room-strip" aria-label="Files">
+              <h3 lang="en">Files</h3>
+              <p className="ux-empty" role="status" lang="en">
+                Files for this request are not available here yet. Your original brief and any saved
+                report stay on their own pages.
+              </p>
+            </section>
+          )}
+
+          {lenses && lens === 'messages' && (
+            <section className="room-strip" aria-label="Messages">
+              <h3 lang="en">Messages</h3>
+              {replies.length === 0 ? (
+                <p className="ux-empty" role="status" lang="en">
+                  No replies from the Corridra team yet.
+                </p>
+              ) : (
+                replies.map((reply) => (
+                  <div key={reply.createdAt + reply.body.slice(0, 12)}>
+                    <p lang="en" dir="ltr">
+                      {reply.body}
+                    </p>
+                    <time dateTime={reply.createdAt}>{day(reply.createdAt)}</time>
+                  </div>
+                ))
+              )}
+              <p className="room-note" lang="en">
+                Replying here is not available yet.
+                {serviceRequestsEnabled ? ' To write to the team now, ask for help.' : ''}
+              </p>
+              {serviceRequestsEnabled && (
+                <Link prefetch={false} className="text-link" href={helpHref}>
+                  {say('room.open.help')}
+                </Link>
+              )}
+            </section>
+          )}
+
+          {lenses && lens === 'details' && (
+            <section className="room-strip" aria-label="Details and changes">
+              <h3 lang="en">Your answers · as sent</h3>
+              <dl lang="en" dir="ltr">
+                <dt>Goal</dt>
+                <dd>{original?.objective?.trim() || '—'}</dd>
+                {from && to ? (
+                  <>
+                    <dt>Route</dt>
+                    <dd>{route}</dd>
+                  </>
+                ) : null}
+                {detail?.progress?.receivedAt ? (
+                  <>
+                    <dt>Sent</dt>
+                    <dd>{day(detail.progress.receivedAt)}</dd>
+                  </>
+                ) : null}
+              </dl>
+              <p className="room-note" lang="en">
+                Changing your answers and a version history are not available yet. Your original is kept as
+                sent.
+              </p>
+              <Link prefetch={false} className="text-link" href={`/account/requests/${requestId}`}>
+                {say('room.open.request')}
+              </Link>
+              <p className="room-note" lang="en">
+                A request is not a contract. Stages can be skipped when they are not needed.
+              </p>
+            </section>
+          )}
+
           {lenses && lens === 'evidence' && (
             <section aria-labelledby="room-legend">
               <h3 id="room-legend">{say('room.evidence.heading')}</h3>
@@ -676,7 +775,7 @@ export function RoomView({
                 memberAccess={memberAccess}
               />
             </div>
-          ) : lenses && lens !== 'overview' ? (
+          ) : lenses && (lens === 'compare' || lens === 'evidence' || lens === 'trip') ? (
             <p className="ux-empty" role="status">
               {say(lens === 'trip' ? 'room.trip.noReport' : 'room.lens.none')}
             </p>
