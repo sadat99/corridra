@@ -11,6 +11,7 @@ import { DateTimeInput } from '../../components/ux/date-time-input';
 import { formatDateTime } from '../../lib/ux/format';
 import { isStepUpResponse, sendWithStepUp, stepUpKeptMessage } from '../../lib/ux/step-up';
 import { w, type Lane2Key } from '../../lib/i18n/ws/ws-lane2';
+import './team-assignment.css';
 
 export type AssignCandidate = { id: string; version: number; title: string; owner: string | null };
 export type AssignOwner = { user_id: string; name: string; role: string };
@@ -172,7 +173,7 @@ export function BulkAssign({
         ) : (
           <form className="operator-form" onSubmit={submit} noValidate>
             <p>{w('ws2.assign.lead')}</p>
-            <fieldset>
+            <fieldset className="ux-assign-choices">
               <legend>{w('ws2.assign.missions')}</legend>
               <p className="guide-hint">
                 {candidates.length > MAX_ITEMS
@@ -180,7 +181,7 @@ export function BulkAssign({
                   : w('ws2.assign.missionsHint')}
               </p>
               {listed.map((c) => (
-                <label key={c.id} className="check-field">
+                <label key={c.id} className="ux-assign-choice">
                   <input
                     type="checkbox"
                     checked={chosen.has(c.id)}
@@ -189,6 +190,7 @@ export function BulkAssign({
                       if (e.currentTarget.checked) next.add(c.id);
                       else next.delete(c.id);
                       setChosen(next);
+                      setProblem(null);
                     }}
                   />
                   {c.title}
@@ -198,7 +200,13 @@ export function BulkAssign({
             </fieldset>
             <label className="field">
               {w('ws2.assign.owner')}
-              <select value={owner} onChange={(e) => setOwner(e.currentTarget.value)}>
+              <select
+                value={owner}
+                onChange={(e) => {
+                  setOwner(e.currentTarget.value);
+                  setProblem(null);
+                }}
+              >
                 <option value="">{w('ws2.assign.ownerPick')}</option>
                 {owners.map((o) => (
                   <option key={o.user_id} value={o.user_id}>
@@ -213,7 +221,10 @@ export function BulkAssign({
                 value={reason}
                 minLength={10}
                 maxLength={500}
-                onChange={(e) => setReason(e.currentTarget.value)}
+                onChange={(e) => {
+                  setReason(e.currentTarget.value);
+                  setProblem(null);
+                }}
               />
               <span className="guide-hint">{w('ws2.assign.reasonHint')}</span>
             </label>
