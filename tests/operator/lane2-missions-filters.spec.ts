@@ -205,3 +205,26 @@ test('the filters at 320, 390, 768, 1024, 1440 and 1920: no sideways scroll, axe
     await page.unrouteAll();
   }
 });
+
+test('the date box is plain text with a format hint: half a date is not used, one Tab leaves it, a real date is', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const asked = await open(page);
+  const box = page.getByLabel('Not updated since');
+  await box.fill('2026-11');
+  await expect(page.getByText(/Write a whole date as year, month, day/)).toBeVisible();
+  await expect(box).toHaveAttribute('aria-invalid', 'true');
+  expect(last(asked).get('updatedBefore')).toBeNull();
+  await box.fill('2026-02-31');
+  expect(last(asked).get('updatedBefore')).toBeNull();
+  await box.fill('2026-11-25');
+  await expect.poll(() => last(asked).get('updatedBefore')).toBe('2026-11-25');
+  await expect(
+    page.getByText('Write the date as year, month, day, for example 2026-11-25.'),
+  ).toBeVisible();
+  // One Tab moves to the next control; focus is not kept by the date box.
+  await box.focus();
+  await page.keyboard.press('Tab');
+  await expect(box).not.toBeFocused();
+});

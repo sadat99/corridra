@@ -56,6 +56,9 @@ export const lane2En = {
   'ws2.missions.scope.mine': 'My missions',
   'ws2.missions.scope.unassigned': 'No eligible owner',
   'ws2.missions.since': 'Not updated since',
+  'ws2.missions.sinceHint': 'Write the date as year, month, day, for example 2026-11-25.',
+  'ws2.missions.sinceBad':
+    'Write a whole date as year, month, day, for example 2026-11-25. It is not used yet.',
 } as const;
 export type Lane2Key = keyof typeof lane2En;
 /** The words of one key. */

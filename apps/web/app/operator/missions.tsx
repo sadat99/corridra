@@ -670,6 +670,11 @@ export function ReplyForm({
   );
 }
 
+/** A whole, real calendar day written YYYY-MM-DD. */
+const validDay = (text: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(text) &&
+  new Date(`${text}T00:00:00Z`).toISOString().slice(0, 10) === text;
+
 export function Missions({
   tenant,
   onChanged,
@@ -692,6 +697,8 @@ export function Missions({
     // date a mission was last updated before. The server applies both; the address keeps every filter.
     [scope, setScope] = useState<'' | 'mine' | 'unassigned'>(''),
     [since, setSince] = useState(''),
+    // What was typed in the date box: only a whole, real date (YYYY-MM-DD) becomes the filter.
+    [sinceText, setSinceText] = useState(''),
     [fromAddress, setFromAddress] = useState(false),
     [routes, setRoutes] = useState<RouteOption[]>([]),
     // D15: the compact queue with one page per mission. Read from the server; off keeps the cards below.
@@ -745,7 +752,10 @@ export function Missions({
       const asked = params.get('scope');
       if (asked === 'mine' || asked === 'unassigned') setScope(asked);
       const date = params.get('since');
-      if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) setSince(date);
+      if (date && validDay(date)) {
+        setSince(date);
+        setSinceText(date);
+      }
       setFromAddress(true);
     };
     read();
@@ -906,17 +916,34 @@ export function Missions({
           </label>
           <label className="field">
             {w('ws2.missions.since')}
+            {/* A plain text box, not a native date control: the browser's date box takes several Tab stops. */}
             <input
-              type="date"
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              placeholder="YYYY-MM-DD"
+              maxLength={10}
               disabled={busy}
-              value={since}
+              value={sinceText}
+              aria-invalid={sinceText !== '' && !validDay(sinceText) ? true : undefined}
+              aria-describedby="missions-since-hint"
               onChange={(e) => {
                 if (busy || !confirmChange()) return;
-                setSince(e.target.value);
-                setOffset(0);
+                const text = e.target.value.trim();
+                setSinceText(text);
+                // Empty clears the filter; a whole real date sets it; anything else waits to be finished.
+                if (text === '' || validDay(text)) {
+                  setSince(text);
+                  setOffset(0);
+                }
               }}
             />
           </label>
+          <p className="guide-hint" id="missions-since-hint">
+            {sinceText !== '' && !validDay(sinceText)
+              ? w('ws2.missions.sinceBad')
+              : w('ws2.missions.sinceHint')}
+          </p>
           <label className="field">
             Show missions
             <select
@@ -979,6 +1006,7 @@ export function Missions({
               setFilter('open');
               setScope('');
               setSince('');
+              setSinceText('');
               setSelected({
                 owner: '',
                 stage: view.stage,
