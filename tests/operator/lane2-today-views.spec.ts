@@ -137,7 +137,7 @@ test('My Work shows mine by default, Everyone on request, in four groups with se
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  const calls = await open(page, (url) => ({ json: answer('my') }));
+  const calls = await open(page, () => ({ json: answer('my') }));
   await page.getByRole('button', { name: 'Show Assigned Work' }).click();
   await expect.poll(() => calls).toContain('my:mine');
   for (const name of ['Needs action', 'Waiting', 'Upcoming', 'Review'])

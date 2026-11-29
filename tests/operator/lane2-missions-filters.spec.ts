@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { mkdirSync } from 'node:fs';
-import { startLane2Fixture, tenant } from './lane2-fixture';
+import { startLane2Fixture } from './lane2-fixture';
 
 // Option D Lane 2, S02: the Missions filters the server supports (whose missions, not updated since, plus the
 // stage, route, type and show filters that were there). The real Missions list is mounted; the read is answered
