@@ -10,12 +10,13 @@ import {
 import { operatorReturnTo, workspaceSections } from '../../apps/web/lib/workspace-navigation';
 import { teamSectionHref } from '../../apps/web/lib/ux/shells';
 import {
-  settingsLevel,
+  allToolsFor,
+  menuGroupsFor,
+  menuItemHref,
+  menuPlacesFor,
   teamAccountPlaces,
-  teamItemsFor,
-  teamMap,
-  teamPlacesFor,
 } from '../../apps/web/lib/ux/team-map';
+import { deskSegmentsFor, type DeskPlaceId } from '../../apps/web/lib/ux/page-pattern';
 
 // Staff parity (revamp Wave 5, step B1). This freezes what the staff workspace offers today: the 18
 // section IDs, their address words, labels and permitted roles, every address form and every
@@ -61,7 +62,11 @@ const reserved = [
   'invoice-issuer',
   // Team desk v4.1 unit D18: the Inbox is a page of its own (not found with CORRIDRA_UX_TEAM_DESK_V41 off).
   'inbox',
+  // Operator OS Option D: the All Tools index, and the word held for the Delegations overview (no page yet).
+  'all-tools',
+  'delegations',
 ];
+const reservedWithoutPage = ['delegations'];
 const root = join(__dirname, '../../apps/web');
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
 
@@ -83,7 +88,7 @@ describe('the 18 staff sections', () => {
   });
   it('keep the reserved pages under /operator, each a real page', () => {
     expect([...reservedOperatorSegments]).toEqual(reserved);
-    for (const word of reserved) {
+    for (const word of reserved.filter((entry) => !reservedWithoutPage.includes(entry))) {
       expect(
         existsSync(
           join(root, 'app/operator', word, word === 'view-as' ? '[role]' : '', 'page.tsx'),
@@ -118,11 +123,21 @@ describe('every address form of every section', () => {
 });
 
 describe('navigation reaches every section for exactly the roles that may open it', () => {
+  // Through the staff map: the sidebar rows, the segments of each place reached, All Tools and the account menu.
   const reachable = (role: string) => {
     const ids = new Set<string>();
-    for (const entry of teamItemsFor(role))
-      for (const place of teamPlacesFor(entry, role)) ids.add(place.id);
-    for (const place of settingsLevel(role)) ids.add(place.id);
+    const options = { supply: true, problemReports: true, ownerPage: true };
+    for (const group of menuGroupsFor(role, options))
+      for (const entry of group.items)
+        for (const place of menuPlacesFor(entry, role)) ids.add(place.id);
+    for (const section of allToolsFor(role, options))
+      for (const row of section.items) if (frozen.some((f) => f[0] === row.id)) ids.add(row.id);
+    for (const place of [...ids])
+      for (const segment of deskSegmentsFor(place as DeskPlaceId, role, {
+        urls: true,
+        ownerPage: true,
+      }).segments)
+        ids.add(segment.id);
     for (const place of teamAccountPlaces(role)) ids.add(place.id);
     ids.delete('home');
     ids.delete('owner');
@@ -135,13 +150,19 @@ describe('navigation reaches every section for exactly the roles that may open i
       expect([...got].sort()).toEqual([...expected].sort());
     });
   }
-  it('every section is reachable by at least one role in one or two clicks (item, then the row under it)', () => {
-    const ids = new Set<string>([...teamMap.flatMap((e) => e.places.map((p) => p.id))]);
-    for (const place of settingsLevel('owner')) ids.add(place.id);
-    for (const place of teamAccountPlaces('operator')) ids.add(place.id);
-    ids.delete('home');
-    ids.delete('owner');
+  it('every section is reachable by at least one role from a menu row, All Tools or the account menu', () => {
+    const ids = new Set<string>();
+    for (const role of all) for (const id of reachable(role)) ids.add(id);
     expect([...ids].sort()).toEqual(frozen.map((f) => f[0]).sort());
+  });
+  it('every row of the menu is one click: its address is a plain link to a place the role may open', () => {
+    for (const role of all)
+      for (const entry of menuGroupsFor(role, { supply: true }).flatMap((group) => group.items))
+        expect(menuItemHref(entry, role, true, '').startsWith('/operator')).toBe(true);
+  });
+  it('All Tools is never a sign-in or return target', () => {
+    expect(operatorReturnTo('/operator/all-tools')).not.toBe('/operator/all-tools');
+    expect(operatorReturnTo('/operator/all-tools?workspace=x')).not.toContain('all-tools');
   });
 });
 
@@ -191,7 +212,7 @@ describe('the gates that decide access stay where they are', () => {
     const frame = read('components/ux/team-frame.tsx');
     expect(frame).toContain('StepUpDialog');
     expect(frame).toContain('TeamSidebar');
-    expect(read('components/ux/team-sidebar.tsx')).toContain('teamItemsFor(role, desk)');
+    expect(read('components/ux/team-sidebar.tsx')).toContain('menuGroupsFor(role, options)');
     expect(read('lib/ux/team-map.ts')).toContain('sectionAllowedFor');
   });
 });

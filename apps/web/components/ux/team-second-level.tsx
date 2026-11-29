@@ -14,7 +14,7 @@ export function TeamSecondLevel({
 }: {
   urls: boolean;
   ownerPage: boolean;
-  /** Still passed by the page bodies (CORRIDRA_UX_OPERATOR_DESK); the shell no longer reads it. */
+  /** Still passed by the page bodies; the shell no longer reads it. */
   desk?: boolean;
 }) {
   const pageDrawsSegments = useContext(TeamDeskV41Context);

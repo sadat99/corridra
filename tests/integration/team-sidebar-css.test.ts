@@ -191,17 +191,15 @@ describe('the five Admin pages read as links, not expanders', () => {
   test('the group list keeps the indent from shells.css: no override here', () => {
     expect(teamRules.some((rule) => /\.ux-team-group ul$/.test(rule.selector))).toBe(false);
   });
-  test('the link helper takes no icon for a sub-link and the Admin gate, hrefs and caption are as before', () => {
-    expect(sidebar).toContain('icon: string | null,');
+  test('the link helper takes an icon, and the staff menu gate, hrefs and headings are as the map says', () => {
+    expect(sidebar).toContain('icon: string | null;');
     expect(sidebar).toContain('{icon ? <OperatorIcon name={icon} /> : null}');
-    expect(sidebar).toMatch(/entry\.label,\s*null,\s*placeHref\(entry\.id, urls, tenant\)/);
     expect(sidebar).not.toContain("'chevron',");
     expect(sidebar).toContain('id="workspace-navigation"');
-    expect(sidebar).toContain('teamItemsFor(role, desk)');
-    expect(sidebar).toContain('{adminItem ? (');
-    expect(sidebar).toContain('className="ux-team-caption" aria-hidden="true"');
-    expect(sidebar).toContain('<span>{label(adminItem)}</span>');
-    expect(sidebar).toContain('title={labelText(adminItem)}');
+    expect(sidebar).toContain('menuGroupsFor(role, options)');
+    expect(sidebar).toContain('className="ux-team-menu-heading"');
+    expect(sidebar).not.toContain('ux-team-caption');
+    expect(sidebar).not.toContain('<details');
     expect(sidebar).not.toContain('scrollIntoView');
     expect(sidebar).not.toContain('onToggle');
   });

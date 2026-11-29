@@ -10,7 +10,7 @@ import { staffShellOptions } from './staff-shell-options';
  * The staff shell (D14 and Operator OS Option D), behind CORRIDRA_UX_SHELLS_V2, the platform switch of every signed-in
  * shell. With it off this layout adds nothing. With it on, workspace pages get the left sidebar and the in-place
  * authenticator dialog (D12); sign-in and recovery pages stay plain. There is no switch for the Option D menu itself:
- * CORRIDRA_UX_TEAM_DESK_V41 is read only for what the page bodies still need (see below) and CORRIDRA_UX_OPERATOR_DESK
+ * CORRIDRA_UX_TEAM_DESK_V41 is read only for what the page bodies still need (see below) and the operator desk switch
  * is not read. Who may see what is still decided by each page and the server; the sidebar is navigation only.
  */
 /**

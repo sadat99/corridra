@@ -41,6 +41,8 @@ export const reservedOperatorSegments = [
   'invoice-issuer',
   'inbox',
   'all-tools',
+  // Reserved now for the Delegations overview page; the sidebar row stays on Programmes until that page ships.
+  'delegations',
 ] as const;
 
 /** The section id for an address word, or null. Exact match on a closed list; nothing is parsed. */

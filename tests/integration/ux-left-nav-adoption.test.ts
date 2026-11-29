@@ -12,7 +12,7 @@ describe('left navigation adoption', () => {
     expect(source).toContain('<LeftNavFrame');
     expect(source).toContain('navId="workspace-navigation"');
     expect(source).toContain("t('wse.team.nav')");
-    expect(source).toContain("t('wse.shell.menu')");
+    expect(source).toContain("t('header.menu')");
     expect(source).toContain('<TeamSidebar');
     expect(source).toContain('<StepUpDialog');
     expect(source).toContain("'#workspace-navigation'");

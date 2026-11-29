@@ -1,22 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
-import { workspaceSections } from '../../apps/web/lib/workspace-navigation';
-import { canTriage, problemReportQueueFragment } from '../../apps/web/lib/problem-report-queue';
 import { uxSwitchNames, uxSwitchOn } from '../../apps/web/lib/ux-switches';
 import { switchRegistry } from '../../apps/web/lib/owner-switches';
-import {
-  deskMap,
-  itemForPlace,
-  mapFor,
-  placeHref,
-  settingsLevel,
-  teamAccountPlaces,
-  teamItemsFor,
-  teamMap,
-  teamPins,
-  teamPlacesFor,
-  type TeamPlaceId,
-} from '../../apps/web/lib/ux/team-map';
 import {
   deskChip,
   deskHeadline,
@@ -36,131 +21,16 @@ import {
 
 // Operator desk (unit 11 of the Signed-in Review Board, owner approved 20 Nov 2026): navigation only regroups the same
 // places, so the role gates do not move, and Today's number is the number of rows.
-const roles = ['owner', 'admin', 'operator', 'reviewer', 'viewer', null] as const;
 const read = (path: string) =>
   readFileSync(new URL(`../../apps/web/${path}`, import.meta.url), 'utf8');
 
-function reachable(role: string | null, desk: boolean): Set<TeamPlaceId> {
-  const found = new Set<TeamPlaceId>();
-  for (const item of teamItemsFor(role, desk))
-    for (const place of teamPlacesFor(item, role)) found.add(place.id);
-  for (const place of settingsLevel(role)) found.add(place.id);
-  for (const place of teamAccountPlaces(role)) found.add(place.id);
-  return found;
-}
-
-describe('the desk grouping keeps every place and every role gate', () => {
-  for (const role of roles) {
-    test(`${role ?? 'unknown role'}: the union of places equals the places before the change`, () => {
-      expect([...reachable(role, true)].sort()).toEqual([...reachable(role, false)].sort());
-    });
-  }
-  test('seventeen places (Today and the sixteen sections) in the sidebar groups, none dropped, none twice', () => {
-    const ids = deskMap.flatMap((item) => item.places.map((place) => place.id));
-    expect(ids).toHaveLength(17);
-    expect(new Set(ids).size).toBe(17);
-    expect([...ids].sort()).toEqual(
-      teamMap.flatMap((item) => item.places.map((place) => place.id)).sort(),
-    );
-    expect(workspaceSections.length).toBeGreaterThanOrEqual(16);
-  });
-  test('the five groups and their places', () => {
-    expect(deskMap.map((item) => [item.label, item.places.map((place) => place.label)])).toEqual([
-      ['Today', ['Today']],
-      ['Missions', ['Missions', 'Meetings', 'Operations', 'Reports', 'Network']],
-      ['Companies', ['Companies', 'Sources and claims', 'Evidence review', 'Assistance']],
-      ['Money', ['Money', 'Dashboard']],
-      ['Settings and checks', ['Health', 'Readiness', 'Audit', 'People and access', 'Settings']],
-    ]);
-  });
-  test('operator, reviewer, viewer and an unknown role never see Settings and checks', () => {
-    for (const role of ['operator', 'reviewer', 'viewer', null] as const)
-      expect(teamItemsFor(role, true).some((item) => item.key === 'admin')).toBe(false);
-    for (const role of ['owner', 'admin'] as const)
-      expect(teamItemsFor(role, true).map((item) => item.label)).toContain('Settings and checks');
-  });
-  test('at most five places per group, and addresses do not change', () => {
-    for (const role of roles)
-      for (const item of teamItemsFor(role, true))
-        expect(teamPlacesFor(item, role).length).toBeLessThanOrEqual(5);
-    for (const place of deskMap.flatMap((item) => item.places))
-      for (const urls of [true, false])
-        expect(placeHref(place.id, urls, 'w1')).toBe(placeHref(place.id, urls, 'w1'));
-    expect(placeHref('workspace-meetings', true, '')).toBe('/operator/meetings');
-  });
-  test('the item that holds a place follows the desk groups; the legacy map is untouched', () => {
-    expect(itemForPlace('workspace-meetings', 'operator', true)).toBe('missions');
-    expect(itemForPlace('workspace-meetings', 'operator')).toBe('meetings');
-    expect(itemForPlace('workspace-ai', 'owner', true)).toBe('companies');
-    expect(itemForPlace('ops-center', 'owner', true)).toBe('admin');
-    expect(mapFor(false)).toBe(teamMap);
-    expect(mapFor(true)).toBe(deskMap);
-    expect(teamMap.map((item) => item.label)).toContain('Admin');
-  });
-});
-
-describe('pinned queues', () => {
-  test('only the roles that triage, with the addresses Today already used', () => {
-    for (const role of roles) expect(teamPins(role, true).length > 0).toBe(canTriage(role));
-    expect(teamPins('owner', true)).toEqual([
-      {
-        id: 'problem-reports',
-        label: 'Problem Reports',
-        href: `/operator#${problemReportQueueFragment}`,
-      },
-      {
-        id: 'erasure',
-        label: 'Erasure Requests',
-        href: '/operator?tab=settings-erasure#workspace-settings',
-      },
-    ]);
-  });
-  test('the addresses work from any team page and keep the chosen workspace', () => {
-    const workspace = '123e4567-e89b-42d3-a456-426614174000';
-    for (const urls of [false, true]) {
-      const [reports, erasure] = teamPins('owner', true, urls, workspace);
-      // Same address as the Settings link of the sidebar itself.
-      expect(erasure!.href).toContain(`workspace=${workspace}`);
-      // The Erasure requests sub-tab is chosen in the address (SubTabs reads ?tab=), before any # part.
-      expect(erasure!.href).toMatch(/[?&]tab=settings-erasure(#|$)/);
-      expect(erasure!.href.split('#')[0]).toBe(
-        placeHref('workspace-settings', urls, workspace).split('#')[0] +
-          (placeHref('workspace-settings', urls, workspace).split('#')[0]!.includes('?')
-            ? '&'
-            : '?') +
-          'tab=settings-erasure',
-      );
-      expect(erasure!.href).toContain(`workspace=${workspace}`);
-      // The workspace home, with the panel's own fragment: never a bare fragment.
-      expect(reports!.href).toBe(`/operator?workspace=${workspace}#${problemReportQueueFragment}`);
-      expect(reports!.href.startsWith('#')).toBe(false);
-      expect(erasure!.href.startsWith('#')).toBe(false);
-    }
-    expect(read('components/ux/team-sidebar.tsx')).toContain(
-      'teamPins(role, problemReports, urls, tenant)',
-    );
-  });
+describe('Today keeps its counts honest', () => {
   test('a failed or repeated read leaves no stale number, and a failed part says so on its closed row', () => {
     const today = read('app/operator/today.tsx');
     expect(today).toMatch(/clearPinCounts\(\);\s*setFailure\(readFailureKind\(error\)\)/);
     expect(today).toMatch(/const retry = \(\) => \{\s*clearPinCounts\(\);/);
     expect(today).toContain("'Not available'");
     expect(today).toMatch(/title="This week" summary=\{failed \? 'Not available' : null\}/);
-  });
-  test('Problem Reports is pinned only where Report a Problem is offered', () => {
-    expect(teamPins('admin', false).map((pin) => pin.id)).toEqual(['erasure']);
-    expect(teamPins('operator', true)).toEqual([]);
-    expect(teamPins(null, true)).toEqual([]);
-  });
-  test('the sidebar draws them as a second labelled list, with a count only from a successful read', () => {
-    const sidebar = read('components/ux/team-sidebar.tsx');
-    expect(sidebar).toContain('aria-label="Queues"');
-    expect(sidebar).toContain('teamPins(role, problemReports, urls, tenant)');
-    expect(sidebar).toMatch(/count === null\s*\? null/);
-    const counts = read('lib/ux/team-pin-counts.ts');
-    expect(counts).toContain('problemReports: null, erasure: null');
-    expect(read('app/operator/today.tsx')).toContain('reportsTile?.count ?? null');
-    expect(read('app/operator/today.tsx')).toContain('erasure?.count ?? null');
   });
 });
 
@@ -174,10 +44,17 @@ describe('the switch', () => {
       true,
     );
   });
-  test('only the team layout and pages read it, and the frame defaults to the old sidebar', () => {
-    expect(read('app/operator/layout.tsx')).toContain("uxSwitchOn('CORRIDRA_UX_OPERATOR_DESK')");
-    expect(read('components/ux/team-frame.tsx')).toContain('desk = false');
-    expect(read('components/ux/team-sidebar.tsx')).toContain('desk = false');
+  test('the staff shell does not read it: only page bodies do (the Today table)', () => {
+    expect(read('app/operator/layout.tsx')).not.toContain('CORRIDRA_UX_OPERATOR_DESK');
+    expect(read('app/operator/staff-shell-options.ts')).not.toContain('CORRIDRA_UX_OPERATOR_DESK');
+    for (const file of [
+      'components/ux/team-frame.tsx',
+      'components/ux/team-sidebar.tsx',
+      'components/ux/team-palette.tsx',
+      'components/ux/team-second-level.tsx',
+      'lib/ux/team-map.ts',
+    ])
+      expect(read(file), file).not.toMatch(/OPERATOR_DESK|desk = false/);
     expect(read('app/operator/today.tsx')).toContain('desk = false');
     expect(read('app/operator/operator-entry.tsx')).toContain(
       "shellsV2 && uxSwitchOn('CORRIDRA_UX_OPERATOR_DESK')",

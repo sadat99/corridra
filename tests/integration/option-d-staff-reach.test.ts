@@ -330,6 +330,12 @@ describe('the 142 action inventory rows', () => {
       .map((row) => row[0] + ' ' + row[2]);
     expect(unclassified).toEqual([]);
   });
+  it('names a reason for every row that navigation does not reach', () => {
+    for (const row of rows) {
+      const entry = classify(row[2]!);
+      if (entry && 'excluded' in entry) expect(excluded[entry.excluded], row[0]).toMatch(/\S/);
+    }
+  });
   it('names every row that navigation does not reach, and Phase 3 rows as missing', () => {
     const missing = rows
       .filter((row) => {

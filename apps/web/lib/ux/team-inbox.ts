@@ -9,7 +9,15 @@ import { workspaceQuery } from './shells';
 export const inboxPath = deskOwnPages.inbox;
 
 /** The tabs of the Inbox page, in order. */
-export const inboxTabIds = ['reports', 'erasure', 'applications', 'helpers'] as const;
+export const inboxTabIds = [
+  'reports',
+  'erasure',
+  'applications',
+  'helpers',
+  // Paid services and Company link requests: owner and admin only, like every Inbox tab, and no counts.
+  'services',
+  'links',
+] as const;
 export type InboxTabId = (typeof inboxTabIds)[number];
 
 /** The same rule as the lists themselves (canTriage, canReadApplications, canReadHelperInterest): owner and admin. */

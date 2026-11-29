@@ -529,6 +529,7 @@ export function menuPaletteLinks(
     for (const item of group.items) {
       const heading = group.label || item.label;
       if (item.special) {
+        seen.add(item.special);
         links.push({
           id: item.special,
           label: item.label,
@@ -549,6 +550,20 @@ export function menuPaletteLinks(
           href: placeHref(place.id, urls, workspace),
         });
       }
+    }
+  // Pages that only All Tools lists (Assistance for an operator, Do Not Contact, Invoice Issuer) are found by search too,
+  // so Ctrl K reaches every page the role may open.
+  for (const section of allToolsFor(role, { ...options, urls, workspace }))
+    for (const row of section.items) {
+      if (section.key === 'account' || seen.has(row.id)) continue;
+      seen.add(row.id);
+      links.push({
+        id: row.id,
+        label: row.label,
+        detail: section.label,
+        icon: 'grid',
+        href: row.href,
+      });
     }
   // The account menu's places. Health and Readiness are System Status segments for every role that may open them.
   for (const place of accountPlaces) {

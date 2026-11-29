@@ -23,7 +23,7 @@ for (const [section, slug] of Object.entries(operatorSlugs)) {
 // Pages that are not workspace sections: the Inbox and Supply pages carry their menu item's word.
 for (const group of staffMap)
   for (const item of group.items) if (item.special) places.set(item.special, item.label);
-places.set('owner', 'Owner page');
+places.set('owner', 'Owner Controls');
 
 /**
  * The menu word for the place an address belongs to, or null for an address that is not a team page. The bare
