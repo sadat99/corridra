@@ -68,8 +68,17 @@ export function TeamFrame({
         programmeApplications,
         ownerPage,
         invoiceIssuer,
+        workspaces,
       }),
-    [supply, problemReports, inboxPage, programmeApplications, ownerPage, invoiceIssuer],
+    [
+      supply,
+      problemReports,
+      inboxPage,
+      programmeApplications,
+      ownerPage,
+      invoiceIssuer,
+      workspaces,
+    ],
   );
   // A new page closes the drawer. An old "Back to workspace sections" link (#workspace-navigation)
   // opens it (on a wide screen the bar is already beside the page).

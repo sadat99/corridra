@@ -47,9 +47,12 @@ async function hrefsOf(page: Page, role: string) {
     page
       .locator(`${selector} a[href]`)
       .evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''));
-  const sidebar = (await read('#workspace-navigation')).filter((href) => href !== '/workspace');
+  const sidebar = (await read('#workspace-navigation')).filter((href) =>
+    href.startsWith('/operator'),
+  );
   await page.getByRole('button', { name: 'Account menu' }).click();
-  const account = await read('[role="menu"]');
+  // The account menu also holds public pages (help, the website): only staff addresses are places.
+  const account = (await read('[role="menu"]')).filter((href) => href.startsWith('/operator'));
   await page.keyboard.press('Escape');
   return [...sidebar, ...account];
 }

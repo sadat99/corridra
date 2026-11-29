@@ -89,8 +89,8 @@ test.describe('the phone drawer', () => {
           (el) => el.getBoundingClientRect().height,
         ),
       );
-      // All Workspaces, Today, and the owner's twelve rows (no applications offered in this fixture).
-      expect(targets).toHaveLength(14);
+      // All Workspaces, Today, and the owner's eleven other rows (no Supply or applications in this fixture).
+      expect(targets).toHaveLength(13);
       for (const height of targets) expect(height).toBeGreaterThanOrEqual(44);
     });
   }

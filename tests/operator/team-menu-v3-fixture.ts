@@ -64,7 +64,7 @@ export async function startMenuFixture(root = resolve('.')) {
             <TeamFrame urls={query.get('urls') !== 'off'} ownerPage={on('owner')} problemReports={on('reports')}
               deskV41={on('v41')} supply={on('supply')} inboxPage={query.get('inbox') !== 'off'}
               programmeApplications={on('programmes')} invoiceIssuer={on('issuer')}
-              workspaces={query.get('list') === 'none' ? [] : [{id:${JSON.stringify(fixtureTenant)},name:'Synthetic request operations'},{id:${JSON.stringify(secondTenant)},name:'Second workspace'}]}>
+              workspaces={query.get('list') === 'none' || !on('v41') ? [] : [{id:${JSON.stringify(fixtureTenant)},name:'Synthetic request operations'},{id:${JSON.stringify(secondTenant)},name:'Second workspace'}]}>
               <WorkspaceShell eyebrow="TEAM WORKSPACE" title="Today" className="ux-operator-home">
                 {on('mount') ? (
                   <>

@@ -9,18 +9,14 @@ import { useSyncExternalStore } from 'react';
 import { subscribeToHash } from '../../lib/address-store';
 import { sectionForSlug } from '../../lib/operator-urls';
 import { currentTeamSection } from '../../lib/ux/shells';
-import {
-  menuGroupsFor,
-  menuItemForAddress,
-  type MenuOptions,
-  type TeamPlaceId,
-} from '../../lib/ux/team-map';
+import { menuGroupsFor, menuItemForAddress, type TeamPlaceId } from '../../lib/ux/team-map';
 import {
   readServerTeamContext,
   readTeamContext,
   subscribeTeamContext,
 } from '../../lib/ux/team-context';
 import {
+  type TeamNavOptions,
   readServerTeamNavOptions,
   readTeamNavOptions,
   subscribeTeamNavOptions,
@@ -55,7 +51,7 @@ export function TeamBreadcrumb() {
     readTeamContext,
     readServerTeamContext,
   );
-  const options: MenuOptions = useSyncExternalStore(
+  const { workspaces, ...options }: TeamNavOptions = useSyncExternalStore(
     subscribeTeamNavOptions,
     readTeamNavOptions,
     readServerTeamNavOptions,
@@ -74,7 +70,7 @@ export function TeamBreadcrumb() {
     .map((group) => ({ group, item: group.items.find((item) => item.key === lit) }))
     .find((entry) => entry.item);
   if (!found?.item) return null;
-  const workspace = (switcher?.workspaces ?? []).find(
+  const workspace = (switcher?.workspaces ?? workspaces).find(
     (entry) => entry.id === (switcher?.current ?? tenant),
   )?.name;
   const parts = [

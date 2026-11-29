@@ -837,7 +837,7 @@ for (const [slug, title, panelHeading] of [
   ['health', 'Recovery and health', '#ops-health > h3'],
   ['audit', 'Access and audit', '#workspace-audit .ux-panel-heading h2'],
   ['controls', 'Workspace controls', '#workspace-controls .ux-controls-heading h2'],
-  ['sources', 'Sources and Claims', '#workspace-sources .ux-panel-heading h2'],
+  ['sources', 'Sources and claims', '#workspace-sources .ux-panel-heading h2'],
   ['delivery', 'Reports', '#workspace-delivery h2'],
 ] as const) {
   test(`switch off: /operator/${slug} prints "${title}" once, and the panel keeps its heading for screen readers`, async ({

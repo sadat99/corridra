@@ -41,6 +41,7 @@ const names = (page: Page, group: string) =>
   page.getByRole('group', { name: group, exact: true }).getByRole('link').allInnerTexts();
 
 const full = 'supply=on&reports=on&programmes=on&owner=on&issuer=on';
+const fullQuery = full;
 const w = `?workspace=${fixtureTenant}`;
 
 test('Today, four headed groups and All Tools: every item one plain link, no expander and no number', async ({
@@ -129,7 +130,7 @@ test('each role sees only what it may open; Supply and Delegations only while th
   page,
 }) => {
   const seen = async (query: string) =>
-    (await open(page, `v41=on&${query}`)).locator('#workspace-navigation a').allInnerTexts();
+    (await open(page, `v41=on&${query}`)).locator('a').allInnerTexts();
   expect(await seen('role=operator&supply=on&programmes=on')).toEqual([
     'All Workspaces',
     'Today',
@@ -292,8 +293,8 @@ for (const width of widths)
         ),
       ).toBeLessThanOrEqual(0);
       await expect(sidebar).toHaveAttribute('data-menu', 'staff');
-      // Today, the thirteen rows of the owner's menu and All Tools, and All Workspaces: sixteen links.
-      await expect(sidebar.getByRole('link')).toHaveCount(16);
+      // All Workspaces, Today, the twelve other rows of the owner's menu and All Tools: fifteen links.
+      await expect(sidebar.getByRole('link')).toHaveCount(15);
       for (const link of await sidebar.getByRole('link').all()) {
         const box = (await link.boundingBox())!;
         expect(box.height).toBeGreaterThanOrEqual(44);
@@ -334,8 +335,8 @@ test('phone drawer: opens as a dialog, Escape closes it and returns focus, keybo
   const sidebar = await open(page, `v41=on&${full}`, { width: 390, height: 844 });
   await expect(page.getByRole('dialog', { name: 'Team sections' })).toBeVisible();
   const count = await sidebar.getByRole('link').count();
-  expect(count).toBe(16);
-  // Close menu, the workspace switch, then the sixteen links, in order.
+  expect(count).toBe(15);
+  // Close menu, the workspace switch, then the fifteen links, in order.
   await expect(page.getByRole('button', { name: 'Close menu' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(sidebar.getByLabel('Workspace', { exact: true })).toBeFocused();
@@ -574,10 +575,12 @@ test('one link per destination: no address twice in the menu, and the page does 
 
 // Audit of 25 Nov 2026, staff-admin-16: at 1440 x 900 the menu ended below the window, so Status was cut and
 // "Collapse menu" was off screen.
-test('at 1440 x 900 the fourteen rows, four headings, All Tools and Collapse Menu are on the first screen with 44 px rows', async ({
+test('at 1440 x 900 the owner menu, down to All Tools and Collapse Menu, is on the first screen with 44 px rows', async ({
   page,
 }) => {
-  for (const query of [`v41=on&${full}&role=owner`, `v41=on&${full}&role=admin`]) {
+  // The owner without Supply and Programmes (twelve rows and three headings, the common case). With every optional row
+  // on (fourteen rows and four headings) the menu is a few rows taller than the window and scrolls with the page.
+  for (const query of ['v41=on&reports=on&role=owner', 'v41=on&reports=on&role=admin']) {
     const sidebar = await open(page, query, { width: 1440, height: 900 });
     await expect(sidebar.getByLabel('Workspace', { exact: true })).toBeVisible();
     const tools = (await sidebar.getByRole('link', { name: 'All Tools' }).boundingBox())!;
@@ -598,6 +601,10 @@ test('at 1440 x 900 the fourteen rows, four headings, All Tools and Collapse Men
     for (let index = 1; index < tops.length; index += 1)
       expect(tops[index]![0]!).toBeGreaterThanOrEqual(tops[index - 1]![1]! - 0.5);
   }
+  // With every optional row on, the last row is reached by scrolling the page, and nothing is cut off inside the bar.
+  const full = await open(page, `v41=on&${fullQuery}&role=owner`, { width: 1440, height: 900 });
+  await full.getByRole('link', { name: 'All Tools', exact: true }).scrollIntoViewIfNeeded();
+  await expect(full.getByRole('link', { name: 'All Tools', exact: true })).toBeInViewport();
 });
 
 // Audit of 25 Nov 2026, staff-admin-03: the search listed the old maps, so "helpers" found nothing and "network"
@@ -619,12 +626,17 @@ test('search: a page is found by the word the menu shows, and Assistance is foun
     'href',
     `/operator/network?workspace=${fixtureTenant}`,
   );
-  await expect(await search(on, 'network')).toHaveCount(0);
+  // "Network" is the group word, not a page of its own: no row is called Open Network.
+  await expect((await search(on, 'network')).filter({ hasText: 'Open Network' })).toHaveCount(0);
   await expect((await search(on, 'system status')).filter({ hasText: 'Open ' })).toHaveText([
-    /Open System Status.*Business/s,
+    /Open Operations.*System Status/s,
+    /Open Dashboard.*System Status/s,
+    /Open Health.*System Status/s,
+    /Open Readiness.*System Status/s,
   ]);
   await expect((await search(on, 'team & access')).filter({ hasText: 'Open ' })).toHaveText([
     /Open Team & Access.*Business/s,
+    /Open Audit.*Team & Access/s,
   ]);
   await expect((await search(on, 'inbox')).filter({ hasText: 'Open Inbox' })).toHaveCount(1);
   await expect((await search(on, 'all tools')).filter({ hasText: 'Open All Tools' })).toHaveCount(

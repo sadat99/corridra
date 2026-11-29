@@ -894,8 +894,19 @@ nav.ux-team-sidebar[data-menu='staff'] .ux-team-menu-switch select:focus-visible
   }
   /* The breadcrumb is the one part that gives room: it names only the destination and truncates. */
   .site-shell:has(nav[data-menu='staff']) > .ux-app-header > .ux-team-breadcrumb {
-    flex: 0 1 auto;
+    flex: 1 1 0;
     min-width: 0;
+  }
+}
+/* From 480 px up to the wide header the one 60 px row is only for text at the normal size: with larger text the tools
+   would run past the window (768 px at 200% text was 298 px too wide), so the header wraps and the tools take the
+   rows they need. At the normal size everything still fits one row. */
+@media (min-width: 480px) and (max-width: 1023.98px) {
+  .site-shell:has(nav[data-menu='staff']) > .ux-app-header {
+    flex-wrap: wrap;
+  }
+  .site-shell:has(nav[data-menu='staff']) > .ux-app-header .ux-app-tools {
+    flex-wrap: wrap;
   }
 }
 @media (max-width: 479.98px) {
@@ -942,7 +953,7 @@ nav.ux-team-sidebar[data-menu='staff'] .ux-team-menu-switch select:focus-visible
    words; only the space between them changes. A taller window keeps the roomier spacing above. */
 @media (min-width: 1024px) and (max-height: 60rem) {
   nav.ux-team-sidebar[data-menu='staff'] {
-    gap: var(--space-2);
+    gap: var(--space-1);
   }
   nav.ux-team-sidebar[data-menu='staff'] .ux-team-menu-group,
   nav.ux-team-sidebar[data-menu='staff'] .ux-team-menu-group > ul,

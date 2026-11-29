@@ -88,10 +88,34 @@ test('the navy bar keeps white text and icons in every state, and in the collaps
     const selectors = [
       '#workspace-navigation a[aria-current]',
       '#workspace-navigation li:nth-child(3) a',
-      '#workspace-navigation .ux-team-menu-heading',
     ];
     for (const selector of selectors)
       expect(await contrast(page, selector), `${width} ${selector}`).toBeGreaterThanOrEqual(4.5);
+    // The group headings are mixed colours (color-mix), so they are read through a canvas.
+    const headingRatio = await page.evaluate(() => {
+      const heading = document.querySelector('#workspace-navigation .ux-team-menu-heading')!;
+      const read = (css: string) => {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 1;
+        const context = canvas.getContext('2d')!;
+        context.fillStyle = css;
+        context.fillRect(0, 0, 1, 1);
+        return Array.from(context.getImageData(0, 0, 1, 1).data.slice(0, 3));
+      };
+      const channel = (c: number) => {
+        const v = c / 255;
+        return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+      };
+      const lum = ([r = 0, g = 0, b = 0]: number[]) =>
+        0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+      const nav = document.querySelector('#workspace-navigation')!;
+      const [a, b] = [
+        lum(read(getComputedStyle(heading).color)),
+        lum(read(getComputedStyle(nav).backgroundColor)),
+      ];
+      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    });
+    expect(headingRatio, `${width} group headings`).toBeGreaterThanOrEqual(4.5);
     await sidebar.getByRole('link', { name: 'Companies', exact: true }).hover();
     expect(
       await contrast(page, '#workspace-navigation a:hover'),

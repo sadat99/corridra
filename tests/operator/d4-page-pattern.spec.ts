@@ -62,8 +62,11 @@ test('switch off: the header is the one the desk has today', async ({ page }) =>
   await expect(heading(page).locator('p.label')).toHaveText('TEAM WORKSPACE');
   await expect(heading(page).locator('h1')).toHaveText('Companies');
   await expect(heading(page).locator('.ux-frame-helper')).toHaveCount(0);
-  await expect(segments(page)).toHaveCount(0);
-  await expect(page.getByRole('navigation', { name: 'In this section' })).toBeVisible();
+  // The strip is unconditional now (the shell draws it under the title where the page does not); the old second
+  // level, "In this section", is gone.
+  await expect(segments(page)).toHaveCount(1);
+  await expect(page.getByRole('navigation', { name: 'Companies pages' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'In this section' })).toHaveCount(0);
   await expect(page.locator('main#main')).not.toHaveClass(/ux-desk-frame/);
   const family = await heading(page)
     .locator('h1')
