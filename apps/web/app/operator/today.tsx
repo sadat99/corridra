@@ -987,6 +987,7 @@ function DecisionRegion({
   tenant,
   role,
   onRetry,
+  headExtra,
 }: {
   today: Today;
   list: DeskRow[];
@@ -994,6 +995,8 @@ function DecisionRegion({
   tenant: string;
   role?: string;
   onRetry: () => void;
+  /** Sits at the end of the region's heading row (the Assigned Work toggle of My Work). */
+  headExtra?: ReactNode;
 }) {
   const { filter, all, setAll, choose } = useNeedsFilter();
   const missionPages = useMissionPages();
@@ -1153,6 +1156,7 @@ function DecisionRegion({
     <section className="ux-needs ux-today41-region" aria-labelledby="today-decide-title">
       <header className="ux-today41-head">
         <h3 id="today-decide-title">Needs your decision</h3>
+        {headExtra}
       </header>
       {list.length > 0 && (
         <SegmentedFilter<NeedsFilter>
@@ -1377,9 +1381,9 @@ export function TodayPanel({
   const [attempt, setAttempt] = useState(0);
   // Option D: three Today views. The role picks the first one; the address (`?view=`) keeps the choice.
   const sectionLinkFor = useSectionLink(tenant);
-  const [view, setView] = useState<TodayView>(
-    role === 'owner' || role === 'admin' || role === 'viewer' ? 'team' : 'my',
-  );
+  // Every role opens on My Work so the page opens as one screen; the address (`?view=`) opens another view.
+  const [view, setView] = useState<TodayView>('my');
+  const [assignedOpen, setAssignedOpen] = useState(false);
   useEffect(() => {
     const read = () => {
       const asked = viewFromAddress();
@@ -1518,21 +1522,24 @@ export function TodayPanel({
           {today && !failure && totals && (
             <p className="ux-desk-sentence">{deskHeadline(totals, otherDecisions(today))}</p>
           )}
+          <TodayViewSwitch
+            view={view}
+            onChange={(next) => {
+              setView(next);
+              keepViewInAddress(next);
+            }}
+          />
         </header>
-        <TodayViewSwitch
-          view={view}
-          onChange={(next) => {
-            setView(next);
-            keepViewInAddress(next, role);
-          }}
-        />
-        <TodayViewBody
-          key={view}
-          tenant={tenant}
-          view={view}
-          revision={revision}
-          sectionLink={sectionLinkFor}
-        />
+        {/* My Work keeps the page as it opens (one screen); the assigned lists open from the header. */}
+        {view !== 'my' || assignedOpen ? (
+          <TodayViewBody
+            key={view}
+            tenant={tenant}
+            view={view}
+            revision={revision}
+            sectionLink={sectionLinkFor}
+          />
+        ) : null}
         {failure ? (
           <div role="status" className="ux-today-state">
             <p>Today&apos;s list could not be loaded. {readFailureWords(failure)}</p>
@@ -1555,6 +1562,18 @@ export function TodayPanel({
               tenant={tenant}
               role={role}
               onRetry={retry}
+              headExtra={
+                view === 'my' ? (
+                  <button
+                    type="button"
+                    className="text-link ux-desk-toggle"
+                    aria-expanded={assignedOpen}
+                    onClick={() => setAssignedOpen((open) => !open)}
+                  >
+                    {assignedOpen ? 'Hide Assigned Work' : 'Show Assigned Work'}
+                  </button>
+                ) : null
+              }
             />
             <WaitingRegion today={today} tenant={tenant} />
           </>

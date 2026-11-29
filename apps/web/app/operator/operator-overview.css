@@ -265,6 +265,25 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+.ux-operator-home .operator-today-heading .ux-segments {
+  margin-inline-start: auto;
+}
+.ux-operator-home .operator-today-heading .ux-segment {
+  max-width: 100%;
+  min-width: 0;
+}
+.ux-operator-home .operator-today-heading .ux-segment > span {
+  overflow-wrap: anywhere;
+}
+/* The group is named for assistive technology; the three words are the label on screen. */
+.ux-operator-home .operator-today-heading .ux-segments legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
 .ux-operator-home .operator-today-heading time {
   color: var(--text-2);
   font-size: var(--text-sm);
@@ -1911,6 +1930,22 @@
   gap: var(--space-1) var(--space-3);
   min-height: 3.5rem;
   padding: 0 var(--space-4);
+}
+.ux-operator-home .ux-today41 .ux-today41-head .ux-desk-toggle {
+  min-width: 0;
+  white-space: normal;
+  text-align: start;
+}
+/* Below 40 rem the Today links do not shrink (flex: none); a long word in a heading row must still wrap. */
+@media (max-width: 39.99rem) {
+  main.ux-operator-home
+    .ux-overview
+    .ux-today
+    .ux-today41-head
+    :is(a, button).text-link:not(.ux-back) {
+    flex: 0 1 auto;
+    max-width: 100%;
+  }
 }
 .ux-operator-home .ux-today41 .ux-today41-head h3 {
   margin: 0;

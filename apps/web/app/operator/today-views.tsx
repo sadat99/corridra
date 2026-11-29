@@ -27,10 +27,9 @@ export function viewFromAddress(): TodayView | null {
   return views.find((v) => v === value) ?? null;
 }
 /** Keeps the view in the address without adding a history entry. */
-export function keepViewInAddress(view: TodayView, role: string | undefined) {
+export function keepViewInAddress(view: TodayView) {
   const params = new URLSearchParams(window.location.search);
-  const fallback = role === 'owner' || role === 'admin' || role === 'viewer' ? 'team' : 'my';
-  if (view === fallback && !params.has(VIEW_PARAM)) return;
+  if (view === 'my' && !params.has(VIEW_PARAM)) return;
   params.set(VIEW_PARAM, view);
   window.history.replaceState(
     window.history.state,
@@ -95,20 +94,33 @@ function ItemRow({ item, sectionLink }: { item: TodayItem; sectionLink: (id: str
       href={href}
       title={item.title}
       cells={[
-        ...(item.kind === 'mission'
-          ? [
-              { name: 'Stage', value: stageLabel(item.status), status: true },
-              { name: 'Owner', value: item.ownerDisplay ?? w('ws2.today.flag.unassigned') },
-            ]
-          : []),
-        ...(item.dueAt
-          ? [{ name: 'Due', value: <time dateTime={item.dueAt}>{formatDate(item.dueAt)}</time> }]
-          : []),
-        ...(flags.length ? [{ name: 'Flags', value: flags.map((f) => w(f)).join(', ') }] : []),
+        {
+          name: 'Stage',
+          value: item.kind === 'mission' ? stageLabel(item.status) : kindWords[item.kind],
+          status: item.kind === 'mission',
+        },
+        {
+          name: 'Owner',
+          value:
+            item.kind === 'mission' ? (item.ownerDisplay ?? w('ws2.today.flag.unassigned')) : null,
+        },
+        {
+          name: 'Due',
+          value: item.dueAt ? <time dateTime={item.dueAt}>{formatDate(item.dueAt)}</time> : null,
+        },
+        { name: 'Flags', value: flags.length ? flags.map((f) => w(f)).join(', ') : null },
       ]}
     />
   );
 }
+
+const kindWords: Record<TodayItem['kind'], string> = {
+  mission: '',
+  meeting: 'Meeting',
+  followup: 'Follow-up',
+  queue: 'Waiting for review',
+};
+const columns = [{ name: 'Stage' }, { name: 'Owner' }, { name: 'Due' }, { name: 'Flags' }];
 
 const groupKeys: [keyof TodayGroups, Lane2Key][] = [
   ['needsAction', 'ws2.today.group.needsAction'],
@@ -146,7 +158,7 @@ function Groups({
             ) : groups[key].length === 0 ? (
               <p>{w('ws2.today.group.empty')}</p>
             ) : (
-              <RowList label={w(heading)}>
+              <RowList label={w(heading)} title="Item" columns={columns}>
                 {groups[key].map((item) => (
                   <ItemRow
                     key={`${item.kind}-${item.recordId}`}
