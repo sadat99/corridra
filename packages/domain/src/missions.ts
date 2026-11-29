@@ -189,3 +189,20 @@ export const missionCommand = z.object({
   marketCode: legacyMarketCode,
   targetProfile: z.string().trim().min(3).max(1000),
 });
+/**
+ * ADR-097: a staff record that the Visit stage of a mission is not needed, or its undo (`needed`). The person names the
+ * version they are looking at (zero before any mark) and a command id that makes a retry safe.
+ */
+export const missionStageMark = z.strictObject({
+  missionId: z.uuid(),
+  stage: z.literal('visit'),
+  mark: z.enum(['not_needed', 'needed']),
+  reason: z
+    .string()
+    .trim()
+    .min(10, 'Give a reason of 10 to 500 characters')
+    .max(500, 'Give a reason of 10 to 500 characters'),
+  expectedVersion: z.int().min(0).max(2147483646),
+  commandId: z.uuid(),
+});
+export type MissionStageMarkInput = z.infer<typeof missionStageMark>;
