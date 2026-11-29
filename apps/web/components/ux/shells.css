@@ -55,8 +55,7 @@
 }
 .ux-app-button:focus-visible,
 .ux-app-link:focus-visible,
-.ux-team-sidebar a:focus-visible,
-.ux-team-sidebar summary:focus-visible {
+.ux-team-sidebar a:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
@@ -103,8 +102,7 @@
   padding: 0;
   list-style: none;
 }
-.ux-team-sidebar a,
-.ux-team-sidebar summary {
+.ux-team-sidebar a {
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -116,41 +114,19 @@
   text-decoration: none;
   cursor: pointer;
 }
-.ux-team-sidebar summary {
-  list-style: none;
-}
-.ux-team-sidebar summary::-webkit-details-marker {
-  display: none;
-}
-.ux-team-sidebar a:hover,
-.ux-team-sidebar summary:hover {
+
+.ux-team-sidebar a:hover {
   background: var(--surface-2);
 }
-.ux-team-sidebar a[aria-current='page'],
-.ux-team-sidebar summary[aria-current='true'] {
+.ux-team-sidebar a[aria-current='page'] {
   background: var(--selected-surface);
   color: var(--brand-deep);
   box-shadow: inset 3px 0 0 var(--selected);
 }
-[dir='rtl'] .ux-team-sidebar a[aria-current='page'],
-[dir='rtl'] .ux-team-sidebar summary[aria-current='true'] {
+[dir='rtl'] .ux-team-sidebar a[aria-current='page'] {
   box-shadow: inset -3px 0 0 var(--selected);
 }
-.ux-team-chevron {
-  margin-inline-start: auto;
-  transition: transform 120ms ease;
-}
-.ux-team-group[open] .ux-team-chevron {
-  transform: rotate(90deg);
-}
-.ux-team-group ul {
-  margin-top: var(--space-1);
-  padding-inline-start: var(--space-4);
-}
-.ux-team-group ul a {
-  font-weight: 500;
-  font-size: var(--text-md);
-}
+
 .ux-team-sidebar .operator-icon {
   flex: none;
   width: 1.25rem;
@@ -165,8 +141,61 @@
     display: none;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .ux-team-chevron {
-    transition: none;
+
+/* The breadcrumb of the staff header: plain text naming the place in view, in the slot of the shell name. It is drawn
+   from 640 px up (pixels, not em, so a larger browser font never hides it). Below 1024 px only the destination shows;
+   from 1024 px the workspace name leads it and the group joins from 1440 px. It takes only the room it needs, up to a
+   share of the window, so the Search field and the tools never wrap; the workspace name gives way first and the
+   destination keeps its place with an ellipsis. */
+.ux-team-header .ux-team-breadcrumb {
+  display: none;
+  min-width: 0;
+  flex: 0 1 auto;
+  max-width: min(24rem, 22vw);
+  overflow: hidden;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.ux-team-header .ux-team-breadcrumb ol {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  white-space: nowrap;
+}
+.ux-team-header .ux-team-breadcrumb li {
+  min-width: 0;
+  flex: 0 1000 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ux-team-header .ux-team-breadcrumb li + li::before {
+  content: '/';
+  margin-inline-end: var(--space-2);
+}
+.ux-team-header .ux-team-breadcrumb li:last-child {
+  flex: 0 1 auto;
+  min-width: 0;
+  color: var(--ink);
+}
+@media (min-width: 640px) {
+  .ux-team-header .ux-team-breadcrumb {
+    display: block;
+  }
+}
+/* Below 1024 px only the destination is named (the last part). */
+@media (max-width: 1023.98px) {
+  .ux-team-header .ux-team-breadcrumb li:not(:last-child) {
+    display: none;
+  }
+  .ux-team-header .ux-team-breadcrumb li:last-child::before {
+    content: none;
+  }
+}
+/* Between 1024 and 1439 px the group (the middle part) drops. */
+@media (min-width: 1024px) and (max-width: 1439.98px) {
+  .ux-team-header .ux-team-breadcrumb li[data-part='group'] {
+    display: none;
   }
 }

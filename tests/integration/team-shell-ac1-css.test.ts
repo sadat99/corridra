@@ -15,27 +15,20 @@ const block = (source: string, selector: string) => {
 };
 
 describe('team sidebar look', () => {
-  test('the current item is the lighter navy and the hover the quieter one', () => {
-    expect(block(teamNav, '\nnav.ux-team-sidebar a[aria-current],')).toContain(
+  test('the current item is the cobalt fill with a white stripe and the hover the lighter navy', () => {
+    const staff = "nav.ux-team-sidebar[data-menu='staff']";
+    expect(block(teamNav, `\n${staff} a[aria-current] {`)).toContain('background: var(--selected)');
+    expect(block(teamNav, `\n${staff} a[aria-current] {`)).toContain(
+      'box-shadow: inset 3px 0 0 var(--ac-paper)',
+    );
+    expect(block(teamNav, `\n${staff} a:hover {`)).toContain(
       'background: var(--ac-surface-navy-hover)',
     );
-    expect(block(teamNav, '\nnav.ux-team-sidebar a:hover,')).toContain(
-      'background: var(--ac-surface-navy)',
-    );
   });
-  test('no sidebar or second-level row goes below the 44 px target', () => {
+  test('no sidebar row goes below the 44 px target', () => {
     expect(teamNav).not.toMatch(/min-height:\s*(?:3\d|2\d)px/);
-    expect(block(teamNav, '.ux-team-second a {')).toContain('min-height: 44px');
-  });
-  test('the second level is a segmented control and forced colours keep its current segment outlined', () => {
-    expect(block(teamNav, '.ux-team-second ul {')).toContain(
-      'background: var(--ac-surface-subtle)',
-    );
-    expect(block(teamNav, ".ux-team-second a[aria-current='page'] {")).toContain(
-      'background: var(--ac-paper)',
-    );
-    expect(teamNav).toMatch(
-      /forced-colors: active\)\s*\{\s*\.ux-team-second a\[aria-current='page'\]\s*\{\s*outline: 2px solid Highlight/,
+    expect(block(teamNav, "nav.ux-team-sidebar[data-menu='staff'] a {")).toContain(
+      'min-height: 44px',
     );
   });
   test('no raw colour in the team stylesheet or the delivery density block', () => {

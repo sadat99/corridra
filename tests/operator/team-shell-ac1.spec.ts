@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { startTodayFixture } from './team-today-fixture';
 
 // Staff shell, AC/1 Signal Desk (lane 7), measured with the real stylesheets on the Today fixture: computed
-// colours and row heights, the six places and their order, no horizontal scroll, axe, keyboard.
+// colours and row heights, the Option D rows and their order, no horizontal scroll, axe, keyboard.
 let fixture: Awaited<ReturnType<typeof startTodayFixture>>;
 test.beforeAll(async () => {
   fixture = await startTodayFixture();
@@ -54,34 +54,37 @@ async function open(page: Page, width: number, height = 900, extra: Record<strin
   await page.route('**/api/workspace/config?*', (route) => route.fulfill({ json: [] }));
   await page.route('**/api/notifications?*', (route) => route.fulfill({ json: [] }));
   await page.goto(`${fixture.origin}/operator?owner=on&urls=on&role=owner`);
-  if (width < 1024) await page.getByRole('button', { name: 'Sections', exact: true }).click();
+  if (width < 1024) await page.getByRole('button', { name: 'Menu', exact: true }).click();
   await expect(page.locator('#workspace-navigation')).toBeVisible();
   await page.mouse.move(Math.round(width * 0.7), Math.round(height * 0.5));
   void extra;
 }
 
-test('the current place is the lighter navy, white and bold, and reads 4.5:1', async ({ page }) => {
+test('the current place is the cobalt fill with a white stripe, bold, and reads 4.5:1', async ({
+  page,
+}) => {
   await open(page, 1440);
   const current = page.locator('#workspace-navigation a[aria-current="page"]').first();
   const style = await current.evaluate((el) => {
     const s = getComputedStyle(el);
     return { bg: s.backgroundColor, color: s.color, weight: s.fontWeight, shadow: s.boxShadow };
   });
-  expect(style.bg).toBe(rgb('#263c56'));
+  expect(style.bg).toBe(rgb('#2856c5'));
   expect(Number(style.weight)).toBeGreaterThanOrEqual(600);
-  expect(style.shadow).toBe('none');
+  // The white stripe is kept: cobalt against navy is about 2.4 to 1 and Stronger Colours relies on it.
+  expect(style.shadow).toContain('rgb(255, 255, 255)');
   expect(ratio(style.color, style.bg)).toBeGreaterThanOrEqual(4.5);
 });
 
-test('hover is the quieter navy and keeps 4.5:1', async ({ page }) => {
+test('hover is the lighter navy and keeps 4.5:1', async ({ page }) => {
   await open(page, 1440);
-  const other = page.locator('#workspace-navigation > ul > li:nth-child(2) a');
+  const other = page.locator('#workspace-navigation').getByRole('link', { name: 'Missions' });
   await other.hover();
   const style = await other.evaluate((el) => ({
     bg: getComputedStyle(el).backgroundColor,
     color: getComputedStyle(el).color,
   }));
-  expect(style.bg).toBe(rgb('#1c3048'));
+  expect(style.bg).toBe(rgb('#263c56'));
   expect(ratio(style.color, style.bg)).toBeGreaterThanOrEqual(4.5);
 });
 
@@ -91,33 +94,41 @@ test('rows keep the 44 px target at 1440 and 390', async ({ page }) => {
     [390, 844],
   ] as const) {
     await open(page, width, height);
-    const row = page.locator('#workspace-navigation > ul > li:first-child a');
+    const row = page.locator('#workspace-navigation .ux-team-menu-top a').first();
     expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }
 });
 
-test('the six places keep their labels and order', async ({ page }) => {
+test('the owner rows keep their labels and order', async ({ page }) => {
   await open(page, 1440);
   const names = await page
     .locator(
-      '#workspace-navigation > ul > li a, details.ux-team-group > summary > span:first-of-type',
+      '#workspace-navigation .ux-team-menu-top a, #workspace-navigation .ux-team-menu-group a, #workspace-navigation .ux-team-menu-foot a',
     )
     .allTextContents();
   expect(names.map((n) => n.trim())).toEqual([
     'Today',
     'Missions',
-    'Companies',
     'Meetings',
+    'Inbox',
+    'Companies',
+    'Helpers',
     'Money',
-    'Admin',
+    'Reports',
+    'Routes & Settings',
+    'Team & Access',
+    'System Status',
+    'All Tools',
   ]);
 });
 
-test('the second level is a segmented control with a raised current segment', async ({ page }) => {
-  await open(page, 1440);
-  const current = page.locator('.ux-team-second a[aria-current="page"]').first();
-  if ((await current.count()) === 0) test.skip(true, 'Today has no second level in this fixture');
-  expect(await current.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(rgb('#ffffff'));
+test('the segment strip is a row of links with the current page marked', async ({ page }) => {
+  await open(page, 1440, 900, {});
+  await page.evaluate(() => {
+    window.location.hash = '#workspace-research';
+  });
+  const current = page.locator('.ux-desk-segments a[aria-current="page"]').first();
+  await expect(current).toHaveText('Companies');
 });
 
 for (const width of [390, 768, 1440]) {
@@ -137,11 +148,7 @@ test('the sidebar and the palette work from the keyboard', async ({ page }) => {
   await open(page, 1440);
   await page.locator('#workspace-navigation a').first().focus();
   await page.keyboard.press('Tab');
-  await expect(
-    page.locator(
-      '#workspace-navigation a:focus-visible, #workspace-navigation summary:focus-visible',
-    ),
-  ).toHaveCount(1);
+  await expect(page.locator('#workspace-navigation a:focus-visible')).toHaveCount(1);
   await page.keyboard.press('Control+k');
   await expect(page.locator('dialog.ux-palette[open]')).toBeVisible();
   await page.keyboard.press('Escape');

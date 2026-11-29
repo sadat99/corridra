@@ -236,8 +236,18 @@
     max-height: calc(100dvh - 12rem);
   }
   /* The customer header runs edge to edge (customer-search.css), so its panel keeps 8 px from each side of the window
-     itself. The team header is not full width and keeps the rule above. */
+     itself. The staff header does the same below 480 px (team-nav.css gives the 24 px gutter back), so it takes the
+     same rule there; from 480 px the staff header is not full width and keeps the rule above. */
   .ux-customer-header .ux-menu.ux-util-avatar[data-align] .ux-menu-panel {
+    width: min(calc(100% - 16px), 22rem);
+    margin-inline: 8px;
+  }
+}
+@media (max-width: 479.98px) {
+  .site-shell:has(nav[data-menu='staff'])
+    > .ux-team-header
+    .ux-menu.ux-util-avatar[data-align]
+    .ux-menu-panel {
     width: min(calc(100% - 16px), 22rem);
     margin-inline: 8px;
   }

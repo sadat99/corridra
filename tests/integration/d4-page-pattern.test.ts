@@ -70,9 +70,9 @@ describe('every place has one title and one purpose line', () => {
     expect(deskPattern('workspace-commercial').title).toBe('Money');
     expect(deskPattern('workspace-delivery').title).toBe('Reports');
     expect(deskPattern('workspace-sources').title).toBe('Companies');
-    expect(deskPattern('ops-gates').title).toBe('Status');
-    expect(deskPattern('workspace-controls').title).toBe('Team and access');
-    expect(deskPattern('owner').title).toBe('Settings');
+    expect(deskPattern('ops-gates').title).toBe('System Status');
+    expect(deskPattern('workspace-controls').title).toBe('Team & Access');
+    expect(deskPattern('owner').title).toBe('Routes & Settings');
   });
 });
 
@@ -85,7 +85,7 @@ describe('where the seventeen places go', () => {
       'workspace-sources',
       'workspace-evidence',
     ]);
-    expect(labels('companies')).toEqual(['Companies', 'Sources and claims', 'Evidence review']);
+    expect(labels('companies')).toEqual(['Companies', 'Sources and Claims', 'Evidence Review']);
     expect(ids('status')).toEqual([
       'workspace-operations',
       'ops-dashboard',
@@ -94,13 +94,13 @@ describe('where the seventeen places go', () => {
     ]);
     expect(labels('status')).toEqual(['Operations', 'Dashboard', 'Health', 'Readiness']);
     expect(ids('team')).toEqual(['workspace-controls', 'workspace-audit']);
-    expect(labels('team')).toEqual(['People and access', 'Audit']);
+    expect(labels('team')).toEqual(['Team & Access', 'Audit']);
     expect(ids('settings')).toEqual(['workspace-settings', 'workspace-ai', 'ops-center', 'owner']);
     expect(labels('settings')).toEqual([
-      'Routes and settings',
+      'Routes & Settings',
       'Assistance',
       'Control Center',
-      'Owner page',
+      'Owner Controls',
     ]);
   });
   test('no place sits in two groups and the stand-alone places show no segments', () => {
@@ -231,11 +231,11 @@ describe('the browser tab title with the pattern on', () => {
     expect(deskTabTitle('workspace-network')).toBe('Helpers');
     expect(deskTabTitle('workspace-commercial')).toBe('Money');
     expect(deskTabTitle('workspace-research')).toBe('Companies');
-    expect(deskTabTitle('workspace-sources')).toBe('Sources and claims \u00b7 Companies');
-    expect(deskTabTitle('ops-gates')).toBe('Readiness \u00b7 Status');
-    expect(deskTabTitle('workspace-controls')).toBe('People and access \u00b7 Team and access');
-    expect(deskTabTitle('workspace-settings')).toBe('Routes and settings \u00b7 Settings');
-    expect(deskTabTitle('owner')).toBe('Owner page \u00b7 Settings');
+    expect(deskTabTitle('workspace-sources')).toBe('Sources and Claims \u00b7 Companies');
+    expect(deskTabTitle('ops-gates')).toBe('Readiness \u00b7 System Status');
+    expect(deskTabTitle('workspace-controls')).toBe('Team & Access');
+    expect(deskTabTitle('workspace-settings')).toBe('Routes & Settings');
+    expect(deskTabTitle('owner')).toBe('Owner Controls \u00b7 Routes & Settings');
     for (const place of everyPlace) expect(deskTabTitle(place).length).toBeGreaterThan(0);
   });
   test('the section page reads it only with the switch on', () => {

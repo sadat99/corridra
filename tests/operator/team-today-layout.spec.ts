@@ -644,7 +644,7 @@ test('the team header shows the inbox as an icon with its unread count, the webs
 }) => {
   await open(page, operatorRows);
   const header = page.locator('header.ux-app-header');
-  const inbox = header.getByRole('button', { name: 'Inbox', exact: true });
+  const inbox = header.getByRole('button', { name: 'Notifications', exact: true });
   await expect(inbox).toBeVisible();
   await expect(header.getByText('3 unread')).toBeAttached();
   await expect(header.getByRole('button', { name: /Search/ })).toBeVisible();

@@ -133,12 +133,14 @@ describe('team pages that do not mount the workspace publish the role from the s
       renderToStaticMarkup(createElement(TeamSecondLevel, { urls: true, ownerPage: true }))
     );
   };
-  test('an owner or admin sees the Admin group once the publisher ran', async () => {
+  test('an owner or admin sees the Routes & Settings, Team & Access and System Status rows once the publisher ran', async () => {
+    // Each row leads to the first place the role may open: Team & Access to Controls for an owner, to Audit for an admin.
     const owner = await withPublisher('owner');
-    for (const word of ['controls', 'settings', 'audit', 'health', 'readiness'])
+    for (const word of ['controls', 'settings', 'operations'])
       expect(link(owner, word), word).toBe(true);
     const admin = await withPublisher('admin');
     expect(link(admin, 'settings')).toBe(true);
+    expect(link(admin, 'audit')).toBe(true);
     expect(link(admin, 'controls')).toBe(false);
   });
   test('an owner or admin reaches the Owner page, controls and network once the publisher ran', async () => {
