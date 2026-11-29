@@ -38,3 +38,4 @@ Specs the revamp track sessions build to. Written by the Conductor and Guardian 
 ## Open owner decision
 
 The session plan names the staff navigation "Today, Work, Companies, Delivery, More". The owner-locked UI direction (Guided experience standard, 19 Oct 2026) names it "Today, Missions, Companies, Delivery, Outcomes" plus "All tools and settings", and changing it needs the owner's approval and a change to that file first. Until the owner decides, the [Signal Desk map](signal-desk.md) uses the locked names.
+| [Operator OS Option D](operator-os-option-d/README.md) | S12 | 6 | Owner 28 and 29 Nov: five staff destinations, package, coverage and 142-row action inventory (Phase 0, PR 711); no off switch |

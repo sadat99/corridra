@@ -5,8 +5,10 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
 import { DotMap, type SpotKey, type Tone } from './home-v44-dotmap';
 import { useHomeV44Motion } from './home-v44-motion';
 import { useT } from './language-provider';
+import { PlaceWords } from './place-words';
 import { StartBar } from './ux/start-bar';
 import { v43 } from '../lib/home-v43-data';
+import type { MessageKey } from '../lib/i18n/messages';
 import type { RouteKey } from '../lib/home-routes-data';
 import type { Shown } from './home-routes';
 
@@ -43,8 +45,8 @@ export function Hero() {
           partners.
         </h1>
         <p className="hv7-lead">
-          Source from China, meet buyers abroad, or organise a business delegation. Corridra checks who fits, sets up
-          meetings, and follows through.
+          Source from China, meet buyers abroad, or organise a business delegation. Corridra checks
+          who fits, sets up meetings, and follows through.
         </p>
         <div className="hv7-actions">
           <a className="hv7-btn" href="#brief" id="home-start" data-start-action>
@@ -55,7 +57,12 @@ export function Hero() {
           </a>
         </div>
       </div>
-      <button type="button" className="hv7-pause" aria-pressed={paused} onClick={() => setPaused(!paused)}>
+      <button
+        type="button"
+        className="hv7-pause"
+        aria-pressed={paused}
+        onClick={() => setPaused(!paused)}
+      >
         {t(paused ? 'home.v44.motion.play' : 'home.v44.motion.pause')}
       </button>
     </section>
@@ -69,7 +76,9 @@ type Door = {
   ticks: readonly string[];
   view: string;
   routes: SpotKey[];
-  labels: Partial<Record<SpotKey, { name?: string; y?: number; dx?: number; anchor?: 'start' | 'middle' | 'end' }>>;
+  labels: Partial<
+    Record<SpotKey, { name?: string; y?: number; dx?: number; anchor?: 'start' | 'middle' | 'end' }>
+  >;
   /** Goods and people come towards Bangladesh: arcs and travelling dots run from the place to it. */
   inbound?: boolean;
 };
@@ -88,7 +97,11 @@ const doors: readonly Door[] = [
     route: 'sell',
     tab: 'Sell abroad',
     title: 'Sell abroad, to buyers who fit.',
-    ticks: ['Buyers matched to your product', 'Introductions, not cold calls', 'Follow-through after'],
+    ticks: [
+      'Buyers matched to your product',
+      'Introductions, not cold calls',
+      'Follow-through after',
+    ],
     view: '90 0 620 250',
     routes: ['EU', 'UK', 'US'],
     labels: { EU: {}, UK: {}, US: {}, BD: {} },
@@ -97,7 +110,11 @@ const doors: readonly Door[] = [
     route: 'delegation',
     tab: 'Business delegation',
     title: 'Take a business delegation.',
-    ticks: ['Companies chosen for your goal', 'Meetings booked in order', 'A single plan to follow'],
+    ticks: [
+      'Companies chosen for your goal',
+      'Meetings booked in order',
+      'A single plan to follow',
+    ],
     view: '330 10 380 250',
     routes: ['CN', 'AU', 'AE'],
     labels: { CN: {}, AU: {}, AE: {}, BD: { y: 138, dx: 0, anchor: 'middle' } },
@@ -113,7 +130,13 @@ const doors: readonly Door[] = [
   },
 ];
 
-export function Choose({ intent, onChoose }: { intent: RouteKey; onChoose: (route: RouteKey) => void }) {
+export function Choose({
+  intent,
+  onChoose,
+}: {
+  intent: RouteKey;
+  onChoose: (route: RouteKey) => void;
+}) {
   const tabs = useRef<Array<HTMLButtonElement | null>>([]);
   const move = (event: KeyboardEvent, index: number) => {
     const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
@@ -152,7 +175,13 @@ export function Choose({ intent, onChoose }: { intent: RouteKey; onChoose: (rout
             ))}
           </div>
         </div>
-        <div className="hv7-panel" id="hv7-panel" key={door.route} role="tabpanel" aria-labelledby={`hv7-tab-${door.route}`}>
+        <div
+          className="hv7-panel"
+          id="hv7-panel"
+          key={door.route}
+          role="tabpanel"
+          aria-labelledby={`hv7-tab-${door.route}`}
+        >
           <div className="hv7-panel-text">
             <p className="hv7-panel-title">{door.title}</p>
             <ul className="hv7-ticks">
@@ -165,7 +194,13 @@ export function Choose({ intent, onChoose }: { intent: RouteKey; onChoose: (rout
             </ul>
           </div>
           <div className="hv7-panel-map" aria-hidden="true">
-            <DotMap view={door.view} routes={door.routes} labels={door.labels} inbound={door.inbound} flags />
+            <DotMap
+              view={door.view}
+              routes={door.routes}
+              labels={door.labels}
+              inbound={door.inbound}
+              flags
+            />
           </div>
         </div>
       </div>
@@ -261,8 +296,8 @@ export function Process() {
         </div>
       </div>
       <p className="hv7-caption hv7-caption-l">
-        Pick a step and the map shows what happens on it. Example: a shirt maker in Dhaka buying cotton fabric from
-        China (invented).
+        Pick a step and the map shows what happens on it. Example: a shirt maker in Dhaka buying
+        cotton fabric from China (invented).
       </p>
     </section>
   );
@@ -321,46 +356,50 @@ export function Trust() {
           </h2>
         </div>
         <ul className="hv7-ticks hv7-ticks-l">
-          {['Sources are shown with every result', 'Money and history are exact', 'Nothing is sent until reviewed'].map(
-            (line) => (
-              <li key={line}>
-                <Check />
-                {line}
-              </li>
-            ),
-          )}
+          {[
+            'Sources are shown with every result',
+            'Money and history are exact',
+            'Nothing is sent until reviewed',
+          ].map((line) => (
+            <li key={line}>
+              <Check />
+              {line}
+            </li>
+          ))}
         </ul>
       </div>
     </section>
   );
 }
 
+// One literal key per word, so the catalogue's own check can see each one is used.
 const story = [
-  ['you', 'You', 'Day 1', 'Send the request', 'Cotton fabric, Guangzhou, within a month.'],
-  ['team', 'Corridra', 'Day 2', 'Checks who fits', 'Three suppliers shortlisted, each with its sources.'],
-  ['you', 'You', 'Day 4', 'Choose and approve', 'You pick two. Nothing is sent before you say so.'],
-  ['team', 'Corridra', 'Week 2', 'Meetings booked', 'Two meetings in Guangzhou, with a plan to follow.'],
-] as const;
+  ['you', 'home.v44.eg.1.when', 'home.v44.eg.1.title', 'home.v44.eg.1.line'],
+  ['team', 'home.v44.eg.2.when', 'home.v44.eg.2.title', 'home.v44.eg.2.line'],
+  ['you', 'home.v44.eg.3.when', 'home.v44.eg.3.title', 'home.v44.eg.3.line'],
+  ['team', 'home.v44.eg.4.when', 'home.v44.eg.4.title', 'home.v44.eg.4.line'],
+] as const satisfies readonly (readonly [string, MessageKey, MessageKey, MessageKey])[];
 
 export function Example() {
+  const t = useT();
   return (
     <section className="hv7-band" id="example" aria-labelledby="example-title">
-      <Eb>Worked example, invented names</Eb>
+      <Eb>{t('home.v44.eg.eyebrow')}</Eb>
       <h2 className="hv7-h2" id="example-title" tabIndex={-1}>
-        One request, start to meeting.
+        {t('home.v44.eg.title')}
       </h2>
       <p className="hv7-sub">
-        Mina Textiles, a shirt maker in Dhaka, needs cotton fabric from China. Here is what happens, and who does what.
+        <PlaceWords text={t('home.v44.eg.lead')} />
       </p>
       <ol className="hv7-cards">
-        {story.map(([who, label, when, title, line]) => (
+        {story.map(([who, when, title, line]) => (
           <li key={when} className="hv7-card">
             <div className="hv7-card-top">
-              <b data-who={who}>{label}</b>
-              <span>{when}</span>
+              <b data-who={who}>{t(who === 'you' ? 'home.v44.eg.you' : 'home.v44.eg.team')}</b>
+              <span>{t(when)}</span>
             </div>
-            <strong>{title}</strong>
-            <span>{line}</span>
+            <strong>{t(title)}</strong>
+            <span>{t(line)}</span>
           </li>
         ))}
       </ol>
@@ -378,7 +417,8 @@ export function Inbound({ onInbound }: { onInbound: () => void }) {
             Inbound buyers and delegations.
           </h2>
           <p className="hv7-inbound-text">
-            Companies from abroad who want to meet Bangladeshi partners. Same checks, same follow-through.
+            Companies from abroad who want to meet Bangladeshi partners. Same checks, same
+            follow-through.
           </p>
           <button type="button" className="hv7-link hv7-link-b" onClick={onInbound}>
             Read about inbound →
@@ -393,7 +433,10 @@ export function Inbound({ onInbound }: { onInbound: () => void }) {
 }
 
 const faq = [
-  ['Do I need an account?', 'No. Start a request first. An account comes later, only if you want one.'],
+  [
+    'Do I need an account?',
+    'No. Start a request first. An account comes later, only if you want one.',
+  ],
   ['What does it cost?', 'faq.3.a'],
   ['Who sees my request?', 'faq.6.a'],
   ['What happens after I send it?', 'faq.8.a'],
@@ -432,17 +475,19 @@ export function Closing({ shown, href, cta }: { shown: Shown; href: string; cta:
       <section className="hv7-band hv7-band-close" aria-labelledby="final-title">
         <div className="hv7-closing" id="final">
           <div className="hv7-closing-text">
-            <Eb>Your move</Eb>
+            <Eb>{t('home.v44.close.eyebrow')}</Eb>
             <h2 id="final-title">
-              The next <span className="hv7-outline">partner</span>
+              {t('home.v44.close.a')} <span className="hv7-outline">{t('home.v44.close.b')}</span>
               <br />
-              is one request away.
+              {t('home.v44.close.c')}
             </h2>
             <div>
               <a className="hv7-btn" href="#brief" id="final-start" data-start-action>
-                Start a request
+                Start a Request
               </a>
-              <p className="hv7-closing-note">Takes about two minutes. Nothing is sent until reviewed.</p>
+              <p className="hv7-closing-note">
+                Takes about two minutes. Nothing is sent until reviewed.
+              </p>
             </div>
           </div>
           <div className="hv7-closing-map" aria-hidden="true">

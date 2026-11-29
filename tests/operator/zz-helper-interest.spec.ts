@@ -82,7 +82,10 @@ for (const width of [320, 768]) {
     await page.getByLabel('Your name').fill(entry.name);
     await page.getByLabel('Your email').fill(entry.email);
     await page.getByLabel('Your country').selectOption(entry.country);
-    await page.getByRole('button', { name: 'Continue' }).click();
+    await page
+      .getByRole('group', { name: 'About you' })
+      .getByRole('button', { name: 'Continue' })
+      .click();
     await expect(page.getByLabel('Why would you like to help?')).toBeFocused();
     await clean(page);
   });
@@ -97,7 +100,10 @@ test('the hidden field is out of sight and out of keyboard reach', async ({ page
   await page.getByLabel('Your name').fill(entry.name);
   await page.getByLabel('Your email').fill(entry.email);
   await page.getByLabel('Your country').selectOption(entry.country);
-  await page.getByRole('button', { name: 'Continue' }).click();
+  await page
+    .getByRole('group', { name: 'About you' })
+    .getByRole('button', { name: 'Continue' })
+    .click();
   for (let i = 0; i < 6; i++) {
     await page.keyboard.press('Tab');
     expect(
@@ -113,7 +119,10 @@ test('one submission shows one on-screen acknowledgement, and a repeat looks exa
   await page.getByLabel('Your name').fill(entry.name);
   await page.getByLabel('Your email').fill(entry.email);
   await page.getByLabel('Your country').selectOption(entry.country);
-  await page.getByRole('button', { name: 'Continue' }).click();
+  await page
+    .getByRole('group', { name: 'About you' })
+    .getByRole('button', { name: 'Continue' })
+    .click();
   await page.getByLabel('Why would you like to help?').fill(entry.reason);
   await page.getByRole('button', { name: 'Send My Interest' }).click();
   const done = page.getByRole('status');

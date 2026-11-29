@@ -42,14 +42,20 @@ if (process.env.LANGUAGE_FREEZE_WRITE === '1')
  * additions only (the English freeze gained 311 lines, none changed or went; two keys of the first cut, mk.every and
  * people.full, were unused and are gone before release). No translation is written or claimed;
  * native review stays OPEN and each language shows these words in English. The lists are lib/i18n/home-v43-words*.ts.
+ * Second deliberate exception (owner, 28 Nov 2026, home page v4.4 and the account and request windows): 56 new English-only
+ * `home.v44.*` keys (the Pause Motion control, the request sheet, the worked example, the closing, the three account
+ * navigation words, the request page's left pane and saved screen), so every number rose by 56 (1214 to 1270 and so on).
+ * Additions only: the freeze gained 56 lines, none changed or went. Native review stays OPEN; no translation is claimed.
+ * Follow-up (owner, 28 Nov 2026): 16 more English-only `home.v44.acct.*` keys for the My Businesses and Delegations pages, so every
+ * number rose by 16 again (1270 to 1286 and so on); additions only, the freeze gained 16 lines.
  */
 const untranslated: Record<OtherLocale, number> = {
-  bn: 1214, // L1
-  zh: 1214, // L2
-  es: 1219, // L3
-  ar: 1234, // L4
-  fr: 1240, // L5
-  de: 1236, // L6
+  bn: 1286, // L1
+  zh: 1286, // L2
+  es: 1291, // L3
+  ar: 1306, // L4
+  fr: 1312, // L5
+  de: 1308, // L6
 };
 
 describe('English is frozen', () => {
@@ -141,15 +147,16 @@ describe('a translated page carries no note', () => {
 // replaces only its own line; a change to English moves every line, and the PR says so. Home page v4.2 (owner,
 // 25 Nov 2026) added home.v42.line.buys, home.v42.line.sells and home.v42.not.eyebrow to English and all six
 // languages, so every line moved (native review not done). Home page v4.3 (owner, 26 Nov 2026) added 311 English-only
-// `home.v43.*` keys, so every line moved again; no language file changed.
+// `home.v43.*` keys, so every line moved again; no language file changed. Home page v4.4 (owner, 28 Nov 2026) added 55
+// English-only `home.v44.*` keys, so every line moved once more; no language file changed. The My Businesses and Delegations words (16 `home.v44.acct.*` keys) moved every line again.
 const catalogueHash: Record<(typeof localeCodes)[number], string> = {
-  en: '1b6346315e097c90',
-  bn: '41e256e0c40d0733',
-  zh: '1778b435dfb0e059',
-  es: '3bebd3036219c246',
-  ar: '6942579859e0b9b4',
-  fr: '0288628804e33e85',
-  de: '6032e73825e693af',
+  en: '3b4d9f691d0f5761',
+  bn: '74cc6da10001487e',
+  zh: 'bad69e350e36854c',
+  es: 'c9a2e2e00c40ac6a',
+  ar: '7c01f9b722d307f4',
+  fr: '26cf960d4543ec68',
+  de: '6971a3802feae83b',
 };
 
 describe('each catalogue is exactly the recorded one', () => {

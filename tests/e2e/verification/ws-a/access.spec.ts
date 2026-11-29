@@ -11,7 +11,11 @@ test('A-4 the create-account page shows its purpose and the password rule before
   expect(response?.status()).toBe(200);
   await expect(page).toHaveTitle('Create account | Corridra');
   const main = page.getByRole('main');
-  await expect(main).toContainText('Create your account to send and follow requests.');
+  // The new sign-up window (28 Nov 2026) says the purpose under its title: "To send and follow requests."
+  await expect(main.getByRole('heading', { level: 1, name: 'Create your account.' })).toBeVisible();
+  await expect(main).toContainText(
+    'To send and follow requests. Your request will be waiting here.',
+  );
   await expect(main).not.toContainText('Sign in to see your account');
   await expect(page.locator('#password-rule')).toContainText(
     'Your password needs at least 14 characters.',

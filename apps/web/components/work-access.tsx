@@ -9,14 +9,19 @@ import './account-window.css';
 // The work sign-in (owner canvas board v12, 28 Nov 2026): one window for the Corridra team and for field helpers. Both
 // sign in with the same work password and authenticator through the same form; the switch only chooses the words and
 // where the person goes after signing in. A customer account does not grant work access, and the page says so.
-const inter = Inter({ subsets: ['latin'], weight: ['400', '500', '600'], variable: '--aw-font', display: 'swap' });
+const inter = Inter({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  variable: '--aw-font',
+  display: 'swap',
+});
 
 export type WorkTab = 'team' | 'helper';
 
 const words = {
   team: {
     title: 'Team sign-in.',
-    lead: 'Operator, reviewer, viewer, admin or founder. Use your separate work password.',
+    lead: 'Team member, reviewer, viewer, admin or founder. Use your separate work password.',
     forgot: '/operator/forgot-password',
     setup: '/operator/setup',
   },
@@ -34,6 +39,7 @@ export function WorkAccess({
   helperReturn,
   hint,
   interestForm,
+  interestHeading,
 }: {
   initial: WorkTab;
   teamReturn: string;
@@ -42,23 +48,26 @@ export function WorkAccess({
   hint?: ReactNode;
   /** The helper interest form, already built on the server, or nothing when it is not offered. */
   interestForm?: ReactNode;
+  /** The words on the line that opens the interest form. */
+  interestHeading?: string;
 }) {
   const [tab, setTab] = useState<WorkTab>(initial);
-  const [interestOpen, setInterestOpen] = useState(false);
   const w = words[tab];
   return (
-    <main id="main" lang="en" dir="ltr" tabIndex={-1} className={`operator-page aw ${inter.variable}`}>
+    <main
+      id="main"
+      lang="en"
+      dir="ltr"
+      tabIndex={-1}
+      className={`operator-page aw ${inter.variable}`}
+    >
       <div className="aw-window">
         <aside className="aw-side" aria-label="About work access">
           <p className="aw-eb">Work access</p>
           <p className="aw-side-title">Sign in to your work.</p>
           <div className="aw-ring" aria-hidden="true">
-            <svg viewBox="0 0 210 210" width="210" height="210">
-              <circle cx="105" cy="105" r="92" className="aw-ring-track" />
-              <circle cx="105" cy="105" r="92" className="aw-ring-run" pathLength="1" transform="rotate(-90 105 105)" />
-            </svg>
             <span>
-              <small>Authenticator</small>
+              <small>Authenticator example</small>
               <b>482 913</b>
               <em>Changes every 30 seconds</em>
             </span>
@@ -94,24 +103,20 @@ export function WorkAccess({
               Forgot password?
             </Link>
             <Link prefetch={false} href={w.setup}>
-              First time? Set up access
+              {tab === 'helper' ? 'Set up invited helper access' : 'Set Up Invited Access'}
             </Link>
           </p>
-          {tab === 'helper' && interestForm && (
-            <div className="aw-interest">
-              <button
-                type="button"
-                className="aw-link"
-                aria-expanded={interestOpen}
-                onClick={() => setInterestOpen((open) => !open)}
-              >
-                Not invited yet? Tell us you are interested
-              </button>
-              {interestOpen && <div className="aw-interest-body">{interestForm}</div>}
-            </div>
+          {interestForm && (
+            <details className="aw-interest">
+              <summary className="aw-link">{interestHeading}</summary>
+              <div className="aw-interest-body">{interestForm}</div>
+            </details>
           )}
           <p className="aw-foot">
-            Customer? <Link prefetch={false} href="/signin">Customer sign-in</Link>
+            Customer?{' '}
+            <Link prefetch={false} href="/signin">
+              Customer sign-in
+            </Link>
           </p>
         </div>
       </div>

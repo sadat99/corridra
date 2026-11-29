@@ -181,9 +181,9 @@ export function LeftNavFrame({
             if (!open) return;
             if (event.key !== 'Tab') return;
             // A focus trap: Tab and Shift+Tab stay inside the open drawer.
-            const items = [
-              ...(panel.current?.querySelectorAll<HTMLElement>(focusable) ?? []),
-            ].filter((el) => el.offsetParent !== null);
+            const items = Array.from(
+              panel.current?.querySelectorAll<HTMLElement>(focusable) ?? [],
+            ).filter((el) => el.offsetParent !== null);
             if (!items.length) return;
             const first = items[0]!;
             const last = items[items.length - 1]!;

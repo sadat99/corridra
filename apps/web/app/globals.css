@@ -385,17 +385,19 @@ h1 {
    footer takes the free space above it (min-height, never position: fixed, so a long page still scrolls and the
    footer follows its content). The shell and its children are matched with :where() so this adds no specificity:
    every page rule that sizes its own column wins, and a column that sized itself by auto margins and a max-width
-   keeps that width. Only a shell that holds the quiet footer changes; public pages are untouched. */
-:where(.site-shell:has(> .site-footer)) {
+   keeps that width. Only a shell that holds the quiet footer (the earlier one or the v4.4 quiet line) changes; public
+   pages are untouched. */
+:where(.site-shell:has(> :is(.site-footer, .hv7-footer-quiet))) {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
   min-height: 100dvh;
 }
-:where(.site-shell:has(> .site-footer)) > :where(:not(.site-footer, .corner-dock)) {
+:where(.site-shell:has(> :is(.site-footer, .hv7-footer-quiet)))
+  > :where(:not(.site-footer, .hv7-footer-quiet, .corner-dock)) {
   width: 100%;
 }
-.site-shell:has(> .site-footer) > .site-footer {
+.site-shell:has(> :is(.site-footer, .hv7-footer-quiet)) > :is(.site-footer, .hv7-footer-quiet) {
   margin-top: auto;
 }
 
@@ -2050,7 +2052,7 @@ summary:hover {
   --cv-brand: #2856c5;
   --cv-ink: #142438;
   --cv-ink-2: #44546a;
-  --cv-ink-3: #5c6b80;
+  --cv-ink-3: #54637a;
   --cv-line: #dde4ee;
   --cv-hair: #eef1f5;
   --cv-page: #f7f9fc;
@@ -2070,6 +2072,9 @@ summary:hover {
   --cv-warm-2: #fbf1d9;
   --cv-green-bg: #e3f5ec;
   --cv-green-ink: #14724b;
+  --cv-sky: #9db5e8;
+  --cv-wash: #f3f7fe;
+  --cv-rule: #c3cbd8;
   --ac-copper-ink: #85451e;
   --ac-ink: #18283c;
   --ac-paper: #ffffff;
@@ -6751,7 +6756,8 @@ th {
 /* The offline page is the whole window. The service worker may show it at any address when the network
    cannot be reached, so the shared chrome is hidden there: its links cannot work without a connection and
    its header would say who is signed in from a reading it could not make. The page says the one true thing. */
-.site-shell:has(.ux-offline) > :is(.site-header, .guide-footer, .site-footer, .corner-dock) {
+.site-shell:has(.ux-offline)
+  > :is(.site-header, .guide-footer, .site-footer, .hv7-footer, .corner-dock) {
   display: none;
 }
 .ux-workspace-controls {
@@ -8817,6 +8823,12 @@ samp {
   --account-column: 44rem;
   gap: var(--space-6);
   padding-block: 0 var(--space-6);
+}
+/* From 1024 px the More links are one line each (name, then what it holds), so the settings page keeps its length. */
+@media (min-width: 64rem) {
+  .ux-customer .ux-account-settings > .ux-rows .ux-row-link {
+    grid-template-columns: minmax(10rem, 16rem) minmax(0, 1fr);
+  }
 }
 .ux-customer .ux-account-groups > .ux-account-tabs {
   gap: var(--space-6);

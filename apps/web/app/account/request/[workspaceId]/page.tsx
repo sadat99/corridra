@@ -9,6 +9,7 @@ import { readNeonAuthConfig } from '@corridra/config';
 import { neonAuth } from '../../../../lib/neon-auth';
 import { foundations } from '../../../../lib/foundations';
 import { PrivateRequestIntake } from '../private-request-intake';
+import { uxSwitchOn } from '../../../../lib/ux-switches';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 export const metadata = {
@@ -19,6 +20,7 @@ function unavailable(
   message = realCustomerInput()
     ? 'Private requests are unavailable.'
     : 'Private sample requests are unavailable.',
+  back = { href: '/account', label: 'Return to your account' },
 ) {
   return (
     <WorkspaceShell
@@ -27,8 +29,8 @@ function unavailable(
       compact
     >
       <p role="status">{message}</p>
-      <a className="text-link" href="/account">
-        Return to your account
+      <a className="text-link" href={back.href}>
+        {back.label}
       </a>
     </WorkspaceShell>
   );
@@ -60,6 +62,13 @@ export default async function Page({ params }: { params: Promise<{ workspaceId: 
     const selected = workspaces.find((workspace) => workspace.id === id.data);
     if (!selected)
       return unavailable('Private request access for this workspace could not be confirmed.');
+    // The database refuses a new request for an archived business on submit as well; the page says so first,
+    // and never offers the form. Restoring the business brings the form back.
+    if (selected.archived)
+      return unavailable('This business is archived. Restore it to start a request.', {
+        href: '/account/businesses',
+        label: 'Return to My Businesses',
+      });
     name = selected.name;
     realMode = selected.synthetic === false;
   } catch {
@@ -75,6 +84,7 @@ export default async function Page({ params }: { params: Promise<{ workspaceId: 
         workspaceId={id.data}
         realMode={realMode}
         workspaceName={name}
+        windowDesign={uxSwitchOn('CORRIDRA_UX_PLAN_V10')}
       />
     </CustomerShell>
   );

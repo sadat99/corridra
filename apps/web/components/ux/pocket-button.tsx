@@ -217,7 +217,9 @@ function PocketView({
   }, [open, view]);
 
   const rowAt = useCallback((y: number) => {
-    const items = [...(list.current?.querySelectorAll<HTMLElement>('[data-pocket-row]') ?? [])];
+    const items = Array.from(
+      list.current?.querySelectorAll<HTMLElement>('[data-pocket-row]') ?? [],
+    );
     let found = -1;
     items.forEach((item, index) => {
       const box = item.getBoundingClientRect();
@@ -273,11 +275,11 @@ function PocketView({
     if (event.key !== 'Tab' || !open) return;
     // Tabbing off either end of the group (the plus, the last row) leaves it, so the list goes too. The browser gives
     // the blur no target when focus leaves the page itself, so the end is decided here.
-    const stops = [
-      ...(root.current?.querySelectorAll<HTMLElement>(
+    const stops = Array.from(
+      root.current?.querySelectorAll<HTMLElement>(
         'button:not([tabindex="-1"]), a[href]:not([tabindex="-1"]), [role="menuitem"]:not([tabindex="-1"]), [role="menuitemcheckbox"], [role="menuitemradio"]',
-      ) ?? []),
-    ].filter((item) => item.offsetParent !== null);
+      ) ?? [],
+    ).filter((item) => item.offsetParent !== null);
     const edge = event.shiftKey ? stops[0] : stops[stops.length - 1];
     if (edge && document.activeElement === edge) close(false);
   }
@@ -393,11 +395,11 @@ function PocketView({
               if (target.closest('a[href], [data-menu-close]')) close(false);
             }}
             onKeyDown={(event) => {
-              const items = [
-                ...(help.current?.querySelectorAll<HTMLElement>(
+              const items = Array.from(
+                help.current?.querySelectorAll<HTMLElement>(
                   '[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]',
-                ) ?? []),
-              ].filter((item) => item.offsetParent !== null);
+                ) ?? [],
+              ).filter((item) => item.offsetParent !== null);
               const at = items.indexOf(document.activeElement as HTMLElement);
               const go = (to: number) => {
                 event.preventDefault();

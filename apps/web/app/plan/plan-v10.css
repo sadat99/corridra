@@ -1,7 +1,9 @@
 /* The request page in the home page's design (owner canvas board v10, 28 Nov 2026): a two-pane window with the request
-   taking shape on the left and one question at a time on the right. Loaded by intake.tsx after plan-v4.css. Tokens
-   only (--cv-*); weights 400/500/600. The form keeps its own markup and logic; this file only changes how it looks. */
-.guide-plan-head {
+   taking shape on the left and one question at a time on the right. Loaded by intake.tsx after plan-v4.css. Every rule
+   is scoped to the window (`.pv-*` or `[data-plan-v10]`), so with CORRIDRA_UX_PLAN_V10 set to "false" the request page
+   is drawn as before. Tokens only (--cv-*); weights 400/500/600. The form keeps its own markup and logic; this file
+   only changes how it looks. */
+.guide-plan:has([data-plan-v10]) .guide-plan-head {
   max-inline-size: 62.5rem;
   margin-inline: auto;
 }
@@ -9,14 +11,14 @@
   display: grid;
   align-items: stretch;
   gap: 0;
-  grid-template-columns: minmax(0, 23.75rem) minmax(0, 1fr);
+  grid-template-columns: minmax(0, min(23.75rem, 36%)) minmax(0, 1fr);
   inline-size: min(62.5rem, 100%);
   margin-inline: auto;
   background: var(--cv-white);
   border: 1px solid var(--cv-line);
-  border-radius: 30px;
+  border-radius: var(--radius-lg);
   overflow: hidden;
-  box-shadow: 0 24px 60px rgba(20, 36, 56, 0.12);
+  box-shadow: 0 24px 60px color-mix(in srgb, var(--cv-ink) 12%, transparent);
 }
 .pv-window > .pv-side {
   grid-column: 1;
@@ -35,16 +37,16 @@
 }
 .pv-eb {
   margin: 0;
-  color: var(--cv-brand);
-  font-size: 13px;
+  color: var(--cv-ink);
+  font-size: var(--text-xs);
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 .pv-side-h {
   margin: 10px 0 0;
-  font-family: var(--font-newsreader), serif;
-  font-size: 34px;
+  font-family: var(--serif);
+  font-size: var(--text-h1);
   font-weight: 400;
   line-height: 1.08;
   letter-spacing: -0.01em;
@@ -54,7 +56,7 @@
   margin-block-start: 22px;
   background: var(--cv-white);
   border: 1px solid var(--cv-line);
-  border-radius: 18px;
+  border-radius: var(--radius-lg);
   overflow: hidden;
 }
 .pv-map svg {
@@ -69,13 +71,16 @@
   display: flex;
   gap: 12px;
   align-items: baseline;
+  flex-wrap: wrap;
   padding: 12px 0;
   border-block-start: 1px solid var(--cv-line);
-  font-size: 15px;
+  font-size: var(--text-sm);
 }
 .pv-sum dt {
   flex: none;
-  inline-size: 70px;
+  inline-size: 5.5rem;
+  max-inline-size: 40%;
+  overflow-wrap: anywhere;
   color: var(--cv-ink-3);
 }
 .pv-sum dd {
@@ -95,7 +100,7 @@
 }
 .pv-main .intake-form {
   display: grid;
-  gap: 18px;
+  gap: var(--space-3);
   max-inline-size: none;
   padding: 0;
   background: none;
@@ -105,23 +110,36 @@
 }
 .pv-main .intake-form > h2 {
   margin: 0;
-  font-family: var(--font-newsreader), serif;
-  font-size: 40px;
+  font-family: var(--serif);
+  font-size: var(--text-h1);
   font-weight: 400;
   line-height: 1.06;
   letter-spacing: -0.02em;
 }
-.pv-main .plan-progress-line {
-  display: none;
+/* The progress words ("Step 1 of 5: Goal · Next: Where") show on a phone, where the steps row has no names; from 52 rem
+   the row says the same, so the words stay for screen readers only. */
+@media (min-width: 52.0625rem) {
+  .pv-main .plan-progress-line {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 /* The steps row. */
 .pv-steps {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  gap: 4px 0;
 }
 .pv-step-wrap {
   display: flex;
-  flex: 1;
+  flex: 1 1 auto;
+  min-inline-size: 0;
   align-items: center;
 }
 .pv-step-wrap:last-child {
@@ -129,14 +147,19 @@
 }
 .pv-step {
   display: flex;
-  gap: 10px;
+  gap: 6px;
   align-items: center;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  max-inline-size: 100%;
   padding: 0;
+  overflow-wrap: anywhere;
+  text-align: start;
   background: none;
   border: 0;
   color: var(--cv-ink-3);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-sm);
   cursor: pointer;
 }
 .pv-step:disabled {
@@ -151,7 +174,7 @@
   background: var(--cv-white);
   border: 2px solid var(--cv-rail);
   border-radius: 50%;
-  font-size: 13px;
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 .pv-step[data-state='done'] .pv-step-dot {
@@ -166,12 +189,13 @@
 .pv-step[data-state='now'] .pv-step-dot {
   border-color: var(--cv-brand);
   color: var(--cv-brand);
-  box-shadow: 0 0 0 4px rgba(40, 86, 197, 0.16);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--cv-brand) 16%, transparent);
 }
 .pv-step-line {
   flex: 1;
+  min-inline-size: 8px;
   block-size: 2px;
-  margin-inline: 12px;
+  margin-inline: 6px;
   background: var(--cv-line);
 }
 .pv-step-line[data-done] {
@@ -197,23 +221,51 @@
   padding: 14px 18px;
   background: var(--cv-white);
   border: 1.5px solid var(--cv-line);
-  border-radius: 20px;
-  font-size: 16px;
+  border-radius: var(--radius-lg);
+  font-size: var(--text-base);
   font-weight: 500;
   cursor: pointer;
   transition:
-    transform 0.2s,
-    border-color 0.2s,
-    box-shadow 0.2s;
+    transform var(--dur),
+    border-color var(--dur),
+    box-shadow var(--dur);
 }
+/* The radio is the whole card (invisible, same size), so the target is the card and never a small dot that a sticky
+   header can half cover while the page scrolls to the next field. The dot is drawn by the card itself. */
+.pv-main .choice input[type='radio'] {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  appearance: none;
+  opacity: 0;
+  border: 0;
+  border-radius: 0;
+  cursor: pointer;
+}
+.pv-main .choice:has(input[type='radio'])::before {
+  content: '';
+  flex: none;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  border: 2px solid var(--cv-rail);
+  border-radius: 50%;
+  background: var(--cv-white);
+}
+.pv-main .choice:has(input[type='radio']:checked)::before {
+  border-color: var(--cv-brand);
+  background: var(--cv-brand);
+  box-shadow: inset 0 0 0 3px var(--cv-white);
+}
+/* No lift on hover: a card that moves out from under a resting pointer flickers and is never stable to click. */
 .pv-main .choice:hover {
-  transform: translateY(-2px);
   border-color: var(--cv-rail);
 }
 .pv-main .choice:has(input:checked) {
   background: var(--cv-tint);
   border-color: var(--cv-brand);
-  box-shadow: 0 0 0 3px rgba(40, 86, 197, 0.14);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cv-brand) 14%, transparent);
 }
 .pv-main .guide-options-row .choice {
   min-block-size: 44px;
@@ -228,7 +280,7 @@
   padding: 0 18px;
   background: var(--cv-white);
   border: 1.5px solid var(--cv-line);
-  border-radius: 14px;
+  border-radius: var(--radius-md);
   color: var(--cv-ink);
   font: inherit;
 }
@@ -240,7 +292,7 @@
 .pv-main .field textarea:focus-visible {
   border-color: var(--cv-brand);
   outline: 0;
-  box-shadow: 0 0 0 3px rgba(40, 86, 197, 0.14);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cv-brand) 14%, transparent);
 }
 /* The action row: Back as a quiet link, the one primary action as a pill. */
 .pv-main .plan-action-bar {
@@ -252,7 +304,7 @@
   justify-content: space-between;
 }
 .pv-main .plan-action-row .primary-link {
-  min-block-size: 54px;
+  min-block-size: 60px;
   padding-inline: 34px;
   background: var(--cv-brand);
   border: 0;
@@ -275,7 +327,7 @@
   background: var(--cv-green-bg);
   border-radius: 99px;
   color: var(--cv-green-ink);
-  font-size: 13px;
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 .pv-chips {
@@ -293,7 +345,7 @@
   background: var(--cv-tint);
   border: 1px solid var(--cv-line);
   border-radius: 99px;
-  font-size: 15px;
+  font-size: var(--text-sm);
   font-weight: 600;
 }
 .pv-chips .pv-chip-plain {
@@ -309,7 +361,7 @@
   margin: 0 0 18px;
   padding: 8px 22px;
   border: 1px solid var(--cv-line);
-  border-radius: 20px;
+  border-radius: var(--radius-lg);
   list-style: none;
 }
 .pv-timeline li {
@@ -331,17 +383,17 @@
   border: 2px solid var(--cv-rail);
   border-radius: 50%;
   color: var(--cv-ink-3);
-  font-size: 13px;
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 .pv-timeline b {
   display: block;
-  font-size: 16px;
+  font-size: var(--text-base);
   font-weight: 600;
 }
 .pv-timeline li > span:last-child > span {
   color: var(--cv-ink-3);
-  font-size: 14px;
+  font-size: var(--text-sm);
 }
 .pv-timeline li[data-state='done'] .pv-tl-dot {
   background: var(--cv-green);
@@ -351,7 +403,7 @@
 .pv-timeline li[data-state='now'] .pv-tl-dot {
   border-color: var(--cv-brand);
   color: var(--cv-brand);
-  box-shadow: 0 0 0 4px rgba(40, 86, 197, 0.16);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--cv-brand) 16%, transparent);
 }
 .pv-timeline li[data-state='now'] b {
   color: var(--cv-brand);
@@ -359,7 +411,7 @@
 @media (max-width: 52rem) {
   .guide-plan-body.pv-window.pv-window {
     grid-template-columns: minmax(0, 1fr);
-    border-radius: 24px;
+    border-radius: var(--radius-lg);
   }
   .pv-window > .pv-main {
     grid-column: 1;
@@ -381,6 +433,9 @@
   .pv-step-name {
     display: none;
   }
+  .pv-step {
+    justify-content: center;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .pv-main .choice {
@@ -388,28 +443,20 @@
   }
 }
 
-.pv-side .hv7-flagdefs {
-  position: absolute;
-  inline-size: 0;
-  block-size: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-
 .pv-side {
   overflow: hidden;
 }
 
 /* A message above the window (a failed save, a notice) reads as a clear bar, not loose text. */
-.guide-status:not([hidden]) {
+[data-plan-v10] .guide-status:not([hidden]) {
   inline-size: min(62.5rem, 100%);
   margin: 0 auto 16px;
   padding: 14px 20px;
   background: var(--cv-tint);
   border: 1px solid var(--cv-line);
-  border-radius: 14px;
+  border-radius: var(--radius-md);
   color: var(--cv-ink);
-  font-size: 15px;
+  font-size: var(--text-sm);
   font-weight: 500;
 }
 .pv-main h2:focus {
