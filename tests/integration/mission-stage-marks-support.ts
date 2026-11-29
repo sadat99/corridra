@@ -33,6 +33,36 @@ const options = {
   openAdmission: true,
   dataMode: 'real' as const,
 };
+// Privacy checks look for whole words only, after generated ids, timestamps and long hex tokens are removed, so a word
+// that happens to sit inside a uuid or a hash never counts as a leak and a real leak always does.
+const generated = [
+  /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi,
+  /\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}(:?\d{2})?)?/g,
+  /[0-9a-f]{32,}/gi,
+];
+/** Whether a value (text, object or error) shows a word or phrase as a whole, once generated ids are taken out. */
+export function containsLeak(value: unknown, word: string): boolean {
+  let text =
+    typeof value === 'string'
+      ? value
+      : value instanceof Error
+        ? JSON.stringify({ ...value, message: value.message })
+        : JSON.stringify(value);
+  for (const pattern of generated) text = text.replace(pattern, ' ');
+  const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?<![A-Za-z0-9])${escaped}(?![A-Za-z0-9])`, 'i').test(text);
+}
+/** Whether any key or value of a JSON value is exactly this id, time or token (compared whole, case aside). */
+export function containsValue(value: unknown, needle: string): boolean {
+  const wanted = needle.toLowerCase();
+  const walk = (item: unknown): boolean =>
+    Array.isArray(item)
+      ? item.some(walk)
+      : item !== null && typeof item === 'object'
+        ? Object.entries(item).some(([key, inner]) => key.toLowerCase() === wanted || walk(inner))
+        : String(item).toLowerCase() === wanted;
+  return walk(JSON.parse(JSON.stringify(value)));
+}
 export type StageMarkFixture = Awaited<ReturnType<typeof stageMarkFixture>>;
 
 const brief = (email: string) => ({

@@ -1,7 +1,12 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { rawContext } from './support';
-import { stageMarkFixture, type StageMarkFixture } from './mission-stage-marks-support';
+import {
+  containsLeak,
+  containsValue,
+  stageMarkFixture,
+  type StageMarkFixture,
+} from './mission-stage-marks-support';
 import type { RequestContext } from '../../packages/db/src/index';
 
 // ADR-097, real database and real roles. A1: who may mark Visit not needed, and retries. A2: the truth guard. A3:
@@ -47,6 +52,35 @@ const count = async (missionId: string) =>
       [missionId],
     )
   ).rows[0].n as number;
+
+describe('the leak check every privacy assertion here uses', () => {
+  const id = 'cafe1234-5521-4abc-8def-0123456789ab';
+  test('does not count a word that only sits inside a uuid, a time or a hash', () => {
+    const clean = {
+      id,
+      at: '2026-11-29T14:44:21.448Z',
+      hash: 'cafe'.repeat(16),
+      payload: { id, version: 1, revoked: false },
+    };
+    for (const word of ['cafe', '5521', '4abc', '14', 'cafecafe'])
+      expect(containsLeak(clean, word)).toBe(false);
+    expect(containsLeak(new Error(`Mission ${id} refused`), 'cafe')).toBe(false);
+    expect(containsValue({ items: [`prefix-${id}`] }, id)).toBe(false);
+  });
+  test('catches the word itself, whole, in text, an object, a nested payload or an error', () => {
+    expect(containsLeak({ id, note: 'see cafe here' }, 'cafe')).toBe(true);
+    expect(containsLeak({ payload: { id, reason: 'QUOKKA-5521 x' } }, 'QUOKKA-5521')).toBe(true);
+    expect(containsLeak('QUOKKA-5521', 'QUOKKA-5521')).toBe(true);
+    const error = Object.assign(new Error('Refused'), {
+      detail: 'Failing row contains (QUOKKA-5521)',
+    });
+    expect(containsLeak(error, 'QUOKKA-5521')).toBe(true);
+    // A longer word that merely starts with it is not the word.
+    expect(containsLeak({ note: 'cafeteria' }, 'cafe')).toBe(false);
+    expect(containsValue({ items: [{ by: id.toUpperCase() }] }, id)).toBe(true);
+    expect(containsValue({ [id]: true }, id)).toBe(true);
+  });
+});
 
 describe('A1 who may mark Visit not needed', () => {
   test('an owner, admin-level role or operator with a fresh check marks it, in their own name', async () => {
@@ -151,6 +185,7 @@ describe('A1 who may mark Visit not needed', () => {
       await holder.query('COMMIT');
       both = await attempts;
     } finally {
+      await holder.query('ROLLBACK').catch(() => undefined);
       holder.release();
     }
     expect(both.map((result) => result.replayed).sort()).toEqual([false, true]);
@@ -383,19 +418,27 @@ describe('A4 events', () => {
       )
     ).rows[0];
     expect(counts).toEqual({ audit: 1, outbox: 1, delivery: 1 });
-    const anywhere = (
+    // Every event and audit row, whole words only once generated ids and times are removed.
+    const trail = (
       await s.f.owner.query(
-        `SELECT (SELECT count(*) FROM app.domain_event e WHERE e::text LIKE '%QUOKKA%')::int events,
-         (SELECT count(*) FROM app.audit_event a WHERE a::text LIKE '%QUOKKA%')::int audits`,
+        `SELECT (SELECT jsonb_agg(to_jsonb(e)) FROM app.domain_event e) AS events,
+         (SELECT jsonb_agg(to_jsonb(a)) FROM app.audit_event a) AS audits`,
       )
     ).rows[0];
-    expect(anywhere).toEqual({ events: 0, audits: 0 });
-    // Refusals never quote the reason either.
+    for (const word of [secret, 'QUOKKA-5521']) expect(containsLeak(trail, word)).toBe(false);
+    // The mutant: the same trail with the reason copied into the event payload is caught.
+    const leaked = {
+      ...trail,
+      events: [{ ...events[0], payload: { ...events[0].payload, secret } }],
+    };
+    expect(containsLeak(leaked, 'QUOKKA-5521')).toBe(true);
+    // Refusals never quote the reason either, in their message or any detail.
     const refused = await s
       .mark(s.staff(), id, 'not_needed', 1, randomUUID(), secret)
       .catch((error: Error) => error);
     expect(refused).toBeInstanceOf(Error);
-    expect(JSON.stringify({ message: (refused as Error).message })).not.toContain('QUOKKA');
+    expect(containsLeak(refused, 'QUOKKA-5521')).toBe(false);
+    expect(containsLeak(new Error(`Refused: ${secret}`), 'QUOKKA-5521')).toBe(true);
   });
 });
 
@@ -406,7 +449,22 @@ describe('A5 the customer read', () => {
     await s.mark(s.staff(), r.missionId, 'not_needed', 0);
     const marked = await s.stageRead(r.author, r.requestId);
     expect(marked).toEqual({ notNeeded: ['visit'] });
-    expect(JSON.stringify(marked)).not.toMatch(/Supplier visits were skipped|stage-|version/);
+    expect(Object.keys(marked)).toEqual(['notNeeded']);
+    // Never the reason, the person or the version: whole words, generated ids aside.
+    const staffRow = (
+      await s.f.owner.query(
+        'SELECT id,created_by,created_at FROM app.mission_stage_mark WHERE mission_id=$1',
+        [r.missionId],
+      )
+    ).rows[0];
+    for (const word of [s.reason, 'version', 'reason', 'createdBy'])
+      expect(containsLeak(marked, word)).toBe(false);
+    const stamps = [staffRow.id, staffRow.created_by, staffRow.created_at.toISOString()];
+    for (const stamp of stamps) expect(containsValue(marked, stamp)).toBe(false);
+    // The mutants: the same answer carrying the reason, the person or the time is caught.
+    expect(containsLeak({ ...marked, note: s.reason }, s.reason)).toBe(true);
+    expect(containsValue({ ...marked, by: staffRow.created_by }, staffRow.created_by)).toBe(true);
+    expect(containsValue({ ...marked, at: stamps[2] }, stamps[2]!)).toBe(true);
     await s.mark(s.staff(), r.missionId, 'needed', 1);
     expect(await s.stageRead(r.author, r.requestId)).toEqual({ notNeeded: [] });
   });
