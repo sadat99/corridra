@@ -49,6 +49,8 @@ import {
   type RegionRowView,
 } from './today-desk-parts';
 import { useOperatorFlags } from './operator-flags';
+import { TodayViewBody, TodayViewSwitch, keepViewInAddress, viewFromAddress } from './today-views';
+import type { TodayView } from '@corridra/auth/team-today-items';
 import { operatorSectionPath } from '../../lib/operator-urls';
 import { Flagged, placeMark } from '../../components/ux/flag';
 import { missionHref, stageLabel } from './[section]/[missionId]/mission-labels';
@@ -1373,6 +1375,20 @@ export function TodayPanel({
   // unavailable service or no connection). Each gets its own words and a retry where one helps.
   const [failure, setFailure] = useState<ReadFailureKind | null>(null);
   const [attempt, setAttempt] = useState(0);
+  // Option D: three Today views. The role picks the first one; the address (`?view=`) keeps the choice.
+  const sectionLinkFor = useSectionLink(tenant);
+  const [view, setView] = useState<TodayView>(
+    role === 'owner' || role === 'admin' || role === 'viewer' ? 'team' : 'my',
+  );
+  useEffect(() => {
+    const read = () => {
+      const asked = viewFromAddress();
+      if (asked) setView(asked);
+    };
+    read();
+    window.addEventListener('popstate', read);
+    return () => window.removeEventListener('popstate', read);
+  }, []);
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
@@ -1503,6 +1519,20 @@ export function TodayPanel({
             <p className="ux-desk-sentence">{deskHeadline(totals, otherDecisions(today))}</p>
           )}
         </header>
+        <TodayViewSwitch
+          view={view}
+          onChange={(next) => {
+            setView(next);
+            keepViewInAddress(next, role);
+          }}
+        />
+        <TodayViewBody
+          key={view}
+          tenant={tenant}
+          view={view}
+          revision={revision}
+          sectionLink={sectionLinkFor}
+        />
         {failure ? (
           <div role="status" className="ux-today-state">
             <p>Today&apos;s list could not be loaded. {readFailureWords(failure)}</p>
@@ -1516,7 +1546,7 @@ export function TodayPanel({
           <p role="status" aria-live="polite" className="ux-today-state">
             Loading today&apos;s list.
           </p>
-        ) : (
+        ) : view === 'business' ? null : (
           <>
             <DecisionRegion
               today={today}
