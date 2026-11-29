@@ -130,7 +130,7 @@ const quiet: Scenario = {
   meetings: { meetings: [], followups: [] },
 };
 
-async function open(page: Page, scenario: Scenario, query = '/?v41=on') {
+async function open(page: Page, scenario: Scenario, query = '/?v41=on&view=my') {
   await page.route('**/api/**', (route) =>
     route.fulfill({ status: 404, json: { error: 'Not part of this fixture' } }),
   );
@@ -375,7 +375,7 @@ test('switch on: a problem report queue that could not be read is never an all-c
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   // Report a Problem is offered and the owner reads its queue; the read is refused.
-  await open(page, quiet, '/?v41=on&reports=on');
+  await open(page, quiet, '/?v41=on&reports=on&view=my');
   await expect(headline(page)).not.toHaveText('Nothing needs your decision now.');
   await expect(headline(page)).toHaveText(
     'No new requests and nothing late. Some lists could not be checked.',
@@ -390,7 +390,7 @@ test('fix run: a stale authenticator check is one quiet line with Confirm Code, 
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await open(page, { ...quiet, staleCode: true }, '/?v41=on&reports=on');
+  await open(page, { ...quiet, staleCode: true }, '/?v41=on&reports=on&view=my');
   const line = decide(page).locator('[data-code-check]');
   await expect(line).toHaveCount(1);
   await expect(line).toContainText(
@@ -415,7 +415,7 @@ test('fix run: a signed-out 401 on the erasure queue is not the code, so no Conf
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await open(page, { ...quiet, erasureSignedOut: true }, '/?v41=on&reports=on');
+  await open(page, { ...quiet, erasureSignedOut: true }, '/?v41=on&reports=on&view=my');
   await expect(decide(page).locator('[data-code-check]')).toHaveCount(0);
   await expect(decide(page).getByRole('button', { name: 'Confirm Code' })).toHaveCount(0);
 });
@@ -432,7 +432,7 @@ test('fix run: a signed-out 401 on the erasure queue is not a failed check eithe
       erasureSignedOut: true,
       problemReports: { counts: { received: 0, in_review: 0 }, oldestReceivedAt: null },
     },
-    '/?v41=on&reports=on',
+    '/?v41=on&reports=on&view=my',
   );
   await expect(decide(page)).toBeVisible();
   await expect(page.getByText('Erasure requests could not be checked just now')).toHaveCount(0);
@@ -458,7 +458,7 @@ test('fix run: an admin never reads the erasure queue and sees no erasure tile o
       erasureStatus: 403,
       problemReports: { counts: { received: 0, in_review: 0 }, oldestReceivedAt: null },
     },
-    '/?v41=on&role=admin&reports=on',
+    '/?v41=on&role=admin&reports=on&view=my',
   );
   await expect(page.locator('.ux-today41')).toBeVisible();
   await expect(page.locator('[data-code-check]')).toHaveCount(0);
@@ -471,7 +471,7 @@ test('fix run: two lists that failed for one reason are named in one message wit
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await open(page, { ...quiet, erasureStatus: 503 }, '/?v41=on&reports=on');
+  await open(page, { ...quiet, erasureStatus: 503 }, '/?v41=on&reports=on&view=my');
   await expect(
     decide(page).getByText(
       'Erasure requests and problem reports could not be read just now. Your work is safe.',
@@ -488,12 +488,12 @@ test('fix run: a count this role can never read is left out; an owner still sees
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const unavailable = ['acceptedQuotesNotStarted', 'serviceRequestsToQuote'];
-  await open(page, { ...quiet, unavailable, role: 'operator' }, '/?v41=on&role=operator');
+  await open(page, { ...quiet, unavailable, role: 'operator' }, '/?v41=on&role=operator&view=my');
   await expect(page.locator('.ux-today41')).toBeVisible();
   await expect(page.locator('.ux-today41')).not.toContainText('Not available');
   await expect(decide(page).getByText(/paid-service|accepted quotes?/)).toHaveCount(0);
   await page.unrouteAll();
-  await open(page, { ...quiet, unavailable }, '/?v41=on&role=owner');
+  await open(page, { ...quiet, unavailable }, '/?v41=on&role=owner&view=my');
   await expect(decide(page).getByText('paid-service requests to quote')).toBeVisible();
   await expect(decide(page).getByText('Not available').first()).toBeVisible();
 });
@@ -612,7 +612,7 @@ test('switch on: the problem report and erasure tiles keep their detail words', 
       },
       erasure: [erasure(1, -3), erasure(2, 4)],
     },
-    '/?v41=on&reports=on',
+    '/?v41=on&reports=on&view=my',
   );
   const queues = decide(page).getByRole('list', { name: 'Also needs your decision' });
   await expect(
@@ -656,7 +656,7 @@ test('switch on: no address is linked twice in the page body, and no menu place 
       },
       erasure: [erasure(1, -3), erasure(2, -5), erasure(3, 4)],
     },
-    '/?v41=on&reports=on',
+    '/?v41=on&reports=on&view=my',
   );
   await expect(decide(page).locator('tbody tr')).toHaveCount(5);
   await showWaiting(page);
@@ -694,7 +694,7 @@ test('switch on with section addresses: the queue tiles open each section at its
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await open(page, busy, '/?v41=on&sections=on');
+  await open(page, busy, '/?v41=on&sections=on&view=my');
   const queues = decide(page).getByRole('list', { name: 'Also needs your decision' });
   await expect(queues.getByRole('link', { name: '2 replies to review' })).toHaveAttribute(
     'href',
@@ -709,7 +709,7 @@ test('switch on with section addresses: the queue tiles open each section at its
     }),
   ).toHaveAttribute('href', `/operator/meetings?workspace=${tenant}`);
   // Section addresses off (the default): the page keeps the addresses it has always used.
-  await open(page, busy, '/?v41=on&sections=off');
+  await open(page, busy, '/?v41=on&sections=off&view=my');
   await expect(queues.getByRole('link', { name: '2 replies to review' })).toHaveAttribute(
     'href',
     '#workspace-delivery',

@@ -177,9 +177,10 @@ describe('the gates that decide access stay where they are', () => {
     expect(page).toContain("if (!uxSwitchOn('CORRIDRA_UX_OPERATOR_URLS')) notFound();");
     expect(page).toContain('if (!section) notFound();');
   });
-  it('a mission address needs the missions word, the switch and a well-formed id', () => {
+  it('a mission address needs the missions word and a well-formed id, and no switch', () => {
     const page = read('app/operator/[section]/[missionId]/page.tsx');
-    expect(page).toContain("section !== 'missions' || !uxSwitchOn('CORRIDRA_UX_MISSIONS_V2')");
+    expect(page).toContain("if (section !== 'missions') notFound();");
+    expect(page).not.toContain('CORRIDRA_UX_MISSIONS_V2');
     expect(page).toContain('.test(missionId)');
   });
   it('the workspace opens a section only for a role the table allows, and controls only for owner', () => {
