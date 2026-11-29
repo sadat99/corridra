@@ -459,10 +459,12 @@ export function Delivery({ tenant, revision }: { tenant: string; revision: numbe
         <p className="ux-report-note" lang="en">
           {words['wsl4.reports.purpose']}
         </p>
-        <p className="ux-report-note" lang="en" aria-label="Report count">
-          {(reports.length === 1
-            ? words['wsl4.reports.count.one']
-            : words['wsl4.reports.count.other']
+        <p className="ux-report-note" lang="en" data-report-count>
+          {(reports.length >= 1000
+            ? words['wsl4.reports.count.capped']
+            : reports.length === 1
+              ? words['wsl4.reports.count.one']
+              : words['wsl4.reports.count.other']
           ).replace('{count}', String(reports.length))}
           {reports.length > 0 &&
             `: ${reports.filter((p) => !p.revoked).length} ${words['wsl4.reports.approved'].toLowerCase()}, ${reports.filter((p) => p.revoked).length} ${words['wsl4.reports.withdrawn'].toLowerCase()}`}

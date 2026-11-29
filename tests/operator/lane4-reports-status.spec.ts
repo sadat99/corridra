@@ -110,11 +110,18 @@ const threeReports = [
 test('Reports says what the list holds, counted from the reports it read', async ({ page }) => {
   await open(page, '/operator/delivery', threeReports);
   const section = page.locator('#workspace-delivery');
-  const count = section.getByLabel('Report count');
+  const count = section.locator('[data-report-count]');
   await expect(count).toHaveText('3 reports: 2 approved, 1 withdrawn');
   await expect(count).toHaveAttribute('lang', 'en');
   await expect(section.locator('.ux-status')).toHaveText(['Approved', 'Withdrawn', 'Approved']);
-  await expect(section).toContainText('Withdrawn reports stay listed.');
+  await expect(section).toContainText('A withdrawn report stays listed.');
+});
+
+test('at the 1000 cap the count says first 1000 and never a total', async ({ page }) => {
+  const many = Array.from({ length: 1000 }, (_, n) => publication(n, `Report ${n}`, n % 4 === 0));
+  await open(page, '/operator/delivery', many);
+  const count = page.locator('#workspace-delivery').locator('[data-report-count]');
+  await expect(count).toHaveText('First 1000 reports: 750 approved, 250 withdrawn');
 });
 
 test('Reports with no report says nothing is counted and does not invent a status', async ({
@@ -122,14 +129,14 @@ test('Reports with no report says nothing is counted and does not invent a statu
 }) => {
   await open(page, '/operator/delivery', []);
   const section = page.locator('#workspace-delivery');
-  await expect(section.getByLabel('Report count')).toHaveText('0 reports');
+  await expect(section.locator('[data-report-count]')).toHaveText('0 reports');
   await expect(section.locator('.ux-status')).toHaveCount(0);
   await expect(section.getByText('No report has been approved yet.')).toBeVisible();
 });
 
 test('a viewer reads the same list with no share request sent', async ({ page }) => {
   const seen = await open(page, '/operator/delivery', threeReports, 'viewer');
-  await expect(page.locator('#workspace-delivery').getByLabel('Report count')).toBeVisible();
+  await expect(page.locator('#workspace-delivery').locator('[data-report-count]')).toBeVisible();
   expect(seen.filter((line) => line.startsWith('POST'))).toEqual([]);
 });
 
@@ -152,7 +159,9 @@ test('Health says a mark comes from a recorded reading and names what is not ava
   await expect(health).toContainText(
     'A mark here comes from a recorded reading. A deployment alone never makes anything look healthy.',
   );
-  await expect(health).toContainText('Not available yet: scanning; real payments and payouts.');
+  await expect(health).toContainText(
+    'Not available yet: file scanning; real payments and payouts.',
+  );
 });
 
 test('the three pages send the requests recorded for them', async ({ page }) => {
