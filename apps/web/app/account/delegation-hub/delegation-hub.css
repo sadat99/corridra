@@ -47,11 +47,21 @@
 .deleg18-card .deleg18-btn {
   margin-block-start: auto;
 }
+/* Buttons and filter segments on this route use 8px corners: the UX guard (tests/ux/ux-gate.spec.ts, ux-baseline.json
+   pillControls 0) counts any pill shaped control here. Owner to decide, hub pills vs ux-baseline pillControls 0. The
+   other v18 screens keep their pills, so the filter overrides below are scoped to .deleg18 and My Work, Home and the
+   rest are unchanged. Status capsules are not controls and stay capsules. */
 .deleg18-btn {
   min-height: 44px;
   padding-block: var(--space-2);
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   white-space: nowrap;
+}
+.deleg18 .work18-pills .ux-segments-row {
+  border-radius: var(--radius-sm);
+}
+.deleg18 .work18-pills .ux-segment {
+  border-radius: var(--radius-sm);
 }
 .deleg18-card .deleg18-soon {
   margin-block-start: auto;
