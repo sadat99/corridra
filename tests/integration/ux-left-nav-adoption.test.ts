@@ -12,7 +12,7 @@ describe('left navigation adoption', () => {
     expect(source).toContain('<LeftNavFrame');
     expect(source).toContain('navId="workspace-navigation"');
     expect(source).toContain("t('wse.team.nav')");
-    expect(source).toContain("t('wse.shell.menu')");
+    expect(source).toContain("t('header.menu')");
     expect(source).toContain('<TeamSidebar');
     expect(source).toContain('<StepUpDialog');
     expect(source).toContain("'#workspace-navigation'");
@@ -66,7 +66,8 @@ describe('left navigation adoption', () => {
     for (const old of ['.ux-team-frame', '.ux-team-rail', '.ux-team-toggle', '.ux-team-page'])
       expect(css).not.toContain(old);
     expect(css).toContain('.ux-team-sidebar a');
-    expect(css).toContain('.ux-team-group');
+    expect(css).not.toContain('.ux-team-group');
+    expect(css).not.toContain('.ux-team-chevron');
   });
 
   it('the five new menu words exist in every language as English placeholders', () => {

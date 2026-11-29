@@ -1,4 +1,5 @@
 // Plain labels for stored mission codes (CQ-32, D15). The stored values never change; only what a person reads does.
+import { missionTransitions } from '@corridra/domain/missions';
 import type { ChipTone } from '../../../../lib/ux/customer-road';
 
 const stages: Record<string, string> = {
@@ -184,6 +185,41 @@ const steps: Record<string, MissionStep> = {
 /** The one step this stage offers next, or null when the mission is closed or cancelled. */
 export function nextStep(status: string): MissionStep | null {
   return steps[status] ?? null;
+}
+
+/** What the Next step card says when the person's role cannot change the mission. */
+export const readOnlyReason =
+  'Your role can read this mission. An owner, admin or operator makes changes.';
+
+const stageKeeping = ['pause', 'resume', 'cancel'];
+
+export type NextSteps = {
+  /** The ordinary next step of this stage, or null when the mission is closed or cancelled. */
+  primary: MissionStep | null;
+  /** Other commands this stage allows, from the domain transition map (never forced, never invented). */
+  alternatives: { action: string; label: string }[];
+  /** Why the primary step cannot be used now, or null when it can. */
+  disabledReason: string | null;
+};
+
+/**
+ * One primary next step plus the alternatives the same stage allows, both read from `missionTransitions`
+ * (the map `MissionService.command` is tested against). `disabledReason` is words, not a hidden control.
+ */
+export function nextSteps(status: string, facts: { canManage: boolean }): NextSteps {
+  const allowed = missionTransitions[status] ?? [];
+  const primary = steps[status] && allowed.includes(steps[status].action) ? steps[status] : null;
+  return {
+    primary,
+    // Only the commands that leave the stage where it is (pause, resume, cancel) are offered beside the step. The
+    // other stage commands are in the map because the service accepts them, but the database adds its own rules
+    // (an approved introduction, commercial authority and a qualified opportunity), and the room does not know
+    // those facts. Offering them would lead to a refusal, so the room keeps to the one ordinary next step.
+    alternatives: allowed
+      .filter((action) => action !== primary?.action && stageKeeping.includes(action))
+      .map((action) => ({ action, label: actionTitle(action) })),
+    disabledReason: primary && !facts.canManage ? readOnlyReason : null,
+  };
 }
 
 /** What the Next step card says when no step is waiting. */

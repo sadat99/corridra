@@ -3,6 +3,7 @@ import { DateTimeField } from '../../components/ux/date-time-input';
 import { PhoneFold } from '../../components/phone-fold';
 import { OperatorWorkbench, useFormChangeGuard } from '../../components/operator-workbench';
 import { useOperatorFlags } from './operator-flags';
+import { w } from '../../lib/i18n/ws/ws-lane2';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { AccessState, StatusBadge } from '../../components/access-state';
 import { StatusChip } from '../../components/ux/status-chip';
@@ -669,6 +670,11 @@ export function ReplyForm({
   );
 }
 
+/** A whole, real calendar day written YYYY-MM-DD. */
+const validDay = (text: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(text) &&
+  new Date(`${text}T00:00:00Z`).toISOString().slice(0, 10) === text;
+
 export function Missions({
   tenant,
   onChanged,
@@ -687,6 +693,13 @@ export function Missions({
     [filter, setFilter] = useState('open'),
     [offset, setOffset] = useState(0),
     [selected, setSelected] = useState({ route: '', job: '', owner: '', stage: '' }),
+    // Option D: whose missions ('' all, 'mine', or 'unassigned' = the owner is not an eligible owner now) and the
+    // date a mission was last updated before. The server applies both; the address keeps every filter.
+    [scope, setScope] = useState<'' | 'mine' | 'unassigned'>(''),
+    [since, setSince] = useState(''),
+    // What was typed in the date box: only a whole, real date (YYYY-MM-DD) becomes the filter.
+    [sinceText, setSinceText] = useState(''),
+    [fromAddress, setFromAddress] = useState(false),
     [routes, setRoutes] = useState<RouteOption[]>([]),
     // D15: the compact queue with one page per mission. Read from the server; off keeps the cards below.
     [compact, setCompact] = useState(false);
@@ -696,6 +709,9 @@ export function Missions({
     filter,
     offset: String(offset),
     ...selected,
+    ...(scope === 'mine' ? { mine: 'yes' } : {}),
+    ...(scope === 'unassigned' ? { unassigned: 'yes' } : {}),
+    ...(since ? { updatedBefore: since } : {}),
   }).toString();
   async function request(action: string, body?: unknown) {
     const send = async () =>
@@ -714,7 +730,55 @@ export function Missions({
     // A change that needs a fresh authenticator check asks for the code in place, then is sent once more.
     return body === undefined ? send() : withCodeCheck(send);
   }
+  // The filters ride in the address (show, route, job, owner, stage, scope, since), so a reload, a back and a
+  // shared link keep them. Read once, before the first list is asked for.
   useEffect(() => {
+    const read = () => {
+      const params = new URLSearchParams(window.location.search);
+      const show = params.get('show');
+      if (show && ['open', 'all', 'overdue', 'stale'].includes(show)) setFilter(show);
+      // A value that is not what the server accepts is dropped, so a damaged shared link still opens the list.
+      const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      const valid = (key: string, ok: (value: string) => boolean) => {
+        const value = params.get(key) ?? '';
+        return ok(value) ? value : '';
+      };
+      setSelected({
+        route: valid('route', (v) => uuid.test(v)),
+        job: valid('job', (v) => /^[a-z][a-z0-9_.-]{0,79}$/.test(v)),
+        owner: valid('owner', (v) => uuid.test(v)),
+        stage: valid('stage', (v) => (missionStatus.options as readonly string[]).includes(v)),
+      });
+      const asked = params.get('scope');
+      if (asked === 'mine' || asked === 'unassigned') setScope(asked);
+      const date = params.get('since');
+      if (date && validDay(date)) {
+        setSince(date);
+        setSinceText(date);
+      }
+      setFromAddress(true);
+    };
+    read();
+  }, []);
+  useEffect(() => {
+    if (!fromAddress) return;
+    const params = new URLSearchParams(window.location.search);
+    const set = (key: string, value: string, fallback = '') =>
+      value && value !== fallback ? params.set(key, value) : params.delete(key);
+    set('show', filter, 'open');
+    set('route', selected.route);
+    set('job', selected.job);
+    set('owner', selected.owner);
+    set('stage', selected.stage);
+    set('scope', scope);
+    set('since', since);
+    const text = params.toString();
+    const next = `${window.location.pathname}${text ? `?${text}` : ''}${window.location.hash}`;
+    if (next !== `${window.location.pathname}${window.location.search}${window.location.hash}`)
+      window.history.replaceState(window.history.state, '', next);
+  }, [fromAddress, filter, selected, scope, since]);
+  useEffect(() => {
+    if (!fromAddress) return;
     let active = true;
     fetch(`/api/workspace/missions?${query}`)
       .then(async (r) => {
@@ -728,7 +792,7 @@ export function Missions({
     return () => {
       active = false;
     };
-  }, [query]);
+  }, [query, fromAddress]);
   useEffect(() => {
     let active = true;
     fetch('/api/team-work/flags')
@@ -781,7 +845,8 @@ export function Missions({
   }
   const manage = queue && canManage(queue.role);
   // Anything narrower than every open mission: a filter is on, so an empty list is "no match", not "none yet".
-  const filtered = filter !== 'open' || Object.values(selected).some(Boolean) || offset > 0;
+  const filtered =
+    filter !== 'open' || Object.values(selected).some(Boolean) || !!scope || !!since || offset > 0;
   return (
     <section
       className="missions-home"
@@ -801,7 +866,7 @@ export function Missions({
       />
       <p aria-live="polite">{message}</p>
       <PhoneFold
-        summary={deskV41 ? 'Filters' : 'Filter the queue (5 filters)'}
+        summary={deskV41 ? 'Filters' : 'Filter the queue (7 filters)'}
         className="missions-filters"
       >
         <div className="hero-actions">
@@ -833,6 +898,52 @@ export function Missions({
               </select>
             </label>
           ))}
+          <label className="field">
+            {w('ws2.missions.scope')}
+            <select
+              disabled={busy}
+              value={scope}
+              onChange={(e) => {
+                if (busy || !confirmChange()) return;
+                setScope(e.target.value as '' | 'mine' | 'unassigned');
+                setOffset(0);
+              }}
+            >
+              <option value="">{w('ws2.missions.scope.all')}</option>
+              <option value="mine">{w('ws2.missions.scope.mine')}</option>
+              <option value="unassigned">{w('ws2.missions.scope.unassigned')}</option>
+            </select>
+          </label>
+          <label className="field">
+            {w('ws2.missions.since')}
+            {/* A plain text box, not a native date control: the browser's date box takes several Tab stops. */}
+            <input
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              placeholder="YYYY-MM-DD"
+              maxLength={10}
+              disabled={busy}
+              value={sinceText}
+              aria-invalid={sinceText !== '' && !validDay(sinceText) ? true : undefined}
+              aria-describedby="missions-since-hint"
+              onChange={(e) => {
+                if (busy || !confirmChange()) return;
+                const text = e.target.value.trim();
+                setSinceText(text);
+                // Empty clears the filter; a whole real date sets it; anything else waits to be finished.
+                if (text === '' || validDay(text)) {
+                  setSince(text);
+                  setOffset(0);
+                }
+              }}
+            />
+          </label>
+          <p className="guide-hint" id="missions-since-hint">
+            {sinceText !== '' && !validDay(sinceText)
+              ? w('ws2.missions.sinceBad')
+              : w('ws2.missions.sinceHint')}
+          </p>
           <label className="field">
             Show missions
             <select
@@ -893,6 +1004,9 @@ export function Missions({
               if (busy || !confirmChange()) return;
               setOffset(0);
               setFilter('open');
+              setScope('');
+              setSince('');
+              setSinceText('');
               setSelected({
                 owner: '',
                 stage: view.stage,

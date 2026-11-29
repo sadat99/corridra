@@ -179,7 +179,7 @@ test.describe('Settings (D17)', () => {
     await expect(settings(page).locator('.eyebrow')).toHaveCount(0);
     await expect(page.locator('nav.ux-operator-workbench')).toHaveCount(0);
     await expect(page.locator('h1')).toHaveCount(1);
-    await expect(heading(page).locator('h1')).toHaveText('Settings');
+    await expect(heading(page).locator('h1')).toHaveText('Routes & Settings');
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
   });
 
@@ -187,12 +187,12 @@ test.describe('Settings (D17)', () => {
     page,
   }) => {
     await openWorkspace(page, '/operator/settings', { v41: true });
-    const nav = page.getByRole('navigation', { name: 'Settings pages' });
+    const nav = page.getByRole('navigation', { name: 'Routes & Settings pages' });
     await expect(nav.getByRole('link')).toHaveText([
-      'Routes and settings',
+      'Routes & Settings',
       'Assistance',
       'Control Center',
-      'Owner page',
+      'Owner Controls',
     ]);
     expect(
       await nav.getByRole('link').evaluateAll((links) => links.map((a) => a.getAttribute('href'))),
@@ -746,7 +746,9 @@ test.describe('Supply (D19)', () => {
       if (entry.title === 'Do Not Contact') {
         expect(before).toContain(first);
         await expect(page.getByText('Companies Corridra must not contact.')).toHaveCount(1);
-        await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toHaveCount(0);
+        await expect(
+          page.locator('main#main').getByRole('navigation', { name: 'Breadcrumb' }),
+        ).toHaveCount(0);
       } else {
         // The shared breadcrumb pattern: an ordered list, each earlier level a link, the page in view last and
         // marked as the current page. Do Not Contact is linked from Supply Sources only.
@@ -785,7 +787,11 @@ test.describe('Supply (D19)', () => {
       await page.waitForLoadState('networkidle');
       const hrefs = await noRepeatedLinks(page);
       // A breadcrumb only on a page deeper than one level under Supply.
-      const crumbs = await page.getByRole('navigation', { name: 'Breadcrumb' }).count();
+      // (The header's own Breadcrumb names the place for the whole shell; this counts the one inside the page.)
+      const crumbs = await page
+        .locator('main#main')
+        .getByRole('navigation', { name: 'Breadcrumb' })
+        .count();
       expect(crumbs).toBe(entry.title === 'Do Not Contact' ? 0 : 1);
       expect(hrefs.length).toBeGreaterThanOrEqual(crumbs);
     }
@@ -860,17 +866,18 @@ test.describe('Team header on a phone (owner review, 24 Nov 2026)', () => {
       expect(result.violations.map((violation) => violation.id)).toEqual([]);
     });
 
-  test('switch off: the header wraps as it did', async ({ page }) => {
+  test('switch off: the header is the same one row as with it on (the switch no longer chooses the menu)', async ({
+    page,
+  }) => {
     await openWorkspace(page, '/operator/settings', { v41: false, width: 320, height: 700 });
     const bar = (await header(page).boundingBox())!;
-    expect(bar.height).toBeGreaterThan(100);
-    expect(bar.x).toBe(24);
-    // Its tools still take the rows they need.
+    expect(bar.height).toBeLessThanOrEqual(64);
+    expect(bar.x).toBe(0);
     expect(
       await header(page)
         .locator('.ux-app-tools')
         .evaluate((el) => getComputedStyle(el).flexWrap),
-    ).toBe('wrap');
+    ).toBe('nowrap');
   });
 });
 
@@ -1035,7 +1042,7 @@ test.describe('Design audit of 24 Nov 2026 (switch on)', () => {
     await axeClean(page);
     // The segments of a grouped page: one row, the page in view inside it.
     await openWorkspace(page, '/operator/control-center', { v41: true, width: 320, height: 844 });
-    const segments = page.getByRole('navigation', { name: 'Settings pages' });
+    const segments = page.getByRole('navigation', { name: 'Routes & Settings pages' });
     expect(oneRow(await boxes(page, 'nav.ux-desk-segments li'))).toBe(true);
     // One row of 44 px links with its frame, never two.
     expect((await segments.boundingBox())!.height).toBeLessThan(88);

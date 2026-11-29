@@ -24,6 +24,7 @@ import { NotificationInbox } from './notification-inbox';
 import { teamHelpGroups, teamReportProblemHref } from '../../lib/ux/team-help';
 import { readServerTeamFlags, readTeamFlags, subscribeTeamFlags } from '../../lib/ux/team-flags';
 import { PaletteTrigger } from './team-palette';
+import { TeamBreadcrumb } from './team-breadcrumb';
 import { PocketTitle } from './pocket-title';
 import { TeamAccountMenu } from './team-utility-menus';
 import { HelpMenu, LanguageMenu, NotificationsPanel } from './utility-menus';
@@ -148,6 +149,8 @@ export function AppHeader({
         pocket ? (
           <PocketTitle />
         ) : null
+      ) : kind === 'team' ? (
+        <TeamBreadcrumb />
       ) : (
         <span className="ux-app-name">{t(names[kind])}</span>
       )}
@@ -167,7 +170,7 @@ export function AppHeader({
               key={inboxEndpoint}
               counted
               endpoint={inboxEndpoint}
-              label={t(shellWords.inbox)}
+              label="Notifications"
               bulk={false}
             />
           ) : null}

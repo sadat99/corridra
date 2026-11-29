@@ -11,10 +11,12 @@ import {
 } from '../../apps/web/lib/ux/shells';
 import { publishTeamContext, readTeamContext } from '../../apps/web/lib/ux/team-context';
 import {
-  itemForPlace,
-  settingsLevel,
+  allToolsFor,
+  menuGroupsFor,
+  menuItemForAddress,
+  menuPlacesFor,
+  staffMap,
   teamAccountPlaces,
-  teamMap,
   type TeamPlaceId,
 } from '../../apps/web/lib/ux/team-map';
 import { sectionForSlug } from '../../apps/web/lib/operator-urls';
@@ -147,17 +149,30 @@ describe('role shells (D14)', () => {
     expect(teamSidebarShown('/operator/signin')).toBe(false);
     expect(teamSidebarShown('/operator/research')).toBe(true);
   });
-  test('the sidebar is the Navigation v1 map, in order, and every original section stays reachable', () => {
-    expect(teamMap.map((item) => item.key)).toEqual([
+  test('the sidebar is the staff map, in order, and every original section stays reachable', () => {
+    expect(staffMap.flatMap((group) => group.items.map((item) => item.key))).toEqual([
       'today',
       'missions',
-      'companies',
       'meetings',
+      'inbox',
+      'programmes',
+      'companies',
+      'supply',
+      'helpers',
       'money',
-      'admin',
+      'reports',
+      'settings',
+      'team',
+      'status',
+      'allTools',
     ]);
-    const reachable = new Set<string>(teamMap.flatMap((item) => item.places.map((p) => p.id)));
-    for (const place of settingsLevel('owner')) reachable.add(place.id);
+    // A section is a row, a segment of a row, a line of All Tools, or in the account menu.
+    const reachable = new Set<string>();
+    for (const group of menuGroupsFor('owner'))
+      for (const item of group.items)
+        for (const place of menuPlacesFor(item, 'owner')) reachable.add(place.id);
+    for (const section of allToolsFor('operator'))
+      for (const row of section.items) reachable.add(row.id);
     for (const place of teamAccountPlaces('operator')) reachable.add(place.id);
     for (const section of workspaceSections)
       expect(reachable.has(section.id), section.id).toBe(true);
@@ -173,19 +188,27 @@ describe('role shells (D14)', () => {
     expect(teamSectionHref(undefined, true, '')).toBe('/operator');
     expect(teamSectionHref('workspace-evidence', true, 'not-a-uuid')).toBe('/operator/evidence');
   });
-  test('the current item follows the address; a # part wins; the owner page belongs to Admin', () => {
+  test('the current item follows the address; a # part wins; the owner page belongs to Routes & Settings', () => {
     const at = (path: string, hash = '', role: string | null = 'owner') =>
-      itemForPlace((currentTeamSection(path, hash, sectionForSlug) || 'home') as TeamPlaceId, role);
+      menuItemForAddress(
+        {
+          place: (currentTeamSection(path, hash, sectionForSlug) || 'home') as TeamPlaceId,
+          pathname: path,
+          hash,
+        },
+        role,
+        {},
+      );
     expect(at('/operator')).toBe('today');
     expect(at('/operator/missions')).toBe('missions');
     expect(at('/operator/research')).toBe('companies');
     expect(at('/operator/commercial')).toBe('money');
     expect(at('/operator/sources')).toBe('companies');
-    expect(at('/operator/audit')).toBe('admin');
+    expect(at('/operator/audit')).toBe('team');
     expect(at('/operator/authenticator')).toBe('none');
-    expect(at('/operator/owner')).toBe('admin');
+    expect(at('/operator/owner')).toBe('settings');
     expect(at('/operator/missions/abc')).toBe('missions');
-    expect(at('/operator', '#workspace-delivery')).toBe('meetings');
+    expect(at('/operator', '#workspace-delivery')).toBe('reports');
     // An address inside a section (a billing block) keeps the section that holds it marked in the shell.
     for (const id of [
       'billing-services',
@@ -195,11 +218,11 @@ describe('role shells (D14)', () => {
       'billing-payments',
     ]) {
       expect(currentTeamSection('/operator', '#' + id, sectionForSlug)).toBe('workspace-delivery');
-      expect(at('/operator', '#' + id)).toBe('meetings');
+      expect(at('/operator', '#' + id)).toBe('reports');
     }
     expect(at('/operator', '#billing-unknown')).toBe('today');
-    expect(at('/operator/missions', '#workspace-network')).toBe('missions');
-    expect(at('/operator/dashboard')).toBe('money');
+    expect(at('/operator/missions', '#workspace-network')).toBe('helpers');
+    expect(at('/operator/dashboard')).toBe('status');
     expect(at('/operator', '#workspace-navigation')).toBe('today');
   });
   test('each team page has its own title', () => {
