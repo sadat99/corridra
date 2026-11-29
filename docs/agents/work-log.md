@@ -6194,3 +6194,11 @@ Checks at f236a8f0, all exit 0:
 **Decisions and risks.** PLAN_STATUS word kept at WAITING OWNER rather than a new word because nothing is merged or built. The nine CHANGE rows need the owner's visual reply before any build. PR 710 deploy success is as relayed by G76, not re-read here.
 
 **Next action.** Merge PR 711 after checks, then Option D Phase 1 (shell), file ownership in the ledger. Owner reply on the nine CHANGE rows pending. PR 711 head is the tested head named in the commit.
+
+### 29 Nov 2026, G76: owner approves the nine Option D CHANGE rows
+
+**Why.** Owner, 29 Nov 2026, first hand in chat, after the visual approval page (claude.ai artifact LYt5AJuQuthEQzMU4NHEjY): "Option D: approve 5, 8, 9, 10, 12, 14, 17, 26, 30".
+
+**What.** Ledger, PLAN_STATUS row 47 and the ui-direction Option D row now record the approval. The rows stay out of Phases 0 and 1 and are built in later phases, each within the limits its package row states. Row 9 bulk assign is owner/admin only, and self-claim still needs a reviewed policy. Row 26 direct helper contact needs explicit scope, consent and an approved channel, and real outreach still needs the owner's word "live". Row 16 keeps every binding independent review.
+
+**Verified.** pnpm format:check, node scripts/authority.mjs check, node scripts/v3-context.mjs verify, node --test tests/*.test.mjs (results in PR 711).
