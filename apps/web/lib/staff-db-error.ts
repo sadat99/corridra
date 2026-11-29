@@ -1,10 +1,10 @@
+import { databaseOwnWords } from '@corridra/domain';
 // How the Corridra team's routes (Move records, reply review) turn a refusal from the database into a
 // status and a plain message. The functions in those modules write short, plain messages of their own
 // ("Verify your authenticator again to continue", "At most five open Moves per request"), and those
 // are passed on. A message that comes from Postgres itself names a table, a constraint or a policy, so it
 // is replaced by a fixed one. Never the raw text of an unknown error.
-const unsafe =
-  /permission denied|violates|row-level security|relation "|table "|column "|schema "|constraint|policy|\bfunction\b|\bsyntax\b/i;
+const unsafe = databaseOwnWords;
 
 /**
  * The one table from a database code to a status and fixed words. Both refusal helpers below read it, so
@@ -18,6 +18,9 @@ const table: Record<string, { status: 400 | 403 | 409; message: string }> = {
   '22008': { status: 400, message: 'Check the values and try again' },
   '22P02': { status: 400, message: 'Check the values and try again' },
 };
+/** The refusal of the commitment trigger (operator-assignment 0001, app.guard_mission_target_due), word for word. */
+export const commitmentWords =
+  'The due date is after the commitment. Ask an owner or admin to change the commitment.';
 const codeOf = (error: unknown) => {
   const raw = (error as { code?: unknown } | null)?.code;
   return typeof raw === 'string' && /^[0-9A-Z]{5}$/.test(raw) ? raw : '';
@@ -52,8 +55,9 @@ export function refusalReference(correlationId: string) {
 
 /**
  * The workspace route's answer to a failure it did not write itself (team desk v4.1, unit D2): the shared
- * table above, plus the reference, plus what only that route has. No message of the error is ever passed
- * on here, so the database's words cannot leave the server; every refusal says what to do and ends with
+ * table above, plus the reference, plus what only that route has. No message of the error is passed on
+ * here except the commitment trigger's fixed words (compared whole, never matched), so the database's words
+ * cannot leave the server; every refusal says what to do and ends with
  * the reference, which finds the log line. `replyPath` keeps ADR-081 (a reply function that is not
  * installed is "unavailable", never a plain 500).
  */
@@ -83,6 +87,10 @@ export function workspaceRefusal(
       message: `The request could not be completed. Try again. If it fails again, quote reference ${reference}.`,
     };
   if (row.status === 400) return { status: 400, code, message: row.message };
+  // ADR-094 D3: the commitment trigger's own fixed words say what to do, so they are passed on exactly; any other text
+  // under the same code is not.
+  if (code === '23514' && (error as { message?: unknown } | null)?.message === commitmentWords)
+    return { status: 409, code, message: `${commitmentWords} Quote reference ${reference}.` };
   return {
     status: row.status,
     code,

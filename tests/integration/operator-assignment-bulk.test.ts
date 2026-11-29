@@ -147,6 +147,53 @@ describe('bulk assignment', () => {
     expect(elsewhere.id).toBeTruthy();
   });
 
+  test('a mission rule that refuses one item makes it REFUSED with nothing changed, the other is ASSIGNED, and a retry replays both', async () => {
+    const refused = await s.intakeMission();
+    const fine = await s.intakeMission();
+    // A test-only rule on this throwaway database, standing in for any mission rule that raises check_violation (such as
+    // the commitment trigger on another path): it refuses every update of one mission.
+    await s.f.owner
+      .query(`CREATE FUNCTION app.test_refuse_one_mission() RETURNS trigger LANGUAGE plpgsql AS $f$
+      BEGIN IF OLD.id='${refused}'::uuid THEN RAISE EXCEPTION 'Test rule refuses this mission' USING ERRCODE='23514'; END IF;
+      RETURN NEW; END $f$`);
+    await s.f.owner.query(
+      'CREATE TRIGGER test_refuse_one_mission BEFORE UPDATE ON app.mission FOR EACH ROW EXECUTE FUNCTION app.test_refuse_one_mission()',
+    );
+    try {
+      const before = await s.mission(refused);
+      const input = bulk(s.f.users.operator.id, [item(refused), item(fine)]);
+      const answer = await s.service.bulkAssign(s.f.users.owner.ctx, input);
+      expect(answer.results).toEqual([
+        { missionId: refused, outcome: 'REFUSED', version: 1 },
+        { missionId: fine, outcome: 'ASSIGNED', version: 2 },
+      ]);
+      const after = await s.mission(refused);
+      expect(after.owner_id).toBe(before.owner_id);
+      expect(after.version).toBe(1);
+      expect(
+        await count(
+          "SELECT count(*)::int n FROM app.mission_command WHERE action='bulk_assign' AND mission_id=$1",
+          [refused],
+        ),
+      ).toBe(0);
+      expect(
+        await count(
+          "SELECT count(*)::int n FROM app.mission_assignment_result WHERE mission_id=$1 AND outcome='REFUSED' AND previous_owner_id IS NULL",
+          [refused],
+        ),
+      ).toBe(1);
+      expect((await s.mission(fine)).owner_id).toBe(s.f.users.operator.id);
+      expect(await s.service.bulkAssign(s.f.users.owner.ctx, input)).toEqual({
+        ...answer,
+        replayed: true,
+      });
+      expect((await s.mission(refused)).version).toBe(1);
+    } finally {
+      await s.f.owner.query('DROP TRIGGER test_refuse_one_mission ON app.mission');
+      await s.f.owner.query('DROP FUNCTION app.test_refuse_one_mission()');
+    }
+  });
+
   test('two batches race for one mission at one version: one ASSIGNED, the other STALE', async () => {
     const id = await s.intakeMission();
     const [a, b] = await Promise.all([

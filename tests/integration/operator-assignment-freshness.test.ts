@@ -198,6 +198,35 @@ describe('count-only Today reads (ADR-094 D4)', () => {
       request.missionId,
     );
   });
+
+  test('the one-mission withdrawal flag is null for an operator on a mission they do not own, true for its owner and an admin', async () => {
+    const request = await realRequest();
+    await withdraw(request);
+    const operator = inReal(s.f.users.operator.ctx);
+    const admin = inReal((await s.member(real, 'admin', 'real admin')).ctx);
+    // Not "not withdrawn": the operator cannot know, so the screen asks for the code check instead.
+    expect(await s.service.withdrawalRequested(operator, request.missionId)).toBeNull();
+    expect(await s.service.withdrawalRequested(admin, request.missionId)).toBe(true);
+    expect(
+      await s.service.withdrawalRequested(inReal(s.f.users.owner.ctx), request.missionId),
+    ).toBe(true);
+    // A mission whose request was not withdrawn is false for those who can say.
+    const other = await realRequest();
+    expect(await s.service.withdrawalRequested(admin, other.missionId)).toBe(false);
+    await s.service.bulkAssign(inReal(s.f.users.owner.ctx), {
+      commandId: randomUUID(),
+      ownerId: s.f.users.operator.id,
+      reason: 'Hand the withdrawn request to the operator',
+      items: [{ missionId: request.missionId, expectedVersion: 1 }],
+    });
+    expect(await s.service.withdrawalRequested(operator, request.missionId)).toBe(true);
+    expect(await s.service.withdrawalRequested(operator, other.missionId)).toBeNull();
+    // A reviewer cannot say either way, and a mission of another workspace is not answered.
+    expect(
+      await s.service.withdrawalRequested(inReal(s.f.users.reviewer.ctx), request.missionId),
+    ).toBeNull();
+    expect(await s.service.withdrawalRequested(admin, randomUUID())).toBeNull();
+  });
 });
 
 describe('the intake placeholder flag (ADR-094 D1)', () => {

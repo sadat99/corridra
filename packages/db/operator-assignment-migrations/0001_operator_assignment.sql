@@ -1,5 +1,5 @@
 -- ADR-094 D1 to D4 (Option D rows 8, 9, 10 and 12). Team assignment, service targets, next-action versions, the intake
--- placeholder flag and count-only Today reads. Additive only: four new append-only tables, nine new functions and one new
+-- placeholder flag and count-only Today reads. Additive only: four new append-only tables, ten new functions and one new
 -- refusal trigger on app.mission. No existing table, row, policy, grant or function body is changed; app.fresh_mfa() and
 -- its five-minute rule are read, never changed. Rollback: revert the application (every function here is inert without
 -- a caller); the one trigger that can refuse (mission_target_due) refuses only while a service target exists, and a
@@ -104,13 +104,15 @@ DO $$ DECLARE t text; BEGIN
  END LOOP;
 END $$;
 
--- ADR-094 D3: while a mission has a service target, no path may move its due date past the newest target. With no target
--- row this trigger changes nothing. Named so it runs after mission_guard.
+-- ADR-094 D3: while a mission has a service target, no path may move its due date later and past the newest target. With
+-- no target row this trigger changes nothing. A due date that stays, moves earlier or is resent as read (an existing
+-- command sends back the due date it read, to the millisecond) is never refused, and neither is closing or cancelling a
+-- mission, so a mission already past its commitment can still be moved on or ended. Named so it runs after mission_guard.
 CREATE FUNCTION app.guard_mission_target_due() RETURNS trigger
  LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE target timestamptz;
 BEGIN
- IF NEW.due_at IS DISTINCT FROM OLD.due_at THEN
+ IF NEW.due_at>OLD.due_at AND NEW.status NOT IN ('CLOSED','CANCELLED') THEN
   SELECT s.target_at INTO target FROM app.mission_service_target s WHERE s.tenant_id=NEW.tenant_id AND s.mission_id=NEW.id
    ORDER BY s.version DESC LIMIT 1;
   IF target IS NOT NULL AND NEW.due_at>target THEN
@@ -362,8 +364,30 @@ BEGIN
   'targetBreaches',breaches,'erasureOpen',erasure,'problemReportsOpen',problems,'withdrawalSignals',signals);
 END $$;
 
+-- ADR-094 D4 and Guardian G76 Q7 for one mission: whether the customer withdrew the request behind it right now. The
+-- answer is read from withdrawalSignals of app.operator_today_counts, so the rule is written once (the newest event of each
+-- request decides; a revoked request gives no signal; an operator's signals cover only the missions they own). True or
+-- false only for an owner or admin, or for an operator on a mission they own; NULL when it cannot be said: another role, an
+-- operator on a mission someone else owns, a mission not in this workspace, or the withdrawal module not installed. A
+-- boolean only: no date, no reason, no identity, and no authenticator check by design.
+CREATE FUNCTION app.mission_withdrawal_requested(chosen uuid) RETURNS boolean
+ LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE t uuid:=NULLIF(current_setting('corridra.tenant_id',true),'')::uuid; actor uuid:=app.actor_id(); r text;
+ m app.mission; ids jsonb;
+BEGIN
+ r:=app.assignment_actor_role();
+ IF chosen IS NULL OR r NOT IN ('owner','admin','operator') THEN RETURN NULL; END IF;
+ SELECT * INTO m FROM app.mission x WHERE x.tenant_id=t AND x.id=chosen;
+ IF NOT FOUND OR (r='operator' AND m.owner_id IS DISTINCT FROM actor) THEN RETURN NULL; END IF;
+ ids:=app.operator_today_counts()->'withdrawalSignals'->'ids';
+ IF ids IS NULL OR jsonb_typeof(ids)<>'array' THEN RETURN NULL; END IF;
+ RETURN ids ? chosen::text;
+END $$;
+
 REVOKE ALL ON FUNCTION app.assignment_actor_role(),app.bulk_assign_missions(uuid,uuid,text,jsonb),app.assignment_batch_answer(uuid,boolean),
  app.set_mission_service_target(uuid,uuid,integer,timestamptz,text),app.set_mission_next_action(uuid,uuid,integer,text,timestamptz,text),
- app.mission_assignment_flags(uuid[]),app.real_intake_owner_at(timestamptz),app.operator_today_counts() FROM PUBLIC,corridra_runtime,corridra_auth;
+ app.mission_assignment_flags(uuid[]),app.real_intake_owner_at(timestamptz),app.operator_today_counts(),
+ app.mission_withdrawal_requested(uuid) FROM PUBLIC,corridra_runtime,corridra_auth;
 GRANT EXECUTE ON FUNCTION app.bulk_assign_missions(uuid,uuid,text,jsonb),app.set_mission_service_target(uuid,uuid,integer,timestamptz,text),
- app.set_mission_next_action(uuid,uuid,integer,text,timestamptz,text),app.mission_assignment_flags(uuid[]),app.operator_today_counts() TO corridra_runtime;
+ app.set_mission_next_action(uuid,uuid,integer,text,timestamptz,text),app.mission_assignment_flags(uuid[]),app.operator_today_counts(),
+ app.mission_withdrawal_requested(uuid) TO corridra_runtime;

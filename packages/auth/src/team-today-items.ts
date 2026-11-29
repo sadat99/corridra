@@ -334,6 +334,12 @@ export function buildTeamToday(input: BuildInput): TeamTodayAnswer {
     const withdrawn = assignment.counts?.withdrawalSignals.ids
       ? new Set(assignment.counts.withdrawalSignals.ids)
       : null;
+    // An operator's signals cover only the missions they own (Guardian G76, Q7). On anyone else's mission the answer is
+    // not known, so it is null and no chip is drawn, never "not withdrawn".
+    const lead = input.role === 'owner' || input.role === 'admin';
+    const ownerOfMission = new Map((read?.missions ?? []).map((row) => [row.id, row.owner_id]));
+    const knows = (missionId: string) =>
+      lead || (!!input.actorId && ownerOfMission.get(missionId) === input.actorId);
     for (const group of Object.values(groups))
       for (const item of group) {
         const flag = item.kind === 'mission' ? byId.get(item.recordId) : undefined;
@@ -344,7 +350,8 @@ export function buildTeamToday(input: BuildInput): TeamTodayAnswer {
           unassigned: item.flags.unassigned || !flag.eligibleOwner,
           placeholder: flag.intakePlaceholder,
           targetBreached: flag.targetBreached,
-          withdrawalRequested: withdrawn ? withdrawn.has(item.recordId) : null,
+          withdrawalRequested:
+            withdrawn && knows(item.recordId) ? withdrawn.has(item.recordId) : null,
         };
       }
   }

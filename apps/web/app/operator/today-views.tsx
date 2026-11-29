@@ -245,9 +245,13 @@ function AssignmentExceptions({
       exceptions.set(item.recordId, { ...item, version: item.version });
   const listed = [...exceptions.values()];
   const lead = answer.role === 'owner' || answer.role === 'admin';
+  // With the module unavailable only "no eligible owner" can be told; the summary says so and never "Not available"
+  // above a list it is showing.
   const summary =
     source?.state === 'unavailable'
-      ? w('ws2.today.unavailable')
+      ? listed.length
+        ? fill('ws2.assign.exceptionsPartial', { n: listed.length })
+        : w('ws2.today.unavailable')
       : listed.length
         ? fill('ws2.assign.exceptionsCount', { n: listed.length })
         : w('ws2.assign.exceptionsNoneShort');

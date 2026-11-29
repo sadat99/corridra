@@ -372,8 +372,17 @@ export function NextActionForm({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
-    if (words.trim().length < 3 || !due || reason.trim().length < 3) {
-      setNotice({ kind: 'alert', text: w('ws2.room.saveFailed') });
+    // One message for the first field that needs a change, in the field's own words; nothing is sent until all three fit.
+    const missing: Lane2Key | null =
+      words.trim().length < 3 || words.trim().length > 300
+        ? 'ws2.room.nextActionNeedWords'
+        : !due
+          ? 'ws2.room.nextActionNeedDue'
+          : reason.trim().length < 3
+            ? 'ws2.room.nextActionNeedReason'
+            : null;
+    if (missing) {
+      setNotice({ kind: 'alert', text: w(missing) });
       return;
     }
     const key = JSON.stringify([current.version, words.trim(), due, reason.trim()]);
@@ -430,6 +439,7 @@ export function NextActionForm({
           maxLength={300}
           onChange={(e) => setWords(e.currentTarget.value)}
         />
+        <span className="guide-hint">{w('ws2.room.nextActionHint')}</span>
       </label>
       <DateTimeInput label={w('ws2.room.nextActionDue')} value={due} onChange={setDue} required />
       <label className="field">
@@ -439,6 +449,7 @@ export function NextActionForm({
           maxLength={500}
           onChange={(e) => setReason(e.currentTarget.value)}
         />
+        <span className="guide-hint">{w('ws2.room.nextActionReasonHint')}</span>
       </label>
       {notice && (
         <p role={notice.kind} className={notice.kind === 'alert' ? 'ux-error-summary' : undefined}>

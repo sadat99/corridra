@@ -72,6 +72,7 @@ export const lane2En = {
     'Missions with no eligible owner, or still with the intake owner and never assigned.',
   'ws2.assign.exceptionsCount': '{n} in the missions read',
   'ws2.assign.exceptionsNoneShort': 'None in the missions read',
+  'ws2.assign.exceptionsPartial': '{n} with no eligible owner. Intake owners not available',
   'ws2.assign.exceptionsNone': 'No assignment exceptions in the missions read.',
   'ws2.assign.exceptionsNotInstalled':
     'Not available. Team assignment is not installed yet, so intake owners cannot be told apart.',
@@ -123,6 +124,12 @@ export const lane2En = {
   'ws2.room.nextActionStale':
     'The mission changed while you were editing. The current next action is shown above. Check it and save again.',
   'ws2.room.nextActionCurrent': 'Current next action',
+  'ws2.room.nextActionHint': '3 to 300 characters.',
+  'ws2.room.nextActionNeedWords': 'Write the next action in 3 to 300 characters.',
+  'ws2.room.nextActionNeedDue': 'Choose the due date.',
+  'ws2.room.nextActionReasonHint':
+    '3 to 500 characters. Everyone who can see the mission can read it.',
+  'ws2.room.nextActionNeedReason': 'Write a reason of at least 3 characters.',
   'ws2.room.save': 'Save',
   'ws2.room.saveFailed': 'This could not be saved. Nothing was changed. Try again.',
   'ws2.room.historyAssignment': 'Assignments, commitments and next actions',

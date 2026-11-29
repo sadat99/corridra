@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { rawContext } from './support';
 import { assignmentFixture, inDays, type AssignmentFixture } from './operator-assignment-support';
+import { commitmentWords, workspaceRefusal } from '../../apps/web/lib/staff-db-error';
 
 // ADR-094 D3 on a real database: service targets by owner or admin, the next action by its accountable owner, both as
 // append-only versions with a stale check, and the due date kept within the commitment on every path.
@@ -185,6 +186,64 @@ describe('next actions', () => {
     );
     const flags = await s.service.flags(s.f.users.viewer.ctx, [id]);
     expect(flags?.[0]).toMatchObject({ targetBreached: false, intakePlaceholder: false });
+  });
+
+  test('a mission already past an earlier commitment can still be moved on, closed or cancelled with the due date it read', async () => {
+    const stage = async (id: string, version: number, action: string) => {
+      const m = await s.mission(id);
+      // The due date resent exactly as the read gave it (to the millisecond); the stored one has microseconds.
+      return s.missions.command(
+        s.f.users.owner.ctx,
+        s.command(id, version, action, m.owner_id, m.due_at.toISOString()),
+      );
+    };
+    const closing = await s.intakeMission();
+    const cancelling = await s.intakeMission();
+    for (const id of [closing, cancelling]) {
+      // Intake sets the due date a day ahead; the commitment is earlier, so the mission is already past it.
+      await s.service.setServiceTarget(s.admin.ctx, target(id, 0, 0.5));
+    }
+    expect((await s.service.flags(s.f.users.viewer.ctx, [closing]))?.[0]).toMatchObject({
+      targetBreached: true,
+    });
+    await stage(closing, 1, 'qualify');
+    await stage(closing, 2, 'activate');
+    await stage(closing, 3, 'pipeline');
+    await stage(closing, 4, 'close');
+    expect((await s.mission(closing)).status).toBe('CLOSED');
+    await stage(cancelling, 1, 'cancel');
+    expect((await s.mission(cancelling)).status).toBe('CANCELLED');
+    // Moving the due date later and past the commitment is still refused, with the commitment's own words passed on.
+    const id = await s.intakeMission();
+    await s.service.setServiceTarget(s.admin.ctx, target(id, 0, 0.5));
+    await expect(
+      s.service.setNextAction(s.f.users.owner.ctx, next(id, 1, 2)),
+    ).rejects.toMatchObject({
+      status: 422,
+      message: commitmentWords,
+    });
+    const refused = await s.missions
+      .command(s.f.users.owner.ctx, s.command(id, 1, 'assign', s.f.users.owner.id, inDays(2)))
+      .then(
+        () => null,
+        (error: unknown) => error,
+      );
+    expect(refused).toMatchObject({ code: '23514', message: commitmentWords });
+    expect(workspaceRefusal(refused, 'ABCD1234', { replyPath: false })).toEqual({
+      status: 409,
+      code: '23514',
+      message: `${commitmentWords} Quote reference ABCD1234.`,
+    });
+    // Other words under the same code are never passed on.
+    expect(
+      workspaceRefusal(
+        { code: '23514', message: 'new row violates check constraint "x"' },
+        'ABCD1234',
+        {
+          replyPath: false,
+        },
+      ).message,
+    ).toBe('That change is not allowed. Quote reference ABCD1234.');
   });
 
   test('target and next-action rows are append only', async () => {

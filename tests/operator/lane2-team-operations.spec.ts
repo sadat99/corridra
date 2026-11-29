@@ -328,8 +328,11 @@ test.describe('Team Operations with team assignment', () => {
         'Team assignment is not installed yet, so intake owners cannot be told apart.',
       ),
     ).toBeVisible();
-    // A mission with no eligible owner is still an exception without the module.
+    // A mission with no eligible owner is still an exception without the module, and the summary says what is known.
     await expect(page.getByTestId('assignment-exceptions')).toContainText('Sample Company 2');
+    await expect(exceptions(page)).toContainText(
+      '1 with no eligible owner. Intake owners not available',
+    );
   });
 
   test('Team Operations stays within one screen at 1440 and two on a phone with every count shown', async ({
@@ -501,6 +504,37 @@ test.describe('the mission room with team assignment', () => {
     await page.screenshot({ path: `${shots}/room-next-action-390.png` });
   });
 
+  test('Change Next Action says which field needs a change and sends nothing until all three fit', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const sent = await openRoom(page, roomHistory, () => ({
+      status: 200,
+      json: { state: 'saved', replayed: false, version: 5 },
+    }));
+    await page.getByText('More Actions').click();
+    await page.getByRole('button', { name: 'Change Next Action' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Change Next Action' });
+    const words = dialog.getByLabel('Next action', { exact: true });
+    await expect(dialog.getByText('3 to 300 characters.', { exact: true })).toBeVisible();
+    await words.fill('');
+    await dialog.getByLabel('Reason').fill('After the call');
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(dialog.getByRole('alert')).toHaveText(
+      'Write the next action in 3 to 300 characters.',
+    );
+    await words.fill('Send the machine list');
+    await dialog.getByLabel('Reason').fill('ok');
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(dialog.getByRole('alert')).toHaveText('Write a reason of at least 3 characters.');
+    await expect(words).toHaveValue('Send the machine list');
+    expect(sent).toHaveLength(0);
+    await dialog.getByLabel('Reason').fill('After the call');
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(dialog).toBeHidden();
+    expect(sent).toHaveLength(1);
+  });
+
   test('a person the server does not allow sees neither action; not installed says so on History', async ({
     page,
   }) => {
@@ -528,13 +562,12 @@ test.describe('the mission room with team assignment', () => {
 });
 
 test.describe('the withdrawal line before a code check (ADR-094 D4)', () => {
-  for (const [requested, shows] of [
-    [true, true],
-    [false, false],
+  for (const [requested, title] of [
+    [true, 'withdrawn: the line and a code ask for the date'],
+    [false, 'not withdrawn: no line and no code asked'],
+    [null, 'cannot be said here: no line, and a code ask for whether the customer withdrew'],
   ] as const)
-    test(`the boolean read says ${requested ? 'withdrawn' : 'not withdrawn'}: ${shows ? 'the line and a code ask for the date' : 'no line and no code asked'}`, async ({
-      page,
-    }) => {
+    test(`the boolean read says ${title}`, async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.route('**/api/**', (route) =>
         route.fulfill({ status: 404, json: { error: 'Not here' } }),
@@ -565,13 +598,19 @@ test.describe('the withdrawal line before a code check (ADR-094 D4)', () => {
       );
       await page.goto(room.origin);
       await expect(page.getByRole('heading', { name: 'Next step' })).toBeVisible();
-      if (shows) {
+      if (requested === true) {
         await expect(page.getByTestId('withdrawal-requested')).toHaveText(
           'The customer withdrew this request.',
         );
         await expect(
           page.getByText('Confirm your code to see when it was withdrawn.'),
         ).toBeVisible();
+      } else if (requested === null) {
+        // An operator on a mission someone else owns: the read cannot say, so the code check is asked, never "not withdrawn".
+        await expect(
+          page.getByText('Confirm your code to see whether the customer withdrew.'),
+        ).toBeVisible();
+        await expect(page.getByTestId('withdrawal-requested')).toHaveCount(0);
       } else {
         await page.waitForLoadState('networkidle');
         await expect(page.getByTestId('withdrawal-requested')).toHaveCount(0);

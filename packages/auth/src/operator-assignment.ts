@@ -1,4 +1,4 @@
-import { DomainError, stepUpRequired } from '@corridra/domain';
+import { databaseOwnWords, DomainError, stepUpRequired } from '@corridra/domain';
 import {
   bulkAssignCommand,
   nextActionCommand,
@@ -64,12 +64,16 @@ const flagIds = z.array(z.uuid()).max(100);
 const missionId = z.uuid();
 const written = new Set(['42501', '23514', '23505', '22023', 'P0002']);
 
-/** A refusal from one of the module's own functions, in its own plain words; anything else is not passed on. */
+/**
+ * A refusal from one of the module's own functions, in its own plain words; anything else, including words that read
+ * like the database's own, is not passed on.
+ */
 function refusal(error: unknown): never {
   const e = error as { code?: unknown; message?: unknown } | null;
   const code = typeof e?.code === 'string' ? e.code : '';
   const message = typeof e?.message === 'string' ? e.message : '';
-  if (!written.has(code) || !message || message.length > 200) throw error;
+  if (!written.has(code) || !message || message.length > 200 || databaseOwnWords.test(message))
+    throw error;
   if (code === '42501' && message === 'Verify your authenticator again to continue')
     throw stepUpRequired();
   const status =
@@ -326,14 +330,26 @@ export class OperatorAssignmentService {
 
   /**
    * ADR-094 D4 and Guardian G76 Q7: whether the customer withdrew the request behind one mission, as a boolean only and
-   * with no authenticator check. Null when it cannot be said (module not installed, or a role that does not read it).
-   * The date and the detail stay behind the fresh check of the existing withdrawal read.
+   * with no authenticator check. Null when it cannot be said: a module not installed, a role that does not read it, or
+   * an operator on a mission someone else owns (never "not withdrawn" in its place). The date and the detail stay
+   * behind the fresh check of the existing withdrawal read.
    */
   async withdrawalRequested(ctx: RequestContext, id: string): Promise<boolean | null> {
     const mission = missionId.parse(id);
-    const counts = await this.todayCounts(ctx);
-    const ids = counts?.withdrawalSignals.ids;
-    return ids ? ids.includes(mission) : null;
+    return withTenant(this.pool, ctx, 'missions.read', async ({ db }) => {
+      if (!(await installed(db))) return null;
+      try {
+        const {
+          rows: [row],
+        } = await db.query<{ requested: boolean | null }>(
+          'SELECT app.mission_withdrawal_requested($1) AS requested',
+          [mission],
+        );
+        return typeof row?.requested === 'boolean' ? row.requested : null;
+      } catch (error) {
+        refusal(error);
+      }
+    });
   }
 
   /** ADR-094 D1 and D4: whole-team counts for Today, with no authenticator check and no words or identities. */
