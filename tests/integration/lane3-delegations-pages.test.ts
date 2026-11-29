@@ -7,8 +7,9 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 // that may not open the independent views gets the plain denial and the desk is never asked. The views each role sees
 // and the reads behind them are proved in lane3-team-delegations-route.test.ts and lane3-staff-programme-desk.test.ts.
 const web = createRequire(resolve('apps/web/package.json'));
-const { isValidElement } = web('react') as typeof import('react');
+type Element = { type: unknown; props: Record<string, unknown> };
 type ReactNode = unknown;
+const { isValidElement } = web('react') as { isValidElement: (node: unknown) => node is Element };
 const workspace = '33333333-3333-4333-8333-333333333333';
 const programme = '44444444-4444-4444-8444-444444444444';
 const marker = (name: string) => {
@@ -89,7 +90,7 @@ async function render(which: keyof typeof pages) {
 function walk(node: ReactNode, out: { name: string; props: Record<string, unknown> }[] = []) {
   if (Array.isArray(node)) node.forEach((child) => walk(child, out));
   else if (isValidElement(node)) {
-    const props = node.props as Record<string, unknown>;
+    const props = node.props;
     const type = node.type as string | { name?: string };
     out.push({ name: typeof type === 'string' ? type : (type.name ?? ''), props });
     for (const value of Object.values(props)) walk(value as ReactNode, out);
