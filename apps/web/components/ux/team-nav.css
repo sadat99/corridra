@@ -12,47 +12,24 @@ nav.ux-team-sidebar {
    1024 px and wider; the panel selectors below are one class stronger so the text and the icons (which
    take currentColor) stay white in every state, including the collapsed rail where icons are all there is. */
 nav.ux-team-sidebar a,
-nav.ux-team-sidebar summary,
 nav.ux-team-sidebar a span,
-nav.ux-team-sidebar summary span,
 .ux-leftnav-panel nav.ux-team-sidebar a,
-.ux-leftnav-panel nav.ux-team-sidebar summary,
 .ux-leftnav-panel nav.ux-team-sidebar a:hover,
-.ux-leftnav-panel nav.ux-team-sidebar summary:hover,
-.ux-leftnav-panel nav.ux-team-sidebar a[aria-current],
-.ux-leftnav-panel nav.ux-team-sidebar summary[aria-current] {
+.ux-leftnav-panel nav.ux-team-sidebar a[aria-current] {
   color: var(--ac-paper);
   opacity: 1;
 }
-nav.ux-team-sidebar a:hover,
-nav.ux-team-sidebar summary:hover {
+nav.ux-team-sidebar a:hover {
   background: var(--ac-surface-navy);
 }
-nav.ux-team-sidebar a[aria-current],
-nav.ux-team-sidebar summary[aria-current='true'] {
+nav.ux-team-sidebar a[aria-current] {
   background: var(--ac-surface-navy-hover);
   font-weight: 600;
 }
-nav.ux-team-sidebar a:focus-visible,
-nav.ux-team-sidebar summary:focus-visible {
+nav.ux-team-sidebar a:focus-visible {
   outline: 3px solid var(--ac-paper);
   outline-offset: 2px;
 }
-
-/* The Admin row is two lines: its name, and under it the caption "Owner and admin", beside one icon and one
-   chevron. A flex row squeezed the caption to about 80 px; the grid gives it the full width. The summary keeps
-   its one child per cell and never gets shorter than the 60 px row (min-height, not a fixed height). */
-
-/* A hover fills the row; the underline the page-wide details rule adds would cut through both lines. */
-nav.ux-team-sidebar summary:hover {
-  text-decoration: none;
-}
-/* Closed, the chevron points the reading direction; shells.css turns it down when open. */
-
-/* The five Admin pages are links, not expanders: a small dot marks them as items inside the group. The dot
-   is a 4 px circle in a 20 px cell (the old icon's cell), so the labels share one left edge. */
-
-/* The second level is the Signal Desk segmented control: a subtle track, the current place a raised white segment. */
 
 /* The command palette: the dialog the Search button and Ctrl K open (docs/revamp/specs/navigation-v1/command-palette-search.md).
    AC tokens only; every target is at least 44 px; text is never below 12 px; selection and expiry never rely on colour alone. */
@@ -514,13 +491,11 @@ nav.ux-team-sidebar .operator-icon {
   }
 }
 @media (forced-colors: active) {
-  nav.ux-team-sidebar a[aria-current='page'],
-  nav.ux-team-sidebar summary[aria-current='true'] {
+  nav.ux-team-sidebar a[aria-current='page'] {
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }
-  nav.ux-team-sidebar a:focus-visible,
-  nav.ux-team-sidebar summary:focus-visible {
+  nav.ux-team-sidebar a:focus-visible {
     outline: 3px solid Highlight;
     outline-offset: 2px;
   }
@@ -962,9 +937,22 @@ nav.ux-team-sidebar[data-menu='staff'] .ux-team-menu-switch select:focus-visible
     gap: 0;
   }
   nav.ux-team-sidebar[data-menu='staff'] .ux-team-menu-workspace {
-    padding-bottom: var(--space-2);
+    padding-bottom: var(--space-1);
+  }
+  nav.ux-team-sidebar[data-menu='staff'] .ux-team-menu-heading {
+    line-height: 1.15;
+  }
+  nav.ux-team-sidebar[data-menu='staff'] .ux-team-menu-switch {
+    line-height: 1.3;
+    gap: 0;
+  }
+  nav.ux-team-sidebar[data-menu='staff'] .ux-team-menu-switch[data-pending='true'] {
+    min-height: calc(var(--text-xs) * 1.3 + 44px);
+  }
+  nav.ux-team-sidebar[data-menu='staff'] .ux-team-menu-foot {
+    padding-top: var(--space-1);
   }
   .ux-leftnav-panel:has(nav[data-menu='staff']) .ux-leftnav-collapse {
-    margin-top: var(--space-1);
+    margin-top: 0;
   }
 }

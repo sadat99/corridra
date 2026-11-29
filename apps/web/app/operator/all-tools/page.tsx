@@ -1,7 +1,7 @@
 import '../operator-overview.css';
-import './all-tools.css';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { AllToolsList } from '../../../components/ux/all-tools-list';
 import { deskFrame } from '../../../components/ux/desk-frame';
 import { TeamContextPublisher } from '../../../components/ux/team-context-publisher';
 import { WorkspaceShell } from '../../../components/workspace-shell';
@@ -59,21 +59,7 @@ export default async function Page({
       className={'ux-operator-home ' + frame.className}
     >
       <TeamContextPublisher tenant={tenant.id} role={tenant.role} />
-      <div className="ux-all-tools">
-        {sections.map((section) => (
-          <section key={section.key} aria-labelledby={'all-tools-' + section.key}>
-            <h2 id={'all-tools-' + section.key}>{section.label}</h2>
-            <ul>
-              {section.items.map((row) => (
-                <li key={row.id}>
-                  <a href={row.href}>{row.label}</a>
-                  <p>{row.line}</p>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
-      </div>
+      <AllToolsList sections={sections} />
     </WorkspaceShell>
   );
 }

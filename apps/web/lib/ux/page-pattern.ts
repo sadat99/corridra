@@ -230,3 +230,17 @@ export function deskTabTitle(place: DeskPlaceId): string {
   const label = segments.find((segment) => segment.id === place)!.label;
   return label === title ? title : `${label} \u00b7 ${title}`;
 }
+
+/**
+ * Whether the page itself draws the segment strip under its title, so the shell must not draw a second one. The
+ * workspace header (operator-header.ts) draws it only with the team desk context on AND section addresses on (the
+ * server then knows the place); the owner page draws it whenever the context is on. In every other case the shell
+ * draws it.
+ */
+export function pageDrawsOwnStrip(options: {
+  deskContext: boolean;
+  urls: boolean;
+  place: DeskPlaceId;
+}): boolean {
+  return options.deskContext && (options.urls || options.place === 'owner');
+}

@@ -14,14 +14,11 @@ import { translate } from '../../lib/i18n/messages';
 import { subscribeToHash } from '../../lib/address-store';
 import { sectionForSlug } from '../../lib/operator-urls';
 import { currentTeamSection } from '../../lib/ux/shells';
-import { inboxPath } from '../../lib/ux/team-inbox';
 import {
-  allToolsPath,
   menuGroupsFor,
   menuItemForAddress,
   menuItemHref,
-  menuPlacesFor,
-  supplyPath,
+  menuItemIsOwnPage,
   type MenuItemKey,
   type MenuOptions,
   type TeamPlaceId,
@@ -208,17 +205,9 @@ export function TeamSidebar({
   const renderItem = (item: (typeof groups)[number]['items'][number]) => {
     const { text, words } = labelFor(item.key, item.label, language);
     const target = menuItemHref(item, role, urls, tenant, options);
-    const lead = menuPlacesFor(item, role)[0]?.id;
     // "page" only on the item whose own address is open; "true" when a segment, another queue tab or a page inside
     // it is open.
-    const own =
-      item.special === 'supply'
-        ? pathname === supplyPath
-        : item.special === 'allTools'
-          ? pathname === allToolsPath
-          : item.special === 'inbox' || item.special === 'programmes'
-            ? pathname === inboxPath
-            : lead === place && !/^\/operator\/[^/]+\/[^/]+/.test(pathname);
+    const own = menuItemIsOwnPage(item, role, place, pathname);
     const current = lit !== item.key ? undefined : own ? 'page' : 'true';
     return (
       <li key={item.key}>

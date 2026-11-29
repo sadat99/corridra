@@ -4,7 +4,7 @@
 // one is found. Navigation never grants access: a place is listed only for a role that may open it, and the server
 // still decides. Owner: S4.
 import { sectionAllowedFor, teamSectionHref, workspaceQuery } from './shells';
-import { canOpenInbox, inboxElementAddresses, inboxHref } from './team-inbox';
+import { canOpenInbox, inboxElementAddresses, inboxHref, inboxPath } from './team-inbox';
 import { workspaceSections } from '../workspace-navigation';
 import { teamProblemReportsPath } from './team-help';
 
@@ -377,6 +377,22 @@ export function menuItemForAddress(
     for (const item of group.items)
       if (item.places.some((place) => place.id === address.place)) return item.key;
   return 'none';
+}
+
+/**
+ * Whether the address in view is the row's own page, not a segment, another queue tab or a page inside it. Only then
+ * is the row (or the breadcrumb) "page"; otherwise it is the parent of what is open.
+ */
+export function menuItemIsOwnPage(
+  item: MenuItem,
+  role: string | null,
+  place: TeamPlaceId,
+  pathname: string,
+): boolean {
+  if (item.special === 'supply') return pathname === supplyPath;
+  if (item.special === 'allTools') return pathname === allToolsPath;
+  if (item.special === 'inbox' || item.special === 'programmes') return pathname === inboxPath;
+  return menuPlacesFor(item, role)[0]?.id === place && !/^\/operator\/[^/]+\/[^/]+/.test(pathname);
 }
 
 /** One line of All Tools: a place a role may open, with its address and one plain line about it. */

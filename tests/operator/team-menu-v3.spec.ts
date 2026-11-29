@@ -215,32 +215,108 @@ test('the lit item follows the address: a segment lights its item, a queue tab l
   }
 });
 
+test('the header breadcrumb has its own name, so a page that draws a Breadcrumb never has two', async ({
+  page,
+}) => {
+  for (const path of [
+    '/operator/missions/123e4567-e89b-42d3-a456-426614174000',
+    '/operator/supply/missions/123e4567-e89b-42d3-a456-426614174000',
+  ]) {
+    await open(page, `v41=on&${full}`, { width: 1440 }, path);
+    // The Supply mission page draws its own Breadcrumb inside the page (the fixture draws one there too).
+    const own = page.locator('main#main').getByRole('navigation', { name: 'Breadcrumb' });
+    expect(await own.count()).toBeLessThanOrEqual(1);
+    await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toHaveCount(
+      await own.count(),
+    );
+    await expect(page.getByRole('navigation', { name: 'You are in' })).toHaveCount(1);
+  }
+});
+
+test('the breadcrumb is "page" only where the row\'s own address is open, otherwise a location', async ({
+  page,
+}) => {
+  const last = async (path: string) => {
+    await open(page, `v41=on&${full}`, { width: 1440 }, path);
+    return page.getByRole('navigation', { name: 'You are in' }).locator('li').last();
+  };
+  await expect(await last('/operator/missions')).toHaveAttribute('aria-current', 'page');
+  await expect(await last('/operator/controls')).toHaveAttribute('aria-current', 'page');
+  await expect(await last('/operator/audit')).toHaveAttribute('aria-current', 'location');
+  await expect(await last('/operator/health')).toHaveAttribute('aria-current', 'location');
+  await expect(await last('/operator/missions/abc')).toHaveAttribute('aria-current', 'location');
+});
+
+test('the breadcrumb keeps the workspace and the destination from 1024 px, truncates, and never pushes the tools out', async ({
+  page,
+}) => {
+  for (const width of [640, 1024, 1280, 1440]) {
+    await open(page, `v41=on&${full}`, { width }, '/operator/health');
+    const crumb = page.getByRole('navigation', { name: 'You are in' });
+    await expect(crumb, `${width}`).toBeVisible();
+    await expect(crumb.locator('li:visible').last()).toHaveText('System Status');
+    if (width >= 1024) await expect(crumb.locator('li:visible').first()).toContainText('Synthetic');
+    // The group (the middle part) drops below 1440 px.
+    await expect(crumb.locator('li[data-part="group"]')).toBeVisible({ visible: width >= 1440 });
+    const header = (await page.locator('header.ux-app-header').boundingBox())!;
+    const account = (await page.getByRole('button', { name: 'Account menu' }).boundingBox())!;
+    expect(account.y + account.height, `${width}`).toBeLessThanOrEqual(
+      header.y + header.height + 0.5,
+    );
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+      `${width}`,
+    ).toBeLessThanOrEqual(0);
+  }
+  // At 200% text the last item keeps its place and the ellipsis works (the item may shrink, never overflow).
+  for (const width of [640, 1280]) {
+    await open(page, `v41=on&${full}`, { width }, '/operator/health');
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '200%';
+    });
+    const item = page.getByRole('navigation', { name: 'You are in' }).locator('li').last();
+    const style = await item.evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { min: s.minWidth, shrink: s.flexShrink, overflow: s.textOverflow };
+    });
+    expect(style).toEqual({ min: '0px', shrink: '1', overflow: 'ellipsis' });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+      `200% at ${width}`,
+    ).toBeLessThanOrEqual(0);
+  }
+});
+
 test('the header names the place in plain text and the bell is called Notifications', async ({
   page,
 }) => {
   await open(page, `v41=on&${full}`, { width: 1440 }, '/operator/missions');
-  const crumb = page.getByRole('navigation', { name: 'Breadcrumb' });
+  const crumb = page.getByRole('navigation', { name: 'You are in' });
   await expect(crumb.locator('li').last()).toHaveText('Missions');
   await expect(crumb.locator('li').last()).toHaveAttribute('aria-current', 'page');
   await expect(crumb).toContainText('Commercial Work');
   await expect(crumb).toContainText('Synthetic request operations');
   await expect(crumb.getByRole('link')).toHaveCount(0);
   await open(page, `v41=on&${full}`, { width: 1440 }, '/operator/health');
-  await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('Business');
-  await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('System Status');
+  await expect(page.getByRole('navigation', { name: 'You are in' })).toContainText('Business');
+  await expect(page.getByRole('navigation', { name: 'You are in' })).toContainText('System Status');
   await open(page, `v41=on&${full}`, { width: 1440 }, '/operator/all-tools');
   await expect(
-    page.getByRole('navigation', { name: 'Breadcrumb' }).locator('li').last(),
+    page.getByRole('navigation', { name: 'You are in' }).locator('li').last(),
   ).toHaveText('All Tools');
   await expect(page.getByRole('button', { name: 'Notifications' })).toBeVisible();
   // On a phone only the destination shows, and on a small phone the breadcrumb is hidden.
   await open(page, `v41=on&${full}`, { width: 768 }, '/operator/missions');
   await expect(
-    page.getByRole('navigation', { name: 'Breadcrumb' }).locator('li:visible'),
+    page.getByRole('navigation', { name: 'You are in' }).locator('li:visible'),
   ).toHaveText(['Missions']);
   await page.keyboard.press('Escape');
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toBeHidden();
+  await expect(page.getByRole('navigation', { name: 'You are in' })).toBeHidden();
 });
 
 test('the bar is navy to the edge and scrolls with the page', async ({ page }) => {
@@ -575,12 +651,14 @@ test('one link per destination: no address twice in the menu, and the page does 
 
 // Audit of 25 Nov 2026, staff-admin-16: at 1440 x 900 the menu ended below the window, so Status was cut and
 // "Collapse menu" was off screen.
-test('at 1440 x 900 the owner menu, down to All Tools and Collapse Menu, is on the first screen with 44 px rows', async ({
+test('at 1440 x 900 the owner and admin menu with Supply, down to All Tools and Collapse Menu, is on the first screen with 44 px rows', async ({
   page,
 }) => {
-  // The owner without Supply and Programmes (twelve rows and three headings, the common case). With every optional row
-  // on (fourteen rows and four headings) the menu is a few rows taller than the window and scrolls with the page.
-  for (const query of ['v41=on&reports=on&role=owner', 'v41=on&reports=on&role=admin']) {
+  // Thirteen rows and three headings (Supply on), no scrolling.
+  for (const query of [
+    'v41=on&supply=on&reports=on&role=owner',
+    'v41=on&supply=on&reports=on&role=admin',
+  ]) {
     const sidebar = await open(page, query, { width: 1440, height: 900 });
     await expect(sidebar.getByLabel('Workspace', { exact: true })).toBeVisible();
     const tools = (await sidebar.getByRole('link', { name: 'All Tools' }).boundingBox())!;
@@ -601,10 +679,11 @@ test('at 1440 x 900 the owner menu, down to All Tools and Collapse Menu, is on t
     for (let index = 1; index < tops.length; index += 1)
       expect(tops[index]![0]!).toBeGreaterThanOrEqual(tops[index - 1]![1]! - 0.5);
   }
-  // With every optional row on, the last row is reached by scrolling the page, and nothing is cut off inside the bar.
+  // With every optional row on (fourteen rows and four headings) All Tools is still on the first screen; Collapse Menu
+  // ends 42 px below it, because 44 px rows, the workspace select and All Workspaces cannot close up further.
   const full = await open(page, `v41=on&${fullQuery}&role=owner`, { width: 1440, height: 900 });
-  await full.getByRole('link', { name: 'All Tools', exact: true }).scrollIntoViewIfNeeded();
-  await expect(full.getByRole('link', { name: 'All Tools', exact: true })).toBeInViewport();
+  const last = (await full.getByRole('link', { name: 'All Tools', exact: true }).boundingBox())!;
+  expect(last.y + last.height).toBeLessThanOrEqual(900);
 });
 
 // Audit of 25 Nov 2026, staff-admin-03: the search listed the old maps, so "helpers" found nothing and "network"

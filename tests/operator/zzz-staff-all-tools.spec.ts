@@ -92,10 +92,14 @@ test('signed in: each place once, lines outside the link names, one h1 and secti
 });
 
 for (const [width, columns] of [
+  [320, 1],
   [390, 1],
   [768, 2],
+  [1024, 2],
+  [1440, 2],
+  [1920, 2],
 ] as const)
-  test(`${width} px: ${columns} column(s), no sideways scroll, 44 px rows, axe clean`, async ({
+  test(`${width} px: ${columns} column(s), no sideways scroll, 44 px rows, axe clean, Tab reaches the rows`, async ({
     page,
   }) => {
     test.setTimeout(300_000);
@@ -120,12 +124,12 @@ for (const [width, columns] of [
       expect(height).toBeGreaterThanOrEqual(44);
     const results = await new AxeBuilder({ page }).analyze();
     expect(results.violations.map((v) => v.id)).toEqual([]);
-    // The keyboard reaches the first row.
-    await page.locator('main .ux-all-tools li > a').first().focus();
-    expect(
-      await page
-        .locator('main .ux-all-tools li > a')
-        .first()
-        .evaluate((el) => getComputedStyle(el).outlineStyle),
-    ).not.toBe('none');
+    // The Tab key walks the rows in order, each with a visible focus ring.
+    const rows = page.locator('main .ux-all-tools li > a');
+    await rows.first().focus();
+    await page.keyboard.press('Tab');
+    await expect(rows.nth(1)).toBeFocused();
+    expect(await rows.nth(1).evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe('none');
+    await page.keyboard.press('Shift+Tab');
+    await expect(rows.first()).toBeFocused();
   });

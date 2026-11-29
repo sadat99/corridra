@@ -333,7 +333,7 @@ describe('the switch', () => {
     );
     // The strip is unconditional: it draws unless the page already draws its own.
     const second = read('components/ux/team-second-level.tsx');
-    expect(second).toContain('if (pageDrawsSegments) return null;');
+    expect(second).toContain('pageDrawsOwnStrip({ deskContext, urls, place })');
     expect(second).toContain('<TeamPageSegments');
     const workspaceBody = read('app/operator/workspace.tsx');
     expect(workspaceBody).toMatch(/\{menuV3 \? null : \(\s*<div className="operator-toolbar">/);

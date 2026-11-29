@@ -43,6 +43,7 @@ function rulesOf(source: string, context: string[] = []): Rule[] {
   return out;
 }
 
+const teamRules = rulesOf(teamNav);
 const leftRules = rulesOf(leftNav);
 const find = (rules: Rule[], selector: string, within?: RegExp) =>
   rules.filter(
@@ -122,6 +123,15 @@ describe('the icon rail gives each icon a full 44 px target', () => {
 });
 
 describe('the staff sidebar is one list of links, with no expander', () => {
+  test('in forced colours the focus ring and the current row use the system Highlight colour', () => {
+    const forced = /^@media \(forced-colors: active\)$/;
+    const ring = only(find(teamRules, 'nav.ux-team-sidebar a:focus-visible', forced));
+    expect(declared(ring, 'outline')).toBe('3px solid Highlight');
+    const current = only(
+      find(teamRules, "nav.ux-team-sidebar[data-menu='staff'] a[aria-current]", forced),
+    );
+    expect(declared(current, 'outline')).toBe('2px solid Highlight');
+  });
   test('the link helper takes an icon, and the staff menu gate, hrefs and headings are as the map says', () => {
     expect(sidebar).toContain('icon: string | null;');
     expect(sidebar).toContain('{icon ? <OperatorIcon name={icon} /> : null}');

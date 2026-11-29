@@ -14,7 +14,8 @@ export const inboxTabIds = [
   'erasure',
   'applications',
   'helpers',
-  // Paid services and Company link requests: owner and admin only, like every Inbox tab, and no counts.
+  // Paid services and Company link requests: the tab panels come from the Inbox lane (Lane 3). The ids are held here so
+  // the menu lights Inbox for them. Owner and admin only, like every Inbox tab, and no counts.
   'services',
   'links',
 ] as const;

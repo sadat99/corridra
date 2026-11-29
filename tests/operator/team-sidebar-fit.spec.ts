@@ -68,6 +68,7 @@ const boxOf = (locator: Locator): Promise<Box> =>
   });
 
 /** The focus ring is 3 px with a 2 px offset: 5 px of room inside the scroller keeps it uncut. */
+const ring = 5;
 const insideWithRing = (box: Box, area: Box) => ({
   top: box.top - area.top,
   bottom: area.bottom - box.bottom,
@@ -109,8 +110,9 @@ test.describe('the phone drawer', () => {
     }
     await expect(last).toBeFocused();
     const room = insideWithRing(await boxOf(last), await boxOf(panel));
-    expect(room.top).toBeGreaterThanOrEqual(0);
-    expect(room.bottom).toBeGreaterThanOrEqual(0);
+    // The documented 5 px of room (a 3 px ring and its 2 px offset) is inside the panel on both sides.
+    expect(room.top).toBeGreaterThanOrEqual(ring);
+    expect(room.bottom).toBeGreaterThanOrEqual(ring);
     await page.keyboard.press('Escape');
     await expect(panel).toHaveAttribute('data-open', 'false');
     await expect(page.locator('[data-leftnav-opener]')).toBeFocused();

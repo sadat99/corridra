@@ -3,13 +3,19 @@
 // "Commercial Work / Missions" or "Business / System Status". It is text, not links: the menu is the one path to a
 // place (no repeated links), and the page title carries the rest. At 1024 px and wider the workspace name leads it, so
 // the person always sees which workspace is open without a second select. It hides below 640 px (shells.css).
+// Its name is "You are in", so a page that draws its own Breadcrumb (the mission and Supply pages) never has two.
 // A place that no menu row holds (the Authenticator, Problem Reports) shows no breadcrumb.
 import { usePathname } from 'next/navigation';
 import { useSyncExternalStore } from 'react';
 import { subscribeToHash } from '../../lib/address-store';
 import { sectionForSlug } from '../../lib/operator-urls';
 import { currentTeamSection } from '../../lib/ux/shells';
-import { menuGroupsFor, menuItemForAddress, type TeamPlaceId } from '../../lib/ux/team-map';
+import {
+  menuGroupsFor,
+  menuItemForAddress,
+  menuItemIsOwnPage,
+  type TeamPlaceId,
+} from '../../lib/ux/team-map';
 import {
   readServerTeamContext,
   readTeamContext,
@@ -70,6 +76,8 @@ export function TeamBreadcrumb() {
     .map((group) => ({ group, item: group.items.find((item) => item.key === lit) }))
     .find((entry) => entry.item);
   if (!found?.item) return null;
+  // "page" only where the row's own address is open (the sidebar's test); a segment or a page inside it is a location.
+  const own = menuItemIsOwnPage(found.item, role, place, pathname);
   const workspace = (switcher?.workspaces ?? workspaces).find(
     (entry) => entry.id === (switcher?.current ?? tenant),
   )?.name;
@@ -82,7 +90,7 @@ export function TeamBreadcrumb() {
   return (
     <nav
       className="ux-team-breadcrumb"
-      aria-label="Breadcrumb"
+      aria-label="You are in"
       lang={locale !== 'en' ? 'en' : undefined}
     >
       <ol>
@@ -90,7 +98,7 @@ export function TeamBreadcrumb() {
           <li
             key={part.key}
             data-part={part.key}
-            aria-current={index === parts.length - 1 ? 'page' : undefined}
+            aria-current={index === parts.length - 1 ? (own ? 'page' : 'location') : undefined}
           >
             {part.text}
           </li>

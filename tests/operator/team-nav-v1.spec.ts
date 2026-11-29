@@ -87,7 +87,7 @@ test('the navy bar keeps white text and icons in every state, and in the collaps
     // Current item, a plain item, a hovered item, an Admin summary: at least 3:1 for icons, 4.5:1 for text.
     const selectors = [
       '#workspace-navigation a[aria-current]',
-      '#workspace-navigation li:nth-child(3) a',
+      '#workspace-navigation a:not([aria-current])',
     ];
     for (const selector of selectors)
       expect(await contrast(page, selector), `${width} ${selector}`).toBeGreaterThanOrEqual(4.5);

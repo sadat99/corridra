@@ -4,18 +4,21 @@ import { sectionForSlug } from '../../apps/web/lib/operator-urls';
 import { startMenuFixture } from './team-menu-v3-fixture';
 
 // The browser side of the per-role reach baseline (tests/integration/option-d-staff-reach.test.ts). For each role the
-// real sidebar, the real account menu and the real segment strip are read in a browser, every address is turned into
-// the place it opens, and that set must sit inside what the role reached on menu v3 (the frozen baseline): the new
-// shell reaches nothing a role could not already reach. (The All Tools page is built on the server and is held
-// against the same baseline by the integration test and by zzz-staff-all-tools.spec.ts.)
+// real sidebar, the segment strip of every page it reaches, the All Tools page and the account menu are read in a
+// browser (the menu fixture, with the real stylesheets and components, section addresses on, the team desk switch
+// off so the shell draws the strips). Every address becomes the place it opens; together with the links inside the
+// page bodies (a fixed table, the same before and after) the set must EQUAL what the role reached on menu v3. The
+// pages themselves are not mounted here, so the direct-link refusals are asserted by workspace.spec.ts and
+// zzz-staff-direct-links.spec.ts against the real server.
 const before: Record<string, string[]> = JSON.parse(
   readFileSync('tests/integration/fixtures/option-d-reach-before.json', 'utf8'),
 );
 const full = 'supply=on&reports=on&programmes=on&owner=on&issuer=on';
 const baseline = (role: string) =>
-  new Set(
-    before[`${role} | supply problemReports ownerPage programmeApplications invoiceIssuer`] ?? [],
-  );
+  [
+    ...(before[`${role} | supply problemReports ownerPage programmeApplications invoiceIssuer`] ??
+      []),
+  ].sort();
 
 let fixture: Awaited<ReturnType<typeof startMenuFixture>>;
 test.beforeAll(async () => {
@@ -39,37 +42,88 @@ function placeOf(href: string): string {
   throw new Error('unclassified address ' + href);
 }
 
-async function hrefsOf(page: Page, role: string) {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto(`${fixture.origin}/operator?v41=on&role=${role}&${full}`);
+/** Links inside the page bodies, which this phase does not touch: the same table as the integration test. */
+function inPage(place: string, role: string): string[] {
+  switch (place) {
+    case 'workspace-missions':
+      return ['mission-page'];
+    case 'workspace-network':
+      return ['network-tasks'];
+    case 'supply':
+      return ['supply-dnc', 'supply-mission', 'supply-candidate'];
+    case 'inbox':
+      return ['inbox:erasure', 'inbox:helpers', 'inbox:reports', 'inbox:applications'];
+    case 'owner':
+      return role === 'owner' ? ['invoice-issuer'] : [];
+    default:
+      return [];
+  }
+}
+
+const hrefsIn = (page: Page, selector: string) =>
+  page
+    .locator(`${selector} a[href]`)
+    .evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''));
+
+async function openPage(page: Page, role: string, path: string) {
+  await page.goto(`${fixture.origin}${path}?role=${role}&urls=on&${full}`);
   await expect(page.locator('#workspace-navigation')).toBeVisible();
-  const read = (selector: string) =>
-    page
-      .locator(`${selector} a[href]`)
-      .evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''));
-  const sidebar = (await read('#workspace-navigation')).filter((href) =>
-    href.startsWith('/operator'),
-  );
+}
+
+async function reach(page: Page, role: string) {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const found = new Set<string>(['home']);
+  const hrefsOfPage = async (path: string) => {
+    await openPage(page, role, path);
+    const sidebar = (await hrefsIn(page, '#workspace-navigation')).filter((href) =>
+      href.startsWith('/operator'),
+    );
+    const strip = await hrefsIn(page, '.ux-desk-segments');
+    const tools = await hrefsIn(page, '.ux-all-tools');
+    return [...sidebar, ...strip, ...tools];
+  };
+  const seen = new Set<string>();
+  const queue = ['/operator', '/operator/all-tools'];
+  while (queue.length > 0) {
+    const path = queue.shift()!;
+    if (seen.has(path)) continue;
+    seen.add(path);
+    for (const href of await hrefsOfPage(path)) {
+      const place = placeOf(href);
+      found.add(place);
+      const next = new URL(href, 'https://corridra.test').pathname;
+      // Walk the pages the fixture can draw a strip for: the sections and the owner page.
+      if (
+        /^\/operator\/[a-z-]+$/.test(next) &&
+        !['/operator/supply', '/operator/inbox'].includes(next)
+      )
+        queue.push(next);
+    }
+  }
+  // The account menu (opened once; it is the same on every page).
+  await openPage(page, role, '/operator');
   await page.getByRole('button', { name: 'Account menu' }).click();
-  // The account menu also holds public pages (help, the website): only staff addresses are places.
-  const account = (await read('[role="menu"]')).filter((href) => href.startsWith('/operator'));
+  for (const href of (await hrefsIn(page, '[role="menu"]')).filter((entry) =>
+    entry.startsWith('/operator'),
+  ))
+    found.add(placeOf(href));
   await page.keyboard.press('Escape');
-  return [...sidebar, ...account];
+  for (const place of [...found]) for (const more of inPage(place, role)) found.add(more);
+  found.delete('all-tools');
+  return [...found].sort();
 }
 
 for (const role of ['owner', 'admin', 'operator', 'reviewer', 'viewer'])
-  test(`${role}: the sidebar and the account menu open nothing the role could not reach before`, async ({
+  test(`${role}: the sidebar, the strips, All Tools and the account menu reach exactly what the role reached before`, async ({
     page,
   }) => {
-    const allowed = baseline(role);
-    const places = (await hrefsOf(page, role))
-      .map(placeOf)
-      .filter((place) => place !== 'all-tools');
-    expect(places.length).toBeGreaterThan(4);
-    for (const place of places) expect(allowed.has(place), `${role} ${place}`).toBe(true);
+    test.setTimeout(120_000);
+    const reached = await reach(page, role);
+    expect(reached.length).toBeGreaterThan(4);
+    expect(reached).toEqual(baseline(role));
   });
 
-test('every old address of a section is still a section address (the 18 words and the # links)', () => {
+test('every old address of a section is still a section address (the 18 words)', () => {
   for (const word of [
     'missions',
     'research',

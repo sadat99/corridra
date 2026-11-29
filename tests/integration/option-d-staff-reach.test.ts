@@ -3,7 +3,11 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { sectionForSlug } from '../../apps/web/lib/operator-urls';
 import { workspaceSections } from '../../apps/web/lib/workspace-navigation';
-import { deskSegmentsFor, type DeskPlaceId } from '../../apps/web/lib/ux/page-pattern';
+import {
+  deskSegmentsFor,
+  pageDrawsOwnStrip,
+  type DeskPlaceId,
+} from '../../apps/web/lib/ux/page-pattern';
 import * as teamMapModule from '../../apps/web/lib/ux/team-map';
 import { canOpenInbox } from '../../apps/web/lib/ux/team-inbox';
 
@@ -408,4 +412,33 @@ describe('All Tools lists every permitted place once, for every role', () => {
         expect(new Set(hrefs).size).toBe(hrefs.length);
         for (const row of rows) expect(row.line.length, row.id).toBeGreaterThan(0);
       });
+});
+
+describe('the segment strip is drawn by the shell wherever the page did not draw its own', () => {
+  // The workspace header draws the strip only with the team desk context on AND section addresses on; the owner page
+  // draws it with the context on. Any other combination, such as the context on with section addresses off, left a
+  // grouped place with no strip at all when the shell inferred it from the context alone.
+  it('covers every combination of the context, section addresses and a grouped place', () => {
+    const grouped: DeskPlaceId[] = [
+      'workspace-research',
+      'ops-health',
+      'workspace-audit',
+      'workspace-settings',
+    ];
+    for (const place of grouped) {
+      expect(pageDrawsOwnStrip({ deskContext: false, urls: true, place })).toBe(false);
+      expect(pageDrawsOwnStrip({ deskContext: false, urls: false, place })).toBe(false);
+      expect(pageDrawsOwnStrip({ deskContext: true, urls: true, place })).toBe(true);
+      // The case that was missed: context on, section addresses off. The shell draws the strip.
+      expect(pageDrawsOwnStrip({ deskContext: true, urls: false, place })).toBe(false);
+    }
+    expect(pageDrawsOwnStrip({ deskContext: true, urls: false, place: 'owner' })).toBe(true);
+  });
+  it('the strip the shell draws is the same strip for every role', () => {
+    for (const role of roles)
+      for (const urls of [true, false]) {
+        const strip = deskSegmentsFor('workspace-research', role, { urls, ownerPage: true });
+        expect(strip.segments.length === 0 || strip.label === 'Companies pages').toBe(true);
+      }
+  });
 });
