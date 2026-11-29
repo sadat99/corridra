@@ -85,7 +85,8 @@ export const lane2En = {
   'ws2.assign.owner': 'New owner',
   'ws2.assign.ownerPick': 'Choose a person',
   'ws2.assign.reason': 'Reason',
-  'ws2.assign.reasonHint': '10 to 500 characters. Everyone who can see the mission can read it.',
+  'ws2.assign.reasonHint':
+    '10 to 500 characters, on one line. Everyone who can see the mission can read it.',
   'ws2.assign.submit': 'Assign Missions',
   'ws2.assign.needOne': 'Choose at least one mission.',
   'ws2.assign.needOwner': 'Choose the new owner.',
@@ -95,6 +96,8 @@ export const lane2En = {
   'ws2.assign.denied': 'Only an owner or admin can assign missions in bulk.',
   'ws2.assign.notInstalled': 'Team assignment is not installed yet. Nothing was changed.',
   'ws2.assign.failed': 'The assignment could not be sent. Nothing was changed. Try again.',
+  'ws2.assign.noAnswer':
+    'No answer came back, so the result is not known. Send it again: it will not be applied twice.',
   'ws2.assign.resultTitle': 'Result for each mission',
   'ws2.assign.outcome.ASSIGNED': 'Assigned',
   'ws2.assign.outcome.STALE': 'Not assigned: someone changed it. Refresh and try again.',
@@ -109,7 +112,7 @@ export const lane2En = {
   'ws2.room.commitmentNone': 'No commitment set.',
   'ws2.room.setCommitment': 'Set Commitment',
   'ws2.room.commitmentLead':
-    'The commitment is the latest time this mission is promised. While it is set, no due date may be later than it.',
+    'The commitment is the latest time this mission is promised. While it is set, the due date cannot be moved later than it. A due date already later stays and shows as past the commitment.',
   'ws2.room.commitmentAt': 'Commitment time',
   'ws2.room.commitmentNeedTime': 'Choose a time in the future, at most one year ahead.',
   'ws2.room.commitmentSaved': 'Commitment saved.',
@@ -128,10 +131,12 @@ export const lane2En = {
   'ws2.room.nextActionNeedWords': 'Write the next action in 3 to 300 characters.',
   'ws2.room.nextActionNeedDue': 'Choose the due date.',
   'ws2.room.nextActionReasonHint':
-    '3 to 500 characters. Everyone who can see the mission can read it.',
+    '3 to 500 characters, on one line. Everyone who can see the mission can read it.',
   'ws2.room.nextActionNeedReason': 'Write a reason of at least 3 characters.',
   'ws2.room.save': 'Save',
   'ws2.room.saveFailed': 'This could not be saved. Nothing was changed. Try again.',
+  'ws2.room.noAnswer':
+    'No answer came back, so the result is not known. Save again: it will not be applied twice.',
   'ws2.room.historyAssignment': 'Assignments, commitments and next actions',
   'ws2.room.historyNotInstalled':
     'Team assignment is not installed yet, so there is no history of it.',

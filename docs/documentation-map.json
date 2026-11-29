@@ -1761,7 +1761,7 @@
     {
       "path": "docs/adr/0094-team-assignment-targets-freshness-and-quote-amendments.md",
       "classification": "Architecture decision",
-      "use": "Proposed 29 Nov 2026 for Option D rows 8, 9, 10, 12, 14 and 17: unassigned is not overdue (intake placeholder flag), owner and admin bulk assignment with an exact result per mission, versioned service targets and next actions, count-only Today reads with the five-minute check kept for bodies and actions; D1 to D4 built in Lane 2 PR 2 (operator-assignment installer module 0001, not installed); D5 combined reply and stage move and D6 consented accepted-quote changes decided and built in PR 3"
+      "use": "Proposed 29 Nov 2026 for Option D rows 8, 9, 10, 12, 14 and 17: unassigned is not overdue (intake placeholder flag), owner and admin bulk assignment with an exact result per mission, versioned service targets and next actions, count-only Today reads with the five-minute check kept for bodies and actions; D1 to D4 built in Lane 2 PR 2 (operator-assignment installer module 0001, not installed); D5 combined reply and stage move and D6 consented accepted-quote changes decided, to be built in PR 3"
     },
     {
       "path": "docs/revamp/specs/route-pack-editor.md",

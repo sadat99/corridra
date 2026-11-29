@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { randomUUID } from 'node:crypto';
 import { DomainError, stepUpRequired } from '../../packages/domain/src/index';
 
 // Option D Lane 2, PR 2 (ADR-094): the real route handlers of /api/team-today (with the assignment reads) and
@@ -38,6 +39,7 @@ const installedCounts = {
 function services(patch: Record<string, unknown> = {}, role = 'owner') {
   return {
     ready: Promise.resolve(),
+    config: { APP_ORIGIN: 'http://corridra.test' },
     provider: { getSession: async () => ({ token: 'session-token' }) },
     access: {
       tenants: spy('tenants', [{ id: tenant, name: 'Sample', role }]),
@@ -113,10 +115,18 @@ const ask = async (view: string) =>
     )
   ).json()) as Answer;
 const items = (answer: Answer) => Object.values(answer.groups).flat();
-const post = (action: string, body: unknown) =>
+const post = (
+  action: string,
+  body: unknown,
+  headers: Record<string, string> = {
+    origin: 'http://corridra.test',
+    'content-type': 'application/json',
+  },
+) =>
   assignment.POST(
     new Request(`http://corridra.test/api/team-assignment/${action}`, {
       method: 'POST',
+      headers,
       body: typeof body === 'string' ? body : JSON.stringify(body),
     }),
     { params: Promise.resolve({ action }) },
@@ -201,6 +211,25 @@ describe('/api/team-assignment', () => {
     expect(r.status).toBe(401);
     expect(calls).toEqual([]);
     expect(r.headers.get('cache-control')).toBe('no-store');
+  });
+
+  test('another origin or a body that is not JSON is refused before any write', async () => {
+    const write = { tenant, commandId: randomUUID(), missionId: missionA, expectedVersion: 1 };
+    for (const action of ['bulk', 'target', 'next-action']) {
+      const elsewhere = await post(action, write, {
+        origin: 'https://other.corridra.test',
+        'content-type': 'application/json',
+      });
+      expect(elsewhere.status).toBe(403);
+      expect(await elsewhere.json()).toMatchObject({ error: 'Request origin is not allowed' });
+      expect((await post(action, write, { 'content-type': 'application/json' })).status).toBe(403);
+      const form = await post(action, write, {
+        origin: 'http://corridra.test',
+        'content-type': 'text/plain',
+      });
+      expect(form.status).toBe(415);
+    }
+    expect(calls).toEqual([]);
   });
 
   test('a malformed, oversize or unknown request answers before any write', async () => {

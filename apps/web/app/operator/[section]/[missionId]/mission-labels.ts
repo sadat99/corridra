@@ -106,23 +106,24 @@ type HandoverSource = {
   reason: string;
   created_at: string;
   actor_id?: string;
-  details: { ownerId: string };
+  action?: string;
+  details: { ownerId?: string; previousOwnerId?: string };
 };
 
 /**
  * The latest change of owner, read from the append-only command history (newest first). The reason the
  * person gave for that command is the hand-over note. Returns null while the owner never changed.
+ * Rows that name no owner (a commitment or a next-action change, ADR-094) are passed over, and a bulk
+ * assignment names the owner before it, so it is a hand-over even as the mission's first recorded command.
  */
 export function latestHandover<T extends HandoverSource>(history: T[]) {
-  for (let i = 0; i < history.length - 1; i += 1) {
-    const next = history[i];
-    const before = history[i + 1];
-    if (
-      next.details?.ownerId &&
-      before.details?.ownerId &&
-      next.details.ownerId !== before.details.ownerId
-    )
-      return { entry: next, fromOwnerId: before.details.ownerId, toOwnerId: next.details.ownerId };
+  const owned = history.filter((h) => h.details?.ownerId);
+  for (let i = 0; i < owned.length; i += 1) {
+    const next = owned[i];
+    const toOwnerId = next.details.ownerId!;
+    const fromOwnerId =
+      next.action === 'bulk_assign' ? next.details.previousOwnerId : owned[i + 1]?.details.ownerId;
+    if (fromOwnerId && fromOwnerId !== toOwnerId) return { entry: next, fromOwnerId, toOwnerId };
   }
   return null;
 }

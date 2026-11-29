@@ -115,6 +115,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ act
   const headers = { 'Cache-Control': 'no-store', 'X-Corridra-Request-ID': randomUUID() };
   try {
     const { s, identity } = await session(request);
+    // Same origin and JSON rules as the rest of the team API: a page on another origin cannot write here.
+    if (request.headers.get('origin') !== new URL(s.config.APP_ORIGIN).origin)
+      throw new DomainError('Request origin is not allowed', 403);
+    if (!request.headers.get('content-type')?.startsWith('application/json'))
+      throw new DomainError('JSON required', 415);
     const { action } = await params;
     if (!['bulk', 'target', 'next-action'].includes(action))
       throw new DomainError('Not found', 404);

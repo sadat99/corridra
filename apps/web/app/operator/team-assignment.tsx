@@ -11,6 +11,7 @@ import { DateTimeInput } from '../../components/ux/date-time-input';
 import { formatDateTime } from '../../lib/ux/format';
 import { isStepUpResponse, sendWithStepUp, stepUpKeptMessage } from '../../lib/ux/step-up';
 import { w, type Lane2Key } from '../../lib/i18n/ws/ws-lane2';
+import { roleNames } from './workspace-controls';
 import './team-assignment.css';
 
 export type AssignCandidate = { id: string; version: number; title: string; owner: string | null };
@@ -65,6 +66,7 @@ export function BulkAssign({
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
   const [problem, setProblem] = useState<Lane2Key | null>(null);
+  const ids = useId();
   const [result, setResult] = useState<BulkAssignResult | null>(null);
   // One command id per exact input, so a retry after a failure or a code check can never apply twice.
   const command = useRef<{ key: string; id: string } | null>(null);
@@ -118,7 +120,7 @@ export function BulkAssign({
       // The lists are read again when the result is closed, so the result stays on screen until then.
       setResult((await response.json()) as BulkAssignResult);
     } catch {
-      setNotice({ kind: 'alert', text: w('ws2.assign.failed') });
+      setNotice({ kind: 'alert', text: w('ws2.assign.noAnswer') });
     } finally {
       setBusy(false);
     }
@@ -202,6 +204,8 @@ export function BulkAssign({
               {w('ws2.assign.owner')}
               <select
                 value={owner}
+                aria-invalid={problem === 'ws2.assign.needOwner' || undefined}
+                aria-describedby={problem === 'ws2.assign.needOwner' ? `${ids}-problem` : undefined}
                 onChange={(e) => {
                   setOwner(e.currentTarget.value);
                   setProblem(null);
@@ -210,7 +214,7 @@ export function BulkAssign({
                 <option value="">{w('ws2.assign.ownerPick')}</option>
                 {owners.map((o) => (
                   <option key={o.user_id} value={o.user_id}>
-                    {o.name} · {o.role}
+                    {o.name} · {roleNames[o.role] ?? o.role}
                   </option>
                 ))}
               </select>
@@ -221,15 +225,23 @@ export function BulkAssign({
                 value={reason}
                 minLength={10}
                 maxLength={500}
+                aria-invalid={problem === 'ws2.assign.needReason' || undefined}
+                aria-describedby={
+                  problem === 'ws2.assign.needReason'
+                    ? `${ids}-reason ${ids}-problem`
+                    : `${ids}-reason`
+                }
                 onChange={(e) => {
                   setReason(e.currentTarget.value);
                   setProblem(null);
                 }}
               />
-              <span className="guide-hint">{w('ws2.assign.reasonHint')}</span>
             </label>
+            <p className="guide-hint" id={`${ids}-reason`}>
+              {w('ws2.assign.reasonHint')}
+            </p>
             {problem && (
-              <p role="alert" className="ux-error-summary">
+              <p role="alert" className="ux-error-summary" id={`${ids}-problem`}>
                 {w(problem)}
               </p>
             )}
@@ -269,18 +281,25 @@ export function CommitmentForm({
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
+  // The field a message concerns carries the red edge (UI/UX.v4 error banner); hints are linked by id.
+  const [invalid, setInvalid] = useState<'at' | 'reason' | null>(null);
+  const hint = useId();
   const command = useRef<{ key: string; id: string } | null>(null);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
     if (!at || Date.parse(at) <= Date.now()) {
-      setNotice({ kind: 'alert', text: w('ws2.room.commitmentNeedTime') });
+      // The time field shows its own message beside it.
+      setInvalid('at');
+      setNotice(null);
       return;
     }
     if (reason.trim().length < 10) {
+      setInvalid('reason');
       setNotice({ kind: 'alert', text: w('ws2.assign.needReason') });
       return;
     }
+    setInvalid(null);
     const key = JSON.stringify([target.version, at, reason.trim()]);
     if (command.current?.key !== key) command.current = { key, id: crypto.randomUUID() };
     setBusy(true);
@@ -314,7 +333,7 @@ export function CommitmentForm({
       }
       onSaved(w('ws2.room.commitmentSaved'));
     } catch {
-      setNotice({ kind: 'alert', text: w('ws2.room.saveFailed') });
+      setNotice({ kind: 'alert', text: w('ws2.room.noAnswer') });
     } finally {
       setBusy(false);
     }
@@ -326,18 +345,40 @@ export function CommitmentForm({
         {w('ws2.room.commitment')}:{' '}
         {target.targetAt ? formatDateTime(target.targetAt) : w('ws2.room.commitmentNone')}
       </p>
-      <DateTimeInput label={w('ws2.room.commitmentAt')} value={at} onChange={setAt} required />
+      <DateTimeInput
+        label={w('ws2.room.commitmentAt')}
+        value={at}
+        onChange={(value) => {
+          setAt(value);
+          if (invalid === 'at') setInvalid(null);
+        }}
+        error={invalid === 'at' ? w('ws2.room.commitmentNeedTime') : undefined}
+        required
+      />
       <label className="field">
         {w('ws2.assign.reason')}
         <textarea
           value={reason}
           maxLength={500}
-          onChange={(e) => setReason(e.currentTarget.value)}
+          aria-invalid={invalid === 'reason' || undefined}
+          aria-describedby={
+            invalid === 'reason' ? `${hint}-reason ${hint}-error` : `${hint}-reason`
+          }
+          onChange={(e) => {
+            setReason(e.currentTarget.value);
+            if (invalid === 'reason') setInvalid(null);
+          }}
         />
-        <span className="guide-hint">{w('ws2.assign.reasonHint')}</span>
       </label>
+      <p className="guide-hint" id={`${hint}-reason`}>
+        {w('ws2.assign.reasonHint')}
+      </p>
       {notice && (
-        <p role={notice.kind} className={notice.kind === 'alert' ? 'ux-error-summary' : undefined}>
+        <p
+          id={`${hint}-error`}
+          role={notice.kind}
+          className={notice.kind === 'alert' ? 'ux-error-summary' : undefined}
+        >
           {notice.text}
         </p>
       )}
@@ -370,6 +411,8 @@ export function NextActionForm({
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
+  // The field the message concerns carries the red edge and points at the message (UI/UX.v4 error banner).
+  const [invalid, setInvalid] = useState<'words' | 'due' | 'reason' | null>(null);
   const command = useRef<{ key: string; id: string } | null>(null);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -383,8 +426,20 @@ export function NextActionForm({
           : reason.trim().length < 3
             ? 'ws2.room.nextActionNeedReason'
             : null;
+    setInvalid(
+      missing === 'ws2.room.nextActionNeedWords'
+        ? 'words'
+        : missing === 'ws2.room.nextActionNeedDue'
+          ? 'due'
+          : missing
+            ? 'reason'
+            : null,
+    );
     if (missing) {
-      setNotice({ kind: 'alert', text: w(missing) });
+      // The date field shows its own message beside it; the others use the form's banner.
+      setNotice(
+        missing === 'ws2.room.nextActionNeedDue' ? null : { kind: 'alert', text: w(missing) },
+      );
       return;
     }
     const key = JSON.stringify([current.version, words.trim(), due, reason.trim()]);
@@ -421,7 +476,7 @@ export function NextActionForm({
       }
       onSaved(w('ws2.room.nextActionSaved'));
     } catch {
-      setNotice({ kind: 'alert', text: w('ws2.room.saveFailed') });
+      setNotice({ kind: 'alert', text: w('ws2.room.noAnswer') });
     } finally {
       setBusy(false);
     }
@@ -439,28 +494,51 @@ export function NextActionForm({
           value={words}
           minLength={3}
           maxLength={300}
-          aria-describedby={`${hint}-words`}
-          onChange={(e) => setWords(e.currentTarget.value)}
+          aria-invalid={invalid === 'words' || undefined}
+          aria-describedby={invalid === 'words' ? `${hint}-words ${hint}-error` : `${hint}-words`}
+          onChange={(e) => {
+            setWords(e.currentTarget.value);
+            if (invalid === 'words') setInvalid(null);
+          }}
         />
       </label>
       <p className="guide-hint" id={`${hint}-words`}>
         {w('ws2.room.nextActionHint')}
       </p>
-      <DateTimeInput label={w('ws2.room.nextActionDue')} value={due} onChange={setDue} required />
+      <DateTimeInput
+        label={w('ws2.room.nextActionDue')}
+        value={due}
+        onChange={(value) => {
+          setDue(value);
+          if (invalid === 'due') setInvalid(null);
+        }}
+        error={invalid === 'due' ? w('ws2.room.nextActionNeedDue') : undefined}
+        required
+      />
       <label className="field">
         {w('ws2.assign.reason')}
         <textarea
           value={reason}
           maxLength={500}
-          aria-describedby={`${hint}-reason`}
-          onChange={(e) => setReason(e.currentTarget.value)}
+          aria-invalid={invalid === 'reason' || undefined}
+          aria-describedby={
+            invalid === 'reason' ? `${hint}-reason ${hint}-error` : `${hint}-reason`
+          }
+          onChange={(e) => {
+            setReason(e.currentTarget.value);
+            if (invalid === 'reason') setInvalid(null);
+          }}
         />
       </label>
       <p className="guide-hint" id={`${hint}-reason`}>
         {w('ws2.room.nextActionReasonHint')}
       </p>
       {notice && (
-        <p role={notice.kind} className={notice.kind === 'alert' ? 'ux-error-summary' : undefined}>
+        <p
+          id={`${hint}-error`}
+          role={notice.kind}
+          className={notice.kind === 'alert' ? 'ux-error-summary' : undefined}
+        >
           {notice.text}
         </p>
       )}

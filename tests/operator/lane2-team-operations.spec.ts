@@ -221,7 +221,7 @@ test.describe('Team Operations with team assignment', () => {
     await dialog.getByRole('button', { name: 'Assign Missions' }).click();
     await expect(dialog.getByRole('alert')).toHaveText('Choose the new owner.');
     expect(sent).toHaveLength(0);
-    await dialog.getByLabel('New owner').selectOption({ label: 'Sample Ravi · operator' });
+    await dialog.getByLabel('New owner').selectOption({ label: 'Sample Ravi · Operator' });
     await dialog.getByLabel('Reason').fill('Hand intake missions to Ravi');
     await page.screenshot({ path: `${shots}/bulk-assign-form-390.png` });
     await dialog.getByRole('button', { name: 'Assign Missions' }).click();
@@ -266,7 +266,7 @@ test.describe('Team Operations with team assignment', () => {
     await exceptions(page).click();
     await page.getByRole('button', { name: 'Assign Missions' }).click();
     const dialog = page.getByRole('dialog', { name: 'Assign Missions' });
-    await dialog.getByLabel('New owner').selectOption({ label: 'Sample Ana · owner' });
+    await dialog.getByLabel('New owner').selectOption({ label: 'Sample Ana · Owner' });
     await dialog.getByLabel('Reason').fill('Assign these to the owner');
     await dialog.getByRole('button', { name: 'Assign Missions' }).click();
     await expect(dialog.getByRole('alert')).toHaveText(
@@ -525,10 +525,17 @@ test.describe('the mission room with team assignment', () => {
     await expect(dialog.getByRole('alert')).toHaveText(
       'Write the next action in 3 to 300 characters.',
     );
+    // The field the message concerns is marked and points at it.
+    await expect(words).toHaveAttribute('aria-invalid', 'true');
+    await expect(words).toHaveAccessibleDescription(
+      '3 to 300 characters. Write the next action in 3 to 300 characters.',
+    );
     await words.fill('Send the machine list');
+    await expect(words).not.toHaveAttribute('aria-invalid', 'true');
     await dialog.getByLabel('Reason').fill('ok');
     await dialog.getByRole('button', { name: 'Save' }).click();
     await expect(dialog.getByRole('alert')).toHaveText('Write a reason of at least 3 characters.');
+    await expect(dialog.getByLabel('Reason')).toHaveAttribute('aria-invalid', 'true');
     await expect(words).toHaveValue('Send the machine list');
     expect(sent).toHaveLength(0);
     await dialog.getByLabel('Reason').fill('After the call');
