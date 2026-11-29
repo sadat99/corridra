@@ -10,8 +10,8 @@ import { wsLane3En as words } from '../../../lib/i18n/ws/ws-lane3';
 import { ErasureQueue } from '../erasure-queue';
 import { HelperInterestList } from '../helper-interest-list';
 import { ProblemReportQueue } from '../problem-report-queue';
-import { CompanyLinkReview } from '../company-link-review';
 import { ProgrammeApplicationQueue } from '../programme-application-queue';
+import { CompanyLinksTab } from './company-links-tab';
 import { InboxCheckProvider } from './inbox-check';
 import { inboxTabOrder, type InboxTabKey } from './inbox-tabs';
 import { ServiceRequestsTab } from './service-requests-tab';
@@ -98,7 +98,7 @@ export function InboxLists({
     links: {
       id: 'links',
       label: words['l3.inbox.links'],
-      panel: <CompanyLinkReview tenant={tenant} tabbed />,
+      panel: <CompanyLinksTab tenant={tenant} />,
     },
   };
   const tabs: SubTab[] = inboxTabOrder({
