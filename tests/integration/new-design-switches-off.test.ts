@@ -133,7 +133,8 @@ describe('customer account v18 switch', () => {
     expect(() => hub()).toThrow('notFound');
     await expect(businesses()).rejects.toThrow('notFound');
     delete process.env.CORRIDRA_UX_ACCOUNT_V18;
-    expect(render(hub())).toContain('data-title="Delegations"');
+    // The canvas title (customer account v18 Delegations, gap spec 8.1) has its full stop.
+    expect(render(hub())).toContain('data-title="Delegations."');
   });
   it('Request assistance explains the three steps and says plainly that sending is not available yet', async () => {
     const { default: assist } = await load('app/account/delegations/assist/page.tsx');

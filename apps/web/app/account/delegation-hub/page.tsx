@@ -1,18 +1,17 @@
-import '../../../components/ux/row-list.css';
-import '../calm-lists.css';
-import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { Suspense } from 'react';
+import { notFound, redirect } from 'next/navigation';
 import { customerParticipantsEnabled } from '@corridra/auth/customer-participants';
 import { customerProgrammesEnabled } from '@corridra/auth/customer-programmes';
-import { AccountSection, AccountWord } from '../../../components/ux/account-word';
-import type { MessageKey } from '../../../lib/i18n/messages';
+import { readNeonAuthConfig } from '@corridra/config';
 import { CustomerShell } from '../../../components/customer-shell';
+import { neonAuth } from '../../../lib/neon-auth';
 import { uxSwitchOn } from '../../../lib/ux-switches';
+import { delegationsHelper, delegationsTitle } from '../frame-copy';
+import { DelegationCards } from './delegation-cards';
+import { DelegationList } from './delegation-list';
+import { readDelegations } from './read-delegations';
+import './delegation-hub.css';
 
-// The catalogue keys these words use, written whole so the catalogue usage check finds each one.
-const WORDS = {
-  soon: 'home.v44.acct.soon',
-} as const;
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 export const metadata = {
@@ -20,83 +19,55 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 
-type Choice = {
-  title: MessageKey;
-  words: MessageKey;
-  href?: string;
-  action: MessageKey | null;
-  /** Plain words for an action the catalogue has no key for. */
-  actionText?: string;
-};
+/**
+ * The person's delegations, read after the cards are drawn, so nothing above waits for the reads. The person is checked
+ * here (the cards need nobody): a page that cannot check the account still shows the three ways in and no list.
+ */
+async function Delegations() {
+  const issuer = readNeonAuthConfig()?.NEON_AUTH_BASE_URL;
+  const session = issuer
+    ? await neonAuth()
+        ?.getSession({ query: { disableCookieCache: true } })
+        .catch(() => null)
+    : null;
+  if (!issuer || !session || session.error) return null;
+  if (!session.data?.user)
+    redirect(`/signin?next=${encodeURIComponent('/account/delegation-hub')}`);
+  const read = await readDelegations(session.data.user.id, issuer);
+  return (
+    <DelegationList
+      rows={read.rows}
+      organisePartial={read.organisePartial}
+      participatePartial={read.participatePartial}
+      unread={read.unread}
+    />
+  );
+}
 
 /**
- * Delegations (customer account v18): one page for the three things a person does with a delegation. Organise and
- * Participate open the pages that already exist; Ask Corridra to Run One opens Request assistance, which explains
- * the steps and says plainly that sending the request is not available yet (ADR-096), never a link that does nothing.
+ * Delegations (customer account v18): one page for the three things a person does with a delegation, then the
+ * delegations they organise and take part in. Organise and Participate open the pages that already exist; Request
+ * assistance explains the steps and says plainly that sending the request is not available yet (ADR-096).
  */
 export default function Page() {
   // Customer account v18 (live by default); set to "false", this page does not exist, as before.
   if (!uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18')) notFound();
-  const choices: Choice[] = [
-    {
-      title: 'home.v44.acct.del.organise',
-      words: 'home.v44.acct.del.organise.note',
-      href: customerProgrammesEnabled() ? '/account/delegations/organise' : undefined,
-      action: 'home.v44.acct.del.organise.open',
-    },
-    {
-      title: 'home.v44.acct.del.participate',
-      words: 'home.v44.acct.del.participate.note',
-      href: customerParticipantsEnabled() ? '/account/delegations' : undefined,
-      action: 'home.v44.acct.del.participate.open',
-    },
-    {
-      title: 'home.v44.acct.del.run',
-      words: 'home.v44.acct.del.run.note',
-      href: '/account/delegations/assist',
-      action: null,
-      actionText: 'Read how it works',
-    },
-  ];
   return (
-    <CustomerShell tab="delegations" eyebrow="DELEGATIONS" title="Delegations">
-      <AccountSection k="home.v44.nav.delegations" className="ux-rows guide-area">
-        <ul>
-          {choices.map((choice) => (
-            <li key={choice.title} className="ux-row">
-              {choice.href ? (
-                <Link prefetch={false} className="ux-row-link" href={choice.href}>
-                  <span className="ux-row-title">
-                    <AccountWord k={choice.title} />
-                  </span>
-                  <span className="ux-row-cell">
-                    <AccountWord k={choice.words} />
-                  </span>
-                  <span className="ux-row-cell">
-                    {choice.action ? (
-                      <AccountWord k={choice.action} />
-                    ) : (
-                      (choice.actionText ?? null)
-                    )}
-                  </span>
-                </Link>
-              ) : (
-                <div className="ux-row-link" aria-disabled="true">
-                  <span className="ux-row-title">
-                    <AccountWord k={choice.title} />
-                  </span>
-                  <span className="ux-row-cell">
-                    <AccountWord k={choice.words} />
-                  </span>
-                  <span className="ux-badge">
-                    <AccountWord k={WORDS['soon']} />
-                  </span>
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
-      </AccountSection>
+    <CustomerShell
+      tab="delegations"
+      eyebrow="DELEGATIONS"
+      title={delegationsTitle}
+      frame={{ helper: delegationsHelper }}
+    >
+      <div className="deleg18">
+        <DelegationCards
+          organiseHref={customerProgrammesEnabled() ? '/account/delegations/organise' : undefined}
+          participateHref={customerParticipantsEnabled() ? '/account/delegations' : undefined}
+        />
+        <Suspense fallback={<p role="status">Loading your delegations…</p>}>
+          <Delegations />
+        </Suspense>
+      </div>
     </CustomerShell>
   );
 }
