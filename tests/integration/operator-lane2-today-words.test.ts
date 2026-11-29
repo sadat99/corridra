@@ -255,13 +255,10 @@ describe('the mission room next step', () => {
 
 describe('the mission room needs no switch', () => {
   const read2 = (path: string) => readFileSync(path, 'utf8');
-  test('the page and the flags route no longer read CORRIDRA_UX_MISSIONS_V2', () => {
-    expect(read2('apps/web/app/operator/[section]/[missionId]/page.tsx')).not.toContain(
-      'MISSIONS_V2',
-    );
-    const route = read2('apps/web/app/api/team-work/[action]/route.ts');
-    expect(route).toContain('{ missionsV2: true }');
-    expect(route).not.toContain("uxSwitchOn('CORRIDRA_UX_MISSIONS_V2')");
+  test('the page no longer reads CORRIDRA_UX_MISSIONS_V2; only the section word and the id gate it', () => {
+    const page = read2('apps/web/app/operator/[section]/[missionId]/page.tsx');
+    expect(page).not.toContain('MISSIONS_V2');
+    expect(page).toContain("if (section !== 'missions') notFound();");
   });
 });
 

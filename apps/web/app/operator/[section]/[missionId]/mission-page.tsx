@@ -342,21 +342,10 @@ export function MissionPage({
                   </details>
                 </>
               ) : (
-                <>
-                  {step && open && (
-                    <button
-                      type="button"
-                      className="primary-link"
-                      disabled
-                      aria-describedby="mission-next-reason"
-                    >
-                      {step.label}
-                    </button>
-                  )}
-                  <p className="guide-hint" id="mission-next-reason">
-                    {disabledReason ?? readOnlyReason}
-                  </p>
-                </>
+                <p className="guide-hint" id="mission-next-reason">
+                  {step && open ? `${step.label} is the next step. ` : ''}
+                  {disabledReason ?? readOnlyReason}
+                </p>
               )}
             </section>
             <CustomerSees

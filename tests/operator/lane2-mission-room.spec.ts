@@ -101,18 +101,16 @@ test('a draft offers Begin Qualification and Cancel only; a paused mission offer
   await expect(card(page).getByRole('button', { name: 'Resume Mission' })).toBeEnabled();
 });
 
-test('a viewer sees the same step disabled, with the reason as visible text', async ({ page }) => {
+test('a viewer gets no button and the reason is written, with the step it could not take', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page, 'ACTIVE', 'viewer');
-  const step = card(page).getByRole('button', { name: 'Begin Finding Companies' });
-  await expect(step).toBeDisabled();
-  await expect(step).toHaveAccessibleDescription(/owner, admin or operator makes changes/);
-  await expect(
-    card(page).getByText(
-      'Your role can read this mission. An owner, admin or operator makes changes.',
-    ),
-  ).toBeVisible();
+  await expect(card(page).getByRole('button')).toHaveCount(0);
   await expect(card(page).getByText('More Actions')).toHaveCount(0);
+  await expect(card(page)).toContainText(
+    'Begin Finding Companies is the next step. Your role can read this mission. An owner, admin or operator makes changes.',
+  );
 });
 
 test('a closed mission has no step and says so', async ({ page }) => {

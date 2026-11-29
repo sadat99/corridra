@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { DomainError } from '@corridra/domain';
 import { foundations } from '../../../../lib/foundations';
+import { uxSwitchOn } from '../../../../lib/ux-switches';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
@@ -18,7 +19,8 @@ async function handle(request: Request, { params }: { params: Promise<{ action: 
     const identity = await s.provider.getSession(request.headers);
     if (!identity) throw new DomainError('Sign in to continue', 401);
     const { action } = await params;
-    if (action === 'flags') return Response.json({ missionsV2: true }, { headers });
+    if (action === 'flags')
+      return Response.json({ missionsV2: uxSwitchOn('CORRIDRA_UX_MISSIONS_V2') }, { headers });
     if (action === 'mission') {
       const query = new URL(request.url).searchParams;
       const ctx = {
