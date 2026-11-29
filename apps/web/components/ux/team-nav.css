@@ -896,6 +896,7 @@ nav.ux-team-sidebar[data-menu='staff'] .ux-team-menu-switch select:focus-visible
   .site-shell:has(nav[data-menu='staff']) > .ux-app-header > .ux-team-breadcrumb {
     flex: 1 1 0;
     min-width: 0;
+    max-width: none;
   }
 }
 /* From 480 px up to the wide header the one 60 px row is only for text at the normal size: with larger text the tools

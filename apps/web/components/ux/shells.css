@@ -153,10 +153,14 @@
 }
 
 /* The breadcrumb of the staff header: plain text naming the place in view, in the slot of the shell name. It keeps the
-   last part when it is cut, and hides below 640 px where the page title carries the place. */
+   last part when it is cut. It is drawn where the header has room for it beside the Search field and the tools: from
+   640 px to 1023 px (the destination only, in the room that is left) and from 80em up (with the workspace and the
+   group). Between 64em and 80em the open rail and the tools use all the room, so the page title carries the place. */
 .ux-team-header .ux-team-breadcrumb {
+  display: none;
   min-width: 0;
-  flex: 1 1 0;
+  flex: 0 1 auto;
+  max-width: min(28rem, 24vw);
   overflow: hidden;
   font-weight: 600;
   color: var(--text-2);
@@ -181,9 +185,9 @@
   flex: 0 0 auto;
   color: var(--ink);
 }
-@media (max-width: 639.98px) {
+@media (min-width: 640px) and (max-width: 1023.98px), (min-width: 80em) {
   .ux-team-header .ux-team-breadcrumb {
-    display: none;
+    display: block;
   }
 }
 /* Below 1024 px only the destination is named (the last part). */
