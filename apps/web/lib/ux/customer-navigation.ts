@@ -12,13 +12,7 @@ import { activeWorkspaces } from '../workspace-choice';
 import { journeyScopedHref, type JourneyMode } from './journey-mode';
 
 export type CustomerTabKey =
-  | 'home'
-  | 'requests'
-  | 'companies'
-  | 'meetings'
-  | 'reports'
-  | 'delegations'
-  | 'more';
+  'home' | 'requests' | 'companies' | 'meetings' | 'reports' | 'delegations' | 'more';
 export type CustomerTab = {
   key: CustomerTabKey;
   label: string;
