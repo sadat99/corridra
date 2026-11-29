@@ -5,7 +5,7 @@ import { existsSync } from 'node:fs';
 import { clearSignInLimits, totp } from './operator-signin';
 import { ensureOrdinaryOperatorScope } from './ordinary-operator-scope';
 
-// All Tools (Operator OS Option D): the index of every page a signed-in staff member may open, in the real app.
+// All Tools (Operator OS Option D; named zzz so it runs after the page budget spec, because it makes the operator workspace a later spec would pick up): the index of every page a signed-in staff member may open, in the real app.
 // Positive: the owner sees each permitted place once, with its line outside the link name, one h1 and section h2s.
 // Denial: in a workspace where the person is an ordinary operator, no owner-only row is listed, and a signed-out
 // visitor is sent to sign in and never returns here. Layout: one column at 390, two at 768, axe clean, keyboard.

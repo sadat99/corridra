@@ -7,7 +7,7 @@ import { startMenuFixture } from './team-menu-v3-fixture';
 // real sidebar, the real account menu and the real segment strip are read in a browser, every address is turned into
 // the place it opens, and that set must sit inside what the role reached on menu v3 (the frozen baseline): the new
 // shell reaches nothing a role could not already reach. (The All Tools page is built on the server and is held
-// against the same baseline by the integration test and by staff-all-tools.spec.ts.)
+// against the same baseline by the integration test and by zzz-staff-all-tools.spec.ts.)
 const before: Record<string, string[]> = JSON.parse(
   readFileSync('tests/integration/fixtures/option-d-reach-before.json', 'utf8'),
 );
