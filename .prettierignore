@@ -23,3 +23,7 @@ tests/ux/fixtures/
 # Owner landing handoff pack: verbatim, byte-exact per its SHA256SUMS
 docs/revamp/landing-handoff/
 tests/integration/fixtures/*-off.html
+
+# Owner operator v3 pack: verbatim, byte-exact per its SHA256SUMS
+docs/revamp/specs/operator-v3/PROTOTYPE.html
+docs/revamp/specs/operator-v3/HANDOFF.md
