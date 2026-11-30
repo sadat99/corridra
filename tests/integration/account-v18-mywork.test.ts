@@ -442,8 +442,10 @@ describe('v18 My Work, Meetings, many meetings', () => {
     expect(html).toMatch(
       /<summary><span class="work18-h2" lang="en">Done <span class="work18-count">3<\/span><\/span><\/summary>/,
     );
-    expect(rowCount(html)).toBe(meetingsOpenRows + 3);
+    // The Done rows stay mounted in the closed disclosure, shown to the same cap, and hold their own counted button.
+    expect(rowCount(html)).toBe(meetingsOpenRows + Math.min(meetingsOpenRows, 3));
     expect(hiddenRowsHaveCount(html, meetingsOpenRows, 9)).toBe(true);
+    if (meetingsOpenRows < 3) expect(html).toContain('Show All 3 Meetings');
   });
 
   it('is the page as it was for eleven meetings: every row, no heading, no disclosure and no button', async () => {
@@ -489,8 +491,9 @@ describe('v18 My Work, Meetings, many meetings', () => {
   });
 
   it('caps a list of twelve upcoming meetings with no Done: open block, counted button, no disclosure', async () => {
+    const { meetingsOpenRows } = await load('app/account/meetings/meetings-list-v18');
     const html = await renderMany(many(12, 0));
-    expect(rowCount(html)).toBe(3);
+    expect(rowCount(html)).toBe(meetingsOpenRows);
     expect(html).toContain('Show All 12 Meetings');
     expect(html).not.toContain('<details');
   });

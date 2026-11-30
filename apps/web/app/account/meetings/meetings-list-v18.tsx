@@ -38,8 +38,11 @@ export const meetingInFilter = (show: Show, group: MeetingGroupKey) =>
 
 /** From this many meetings the list shows its first rows open and the rest behind a counted button. */
 export const meetingsFoldAt = 12;
-/** The rows a long list shows open before its button. Set by the page-length budget (tests/operator/w8-meetings.spec.ts). */
-export const meetingsOpenRows = 3;
+/**
+ * The rows a long list shows open before its button. Set by measurement against the hard page-length budget
+ * (tests/operator/w8-meetings.spec.ts, twelve long Chinese meetings): 3 and 2 are over at 390 or 1440, 1 fits.
+ */
+export const meetingsOpenRows = 1;
 
 /** The record's own tone for a status, as the capsule draws it; neutral and unknown are grey. */
 const toneOf = (tone: MeetingCard['badge']['tone']) =>

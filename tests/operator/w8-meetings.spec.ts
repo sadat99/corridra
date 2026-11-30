@@ -1194,6 +1194,8 @@ test.describe('the real page with customer account v18 on', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openOn(page, withThreeDone(longChineseState()));
     await expect(page.getByRole('heading', { level: 2, name: 'Upcoming 9' })).toBeVisible();
+    // The open-row cap is read from the page, so it can be tuned to the page-length budget without editing this test.
+    const cap = await openRows(page).count();
     const fold = page.locator('details.work18-done');
     const summary = fold.locator('summary');
     await expect(summary).toHaveText('Done 3');
@@ -1201,7 +1203,15 @@ test.describe('the real page with customer account v18 on', () => {
     await summary.focus();
     await page.keyboard.press('Enter');
     await expect(fold).toHaveAttribute('open', '');
-    await expect(fold.getByRole('listitem')).toHaveCount(3);
+    await expect(fold.getByRole('listitem')).toHaveCount(Math.min(cap, 3));
+    // Done meetings past the cap sit behind their own counted button, so no row is hidden without its number.
+    const doneMore = fold.getByRole('button', { name: 'Show All 3 Meetings' });
+    await expect(doneMore).toHaveCount(cap < 3 ? 1 : 0);
+    if (cap < 3) {
+      await doneMore.click();
+      await expect(fold.getByRole('listitem')).toHaveCount(3);
+    }
+    await summary.focus();
     await page.keyboard.press('Enter');
     await expect(fold).not.toHaveAttribute('open', /.*/);
   });
@@ -1211,14 +1221,15 @@ test.describe('the real page with customer account v18 on', () => {
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openOn(page, withThreeDone(longChineseState()));
+    const cap = await openRows(page).count();
     await page.locator('label.ux-segment', { hasText: 'Upcoming' }).click();
     await expect(page.getByRole('heading', { level: 2, name: 'Upcoming 9' })).toBeVisible();
     await expect(page.locator('details.work18-done')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Show All 9 Meetings' })).toBeVisible();
     await page.locator('label.ux-segment', { hasText: 'Done' }).click();
     await expect(page.locator('details.work18-done')).toHaveCount(0);
-    await expect(openRows(page)).toHaveCount(3);
-    await expect(page.getByRole('button', { name: /Show All/ })).toHaveCount(0);
+    await expect(openRows(page)).toHaveCount(Math.min(cap, 3));
+    await expect(page.getByRole('button', { name: /Show All/ })).toHaveCount(cap < 3 ? 1 : 0);
   });
 
   test('says "No upcoming meetings." and opens Done when every one of twelve meetings is over', async ({
