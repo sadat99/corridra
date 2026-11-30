@@ -207,6 +207,8 @@ async function open(page: Page, where: 'mission' | 'research', options: Options)
     }
     reads.push(path);
     const action = url.searchParams.get('action');
+    // The scoped delegation read is told apart from the plain delivery list, which the stage bar reads (OV3-18).
+    if (action) reads.push(`${path}?action`);
     let json: unknown = {};
     if (path === '/api/team-work/mission')
       json = {
@@ -612,7 +614,7 @@ test('D9 on: one timeline the customer can read, oldest first, and one message b
   expect(Object.keys(posted[0]!.body).sort()).toEqual(['body', 'id', 'replyId']);
   // No delegation block and no "Choose a programme" line on the mission page; no programme is looked up.
   // The block stays at its Reports address, the same one today's Delivery tab links to.
-  expect(reads.filter((path) => path === '/api/workspace/delivery')).toEqual([]);
+  expect(reads.filter((path) => path === '/api/workspace/delivery?action')).toEqual([]);
   await expect(panel(page)).not.toContainText('Choose a programme');
   await expect(
     page.getByRole('heading', { name: 'Mission and delegation experience' }),

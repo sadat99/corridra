@@ -327,7 +327,7 @@ test('D6 off: the mission page is what it was, with its Overview buttons and sid
 test('D6 on: the stage bar reads the customer marker, one Next step card holds the one primary button, and the customer panel is read-only', async ({
   page,
 }) => {
-  const { reads } = await open(page, true, {
+  await open(page, true, {
     replies: [
       {
         id: '00000000-0000-4000-8000-0000000000f2',
@@ -370,7 +370,7 @@ test('D6 on: the stage bar reads the customer marker, one Next step card holds t
   await expect(next(page).getByRole('button', { name: 'Assign Route' })).toBeHidden();
   await next(page).getByText('More Actions').click();
   await expect(next(page).getByLabel('More mission actions').getByRole('button')).toHaveText([
-    'Update Mission Details',
+    'Change Owner and Next Action',
     'Cancel Mission',
     'Assign Route',
     'Reply to the Customer',
@@ -385,7 +385,8 @@ test('D6 on: the stage bar reads the customer marker, one Next step card holds t
   // Nothing is claimed about reports: a staff publication is not proof the customer can read it.
   await expect(panel.locator('[data-customer-reports]')).toHaveCount(0);
   await expect(page.locator('.mission-desk')).not.toContainText('approved for the customer');
-  expect(reads).not.toContain('/api/workspace/delivery');
+  // Operator v3 (OV3-18): the delivery list is read only so Compare lights when a reviewed report exists. The
+  // panel itself still claims nothing about reports.
   await expect(panel.locator('button, a, input, select, textarea')).toHaveCount(0);
   await expect(panel.locator('[data-customer-moves]')).toHaveCount(0);
   expect(await axe(page)).toEqual([]);
@@ -547,17 +548,16 @@ test('D7: an action with no fields of its own asks only for the reason and carri
   });
   await page.unrouteAll({ behavior: 'ignoreErrors' });
 
-  // Update Mission Details keeps every field the old form had, so nothing can no longer be changed.
+  // Change Owner and Next Action keeps the owner, the next action, the due date and the market and target profile
+  // the old Update Mission Details form had, so nothing can no longer be changed.
   const again = await open(page, true, { status: 'ACTIVE', targetProfile: 'Invented mills' });
-  await other(page, 'Update Mission Details');
-  const details = actionDialog(page, 'Update Mission Details').locator('form');
+  await other(page, 'Change Owner and Next Action');
+  const details = actionDialog(page, 'Change Owner and Next Action').locator('form');
   await expect(details.locator('select, textarea, input:not([type="hidden"])')).toHaveCount(6);
-  await details.locator('select[name="owner"]').selectOption(second.user_id);
-  await details.locator('textarea[name="reason"]').fill('Invented hand-over to Ben');
-  await details.getByRole('button', { name: 'Update Mission Details' }).click();
-  await expect(next(page).getByRole('status')).toHaveText(
-    'Update Mission Details saved. The stage the customer sees stays the same.',
-  );
+  await details.getByRole('combobox', { name: 'Assigned owner' }).selectOption(second.user_id);
+  await details.getByLabel('Reason for change').fill('Invented hand-over to Ben');
+  await details.getByRole('button', { name: 'Save Changes' }).click();
+  await expect(next(page).getByRole('status')).toContainText('Owner and Next Action saved.');
   expect(again.sent[0]!.body).toMatchObject({ action: 'assign', ownerId: second.user_id });
 });
 
@@ -950,16 +950,17 @@ test('fix run: the tabs are one row that scrolls with an edge cue on a phone, an
   await expect(page.locator('.mission-tabs-cue.is-end')).toBeHidden();
   const last = (await history.boundingBox())!;
   expect(last.x + last.width).toBeLessThanOrEqual(391);
-  // On a tab other than Overview the stage, next step and customer panel are not drawn above the tab row, so
-  // the tab's own content starts on the first screen.
-  await expect(page.locator('.mission-desk')).toBeHidden();
+  // Operator v3 (OV3-22): on a tab other than Overview the compact header stays (the stage bar, the next step and
+  // More Actions) without the customer panel, and the tab's own content still starts on the first screen.
+  await expect(page.locator('.mission-desk[data-compact="yes"]')).toBeVisible();
+  await expect(customer(page)).toHaveCount(0);
   const heading = page.getByRole('tabpanel').getByRole('heading', { name: 'History' });
-  expect((await heading.boundingBox())!.y).toBeLessThan(844 / 2);
+  expect((await heading.boundingBox())!.y).toBeLessThan(844);
   await row.getByRole('tab', { name: 'Overview' }).click();
   await expect(next(page)).toBeVisible();
 });
 
-test('fix run: on a wide screen every tab keeps the desk block, and the row has no cue', async ({
+test('fix run: on a wide screen every tab keeps the compact header, and the row has no cue', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -967,7 +968,7 @@ test('fix run: on a wide screen every tab keeps the desk block, and the row has 
   await expect(tabRow(page)).toHaveAttribute('data-more', 'none');
   await tabRow(page).getByRole('tab', { name: 'History' }).click();
   await expect(next(page)).toBeVisible();
-  await expect(customer(page)).toBeVisible();
+  await expect(customer(page)).toHaveCount(0);
 });
 
 test('fix run: with section addresses on, the mission page links open each section at its own address', async ({

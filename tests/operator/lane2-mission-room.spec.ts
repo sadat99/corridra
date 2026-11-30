@@ -1,17 +1,17 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { mkdirSync } from 'node:fs';
-import { startLane2Fixture, missionId } from './lane2-fixture';
+import { startOv3Fixture, missionId } from './ov3-room-fixture';
 
 // Option D Lane 2, S03a: the mission room's header facts and its one primary next step, read from the domain
 // transition map. The real mission page is mounted; the reads are answered by the test. That the address opens
 // without the old switch is proved in tests/integration/operator-lane2-today-words.test.ts (the page source) and
 // by the production build; this file proves what the room shows for each stage and role.
-let fixture: Awaited<ReturnType<typeof startLane2Fixture>>;
+let fixture: Awaited<ReturnType<typeof startOv3Fixture>>;
 const shots = process.env.LANE2_SHOTS ?? '.cache/lane2-room';
 test.beforeAll(async () => {
   mkdirSync(shots, { recursive: true });
-  fixture = await startLane2Fixture('room');
+  fixture = await startOv3Fixture('room');
 });
 test.afterAll(async () => {
   await fixture.close();
@@ -75,7 +75,7 @@ test('an operator in an active mission sees one primary step and the alternative
   await expect(card(page).getByRole('button', { name: 'Begin Finding Companies' })).toBeEnabled();
   const actions = await more(page);
   // From the transition map: the commercial step, pause and cancel are allowed in this stage, and assign always is.
-  for (const name of ['Update Mission Details', 'Pause Mission', 'Cancel Mission'])
+  for (const name of ['Change Owner and Next Action', 'Pause Mission', 'Cancel Mission'])
     await expect(actions.getByRole('button', { name })).toBeVisible();
   // The service accepts the commercial step from here, but the database also needs commercial authority and a
   // qualified opportunity that the room does not know, so the room does not offer it. The rest is not in the map.

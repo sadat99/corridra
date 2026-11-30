@@ -270,291 +270,6 @@ export function BulkAssign({
   );
 }
 
-/** The commitment form inside the mission room dialog. A stale version shows the current one and keeps the input. */
-export function CommitmentForm({
-  tenant,
-  missionId,
-  current,
-  onSaved,
-}: {
-  tenant: string;
-  missionId: string;
-  current: AssignmentHistory['target'];
-  onSaved: (text: string) => void;
-}) {
-  const [target, setTarget] = useState(current);
-  const [at, setAt] = useState<string | null>(null);
-  const [reason, setReason] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<Notice>(null);
-  // The field a message concerns carries the red edge (UI/UX.v4 error banner); hints are linked by id.
-  const [invalid, setInvalid] = useState<'at' | 'reason' | null>(null);
-  const hint = useId();
-  const command = useRef<{ key: string; id: string } | null>(null);
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (busy) return;
-    if (!at || Date.parse(at) <= Date.now()) {
-      // The time field shows its own message beside it.
-      setInvalid('at');
-      setNotice(null);
-      return;
-    }
-    if (reason.trim().length < 10) {
-      setInvalid('reason');
-      setNotice({ kind: 'alert', text: w('ws2.assign.needReason') });
-      return;
-    }
-    setInvalid(null);
-    const key = JSON.stringify([target.version, at, reason.trim()]);
-    if (command.current?.key !== key) command.current = { key, id: crypto.randomUUID() };
-    setBusy(true);
-    setNotice(null);
-    try {
-      const response = await post('target', {
-        tenant,
-        commandId: command.current.id,
-        missionId,
-        expectedTargetVersion: target.version,
-        targetAt: at,
-        reason: reason.trim(),
-      });
-      if (response.status === 409) {
-        const body = (await response.json()) as {
-          code?: string;
-          error?: string;
-          current?: { targetVersion: number; targetAt: string | null };
-        };
-        if (body.code === 'STALE' && body.current) {
-          setTarget({ version: body.current.targetVersion, targetAt: body.current.targetAt });
-          setNotice({ kind: 'alert', text: w('ws2.room.commitmentStale') });
-          return;
-        }
-        setNotice({ kind: 'alert', text: body.error ?? w('ws2.room.saveFailed') });
-        return;
-      }
-      if (!response.ok) {
-        setNotice({ kind: 'alert', text: await errorText(response, w('ws2.room.saveFailed')) });
-        return;
-      }
-      onSaved(w('ws2.room.commitmentSaved'));
-    } catch {
-      setNotice({ kind: 'alert', text: w('ws2.room.noAnswer') });
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <form className="operator-form" onSubmit={submit} noValidate aria-busy={busy}>
-      <p>{w('ws2.room.commitmentLead')}</p>
-      <p data-testid="commitment-current">
-        {w('ws2.room.commitment')}:{' '}
-        {target.targetAt ? formatDateTime(target.targetAt) : w('ws2.room.commitmentNone')}
-      </p>
-      <DateTimeInput
-        label={w('ws2.room.commitmentAt')}
-        value={at}
-        onChange={(value) => {
-          setAt(value);
-          if (invalid === 'at') setInvalid(null);
-        }}
-        error={invalid === 'at' ? w('ws2.room.commitmentNeedTime') : undefined}
-        required
-      />
-      <label className="field">
-        {w('ws2.assign.reason')}
-        <textarea
-          value={reason}
-          maxLength={500}
-          aria-invalid={invalid === 'reason' || undefined}
-          aria-describedby={
-            invalid === 'reason' ? `${hint}-reason ${hint}-error` : `${hint}-reason`
-          }
-          onChange={(e) => {
-            setReason(e.currentTarget.value);
-            if (invalid === 'reason') setInvalid(null);
-          }}
-        />
-      </label>
-      <p className="guide-hint" id={`${hint}-reason`}>
-        {w('ws2.assign.reasonHint')}
-      </p>
-      {notice && (
-        <p
-          id={`${hint}-error`}
-          role={notice.kind}
-          className={notice.kind === 'alert' ? 'ux-error-summary' : undefined}
-        >
-          {notice.text}
-        </p>
-      )}
-      <button type="submit" className="primary-link" disabled={busy}>
-        {w('ws2.room.setCommitment')}
-      </button>
-    </form>
-  );
-}
-
-/** The next-action form inside the mission room dialog. A stale version shows the current record and keeps the input. */
-export function NextActionForm({
-  tenant,
-  mission,
-  onSaved,
-}: {
-  tenant: string;
-  mission: { id: string; version: number; next_action: string; due_at: string };
-  onSaved: (text: string) => void;
-}) {
-  // Hints sit outside the labels and are linked by id, so each field's name stays exactly its label.
-  const hint = useId();
-  const [current, setCurrent] = useState({
-    version: mission.version,
-    nextAction: mission.next_action,
-    dueAt: mission.due_at as string | null,
-  });
-  const [words, setWords] = useState(mission.next_action);
-  const [due, setDue] = useState<string | null>(mission.due_at);
-  const [reason, setReason] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<Notice>(null);
-  // The field the message concerns carries the red edge and points at the message (UI/UX.v4 error banner).
-  const [invalid, setInvalid] = useState<'words' | 'due' | 'reason' | null>(null);
-  const command = useRef<{ key: string; id: string } | null>(null);
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (busy) return;
-    // One message for the first field that needs a change, in the field's own words; nothing is sent until all three fit.
-    const missing: Lane2Key | null =
-      words.trim().length < 3 || words.trim().length > 300
-        ? 'ws2.room.nextActionNeedWords'
-        : !due
-          ? 'ws2.room.nextActionNeedDue'
-          : reason.trim().length < 3
-            ? 'ws2.room.nextActionNeedReason'
-            : null;
-    setInvalid(
-      missing === 'ws2.room.nextActionNeedWords'
-        ? 'words'
-        : missing === 'ws2.room.nextActionNeedDue'
-          ? 'due'
-          : missing
-            ? 'reason'
-            : null,
-    );
-    if (missing) {
-      // The date field shows its own message beside it; the others use the form's banner.
-      setNotice(
-        missing === 'ws2.room.nextActionNeedDue' ? null : { kind: 'alert', text: w(missing) },
-      );
-      return;
-    }
-    const key = JSON.stringify([current.version, words.trim(), due, reason.trim()]);
-    if (command.current?.key !== key) command.current = { key, id: crypto.randomUUID() };
-    setBusy(true);
-    setNotice(null);
-    try {
-      const response = await post('next-action', {
-        tenant,
-        commandId: command.current.id,
-        missionId: mission.id,
-        expectedVersion: current.version,
-        nextAction: words.trim(),
-        dueAt: due,
-        reason: reason.trim(),
-      });
-      if (response.status === 409) {
-        const body = (await response.json()) as {
-          code?: string;
-          error?: string;
-          current?: { version: number; nextAction: string; dueAt: string | null };
-        };
-        if (body.code === 'STALE' && body.current) {
-          setCurrent(body.current);
-          setNotice({ kind: 'alert', text: w('ws2.room.nextActionStale') });
-          return;
-        }
-        setNotice({ kind: 'alert', text: body.error ?? w('ws2.room.saveFailed') });
-        return;
-      }
-      if (!response.ok) {
-        setNotice({ kind: 'alert', text: await errorText(response, w('ws2.room.saveFailed')) });
-        return;
-      }
-      onSaved(w('ws2.room.nextActionSaved'));
-    } catch {
-      setNotice({ kind: 'alert', text: w('ws2.room.noAnswer') });
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <form className="operator-form" onSubmit={submit} noValidate aria-busy={busy}>
-      <p>{w('ws2.room.nextActionLead')}</p>
-      <p data-testid="next-action-current">
-        {w('ws2.room.nextActionCurrent')}: {current.nextAction}
-        {current.dueAt ? ` · ${formatDateTime(current.dueAt)}` : ''}
-      </p>
-      <label className="field">
-        {w('ws2.room.nextAction')}
-        <input
-          value={words}
-          minLength={3}
-          maxLength={300}
-          aria-invalid={invalid === 'words' || undefined}
-          aria-describedby={invalid === 'words' ? `${hint}-words ${hint}-error` : `${hint}-words`}
-          onChange={(e) => {
-            setWords(e.currentTarget.value);
-            if (invalid === 'words') setInvalid(null);
-          }}
-        />
-      </label>
-      <p className="guide-hint" id={`${hint}-words`}>
-        {w('ws2.room.nextActionHint')}
-      </p>
-      <DateTimeInput
-        label={w('ws2.room.nextActionDue')}
-        value={due}
-        onChange={(value) => {
-          setDue(value);
-          if (invalid === 'due') setInvalid(null);
-        }}
-        error={invalid === 'due' ? w('ws2.room.nextActionNeedDue') : undefined}
-        required
-      />
-      <label className="field">
-        {w('ws2.assign.reason')}
-        <textarea
-          value={reason}
-          maxLength={500}
-          aria-invalid={invalid === 'reason' || undefined}
-          aria-describedby={
-            invalid === 'reason' ? `${hint}-reason ${hint}-error` : `${hint}-reason`
-          }
-          onChange={(e) => {
-            setReason(e.currentTarget.value);
-            if (invalid === 'reason') setInvalid(null);
-          }}
-        />
-      </label>
-      <p className="guide-hint" id={`${hint}-reason`}>
-        {w('ws2.room.nextActionReasonHint')}
-      </p>
-      {notice && (
-        <p
-          id={`${hint}-error`}
-          role={notice.kind}
-          className={notice.kind === 'alert' ? 'ux-error-summary' : undefined}
-        >
-          {notice.text}
-        </p>
-      )}
-      <button type="submit" className="primary-link" disabled={busy}>
-        {w('ws2.room.save')}
-      </button>
-    </form>
-  );
-}
-
 /** The zone staff type times in: the team works in Dhaka time, and the field says so (OV3-21). */
 const teamZone = 'Asia/Dhaka';
 const sameInstant = (a: string | null, b: string | null) =>
@@ -842,7 +557,9 @@ export function OwnerNextActionForm({
               disabled={busy}
               data-autofocus={canAssign ? undefined : true}
               aria-invalid={invalidMark('words')}
-              aria-describedby={`${hint}-words`}
+              aria-describedby={
+                invalid === 'words' ? `${hint}-words ${hint}-error` : `${hint}-words`
+              }
               onChange={(e) => {
                 setWords(e.currentTarget.value);
                 if (invalid === 'words') setInvalid(null);
@@ -873,7 +590,11 @@ export function OwnerNextActionForm({
           maxLength={500}
           disabled={busy}
           aria-invalid={invalidMark('reason')}
-          aria-describedby={ownerChanged ? `${hint}-handover` : undefined}
+          aria-describedby={
+            [ownerChanged ? `${hint}-handover` : '', invalid === 'reason' ? `${hint}-error` : '']
+              .filter(Boolean)
+              .join(' ') || undefined
+          }
           onChange={(e) => {
             setReason(e.currentTarget.value);
             if (invalid === 'reason') setInvalid(null);
@@ -944,7 +665,11 @@ export function OwnerNextActionForm({
         </details>
       )}
       {notice && (
-        <p role={notice.kind} className={notice.kind === 'alert' ? 'ux-error-summary' : undefined}>
+        <p
+          id={`${hint}-error`}
+          role={notice.kind}
+          className={notice.kind === 'alert' ? 'ux-error-summary' : undefined}
+        >
           {notice.text}
         </p>
       )}

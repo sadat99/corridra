@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { formatDate } from '../../lib/ux/format';
 import { maxMoveObject, maxOpenMoves, moveHolders, moveVerbs } from '@corridra/domain/moves';
 
@@ -24,7 +24,17 @@ const holderWords: Record<string, string> = {
 };
 const blank = (): Draft => ({ verb: 'Add', object: '', holder: 'customer', dueOn: '' });
 
-export function MissionMoves({ tenant, missionId }: { tenant: string; missionId: string }) {
+export function MissionMoves({
+  tenant,
+  missionId,
+  quiet = false,
+}: {
+  tenant: string;
+  missionId: string;
+  /** The button is the quiet one, where the page already has its one primary action (the Replies tab). */
+  quiet?: boolean;
+}) {
+  const counter = useId();
   const [rows, setRows] = useState<Row[] | null>(null);
   // The version of the Moves this person is looking at; every command names it, so a newer change is shown, not replaced.
   const [version, setVersion] = useState<number | null>(null);
@@ -179,6 +189,7 @@ export function MissionMoves({ tenant, missionId }: { tenant: string; missionId:
                 required
                 minLength={3}
                 maxLength={maxMoveObject}
+                aria-describedby={`${counter}-${index}`}
                 value={draft.object}
                 onChange={(event) =>
                   setDrafts((all) =>
@@ -187,6 +198,9 @@ export function MissionMoves({ tenant, missionId }: { tenant: string; missionId:
                 }
               />
             </label>
+            <p className="guide-hint" id={`${counter}-${index}`}>
+              {draft.object.length} of {maxMoveObject} characters
+            </p>
             <label className="field">
               Who holds it
               <select
@@ -229,7 +243,7 @@ export function MissionMoves({ tenant, missionId }: { tenant: string; missionId:
               Add Another Move
             </button>
           )}
-          <button className="primary-link" disabled={busy}>
+          <button className={quiet ? 'secondary-link' : 'primary-link'} disabled={busy}>
             Set These Moves
           </button>
           {open.length > 0 && (

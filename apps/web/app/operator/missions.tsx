@@ -689,6 +689,11 @@ export function ReplyForm({
       <button className={quiet ? 'secondary-link' : 'primary-link'} disabled={busy}>
         {desk ? 'Send Reply' : 'Post Receipt Reply'}
       </button>
+      {desk && (
+        <p className="guide-hint">
+          Sending a reply does not change the stage. A sent reply cannot be recalled.
+        </p>
+      )}
     </form>
   );
 }
