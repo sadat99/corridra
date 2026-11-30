@@ -293,6 +293,25 @@
       "notes": ""
     },
     {
+      "route": "/account/delegations/assist",
+      "file": "apps/web/app/account/delegations/assist/page.tsx",
+      "wave": "B",
+      "decisions": {
+        "L1": "not_assessed",
+        "L2": "not_assessed",
+        "L3": "not_assessed",
+        "L4": "n/a",
+        "L5": "n/a",
+        "L6": "n/a",
+        "L7": "n/a",
+        "L8": "n/a",
+        "L9": "n/a",
+        "L10": "not_assessed"
+      },
+      "evidence": [],
+      "notes": ""
+    },
+    {
       "route": "/account/delegations/organise",
       "file": "apps/web/app/account/delegations/organise/page.tsx",
       "wave": "B",

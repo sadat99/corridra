@@ -15,7 +15,17 @@ import { AccountHashRedirect } from '../hash-redirect';
 import { MoveView } from './move-view';
 import { Greeting } from './greeting';
 import { loadWorkItems } from '../../../lib/work-items/load';
-import { isJourney, journeyOfTask, journeyTargets, journeysOf, type Journey } from './journeys';
+import {
+  inProgressOf,
+  isJourney,
+  journeyOfTask,
+  journeyTargets,
+  journeysOf,
+  workItemOfTask,
+  type HomeV18,
+  type Journey,
+} from './journeys';
+import { actingForView } from '../../../lib/ux/acting-for-server';
 import { loadJourneyFacts } from '../../../lib/home-journeys/load';
 import { activeJourneyMode } from '../../../lib/ux/journey-mode-server';
 import { journeyModeOfJourney } from '../../../lib/ux/journey-mode';
@@ -37,9 +47,10 @@ export const metadata = {
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ journey?: string | string[] }>;
+  searchParams: Promise<{ journey?: string | string[]; business?: string | string[] }>;
 }) {
-  const asked = (await searchParams).journey;
+  const params = await searchParams;
+  const asked = params.journey;
   // Only a known journey filters; anything else shows everything, never an empty page.
   const inAddress: Journey | null = isJourney(asked) ? asked : null;
   if (!uxSwitchOn('CORRIDRA_UX_MOVE')) notFound();
@@ -90,6 +101,39 @@ export default async function Page({
       if (j) taskJourneys[`reply:${reply.requestId}`] = j;
     }
   }
+  // Customer account v18: the business Acting for shows (the address word, then the cookie), each task's business and
+  // reference, and the In progress rows (the person's other work, newest first). Off, none of it is read or drawn.
+  const accountV18 = uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18');
+  const acting = accountV18 ? await actingForView(params.business) : null;
+  let home: HomeV18 | null = null;
+  if (accountV18) {
+    const taskWork: HomeV18['taskWork'] = {};
+    const taken = new Set<string>();
+    if (work) {
+      const note = (id: string, task: { kind: string; id: string; requestId?: string }) => {
+        const item = workItemOfTask(work, task);
+        if (!item) return;
+        taskWork[id] = {
+          workspaceId: item.workspaceId,
+          ...(item.reference ? { reference: item.reference } : {}),
+        };
+        taken.add(item.key);
+      };
+      for (const card of model.cards) note(card.id, card);
+      for (const reply of model.replyCandidates)
+        note(`reply:${reply.requestId}`, {
+          kind: 'reply',
+          id: reply.requestId,
+          requestId: reply.requestId,
+        });
+    }
+    home = {
+      business: acting?.chosen ? { id: acting.chosen.id, name: acting.chosen.name } : null,
+      taskWork,
+      progress: work ? inProgressOf(work, taken) : [],
+      businessNames: Object.fromEntries((work?.workspaces ?? []).map((w) => [w.id, w.name])),
+    };
+  }
   const startHref = loaded.requestCreationEnabled
     ? '/account?view=work#customer-workspaces'
     : '/plan';
@@ -97,7 +141,7 @@ export default async function Page({
     <CustomerShell
       tab="move"
       eyebrow="YOUR MOVE"
-      title={<Greeting name={session.name} />}
+      title={<Greeting name={session.name} business={home?.business?.name} />}
       quietTitle
       count={model.cards.length}
       journeyMode={mode}
@@ -120,6 +164,8 @@ export default async function Page({
           journey={journey}
           taskJourneys={taskJourneys}
           viewer={session.subject}
+          accountV18={uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18')}
+          home={home}
           sortIncomplete={
             !work || work.partial || work.unreadable.length > 0 || work.skippedWorkspaces > 0
           }

@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import { expectNoForbidden, findForbidden } from './support/forbidden-words';
 import { buildMoveModel, type MoveInput } from '../../apps/web/lib/move-cards';
 
 // CX PR 2a, the Move page (/account/move, Home once the front door switch is on): what others hold is a row
@@ -187,7 +188,7 @@ describe('Home summary never claims more than the page could read (Codex review 
     for (const extra of [{ unreadable: true }, { partial: true }, { skippedWorkspaces: 2 }]) {
       const html = render(MoveView, { model: buildMoveModel(empty), startHref: '/plan', ...extra });
       expect(html).not.toContain('all caught up');
-      expect(html).toContain('We cannot say yet what needs you.');
+      expect(html).toContain('We cannot say yet what needs your attention.');
       expect(html).toContain('This page may not show everything yet.');
       expect(html).toContain('href="/account/move"');
       expect(html).not.toMatch(/>0<|nothing waiting/);
@@ -198,7 +199,7 @@ describe('Home summary never claims more than the page could read (Codex review 
     const { MoveView } = await load('app/account/move/move-view');
     const html = render(MoveView, { model: busy, startHref: '/plan', partial: true });
     expect(html).not.toContain('Everything else is moving');
-    expect(html).toContain('One thing needs you so far.');
+    expect(html).toContain('One thing needs your attention so far.');
     expect(html).toContain('This page may not show everything yet.');
   });
 
@@ -212,7 +213,9 @@ describe('Home summary never claims more than the page could read (Codex review 
     const unsorted = render(MoveView, { model: busy, startHref: '/plan', journey: 'source' });
     expect(unsorted).not.toContain('Nothing in this journey needs you right now.');
     expect(unsorted).not.toContain('all caught up');
-    expect(unsorted).toMatch(/(One more thing needs|\d+ more things need) you under All\./);
+    expect(unsorted).toMatch(
+      /(One more thing needs|\d+ more things need) your attention under All\./,
+    );
     const cutShort = render(MoveView, {
       model: busy,
       startHref: '/plan',
@@ -390,10 +393,23 @@ describe('Your Move redesign: one honest h1', () => {
     const { MoveView } = await load('app/account/move/move-view');
     const html = render(MoveView, { model: busy, startHref: '/plan' });
     expect(html.match(/<h1/g)).toHaveLength(1);
-    expect(html).toContain('<h1 class="move-lede">One thing needs you.</h1>');
+    expect(html).toContain('<h1 class="move-lede">One thing needs your attention.</h1>');
     expect(html).toContain('Everything else is moving.');
     for (const id of ['move-you', 'move-latest', 'move-others'])
       expect(html).toContain(`aria-labelledby="${id}"`);
+  });
+  it('says "needs you", as before, with customer account v18 off', async () => {
+    const { MoveView } = await load('app/account/move/move-view');
+    const html = render(MoveView, { model: busy, startHref: '/plan', accountV18: false });
+    expect(html).toContain('<h1 class="move-lede">One thing needs you.</h1>');
+    // The earlier words are checked on what is read, with generated ids taken out, so an id cannot fail it.
+    expectNoForbidden(html, ['your attention'], { html: true });
+  });
+  it('mutant: the check for "your attention" catches the new words and ignores a generated id', () => {
+    const leak = '<h1 class="move-lede">One thing needs your attention.</h1>';
+    expect(findForbidden(leak, ['your attention'], { html: true })).toHaveLength(1);
+    const id = '<a href="/account/drafts/5fee39aa-1c2d-4e0b-9a42-0c6f1d8e2b37">Finish</a>';
+    expect(findForbidden(id, ['your attention', 'fee'], { html: true })).toEqual([]);
   });
 
   it('keeps the filter sentence visible under the h1 when a journey has nothing sorted into it', async () => {
@@ -404,7 +420,9 @@ describe('Your Move redesign: one honest h1', () => {
       journey: 'sell',
       sortIncomplete: true,
     });
-    expect(html).toContain('<h1 class="move-lede">Nothing sorted into selling needs you.</h1>');
+    expect(html).toContain(
+      '<h1 class="move-lede">Nothing sorted into selling needs your attention.</h1>',
+    );
     expect(html).toContain('Show All');
     expect(html).not.toMatch(/all caught up/i);
   });

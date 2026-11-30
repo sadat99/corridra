@@ -105,3 +105,34 @@
 section[aria-label='Your approved company portfolio'] > label.field {
   max-width: 24rem;
 }
+
+/* Customer account v18 (gap spec 7.3): the Role, Came from and How far checked columns. A phone stacks each row, as the
+   rest of this table does, and names each value. */
+.ux-co-table-v18 td[data-label] > span[dir='auto'] {
+  color: var(--ink);
+}
+.ux-co-table-v18 .move18-pill {
+  min-height: 28px;
+}
+.ux-co-pills {
+  margin-block: var(--space-2);
+}
+.ux-co-note {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+@media (max-width: 700px) {
+  .ux-co-table-v18 td[data-label]::before {
+    content: attr(data-label) ': ';
+    color: var(--text-2);
+    font-size: var(--text-xs);
+    font-weight: 500;
+  }
+  .ux-co-table-v18 td[data-label] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+  }
+}
