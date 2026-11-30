@@ -1,10 +1,7 @@
 'use client';
-import { BulkAssign } from './team-assignment';
 import { DateTimeField } from '../../components/ux/date-time-input';
-import { PhoneFold } from '../../components/phone-fold';
 import { OperatorWorkbench, useFormChangeGuard } from '../../components/operator-workbench';
 import { useOperatorFlags } from './operator-flags';
-import { w } from '../../lib/i18n/ws/ws-lane2';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { AccessState, StatusBadge } from '../../components/access-state';
 import { StatusChip } from '../../components/ux/status-chip';
@@ -12,7 +9,13 @@ import type { MissionBrief } from '@corridra/domain/missions';
 import { CommercialMission } from './commercial-mission';
 import { MissionMoves } from './mission-moves';
 import { CountryOptions } from './country-options';
-import { missionCatalogue } from '@corridra/domain/commercial-missions';
+import {
+  AlsoFiltered,
+  MissionsToolbar,
+  alsoFilteredBy,
+  clearAlsoFiltered,
+  type MissionFilters,
+} from './missions-filters';
 import { missionStatus } from '@corridra/domain/missions';
 import { formatDate, formatDateTime } from '../../lib/ux/format';
 import './[section]/[missionId]/mission-page.css';
@@ -714,11 +717,10 @@ export function Missions({
     [offset, setOffset] = useState(0),
     [selected, setSelected] = useState({ route: '', job: '', owner: '', stage: '' }),
     // Option D: whose missions ('' all, 'mine', or 'unassigned' = the owner is not an eligible owner now) and the
-    // date a mission was last updated before. The server applies both; the address keeps every filter.
+    // date a mission was last updated before. The server applies both; the address keeps every filter. Operator v3
+    // draws no control for the date or the owner, so an address that carries one is named in a quiet line instead.
     [scope, setScope] = useState<'' | 'mine' | 'unassigned'>(''),
     [since, setSince] = useState(''),
-    // What was typed in the date box: only a whole, real date (YYYY-MM-DD) becomes the filter.
-    [sinceText, setSinceText] = useState(''),
     [fromAddress, setFromAddress] = useState(false),
     [routes, setRoutes] = useState<RouteOption[]>([]),
     // D15: the compact queue with one page per mission. Read from the server; off keeps the cards below.
@@ -772,10 +774,7 @@ export function Missions({
       const asked = params.get('scope');
       if (asked === 'mine' || asked === 'unassigned') setScope(asked);
       const date = params.get('since');
-      if (date && validDay(date)) {
-        setSince(date);
-        setSinceText(date);
-      }
+      if (date && validDay(date)) setSince(date);
       setFromAddress(true);
     };
     read();
@@ -863,6 +862,17 @@ export function Missions({
     const body = missionCommandBody(e, m, setMessage);
     if (body) void act('mission', body);
   }
+  const filters: MissionFilters = { filter, scope, since, ...selected };
+  /** One change of any filter: asked about unsaved work first, and the list starts again at its first page. */
+  function change(patch: Partial<MissionFilters>) {
+    if (busy || !confirmChange()) return;
+    const next = { ...filters, ...patch };
+    setFilter(next.filter);
+    setScope(next.scope);
+    setSince(next.since);
+    setSelected({ route: next.route, job: next.job, owner: next.owner, stage: next.stage });
+    setOffset(0);
+  }
   const manage = queue && canManage(queue.role);
   // Anything narrower than every open mission: a filter is on, so an empty list is "no match", not "none yet".
   const filtered =
@@ -885,124 +895,30 @@ export function Missions({
         sections={[{ label: 'Queue and filters', heading: 'Mission review queue' }]}
       />
       <p aria-live="polite">{message}</p>
-      <PhoneFold
-        summary={deskV41 ? 'Filters' : 'Filter the queue (7 filters)'}
-        className="missions-filters"
-      >
-        <div className="hero-actions">
-          {(['route', 'job', 'owner', 'stage'] as const).map((key) => (
-            <label className="field" key={key}>
-              Filter by {key}
-              <select
-                disabled={busy}
-                value={selected[key]}
-                onChange={(e) => {
-                  if (busy || !confirmChange()) return;
-                  setSelected((v) => ({ ...v, [key]: e.target.value }));
-                  setOffset(0);
-                }}
-              >
-                <option value="">All {key}s</option>
-                {(key === 'route'
-                  ? routes
-                  : key === 'job'
-                    ? missionCatalogue.map((t) => ({ id: t.key, label: t.label }))
-                    : key === 'owner'
-                      ? (queue?.owners.map((o) => ({ id: o.user_id, label: o.name })) ?? [])
-                      : missionStatus.options.map((s) => ({ id: s, label: stageLabel(s) }))
-                ).map((o) => (
-                  <option key={o.id} value={o.id}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ))}
-          <label className="field">
-            {w('ws2.missions.scope')}
-            <select
-              disabled={busy}
-              value={scope}
-              onChange={(e) => {
-                if (busy || !confirmChange()) return;
-                setScope(e.target.value as '' | 'mine' | 'unassigned');
-                setOffset(0);
-              }}
-            >
-              <option value="">{w('ws2.missions.scope.all')}</option>
-              <option value="mine">{w('ws2.missions.scope.mine')}</option>
-              <option value="unassigned">{w('ws2.missions.scope.unassigned')}</option>
-            </select>
-          </label>
-          <label className="field">
-            {w('ws2.missions.since')}
-            {/* A plain text box, not a native date control: the browser's date box takes several Tab stops. */}
-            <input
-              type="text"
-              inputMode="numeric"
-              autoComplete="off"
-              placeholder="YYYY-MM-DD"
-              maxLength={10}
-              disabled={busy}
-              value={sinceText}
-              aria-invalid={sinceText !== '' && !validDay(sinceText) ? true : undefined}
-              aria-describedby="missions-since-hint"
-              onChange={(e) => {
-                if (busy || !confirmChange()) return;
-                const text = e.target.value.trim();
-                setSinceText(text);
-                // Empty clears the filter; a whole real date sets it; anything else waits to be finished.
-                if (text === '' || validDay(text)) {
-                  setSince(text);
-                  setOffset(0);
-                }
-              }}
-            />
-          </label>
-          <p className="guide-hint" id="missions-since-hint">
-            {sinceText !== '' && !validDay(sinceText)
-              ? w('ws2.missions.sinceBad')
-              : w('ws2.missions.sinceHint')}
-          </p>
-          <label className="field">
-            Show missions
-            <select
-              disabled={busy}
-              value={filter}
-              onChange={(e) => {
-                if (busy || !confirmChange()) return;
-                setFilter(e.target.value);
-                setOffset(0);
-              }}
-            >
-              <option value="open">Open</option>
-              <option value="all">All</option>
-              <option value="overdue">Overdue</option>
-              <option value="stale">No update in 7+ days</option>
-            </select>
-          </label>
-          <button
-            className="text-link"
-            type="button"
-            disabled={busy}
-            aria-busy={busy}
-            onClick={() => {
-              if (busy) return;
-              setBusy(true);
-              void Promise.all([request('missions'), request('mission-catalogue')])
-                .then(([missions, catalogue]) => {
-                  setQueue(missions);
-                  setRoutes(routeOptions(catalogue, deskV41));
-                })
-                .catch((e) => setMessage(e.message))
-                .finally(() => setBusy(false));
-            }}
-          >
-            {/* Switch off keeps the words the desk has always shown. */}
-            {deskV41 ? 'Refresh Missions' : <>Refresh missions</>}
-          </button>
-        </div>
-      </PhoneFold>
+      <MissionsToolbar
+        filters={filters}
+        routes={routes}
+        busy={busy}
+        // Switch off keeps the words the desk has always shown.
+        refreshLabel={deskV41 ? 'Refresh Missions' : 'Refresh missions'}
+        onChange={change}
+        onRefresh={() => {
+          if (busy) return;
+          setBusy(true);
+          void Promise.all([request('missions'), request('mission-catalogue')])
+            .then(([missions, catalogue]) => {
+              setQueue(missions);
+              setRoutes(routeOptions(catalogue, deskV41));
+            })
+            .catch((e) => setMessage(e.message))
+            .finally(() => setBusy(false));
+        }}
+      />
+      <AlsoFiltered
+        items={alsoFilteredBy(filters, queue?.owners ?? [])}
+        busy={busy}
+        onClear={() => change(clearAlsoFiltered(filters))}
+      />
       <div className="hero-actions mission-lenses" role="group" aria-label="Mission focus views">
         {[
           { label: 'Awaiting qualification', stage: 'QUALIFICATION', job: '', direction: '' },
@@ -1026,7 +942,6 @@ export function Missions({
               setFilter('open');
               setScope('');
               setSince('');
-              setSinceText('');
               setSelected({
                 owner: '',
                 stage: view.stage,
@@ -1039,29 +954,6 @@ export function Missions({
           </button>
         ))}
       </div>
-      {queue && (queue.role === 'owner' || queue.role === 'admin') && (
-        // ADR-094: owners and admins assign the open missions shown here, with a result for each. It sits
-        // outside the pager row so the count and the two pager buttons keep their own line.
-        <BulkAssign
-          tenant={tenant}
-          preselect={false}
-          owners={queue.owners}
-          candidates={queue.missions
-            .filter((m) => !['CANCELLED', 'CLOSED'].includes(m.status))
-            .map((m) => ({
-              id: m.id,
-              version: m.version,
-              title: m.brief.company,
-              owner: queue.owners.find((o) => o.user_id === m.owner_id)?.name ?? null,
-            }))}
-          onAssigned={() => {
-            void request('missions')
-              .then(setQueue)
-              .catch((e) => setMessage(e.message));
-            onChanged?.();
-          }}
-        />
-      )}
       {queue && (
         <div className="hero-actions mission-pager">
           <p>
@@ -1181,7 +1073,7 @@ export function Missions({
 
 /**
  * D15 queue: one row per mission. Every action lives on the mission's own page. Where the list is too narrow for
- * six columns each mission is drawn as a stacked row (mission-page.css), so the table carries its roles in the
+ * five columns each mission is drawn as a stacked row (mission-page.css), so the table carries its roles in the
  * markup and each cell names its column for that layout.
  */
 function CompactQueue({ queue, tenant }: { queue: Queue; tenant: string }) {
@@ -1195,7 +1087,7 @@ function CompactQueue({ queue, tenant }: { queue: Queue; tenant: string }) {
         <thead role="rowgroup">
           <tr role="row">
             <th scope="col" role="columnheader">
-              Customer
+              Request
             </th>
             <th scope="col" role="columnheader">
               Route
@@ -1204,13 +1096,10 @@ function CompactQueue({ queue, tenant }: { queue: Queue; tenant: string }) {
               Stage
             </th>
             <th scope="col" role="columnheader">
-              Owner
-            </th>
-            <th scope="col" role="columnheader">
               Due
             </th>
             <th scope="col" role="columnheader">
-              Next action
+              Owner and Next Action
             </th>
           </tr>
         </thead>
@@ -1232,17 +1121,15 @@ function CompactQueue({ queue, tenant }: { queue: Queue; tenant: string }) {
                 <td role="cell" data-label="Stage">
                   <StatusChip status={stageChip(m.status, overdue)} />
                 </td>
-                <td role="cell" data-label="Owner">
-                  {ownerName(queue.owners, m.owner_id)}
-                </td>
                 <td role="cell" data-label="Due">
                   <time dateTime={m.due_at}>{formatDate(m.due_at)}</time>
                   {isStale(m.updated_at, m.status) && m.updated_at && (
                     <span data-stale> · {quietLabel(m.updated_at)}</span>
                   )}
                 </td>
-                <td role="cell" data-label="Next action">
-                  {m.next_action || 'Not recorded'}
+                <td role="cell" data-label="Owner and Next Action" className="mission-owner-cell">
+                  <span>{ownerName(queue.owners, m.owner_id)}</span>
+                  <span className="mission-next-action">{m.next_action || 'Not recorded'}</span>
                 </td>
               </tr>
             );

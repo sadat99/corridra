@@ -1,0 +1,48 @@
+/* Operator v3 Missions toolbar (OV3-12, OV3-13). Tokens only (tests/design-system.test.mjs). The Show pills, then Type,
+   Stage and Route on one line, then Refresh Missions; every control is a 44 px target. */
+.missions-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3) var(--space-4);
+  min-width: 0;
+}
+.missions-toolbar > * {
+  min-width: 0;
+}
+/* The three selects share one row from 40 rem; under that the fold holds them closed and they stack. */
+.missions-selects {
+  flex: 1 1 auto;
+}
+.missions-selects-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: end;
+  gap: var(--space-3);
+}
+@media (min-width: 40rem) {
+  .missions-selects-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.missions-selects-row .field {
+  min-width: 0;
+}
+.missions-selects-row select {
+  width: 100%;
+  min-height: 44px;
+}
+.missions-toolbar .missions-refresh {
+  min-height: 44px;
+}
+/* The quiet line for a filter an old address still carries: words and one link, never a control that is not there. */
+.missions-also {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+}
+.missions-also .text-link {
+  min-height: 44px;
+}
