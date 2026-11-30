@@ -93,3 +93,21 @@ test('the My Work tab row sits the same distance under the helper line on Reques
   }
   expect(new Set(gaps), `gaps ${gaps.join(', ')}`).toHaveProperty('size', 1);
 });
+
+test('the Request Assistance step cards keep their words at the same place in every card', async ({
+  page,
+}) => {
+  await page.goto('/account/delegations/assist');
+  const offsets = await page.locator('.assist18-step').evaluateAll((cards) =>
+    cards.map((card) => {
+      const words = card.querySelector('p')!.getBoundingClientRect().top;
+      return Math.round(words - card.getBoundingClientRect().top);
+    }),
+  );
+  expect(offsets).toHaveLength(3);
+  expect(new Set(offsets), `word offsets ${offsets.join(', ')}`).toHaveProperty('size', 1);
+  // The page does not run sideways on any width.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    page.viewportSize()!.width,
+  );
+});

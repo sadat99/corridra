@@ -10,12 +10,21 @@
 .assist18-step {
   display: grid;
   gap: var(--space-2);
+  /* Cards in one row are as tall as the tallest; their words stay at the top instead of the rows stretching. */
+  align-content: start;
   min-width: 0;
   padding: var(--space-6);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
   background: var(--surface-1);
   box-shadow: var(--shadow-1);
+}
+/* On a phone the cards give up some padding so the page stays within the two screen budget at 320. */
+@media (max-width: 40rem) {
+  .assist18-means,
+  .assist18-step {
+    padding: var(--space-4);
+  }
 }
 .assist18-means {
   border-color: var(--brand);

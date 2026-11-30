@@ -59,6 +59,7 @@ describe('section labels beat the customer card heading rule', () => {
       expect(css(file)).toContain(`${plain},\n${raised} {`);
     });
 });
+
 describe('the Coming soon capsule, the My Work tab row and the assistance cards', () => {
   it('the not yet available row is a wrapping line and its capsule keeps its own width', () => {
     const biz = css('app/account/businesses/businesses-v18.css');
@@ -75,6 +76,14 @@ describe('the Coming soon capsule, the My Work tab row and the assistance cards'
   it('the account group gives up its top padding only when the My Work tab row is its first child', () => {
     expect(css('components/ux/my-work-tabs.css')).toMatch(
       /\.ux-customer \.ux-account-groups:has\(> \.ux-my-work-tabs:first-child\) \{\s*padding-block-start: 0;/,
+    );
+  });
+
+  it('the assistance cards keep their words at the top of the card and use less padding on a phone', () => {
+    const assist = css('app/account/delegations/assist/assist-v18.css');
+    expect(assist).toMatch(/\.assist18-step \{[^}]*align-content: start;/);
+    expect(assist).toMatch(
+      /@media \(max-width: 40rem\) \{\s*\.assist18-means,\s*\.assist18-step \{\s*padding: var\(--space-4\);/,
     );
   });
 });
