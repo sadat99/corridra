@@ -16,9 +16,14 @@ test.beforeEach(async ({ context }, info) => {
 
 const widths = [320, 390, 768, 1024, 1440] as const;
 const header = (page: Page) => page.locator('header.ux-app-header');
-// Customer account v18 (owner, 29 Nov 2026, canvas artboard 1; docs/revamp/specs/customer-account-v18.md, Shell): the button's name is "Search Your Work".
-const searchName = 'Search Your Work';
-const search = (page: Page) => header(page).getByRole('button', { name: searchName, exact: true });
+// Customer account v18 (docs/revamp/specs/customer-account-v18.md, Shell; gap spec 2.5): from 1024 px (64em) the trigger is
+// the field named "Search Your Work"; below 1024 px it is the "Search" icon button it was. The name follows the width the page
+// is at, the same as `trigger` in tests/operator/customer-search-ui.spec.ts.
+const searchNameAt = (width: number) => (width >= 1024 ? 'Search Your Work' : 'Search');
+const otherNameAt = (width: number) => (width >= 1024 ? 'Search' : 'Search Your Work');
+const searchAt = (page: Page, width: number) =>
+  header(page).getByRole('button', { name: searchNameAt(width), exact: true });
+const search = (page: Page) => searchAt(page, page.viewportSize()!.width);
 const dialog = (page: Page) =>
   page.getByRole('dialog', { name: 'Search Requests, Companies and pages' });
 /**
@@ -79,12 +84,17 @@ for (const text of ['normal', '200%'] as const)
       if (text === '200%') await largeText(page);
       const button = search(page);
       await expect(button).toBeVisible();
-      await expect(header(page).getByRole('button', { name: searchName, exact: true })).toHaveCount(
-        1,
-      );
+      await expect(searchAt(page, width)).toHaveCount(1);
+      // The other name is not on the page: one button, named for the width it is drawn at.
+      await expect(
+        header(page).getByRole('button', { name: otherNameAt(width), exact: true }),
+      ).toHaveCount(0);
       await expect(button).toHaveAttribute('aria-haspopup', 'dialog');
       await expect(button).toHaveAttribute('aria-keyshortcuts', 'Control+K Meta+K');
-      expect(await button.evaluate((node) => node.textContent?.trim())).toBe(searchName);
+      // The words on screen are the rendered ones (innerText), not both spans of the markup (textContent).
+      expect(await button.evaluate((node) => (node as HTMLElement).innerText.trim())).toBe(
+        searchNameAt(width),
+      );
       // KI-54: from 64em of the browser's own font size the button is the field; below it, the icon.
       expect(await page.evaluate(() => matchMedia('(min-width:64em)').matches)).toBe(width >= 1024);
       const n = await numbers(page);
@@ -258,7 +268,7 @@ test('Ctrl K opens the dialog from the page, Pages answer in the browser, Escape
   expect(sent).toEqual([]);
   await page.keyboard.press('Escape');
   await expect(dialog(page)).toBeHidden();
-  await page.getByRole('button', { name: searchName, exact: true }).click();
+  await search(page).click();
   await expect(dialog(page).getByRole('combobox')).toHaveValue('');
 });
 
