@@ -6,6 +6,7 @@
   margin-block-end: var(--space-4);
 }
 .billing18-tabs .ux-subtabs-tab {
+  min-width: 44px;
   padding: 0 var(--space-1);
   border: 0;
   border-radius: 0;
