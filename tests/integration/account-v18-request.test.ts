@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectNoForbidden, findForbidden } from './support/forbidden-words';
+import { pickDestination } from '../../apps/web/lib/ux/acting-for-choice';
 
 // Customer account v18 New Request (gap spec 6.1 to 6.5; canvas artboard 4; owner, 29 Nov 2026): the signed-in request
 // page keeps its question as the one h1 and its progress words, and gains the "Sending for" card (the person, the
@@ -110,6 +111,10 @@ describe('the forbidden-word checks of this file', () => {
   it('catches a leaked word (mutant) and ignores a generated id', () => {
     const leak = '<section><p>Sending for Atelier</p><p>Personal</p></section>';
     expect(findForbidden(leak, ['Sending for', 'Personal'], seen)).toHaveLength(2);
+    const promise = '<p>Shown again before you send. You can correct it.</p>';
+    expect(
+      findForbidden(promise, ['Shown again before you send', 'You can correct it'], seen),
+    ).toHaveLength(2);
     const id =
       '<form data-intake="5fee39aa-1c2d-4e0b-9a42-0c6f1d8e2b37"><a href="/account/request/5fee39aa-1c2d-4e0b-9a42-0c6f1d8e2b37">Go</a></form>';
     expect(findForbidden(id, ['Sending for', 'Personal', 'fee'], seen)).toEqual([]);
@@ -122,7 +127,8 @@ describe('the "Sending for" card', () => {
     expect(html).toContain('Sending for');
     expect(html).toContain('You are <strong dir="auto">Amira Test</strong> · signed in');
     expect(html).toContain('On behalf of <strong dir="auto">Atelier Rahman</strong>');
-    expect(html).toContain('Shown again before you send. You can correct it.');
+    // The card never promises a second look that the page does not draw (the intake shows the business once above the form).
+    expectNoForbidden(html, ['Shown again before you send', 'You can correct it'], seen);
     expect(html).toMatch(/<a class="text-link" href="\/account\/businesses">Change<\/a>/);
     expect(html.indexOf('Sending for')).toBeLessThan(html.indexOf('data-intake'));
     // The question stays the one page title; the card brings no second one, no Personal, Reuse or Add files.
@@ -151,6 +157,20 @@ describe('the "Sending for" card', () => {
     const menu = source('components/ux/acting-for-menu.tsx');
     expect(menu).toContain("export const actingForId = 'acting-for';");
     expect(menu).toContain('<details id={actingForId} className="acting-for"');
+  });
+
+  it('a pick in Acting for opens the request page of the chosen business, so the card, the header and the form agree', () => {
+    const leave = '/account?view=work#customer-workspaces';
+    const other = '22222222-2222-4222-8222-222222222222';
+    const onRequest = { pathname: '/account/request/' + business, search: '', leave };
+    expect(pickDestination({ ...onRequest, id: other })).toBe('/account/request/' + other);
+    // All Businesses has no request page: it goes where the business is chosen for a new request.
+    expect(pickDestination({ ...onRequest, id: null })).toBe(leave);
+    // Mutant: a pick that only reads the page again (null) would leave the card on the old business.
+    expect(pickDestination({ ...onRequest, id: other })).not.toBeNull();
+    const menu = source('components/ux/acting-for-menu.tsx');
+    expect(menu).toContain('pickDestination({');
+    expect(menu).toContain('router.replace(to, { scroll: false });');
   });
 
   it('keeps the question and the progress words (the form is not changed)', () => {

@@ -139,6 +139,20 @@ describe('Acting for choice', () => {
     expect(forBusiness(items, 'a').map((i) => i.id)).toEqual([1]);
     expect(forBusiness(items, null).map((i) => i.id)).toEqual([1, 2]);
   });
+  it('a pick drops the ?business= word (it would win over the choice) and keeps every other word', async () => {
+    const { pickDestination } = await import('../../apps/web/lib/ux/acting-for-choice');
+    const leave = '/account?view=work#customer-workspaces';
+    const here = { pathname: '/account', id: 'b', leave };
+    expect(pickDestination({ ...here, search: '?business=a&view=work', hash: '#top' })).toBe(
+      '/account?view=work#top',
+    );
+    expect(pickDestination({ ...here, search: '?business=a' })).toBe('/account');
+    // Nothing to drop: the page stays and is read again with the new cookie.
+    expect(pickDestination({ ...here, search: '?view=work' })).toBeNull();
+    expect(pickDestination({ ...here, search: '' })).toBeNull();
+    // Mutant: a pick that keeps the word would leave the old business showing, so it must not return the same address.
+    expect(pickDestination({ ...here, search: '?business=a' })).not.toContain('business=');
+  });
   it('writes one display cookie for the account pages and clears it', async () => {
     const { actingForCookieString } = await import('../../apps/web/lib/ux/acting-for-choice');
     expect(actingForCookieString('a b', true)).toBe(

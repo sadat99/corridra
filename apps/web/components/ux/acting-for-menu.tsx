@@ -1,9 +1,9 @@
 'use client';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { CorridraIcon } from '../corridra-icon';
-import { actingForCookieString } from '../../lib/ux/acting-for-choice';
+import { actingForCookieString, pickDestination } from '../../lib/ux/acting-for-choice';
 import { newRequestFor } from '../../lib/ux/customer-navigation';
 import type { ActingForChoice } from '../../lib/acting-for-workspaces';
 import {
@@ -37,8 +37,9 @@ export function ActingForNote({
 /**
  * Acting for in the customer header (customer account v18, canvas artboard 1): the chosen business, or All Businesses
  * when the person has several and chose none. The choice is one display cookie; the page is read again so Home and My
- * Work show that business. It opens nothing by itself: Start a Request goes to the request page of the chosen
- * business, which checks the person's role again.
+ * Work show that business. On a request page, whose business is its address, a pick opens the request page of the
+ * chosen business (pickDestination), and a `?business=` word is dropped so the pick is visible. It opens nothing by
+ * itself: Start a Request goes to the request page of the chosen business, which checks the person's role again.
  */
 export function ActingForMenu() {
   const { workspaces, chosenId } = useSyncExternalStore(
@@ -59,6 +60,7 @@ function ActingForChoices({
   chosenId: string | null;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const menu = useRef<HTMLDetailsElement>(null);
   const chosen = workspaces.find((w) => w.id === chosenId) ?? null;
   const shown = chosen ?? (workspaces.length === 1 ? workspaces[0]! : null);
@@ -66,6 +68,14 @@ function ActingForChoices({
     document.cookie = actingForCookieString(id, window.location.protocol === 'https:');
     setActingFor({ workspaces, chosenId: id });
     if (menu.current) menu.current.open = false;
+    const to = pickDestination({
+      pathname,
+      search: window.location.search,
+      hash: window.location.hash,
+      id,
+      leave: newRequestFor(workspaces),
+    });
+    if (to) router.replace(to, { scroll: false });
     router.refresh();
   };
   return (

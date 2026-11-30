@@ -1,5 +1,5 @@
 /* The "Sending for" card of New Request (customer account v18, canvas artboard 4). Tokens only: one quiet card above the
-   form, a mono label, two plain lines and a note. */
+   form, a mono label and two plain lines. */
 .send18 {
   display: grid;
   gap: var(--space-2);
@@ -19,18 +19,13 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-.send18-line,
-.send18-note {
+.send18-line {
   margin: 0;
   font-size: var(--text-base);
 }
 .send18-line strong {
   color: var(--ink);
   font-weight: 600;
-}
-.send18-note {
-  color: var(--text-2);
-  font-size: var(--text-sm);
 }
 .send18 .text-link {
   display: inline-flex;

@@ -47,3 +47,34 @@ export function forBusiness<T extends { workspaceId: string }>(
 ): T[] {
   return chosen ? items.filter((item) => item.workspaceId === chosen) : [...items];
 }
+
+/** The request page of one business: `/account/request/<id>`. It takes its business from the address, not the cookie. */
+const requestPage = /^\/account\/request\/[^/]+\/?$/;
+
+/**
+ * Where a pick in the Acting for menu goes, or null to stay on the page and read it again. On a request page the
+ * business is the address, so a pick opens the request page of the chosen business (the card, the header and the form
+ * then agree); All Businesses has no request page of its own, so it opens `leave`, the place where the business is
+ * chosen for a new request. Anywhere else a `?business=` word would still win over the new choice, so it is dropped
+ * and every other word of the address stays.
+ */
+export function pickDestination({
+  pathname,
+  search,
+  hash = '',
+  id,
+  leave,
+}: {
+  pathname: string;
+  search: string;
+  hash?: string;
+  id: string | null;
+  leave: string;
+}): string | null {
+  if (requestPage.test(pathname)) return id ? `/account/request/${id}` : leave;
+  const words = new URLSearchParams(search);
+  if (!words.has(actingForParam)) return null;
+  words.delete(actingForParam);
+  const rest = words.toString();
+  return pathname + (rest ? `?${rest}` : '') + hash;
+}
