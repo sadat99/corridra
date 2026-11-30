@@ -197,6 +197,10 @@ export const excludedPages: readonly ExcludedPage[] = [
     why: 'It opens from the Meetings tab of the customer navigation. The page exists only with the shells switch, so a link here would lead nowhere without it.',
   },
   {
+    route: '/account/companies/[companyId]',
+    why: 'Needs one company. It opens from a company in the Companies list (account v18).',
+  },
+  {
     route: '/account/request/[workspaceId]',
     why: 'Needs a workspace. It opens from the workspace under Requests.',
   },
