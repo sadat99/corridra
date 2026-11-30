@@ -158,6 +158,18 @@ test.describe('pill buttons and status capsules at 200 percent text at 320px', (
     expect(past).toEqual([]);
   });
 
+  test('the tools of the header may shrink only while Acting for is drawn, so the switch-off header keeps its own width', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, 'more');
+    const tools = page.locator('.ux-bar-tools');
+    await expect(page.locator('.acting-for')).toBeVisible();
+    expect(await tools.evaluate((el) => getComputedStyle(el).minWidth)).toBe('0px');
+    await page.evaluate(() => document.querySelector('.acting-for')!.remove());
+    expect(await tools.evaluate((el) => getComputedStyle(el).minWidth)).toBe('auto');
+  });
+
   test('a long business name with no space breaks inside the Participate cards', async ({
     page,
   }) => {

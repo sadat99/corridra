@@ -200,8 +200,25 @@ describe('the frame at a large text size', () => {
 
   it('on a phone the tools may be narrower than their widest control, so they wrap instead of running past the screen', () => {
     expect(bar).toMatch(
-      /@media \(max-width: 700px\) \{[^@]*\.ux-bar-tools \{\s*gap: 0;[^}]*min-width: 0;/,
+      /@media \(max-width: 700px\) \{[^@]*\.ux-bar-tools:has\(\.acting-for\) \{\s*min-width: 0;/,
     );
+  });
+
+  it('with the switch at "false" the header is as it was: the phone tools rule has no min-width, and every width rule needs Acting for', () => {
+    const phone = bar.slice(bar.indexOf('@media (max-width: 700px) {'));
+    const plain = phone.slice(phone.indexOf('  .ux-bar-tools {'));
+    expect(plain.slice(0, plain.indexOf('}'))).not.toContain('min-width');
+    // The one added tools rule is scoped to the element only the switch draws; the acting-for sheet styles nothing else.
+    const rules = [...bar.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^}]*)\}/g)]
+      .filter((m) => m[1]!.includes('.ux-bar-tools') && m[2]!.includes('min-width: 0'))
+      .map((m) => m[1]!.trim());
+    // The other rule that gives the tools min-width: 0 is the pocket-title header's, which the earlier header already had.
+    expect(rules.filter((rule) => !rule.includes('.ux-pocket-title'))).toEqual([
+      '.ux-bar-tools:has(.acting-for)',
+    ]);
+    const bareActing = acting.replace(/\/\*[\s\S]*?\*\//g, '');
+    const selectors = [...bareActing.matchAll(/^([^{}@\s][^{}]*)\{/gm)].map((m) => m[1]!.trim());
+    for (const selector of selectors) expect(selector).toMatch(/\.acting-for/);
   });
 });
 
