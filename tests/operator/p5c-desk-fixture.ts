@@ -56,6 +56,14 @@ export async function startP5cFixture(root = resolve('.')) {
       import{Workspace}from ${source('apps/web/app/operator/workspace.tsx')};
       import{sectionForSlug}from ${source('apps/web/lib/operator-urls.ts')};
       import ${source('apps/web/app/operator/operator-overview.css')};
+      import{DelegationsLists}from ${source('apps/web/app/operator/delegations/delegations-lists.tsx')};
+      import{ManagedProgramme}from ${source('apps/web/app/operator/delegations/managed-programme.tsx')};
+      import{IndependentProgramme}from ${source('apps/web/app/operator/delegations/independent-programme.tsx')};
+      import{ProgrammeCrumbs,ProgrammeTitle}from ${source('apps/web/app/operator/delegations/programme-tabs.tsx')};
+      import{delegationViews}from ${source('packages/domain/src/staff-delegations.ts')};
+      import{PageFrameLead}from ${source('apps/web/components/ux/page-frame.tsx')};
+      import{wsLane3En}from ${source('apps/web/lib/i18n/ws/ws-lane3.ts')};
+      import{inboxHref}from ${source('apps/web/lib/ux/team-inbox.ts')};
       // A segment link is a full page load without the query, so each choice is kept for the tab.
       const flag = (name) => {
         const given = new URLSearchParams(location.search).get(name);
@@ -81,6 +89,33 @@ export async function startP5cFixture(root = resolve('.')) {
               ? <OperatorFlags replyReview={false} teamDeskV41><InboxLists tenant={tenant} role={role} problemReports={flag('reports') !== 'off'} programmeApplications={flag('applications') !== 'off'} paidServices={flag('services') === 'on'} companyLinks={flag('links') === 'on'}/></OperatorFlags>
               : <AccessState kind="denied"><p>Only owners and admins can open the Inbox.</p></AccessState>}
           </WorkspaceShell>);
+      } else if (path.startsWith('/operator/delegations')) {
+        // Option D lane 3, PR 2: apps/web/app/operator/delegations/page.tsx and its two programme pages, put together as
+        // the server pages do. No switch (Option D). ?delivery=off, ?desk=off and ?applications=off are what is offered.
+        const views = delegationViews(role);
+        const parts = path.split('/'); const programme = parts.length === 5 && ['corridra', 'independent'].includes(parts[3]) ? [path, parts[3], parts[4]] : null;
+        const denied = (text) => <AccessState kind="denied"><p>{text}</p></AccessState>;
+        if (!programme) {
+          page = (
+            <WorkspaceShell title={wsLane3En['l3.del.title']} lead={<PageFrameLead helper={wsLane3En['l3.del.purpose']}/>} className="ux-operator-home ux-desk-frame">
+              <TeamContextPublisher tenant={tenant} role={role}/>
+              <DelegationsLists tenant={tenant} views={views} managedOffered={flag('delivery') !== 'off'}
+                independentOffered={views.includes('independent') && flag('desk') !== 'off'}
+                applicationsHref={views.includes('applications') && flag('applications') !== 'off' ? inboxHref(tenant, 'applications') : null}/>
+            </WorkspaceShell>);
+        } else {
+          const [, kind, id] = programme;
+          const body = kind === 'corridra'
+            ? (views.includes('corridra') ? <ManagedProgramme tenant={tenant} programmeId={id} offset={0} missionRoom/> : denied(wsLane3En['l3.del.denied']))
+            : !views.includes('independent') ? denied(wsLane3En['l3.del.detail.denied'])
+            : flag('desk') === 'off' ? <AccessState kind="unavailable"><p>{wsLane3En['l3.del.independent.unavailable']}</p></AccessState>
+            : <IndependentProgramme tenant={tenant} programmeId={id}/>;
+          page = (
+            <WorkspaceShell above={<ProgrammeCrumbs tenant={tenant}/>} title={<ProgrammeTitle/>} className="ux-operator-home ux-desk-frame">
+              <TeamContextPublisher tenant={tenant} role={role}/>
+              {body}
+            </WorkspaceShell>);
+        }
       } else if (path.startsWith('/operator/supply')) {
         // apps/web/app/operator/supply/supply-page.tsx and the four pages that use it.
         const screen = path.endsWith('/do-not-contact') ? 'supply-dnc' : path.includes('/candidates/') ? 'supply-candidate' : path.includes('/missions/') ? 'supply-mission' : 'supply';

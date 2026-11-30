@@ -55,6 +55,13 @@ import { useOperatorFlags } from '../../operator-flags';
 import { useMissionTitle } from './mission-title';
 import { RouteState, RouteWords } from './route-words';
 import { placeName } from '../../../account/request-words';
+import {
+  AssignmentHistoryList,
+  CommitmentForm,
+  NextActionForm,
+  useAssignmentHistory,
+} from '../../team-assignment';
+import { w } from '../../../../lib/i18n/ws/ws-lane2';
 
 // D15: one mission, seven tabs plus replies (CQ-40), and one side panel where actions open one at a time.
 // Every action here posts to the same reviewed workspace endpoints as the queue cards, so nothing gains
@@ -70,12 +77,14 @@ const tabs = [
   ['history', 'History'],
 ] as const;
 type Tab = (typeof tabs)[number][0];
-type Panel = 'action' | 'route' | 'reply' | 'move' | 'offer' | null;
+type Panel = 'action' | 'route' | 'reply' | 'move' | 'offer' | 'commitment' | 'nextAction' | null;
 const panelTitles: Record<Exclude<Panel, 'action' | null>, string> = {
   route: 'Assign Route',
   reply: 'Reply to the Customer',
   move: "Set the Customer's Next Move",
   offer: 'Record or Revise a Supplier Offer',
+  commitment: w('ws2.room.setCommitment'),
+  nextAction: w('ws2.room.changeNextAction'),
 };
 
 /**
@@ -147,6 +156,9 @@ export function MissionPage({
     root = useRef<HTMLDivElement>(null),
     sending = useRef(false);
   const real = desk && sectionAddresses;
+  // ADR-094: commitments, next-action versions and assignments, with what this person may change, read by the server.
+  const assignment = useAssignmentHistory(tenant, missionId, revision);
+  const can = assignment.kind === 'ok' ? assignment.value.can : null;
   const wide = useWide(root, data !== null);
   useMissionTitle(desk ? (data?.missions[0]?.brief.company ?? null) : null);
   useScrollCue(tabRow, desk && data !== null, tab);
@@ -212,6 +224,17 @@ export function MissionPage({
       setBusy(false);
     }
   }
+  /** A commitment or next action was saved: the dialog closes, the page says so and reads the mission again. */
+  async function saved(text: string) {
+    setPanel(null);
+    setMessage({ kind: 'status', text });
+    setRevision((v) => v + 1);
+    try {
+      setData(await load());
+    } catch (e) {
+      setMessage({ kind: 'alert', text: e instanceof Error ? e.message : 'Unable to read' });
+    }
+  }
   if (!data)
     return (
       <div className="mission-page" ref={root}>
@@ -268,6 +291,11 @@ export function MissionPage({
             )}
           </p>
           {!desk && <p>Next action: {m.next_action || 'Not recorded'}</p>}
+          {assignment.kind === 'ok' && assignment.value.target.targetAt && (
+            <p data-testid="mission-commitment">
+              {w('ws2.room.commitment')}: {formatDateTime(assignment.value.target.targetAt)}
+            </p>
+          )}
           <WithdrawalNote tenant={tenant} missionId={m.id} role={data.role} />
         </header>
         {desk && (
@@ -313,6 +341,24 @@ export function MissionPage({
                             {actionTitle(action)}
                           </button>
                         ))}
+                      {can?.setTarget && (
+                        <button
+                          type="button"
+                          className="secondary-link"
+                          onClick={(e) => openPanel('commitment', e.currentTarget)}
+                        >
+                          {w('ws2.room.setCommitment')}
+                        </button>
+                      )}
+                      {can?.changeNextAction && (
+                        <button
+                          type="button"
+                          className="secondary-link"
+                          onClick={(e) => openPanel('nextAction', e.currentTarget)}
+                        >
+                          {w('ws2.room.changeNextAction')}
+                        </button>
+                      )}
                       {data.role === 'owner' && (
                         <button
                           type="button"
@@ -395,6 +441,17 @@ export function MissionPage({
                     );
                 }}
               />
+            )}
+            {panel === 'commitment' && assignment.kind === 'ok' && (
+              <CommitmentForm
+                tenant={tenant}
+                missionId={m.id}
+                current={assignment.value.target}
+                onSaved={(text) => void saved(text)}
+              />
+            )}
+            {panel === 'nextAction' && (
+              <NextActionForm tenant={tenant} mission={m} onSaved={(text) => void saved(text)} />
             )}
             {panel === 'route' && (
               <>
@@ -638,6 +695,11 @@ export function MissionPage({
               <>
                 <h3>History</h3>
                 <MissionHistory history={data.history} owners={data.owners} />
+                <h3>{w('ws2.room.historyAssignment')}</h3>
+                <AssignmentHistoryList
+                  state={assignment}
+                  ownerName={(id) => ownerName(data.owners, id)}
+                />
               </>
             )}
           </section>

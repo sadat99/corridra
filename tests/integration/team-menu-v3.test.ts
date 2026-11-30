@@ -9,6 +9,7 @@ import {
   menuGroupsFor,
   menuItemForAddress,
   menuItemHref,
+  menuItemIsOwnPage,
   menuPaletteLinks,
   menuPlacesFor,
   placeHref,
@@ -155,7 +156,7 @@ describe('five destinations in order, and an All Tools index at the foot', () =>
 });
 
 describe('addresses are the ones every earlier link used, with the chosen workspace kept', () => {
-  test('every row leads to its first allowed place, Inbox and Programmes to the Inbox page', () => {
+  test('every row leads to its first allowed place, Inbox to the Inbox page and Programmes to Delegations', () => {
     for (const urls of [true, false]) {
       expect(menuItemHref(item('today'), 'owner', urls, workspace)).toBe(
         `/operator?workspace=${workspace}`,
@@ -174,9 +175,11 @@ describe('addresses are the ones every earlier link used, with the chosen worksp
       );
     }
     expect(menuItemHref(item('inbox'), 'owner', true, workspace)).toBe(inboxHref(workspace));
+    // Guardian G78, option B: the row opens the Delegations overview (its Applications view links to the list).
     expect(menuItemHref(item('programmes'), 'admin', true, workspace)).toBe(
-      `/operator/inbox?workspace=${workspace}&tab=applications`,
+      `/operator/delegations?workspace=${workspace}`,
     );
+    expect(menuItemHref(item('programmes'), 'owner', false, '')).toBe('/operator/delegations');
     expect(menuItemHref(item('supply'), 'owner', true, workspace)).toBe(
       `/operator/supply?workspace=${workspace}`,
     );
@@ -269,6 +272,85 @@ describe('which item is lit for each address', () => {
       lit('admin', '/operator/inbox', 'home', { search: '?tab=applications' }, {} as never),
     ).toBe('inbox');
     expect(lit('operator', '/operator/inbox')).toBe('none');
+  });
+  test('the Delegations overview and both programme pages light Programmes, for the roles that see it', () => {
+    const programme = '0f8fad5b-d9cb-469f-a165-70867728950e';
+    const pages = [
+      '/operator/delegations',
+      `/operator/delegations/corridra/${programme}`,
+      `/operator/delegations/independent/${programme}`,
+    ];
+    for (const path of pages) {
+      expect(lit('owner', path), path).toBe('programmes');
+      expect(lit('admin', path, 'home', { search: `?workspace=${workspace}` }), path).toBe(
+        'programmes',
+      );
+      // A role without the row (or with applications not offered) has nothing lit, never a hidden row.
+      for (const role of ['operator', 'reviewer', 'viewer', null])
+        expect(lit(role, path), `${role} ${path}`).toBe('none');
+      expect(lit('owner', path, 'home', {}, {} as never), path).toBe('none');
+    }
+    // "page" on the overview only; a programme page is inside it.
+    const row = item('programmes');
+    expect(menuItemIsOwnPage(row, 'owner', 'home', '/operator/delegations')).toBe(true);
+    expect(menuItemIsOwnPage(row, 'owner', 'home', pages[1]!)).toBe(false);
+    expect(menuItemIsOwnPage(row, 'owner', 'home', pages[2]!)).toBe(false);
+    // The Inbox applications tab stays "page" for Programmes, as before.
+    expect(menuItemIsOwnPage(row, 'owner', 'home', '/operator/inbox')).toBe(true);
+  });
+  test('no other row lights differently: Inbox, Supply, All Tools and the workspace sections as before', () => {
+    const allOn = { supply: true, programmeApplications: true, ownerPage: true };
+    const rows: [string | null, string, TeamPlaceId, { search?: string; hash?: string }, string][] =
+      [
+        ['owner', '/operator/inbox', 'home', {}, 'inbox'],
+        ['owner', '/operator/inbox', 'home', { search: '?tab=erasure' }, 'inbox'],
+        ['owner', '/operator/inbox', 'home', { search: '?tab=helpers' }, 'inbox'],
+        ['owner', '/operator/inbox', 'home', { search: '?tab=applications' }, 'programmes'],
+        [
+          'admin',
+          '/operator/inbox',
+          'home',
+          { hash: '#programme-application-queue' },
+          'programmes',
+        ],
+        ['operator', '/operator/inbox', 'home', { search: '?tab=applications' }, 'none'],
+        ['owner', '/operator/supply', 'home', {}, 'supply'],
+        ['operator', '/operator/supply/do-not-contact', 'home', {}, 'supply'],
+        ['viewer', '/operator/supply/missions/m1', 'home', {}, 'supply'],
+        ['owner', '/operator/all-tools', 'home', {}, 'allTools'],
+        ['viewer', '/operator/all-tools', 'home', {}, 'allTools'],
+        ['owner', '/operator', 'home', {}, 'today'],
+        ['owner', '/operator/missions', 'workspace-missions', {}, 'missions'],
+        ['viewer', '/operator/meetings', 'workspace-meetings', {}, 'meetings'],
+        ['operator', '/operator/sources', 'workspace-sources', {}, 'companies'],
+        ['owner', '/operator/network', 'workspace-network', {}, 'helpers'],
+        ['viewer', '/operator/commercial', 'workspace-commercial', {}, 'money'],
+        ['owner', '/operator/invoice-issuer', 'home', {}, 'money'],
+        ['reviewer', '/operator/delivery', 'workspace-delivery', {}, 'reports'],
+        ['owner', '/operator/settings', 'workspace-settings', {}, 'settings'],
+        [
+          'owner',
+          '/operator/settings',
+          'workspace-settings',
+          { search: '?tab=settings-erasure' },
+          'inbox',
+        ],
+        [
+          'owner',
+          '/operator/settings',
+          'workspace-settings',
+          { search: '?tab=settings-applications' },
+          'programmes',
+        ],
+        ['admin', '/operator/audit', 'workspace-audit', {}, 'team'],
+        ['operator', '/operator/operations', 'workspace-operations', {}, 'status'],
+        ['owner', '/operator/problem-reports', 'home', {}, 'none'],
+      ];
+    for (const [role, pathname, place, extra, key] of rows)
+      expect(
+        lit(role, pathname, place, extra, allOn),
+        `${role} ${pathname} ${JSON.stringify(extra)}`,
+      ).toBe(key);
   });
   test('the Inbox tabs for paid services and company link requests light Inbox', () => {
     expect(inboxTabIds).toContain('services');

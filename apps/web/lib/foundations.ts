@@ -127,6 +127,7 @@ import { CustomerRequestService, customerRequestsEnabled } from '@corridra/auth/
 import { CustomerMoveService, customerMovesEnabled } from '@corridra/auth/customer-moves';
 import { MissionMoveService } from '@corridra/missions/moves';
 import { RequestWithdrawalSignalService } from '@corridra/missions/request-withdrawal-signal';
+import { OperatorAssignmentService } from '@corridra/auth/operator-assignment';
 import {
   CustomerNotificationService,
   PulseService,
@@ -167,6 +168,7 @@ import {
 } from '@corridra/auth/customer-specification-confirmation';
 import { CustomerBookService, customerBooksEnabled } from '@corridra/auth/customer-books';
 import { HelperInterestService } from '@corridra/auth/helper-interest';
+import { StaffProgrammeDesk } from '@corridra/auth/staff-programme-desk';
 import {
   CustomerProgrammePublicationService,
   ProgrammePageReader,
@@ -595,6 +597,8 @@ function createServices() {
     ),
     moves: new MissionMoveService(runtimePool),
     withdrawalSignal: new RequestWithdrawalSignalService(runtimePool),
+    // ADR-094: bulk assignment, service targets, next-action versions and count-only Today reads.
+    assignment: new OperatorAssignmentService(runtimePool),
     customerNotifications: new CustomerNotificationService(
       runtimePool,
       authPool,
@@ -658,6 +662,7 @@ function createServices() {
     problemReportsOffered: () => problemReportsOffered(runtimePool),
     staffProblemReports: new StaffProblemReports(runtimePool),
     staffProgrammeApplications: new StaffProgrammeApplications(runtimePool),
+    staffProgrammeDesk: new StaffProgrammeDesk(runtimePool),
     helperInterest: new HelperInterestService(runtimePool, config.AUTH_SECRET),
     customerAccountLifecycle: new CustomerAccountLifecycleService(
       runtimePool,

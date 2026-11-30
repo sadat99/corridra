@@ -38,6 +38,12 @@ export class DomainError extends Error {
     super(message);
   }
 }
+/**
+ * Words that come from Postgres itself (a table, a column, a constraint, a policy, a function) rather than from one of
+ * Corridra's own database functions. A refusal whose message matches is never passed on to a person.
+ */
+export const databaseOwnWords =
+  /permission denied|violates|row-level security|relation "|table "|column "|schema "|constraint|policy|\bfunction\b|\bsyntax\b/i;
 /** The one code a client uses to open the in-place re-verify dialog and retry (D12). */
 export const STEP_UP_REQUIRED = 'STEP_UP_REQUIRED';
 /** A refused action that needs a fresh authenticator check. HTTP 401 with code STEP_UP_REQUIRED. */
@@ -102,6 +108,9 @@ export const permissions = {
   'problems.triage': ['owner', 'admin'],
   // Reading public programme applications (ADR-080, owner decision 12 Nov 2026): read only, owners and admins with a fresh authenticator check.
   'programme.applications.read': ['owner', 'admin'],
+  // The staff Delegations desk of independent organiser programmes (ADR-095 section 1, ADR-084 S6): page metadata and counts only,
+  // owners and admins with a fresh authenticator check.
+  'programme.desk.read': ['owner', 'admin'],
   // The helper interest register (ADR-0085): owners and admins read the entries and delete one on request, with a fresh authenticator check.
   'helper.interest.read': ['owner', 'admin'],
   'helper.interest.remove': ['owner', 'admin'],

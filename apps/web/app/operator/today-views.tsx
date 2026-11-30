@@ -19,6 +19,7 @@ import { formatDate } from '../../lib/ux/format';
 import { w, type Lane2Key } from '../../lib/i18n/ws/ws-lane2';
 import { DeskFold } from './today-desk-parts';
 import { stageLabel } from './[section]/[missionId]/mission-labels';
+import { BulkAssign, fill } from './team-assignment';
 
 const VIEW_PARAM = 'view';
 const views: TodayView[] = ['my', 'team', 'business'];
@@ -72,7 +73,8 @@ function CountTile({ name, count, href }: { name: Lane2Key; count: Count; href?:
   );
   return (
     <li data-tone={count.n === null ? 'unavailable' : undefined}>
-      {href ? <a href={href}>{body}</a> : body}
+      {/* A count with no list to open keeps the same tile layout as one that links. */}
+      {href ? <a href={href}>{body}</a> : <div>{body}</div>}
     </li>
   );
 }
@@ -82,6 +84,9 @@ function ItemRow({ item, sectionLink }: { item: TodayItem; sectionLink: (id: str
     item.flags.overdue ? 'ws2.today.flag.overdue' : null,
     item.flags.held ? 'ws2.today.flag.held' : null,
     item.flags.unassigned ? 'ws2.today.flag.unassigned' : null,
+    item.flags.placeholder ? 'ws2.today.flag.placeholder' : null,
+    item.flags.targetBreached ? 'ws2.today.flag.targetBreached' : null,
+    item.flags.withdrawalRequested ? 'ws2.today.flag.withdrawalRequested' : null,
     item.teamWide ? 'ws2.today.flag.teamWide' : null,
   ].filter((key): key is Lane2Key => key !== null);
   const href =
@@ -214,6 +219,83 @@ function Groups({
   );
 }
 
+/**
+ * Team Operations: the missions read that have no eligible owner or still have the intake owner, and, for an owner or
+ * admin (the role the server returned), Assign Missions with one result per mission. Never a count of its own: the
+ * whole-team figure is the "Intake owner, never assigned" tile, read by the server.
+ */
+function AssignmentExceptions({
+  tenant,
+  answer,
+  groups,
+  onAssigned,
+}: {
+  tenant: string;
+  answer: TeamTodayAnswer;
+  groups: TodayGroups;
+  onAssigned: () => void;
+}) {
+  const source = answer.sources.assignment;
+  const exceptions = new Map<string, TodayItem & { version: number }>();
+  for (const item of [...groups.needsAction, ...groups.waiting, ...groups.upcoming])
+    if (
+      item.kind === 'mission' &&
+      item.version !== null &&
+      (item.flags.unassigned || item.flags.placeholder === true)
+    )
+      exceptions.set(item.recordId, { ...item, version: item.version });
+  const listed = [...exceptions.values()];
+  const lead = answer.role === 'owner' || answer.role === 'admin';
+  // With the module unavailable only "no eligible owner" can be told; the summary says so and never "Not available"
+  // above a list it is showing.
+  const summary =
+    source?.state === 'unavailable'
+      ? listed.length
+        ? fill('ws2.assign.exceptionsPartial', { n: listed.length })
+        : w('ws2.today.unavailable')
+      : listed.length
+        ? fill('ws2.assign.exceptionsCount', { n: listed.length })
+        : w('ws2.assign.exceptionsNoneShort');
+  return (
+    <DeskFold title={w('ws2.assign.exceptions')} summary={summary}>
+      <p>{w('ws2.assign.exceptionsLead')}</p>
+      {source?.state === 'unavailable' && (
+        <p>
+          {source.reason === 'not_installed'
+            ? w('ws2.assign.exceptionsNotInstalled')
+            : `${w('ws2.today.unavailable')}. ${reasonWords(source.reason)}`}
+        </p>
+      )}
+      {listed.length > 0 ? (
+        <ul className="ux-assign-exceptions" data-testid="assignment-exceptions">
+          {listed.map((item) => (
+            <li key={item.recordId}>
+              {item.title}: {item.ownerDisplay ?? w('ws2.today.flag.unassigned')}
+              {item.flags.placeholder ? ` (${w('ws2.today.flag.placeholder')})` : ''}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        source?.state === 'ok' && <p>{w('ws2.assign.exceptionsNone')}</p>
+      )}
+      {lead && listed.length > 0 && (
+        <BulkAssign
+          tenant={tenant}
+          preselect
+          owners={answer.owners ?? []}
+          candidates={listed.map((item) => ({
+            id: item.recordId,
+            version: item.version,
+            title: item.title,
+            owner: item.ownerDisplay,
+          }))}
+          onAssigned={onAssigned}
+        />
+      )}
+    </DeskFold>
+  );
+}
+
 function withQuery(link: string, params: Record<string, string>) {
   // A hash address (the old one) cannot carry a filter; the section address can.
   if (link.startsWith('#')) return link;
@@ -330,7 +412,19 @@ export function TodayViewBody({
           {tile('serviceRequestsToQuote', sectionLink('workspace-commercial', '#billing-services'))}
           {tile('acceptedQuotesNotStarted', sectionLink('workspace-commercial'))}
           {tile('meetingsNextSevenDays', sectionLink('workspace-meetings'))}
+          {tile('placeholderMissions')}
+          {tile('targetBreaches')}
+          {tile('erasureOpen')}
+          {tile('problemReportsOpen')}
         </ul>
+      )}
+      {view === 'team' && (
+        <AssignmentExceptions
+          tenant={tenant}
+          answer={answer}
+          groups={groups}
+          onAssigned={() => setAttempt((n) => n + 1)}
+        />
       )}
       {view === 'business' ? (
         <section className="ux-today41-region" aria-labelledby="today-business-title">

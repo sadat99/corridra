@@ -55,9 +55,12 @@ import { migrateRoutePack2a } from '../packages/db/src/route-pack-2a-migrate';
 import { migrateAiModelPolicyReal } from '../packages/db/src/ai-model-policy-real-migrate';
 import { migrateAiRealRuns } from '../packages/db/src/ai-real-runs-migrate';
 import { migrateOutreachReal } from '../packages/db/src/outreach-real-migrate';
+import { migrateOperatorAssignment } from '../packages/db/src/operator-assignment-migrate';
 import { configureSourcingWorkflow } from '../packages/auth/src/sourcing-workflow-configuration';
 import { migrateSupplySources } from '../packages/db/src/supply-source-migrate';
 import { migrateHelperInterest } from '../packages/db/src/helper-interest-migrate';
+// Option D lane 3 (ADR-095): the staff Delegations desk read.
+import { migrateOperatorDelegations } from '../packages/db/src/operator-delegations-migrate';
 import { migrateCustomerPersonalProfiles } from '../packages/db/src/customer-personal-profile-migrate';
 import { migrateCustomerProfilePictures } from '../packages/db/src/customer-profile-picture-migrate';
 import {
@@ -138,6 +141,8 @@ const v = z
     PROBLEM_REPORTS_ACTION: z.enum(['unchanged', 'install']).default('unchanged'),
     PROGRAMME_PAGES_ACTION: z.enum(['unchanged', 'install']).default('unchanged'),
     HELPER_INTEREST_ACTION: z.enum(['unchanged', 'install']).default('unchanged'),
+    // Option D lane 3 (ADR-095): the staff Delegations desk read. Install only; there is no control and no switch.
+    OPERATOR_DELEGATIONS_ACTION: z.enum(['unchanged', 'install']).default('unchanged'),
     PROGRAMME_ERASURE_ACTION: z.enum(['unchanged', 'install']).default('unchanged'),
     PERSONAL_PROFILE_ACTION: z.enum(['unchanged', 'install']).default('unchanged'),
     PROFILE_PICTURE_ACTION: z.enum(['unchanged', 'install']).default('unchanged'),
@@ -150,6 +155,8 @@ const v = z
       z.string().trim().min(10).max(500).optional(),
     ),
     OUTREACH_REAL_ACTION: z.enum(['unchanged', 'install']).default('unchanged'),
+    // ADR-094 (Option D lane 2): team assignment, service targets, next actions and count-only Today reads.
+    OPERATOR_ASSIGNMENT_ACTION: z.enum(['unchanged', 'install']).default('unchanged'),
     VIEWER_REPLY_METADATA_ACTION: z.enum(['unchanged', 'install']).default('unchanged'),
     VIEWER_EXPORT_ACCESS_ACTION: z.enum(['unchanged', 'install']).default('unchanged'),
     QUOTATION_LINK_CHECK_ACTION: z.enum(['unchanged', 'install']).default('unchanged'),
@@ -350,6 +357,9 @@ if (v.PROGRAMME_PAGES_ACTION !== 'unchanged' && !apply)
   throw new Error('Programme page installation requires INSTALL_APPLY=yes');
 if (v.HELPER_INTEREST_ACTION !== 'unchanged' && !apply)
   throw new Error('Helper interest installation requires INSTALL_APPLY=yes');
+// Option D lane 3 (ADR-095).
+if (v.OPERATOR_DELEGATIONS_ACTION !== 'unchanged' && !apply)
+  throw new Error('Delegations desk installation requires INSTALL_APPLY=yes');
 if (v.PROGRAMME_ERASURE_ACTION !== 'unchanged' && !apply)
   throw new Error('Programme words erasure installation requires INSTALL_APPLY=yes');
 if (v.PERSONAL_PROFILE_ACTION !== 'unchanged' && !apply)
@@ -364,6 +374,8 @@ if (['enable', 'pause'].includes(v.AI_REAL_ACTION) && !v.AI_REAL_REASON)
   throw new Error('AI for real workspaces changes require an explicit reason');
 if (v.OUTREACH_REAL_ACTION !== 'unchanged' && !apply)
   throw new Error('Real outreach installation requires INSTALL_APPLY=yes');
+if (v.OPERATOR_ASSIGNMENT_ACTION !== 'unchanged' && !apply)
+  throw new Error('Team assignment installation requires INSTALL_APPLY=yes');
 if (v.VIEWER_REPLY_METADATA_ACTION !== 'unchanged' && !apply)
   throw new Error('Viewer reply metadata installation requires INSTALL_APPLY=yes');
 if (v.VIEWER_EXPORT_ACCESS_ACTION !== 'unchanged' && !apply)
@@ -418,6 +430,7 @@ const registries = [
   'ai_model_policy_real_migrations',
   'supply_source_migrations',
   'helper_interest_migrations',
+  'operator_delegations_migrations',
   'customer_migrations',
   'customer_commercial_migrations',
   'customer_company_migrations',
@@ -472,6 +485,7 @@ const registries = [
   'view_as_migrations',
   'commercial_readiness_migrations',
   'customer_real_intake_owner_migrations',
+  'operator_assignment_migrations',
 ];
 // Order matters only for readability: each installer first installs what it depends on.
 const installers: [string, (pool: ReturnType<typeof databasePool>) => Promise<void>][] = [
@@ -823,6 +837,14 @@ try {
         'Helper interest register installed or already current (application switches unchanged)',
       );
     }
+    // Option D lane 3 (ADR-095 section 1): the staff Delegations desk read is never part of the base run. Installing it adds
+    // two read functions and writes no row; nothing changes for anyone until the Delegations page reads it. It installs no
+    // other module and refuses, naming the step, unless the programme pages module is installed first. Reached only through
+    // field_modules_action=operator_delegations, and only on the owner's word.
+    if (v.OPERATOR_DELEGATIONS_ACTION === 'install') {
+      await migrateOperatorDelegations(pool);
+      console.log('Delegations desk read installed or already current (writes no row)');
+    }
     // Redaction of the applicant's and participant's words under an erasure request (privacy). Never part of the base run. It
     // installs the account lifecycle, programme pages and participant label modules it depends on, controls left as they were.
     if (v.PROGRAMME_ERASURE_ACTION === 'install') {
@@ -988,6 +1010,15 @@ try {
     if (v.OUTREACH_REAL_ACTION === 'install') {
       await migrateOutreachReal(pool);
       console.log('Real outreach module installed or already current (switch off, test mode)');
+    }
+    // ADR-094 (Option D lane 2) is never part of the base run. It adds the team assignment tables and functions (bulk
+    // assignment, service targets, next-action versions, the intake placeholder flag and count-only Today reads) and one
+    // trigger that keeps a due date within a service target while one exists. It assigns nothing and changes no existing
+    // row. Needs the real-use modules installed first. Reached only through field_modules_action=operator_assignment_install,
+    // and only on the owner's word.
+    if (v.OPERATOR_ASSIGNMENT_ACTION === 'install') {
+      await migrateOperatorAssignment(pool);
+      console.log('Team assignment module installed or already current (nothing reassigned)');
     }
     // Supply sources (ADR-082) are never part of the base run. Install leaves the module control closed; enable and pause
     // touch only that control and need a reason. Reached through field_modules_action (supply_sources_install,

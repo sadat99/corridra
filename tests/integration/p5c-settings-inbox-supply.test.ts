@@ -45,6 +45,8 @@ describe('the Inbox and the Supply pages in the page pattern', () => {
       'supply-dnc',
       'supply-mission',
       'supply-candidate',
+      'delegations',
+      'delegation-programme',
     ]);
     for (const place of ownPages) {
       expect(isDeskPlace(place)).toBe(true);
@@ -67,6 +69,18 @@ describe('the Inbox and the Supply pages in the page pattern', () => {
     expect(deskPattern('supply-dnc').title).toBe('Do Not Contact');
     expect(deskPattern('supply-mission').title).toBe('Supply Candidates');
     expect(deskPattern('supply-candidate').title).toBe('Candidate');
+    // The Delegations overview and a programme page (Option D, S06 and S07).
+    expect(deskPattern('delegations').title).toBe('Delegations');
+    expect(deskPattern('delegation-programme').title).toBe('Programme');
+  });
+
+  test('the Delegations purpose line is the line the overview page shows, word for word', () => {
+    const purpose =
+      "Programmes Corridra runs and the independent organisers' public programmes, read only.";
+    expect(deskPattern('delegations').purpose).toBe(purpose);
+    expect(deskPattern('delegation-programme').purpose).toBe(purpose);
+    expect(read('lib/i18n/ws/ws-lane3.ts')).toContain(JSON.stringify(purpose));
+    expect(read('app/operator/delegations/page.tsx')).toContain("words['l3.del.purpose']");
   });
 
   test('the Supply purpose line is the intro the hub had, word for word', () => {
@@ -100,6 +114,10 @@ describe('the Inbox and the Supply pages in the page pattern', () => {
     expect(deskPlaceHref('supply-dnc', false, workspace)).toBe(
       `/operator/supply/do-not-contact?workspace=${workspace}`,
     );
+    expect(deskPlaceHref('delegations', true, workspace)).toBe(
+      `/operator/delegations?workspace=${workspace}`,
+    );
+    expect(deskPlaceHref('delegation-programme', false)).toBe('/operator/delegations');
     // The Inbox folder is a real page, so no section may ever take its word.
     expect(reservedOperatorSegments).toContain('inbox');
     expect(sectionForSlug('inbox')).toBeNull();

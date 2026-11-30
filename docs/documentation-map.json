@@ -1759,6 +1759,16 @@
       "use": "Accepted by the owner 26 Nov 2026; Route Pack Standard v1: a guarded locked pack plus a separately versioned append-only content record per route (17 sections, 71 fields, 20 Core, source and date per fact, custom fields, one-sheet CSV round trip with dry run); one person may propose, publish, record readiness and release a route pack; amends ADR-029 and ADR-083 decision 1 forward for route packs only; field dictionary and template under docs/adr/0093/; design only"
     },
     {
+      "path": "docs/adr/0094-team-assignment-targets-freshness-and-quote-amendments.md",
+      "classification": "Architecture decision",
+      "use": "Proposed 29 Nov 2026 for Option D rows 8, 9, 10, 12, 14 and 17: unassigned is not overdue (intake placeholder flag), owner and admin bulk assignment with an exact result per mission, versioned service targets and next actions, count-only Today reads with the five-minute check kept for bodies and actions; D1 to D4 built in Lane 2 PR 2 (operator-assignment installer module 0001, not installed); D5 combined reply and stage move and D6 consented accepted-quote changes decided, to be built in PR 3"
+    },
+    {
+      "path": "docs/adr/0095-staff-delegations-helper-contact-manual-records.md",
+      "classification": "Architecture decision",
+      "use": "Proposed 29 Nov 2026 for Option D Lane 3; section 1 (staff Delegations read projection: Corridra-managed through the delivery read, independent organisers through two count-only desk reads in the optional module operator-delegations-migrations, amending ADR-084 S6's location) built in Lane 3 PR 2 and not installed; sections 2 to 4 (helper contact, row 30 records, separate blocking lists) Proposed for PR 4"
+    },
+    {
       "path": "docs/revamp/specs/route-pack-editor.md",
       "classification": "Owner proposal",
       "use": "Waiting owner: ADR-093 Phase 3 UI spec for the one route pack editor in Settings (completeness, stale marks, fact and pack editing, import dry run and apply, export, one-person publish flow, status change warning, 15 contract questions); spec only, nothing built"

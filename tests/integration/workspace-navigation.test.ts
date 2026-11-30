@@ -36,6 +36,55 @@ describe('protected tool return destinations', () => {
   });
 });
 
+describe('the Delegations return list', () => {
+  const workspace = '12345678-abcd-1234-abcd-123456789abc';
+  const programme = '0f8fad5b-d9cb-469f-a165-70867728950e';
+  it('keeps the overview and a programme of either kind, bare or with one workspace', () => {
+    for (const path of [
+      '/operator/delegations',
+      '/operator/delegations/corridra/' + programme,
+      '/operator/delegations/independent/' + programme,
+    ]) {
+      expect(operatorReturnTo(path)).toBe(path);
+      expect(operatorReturnTo(path + '?workspace=' + workspace)).toBe(
+        path + '?workspace=' + workspace,
+      );
+    }
+  });
+  it('falls back to /operator for any other shape under Delegations', () => {
+    for (const next of [
+      '/operator/delegations/',
+      '/operator/delegations?workspace=',
+      '/operator/delegations?workspace=invalid',
+      '/operator/delegations?workspace=' + workspace + '&next=//evil',
+      '/operator/delegations?workspace=' + workspace + '#workspace-sources',
+      '/operator/delegations#x',
+      '/operator/delegations?page=2',
+      '/operator/delegations/corridra',
+      '/operator/delegations/corridra/',
+      '/operator/delegations/corridra/123',
+      '/operator/delegations/corridra/' + programme + '/',
+      '/operator/delegations/corridra/' + programme + '?page=2',
+      '/operator/delegations/corridra/' + programme + '/../../../api/workspace/config',
+      '/operator/delegations/customer/' + programme,
+      '/operator/delegations/applications',
+      '/operator/delegations/independent/' + programme + '#history',
+      '/operator/Delegations',
+      '/operator/delegations%2F..',
+      '/operator/delegationsx',
+      ' /operator/delegations',
+      '/operator/delegations ',
+      '/operator/delegations\n',
+      '//operator/delegations',
+      'https://evil/operator/delegations',
+      '/operator/inbox',
+      '/operator/supply',
+    ]) {
+      expect(operatorReturnTo(next), JSON.stringify(next)).toBe('/operator');
+    }
+  });
+});
+
 describe('the helper return list', () => {
   const workspace = '12345678-abcd-1234-abcd-123456789abc';
   it('keeps the bare task page and the task page of one workspace, as exact strings', () => {

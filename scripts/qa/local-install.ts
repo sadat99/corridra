@@ -35,6 +35,7 @@ import { migrateCustomerProgrammeLifecycle } from '../../packages/db/src/custome
 import { migrateCustomerParticipantLabels } from '../../packages/db/src/customer-participant-label-migrate';
 import { migrateCustomerProgrammePublication } from '../../packages/db/src/customer-programme-publication-migrate';
 import { migrateHelperInterest } from '../../packages/db/src/helper-interest-migrate';
+import { migrateOperatorDelegations } from '../../packages/db/src/operator-delegations-migrate';
 import { migrateRecipientResponseRevision } from '../../packages/db/src/recipient-response-revision-migrate';
 import { migrateCustomerSpecificationConfirmation } from '../../packages/db/src/customer-specification-confirmation-migrate';
 import { migrateCustomerCommercialArrangements } from '../../packages/db/src/customer-commercial-arrangement-migrate';
@@ -50,6 +51,7 @@ import { migrateCustomerProgrammeErasure } from '../../packages/db/src/customer-
 import { migrateCounterpartyChanges } from '../../packages/db/src/counterparty-change-migrate';
 import { migrateSupplySources } from '../../packages/db/src/supply-source-migrate';
 import { migrateCustomerPaymentsSimulated } from '../../packages/db/src/customer-payments-simulated-migrate';
+import { migrateOperatorAssignment } from '../../packages/db/src/operator-assignment-migrate';
 import {
   migrateCustomerWorkspaceLifecycle,
   refreshCustomerWorkspaceLifecycle,
@@ -113,8 +115,12 @@ export const localInstallers: Installer[] = [
   ['counterparty changes', migrateCounterpartyChanges],
   ['supply sources', migrateSupplySources],
   ['helper interest register', migrateHelperInterest],
+  // Option D lane 3 (ADR-095): after programme publication, which it needs.
+  ['Delegations desk read', migrateOperatorDelegations],
   ['simulated payments', migrateCustomerPaymentsSimulated],
   ['view as', migrateViewAs],
+  // ADR-094 (Option D lane 2): needs the real-use modules above.
+  ['team assignment', migrateOperatorAssignment],
 ];
 
 export async function installLocalModules(

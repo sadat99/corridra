@@ -42,13 +42,14 @@ describe('the closed list of section addresses', () => {
     const folders = readdirSync(resolve('apps/web/app/operator'), { withFileTypes: true })
       .filter((entry) => entry.isDirectory())
       .map((entry) => entry.name);
-    // The word held for the Delegations overview has no page yet; it is reserved so no section can take it first.
-    const held = ['delegations'];
-    for (const reserved of reservedOperatorSegments.filter((word) => !held.includes(word))) {
+    // Every reserved word is a real page now: the Delegations overview has shipped, so no word is held without one.
+    for (const reserved of reservedOperatorSegments) {
       expect(folders).toContain(reserved);
       expect(existsSync(resolve(`apps/web/app/operator/${reserved}`))).toBe(true);
     }
-    for (const word of ['all-tools', ...held]) expect(reservedOperatorSegments).toContain(word);
+    for (const word of ['all-tools', 'delegations'])
+      expect(reservedOperatorSegments).toContain(word);
+    expect(existsSync(resolve('apps/web/app/operator/delegations/page.tsx'))).toBe(true);
     expect(folders).toContain('[section]');
     // Every other folder under /operator is also off limits for a section word.
     for (const folder of folders.filter((name) => !name.startsWith('[')))
