@@ -159,7 +159,7 @@ section[aria-label='Your approved company portfolio'] > label.field {
   overflow-wrap: anywhere;
 }
 .ux-co-table-v18 .ux-co-actions {
-  /* Wide enough for the link's words on two lines at 768 px, and no wider than the screen allows at a large text size. */
-  min-width: min(6rem, 12vw);
+  /* Wide enough for the link's words on two lines at 768 px. In pixels, not rem, so a large text size does not widen it. */
+  min-width: 96px;
   white-space: normal;
 }
