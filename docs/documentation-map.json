@@ -2002,6 +2002,11 @@
       "path": "docs/v3/history/ledger-before-g76-records-option-d-2026-11-29.md",
       "classification": "Historical evidence snapshot",
       "use": "Exact hashed ledger at main e8ad1841, before the 29 Nov 2026 G76 Option D records trimmed older owner-word bullets (23 and 26 Nov detail, route pack install detail, 28 Nov switch list); use the current ledger for live state."
+    },
+    {
+      "path": "docs/v3/history/ledger-before-g77-records-721-2026-11-30.md",
+      "classification": "Historical evidence snapshot",
+      "use": "Exact hashed ledger at main 878f889e (main daa0b391 when archived), before the 30 Nov 2026 PR 721 records brought the Resume line to current state and trimmed older owner-word, Option D, branch-cleanup and route pack detail; use the current ledger for live state."
     }
   ]
 }

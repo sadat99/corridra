@@ -1,6 +1,6 @@
 # Customer account v18 (canvas Home_V18_Account, 28 Nov 2026)
 
-Document status: PARTLY BUILT. Built in PR 712 (draft) behind `CORRIDRA_UX_ACCOUNT_V18`; the items under "Open owner items" and "Needs server work first" are not built. Evidence for the work, not a source of requirements: the rules are in docs/agents/ui-direction.md, the server contracts are ADR-096 (Proposed).
+Document status: PARTLY BUILT. Built in PR 721 (draft, branch claude/customer-v18, head d5a93770 when this was written; not merged) behind `CORRIDRA_UX_ACCOUNT_V18`; the items under "Open owner items" and "Needs server work first" are not built. Evidence for the work, not a source of requirements: the rules are in docs/agents/ui-direction.md, the server contracts are ADR-096 (Proposed).
 
 Live by default; set `CORRIDRA_UX_ACCOUNT_V18` to exactly `"false"` and the earlier account comes back: the earlier navigation, sidebar and pages, with no Delegations, My Businesses or Request assistance page, the request page's earlier views and no Withdraw Request in its header (rule of 28 Nov 2026 in docs/agents/ui-direction.md: new designs ship live and keep an off switch). Presentation over existing pages; no new server command, migration or permission.
 
@@ -8,7 +8,11 @@ Live by default; set `CORRIDRA_UX_ACCOUNT_V18` to exactly `"false"` and the earl
 
 The owner asked to "update the current site as per the redesign proposal 100% correctly" and to "keep exisitng thing where redesign didnt suggest anything new", and ticked all four options on the clashes with UI/UX.v4: (1) the canvas wins on all visual layout (horizontal six-step stage bar, underlined tabs in the request room, back-arrow context links, phone bottom bar instead of drawer, pill-shaped buttons, filters and search, progress bars, five fields on wizard step 1, Home without the Today card and lanes); (2) show "Visit · not needed" stages, but only after a new server record of skipped stages exists, until then the page shows "Not tracked yet"; (3) Listen leaves the signed-in header (the public header and the rail Help sheet keep it); (4) the journey words Buying / Selling / Delegations everywhere. The rows they changed are amended in docs/agents/ui-direction.md, each scoped to the v18 surfaces. Source: handoff/g77/v18-owner-rulings.md.
 
-## Built in PR 712, by screen
+## Owner words of 30 Nov 2026 (first hand)
+
+Bulk assign: "go as approved, but 100% correctly". Recorded meaning: no bulk-assign screen in the account (operator pack OD-3 and OV3-14); the ADR-094 server function `app.bulk_assign_missions` stays dormant and not installed. On the G77 v18 canvas rulings: "go as per updated ruling" (the 29 Nov rulings above stand). "Pills, move the baseline": the Delegations hub filter is drawn as pills (a revert of the earlier 8px Guardian ruling), and `tests/ux/ux-baseline.json` carries `"/account/delegation-hub": {"pillControls": 6}`, measured by the UX gate (it fails at `{}` and at 5 and passes at 6). "Upcoming open, Done collapsed": Meetings. "Yes, read-only": the company page. On the New Request progress bar: "whatever new redesign propised"; HELD, see Open owner items. Also "go next", "allowed" (pnpm install) and "github connected".
+
+## Built in PR 721, by screen
 
 - Shell: the sidebar's five destinations (Home, My Work, Companies, Delegations, More) and a Business group (My Businesses, Plan and Invoices); no Your Journeys or Groups headings; New Request is a capsule. Below 1024 px, with journey modes off, the five places are a bottom bar and there is no drawer; with journey modes on the drawer stays. Acting for sits in the header before Search, Search is a capsule field reading "Search Your Work", and Listen is not in the signed-in header.
 - Home: no Today card and no holder lanes; two columns, Needs your attention and In progress, a pill filter with Buying, Selling and Delegations, the chosen business applied to the lists already read.
@@ -16,6 +20,9 @@ The owner asked to "update the current site as per the redesign proposal 100% co
 - Request Room: the request title is the one h1; context line "My Work · business · reference"; a horizontal six-segment stage bar; seven underlined tabs; Details and changes as two cards; Withdraw Request as an outlined pill button.
 - New Request: a "Sending for" card above the signed-in request form.
 - Companies: All, Suppliers and Buyers pill filter; Role, Came from and How far checked columns.
+- Company page `/account/companies/[companyId]`, read only: the server page reads no company data; a client component with the list's privacy lifecycle walks every page of the existing list read (cap 20 pages), merges the contexts and shows the one company. Unknown, foreign, expired and capped ids all show the identical "Companies could not be loaded." state. There is no archive state. It answers 404 when `CORRIDRA_UX_ACCOUNT_V18` is `"false"`. Worst case is 20 requests against the synthetic-mode budget of 6 per client per hour (120 in real mode), so a by-id read needs ADR-096/097 server work. No new server command, migration or permission.
+- Meetings (My Work): with 12 or more meetings (`meetingsFoldAt` 12) the open Upcoming list shows `meetingsOpenRows` 1 row, chosen by measurement against the hard page-length budget (2.0 screens at 390 px, 1.0 at 1440 px), with a counted "Show All N Meetings"; Done is a closed disclosure that holds every Done row. The cap stays on open lists and on the Upcoming and Done filter views. Measured screens at 320/390/768/1440: 12 upcoming 2.07/1.23/1.00/1.00; 9 upcoming + 3 done 2.17/1.29/1.00/1.00; three-notice states 2.62/1.54/1.03/1.00 and 2.64/1.55/1.06/1.00. Below 12 meetings every row is shown (see Open owner items).
+- The 320 px pass: shared and per-screen CSS, `lang="en"` on the English-only filters, 44 px report summaries, fixture width specs at 320/390/768/1440, and 200% text at 320 px clean in the fixtures. Header CSS is scoped to the v18 Acting for state. Disclosure markers and a one-walk fix on the lists.
 - Delegations hub: three cards (Organise, Join or Continue, Request Assistance) and an All, I organise, I take part pill filter.
 - Participate: a context link back to Delegations, three cards (invitation code, public page link, Acting for), the apply card, the Continue list with a place status and a six-segment way-in bar.
 - Request Assistance: the sentence title, the "What this means" card and three step cards; no form, because sending needs the server.
@@ -46,10 +53,12 @@ These are not built and are not claimed as built.
 - Participant room two-card layout: not built. There is no participant-room page; the fee blocks live inside the registrations page.
 - Hub programme stage bars: the Delegations hub rows carry no stage bar, because the reads that feed the hub do not hold a stage.
 - Organise step 2 has four lines (Who should apply is required, then eligibility, places and apply by), more than the owner's ruling on step 1 covers. Organise stays four steps; the canvas's other step shapes are not drawn.
-- Company detail page: not built.
+- Company page extras not drawn: Country and Approved Reports (owner call).
+- Hub programme "N of M" counts and Room tab counts: not built.
 - The skipped-stage record: until that server record exists a stage with no record reads "Not tracked yet", never Done, Later or not needed. `StageBar` already takes a `skipped` hook that nothing passes. The record is a separate server change (architect, migration, installer).
 - Language freeze changes: three keys added in Phase 1 (`room.lens.files`, `room.lens.messages`, `room.lens.details`); eight English values changed under the same keys (`home.v44.acct.del.*`) and one English-only key added (`home.v44.acct.del.run.open`). The freeze and untranslated counts were moved by the documented procedure and await the reviewers' ruling. Native review of new words is open.
-- Meetings detail and a 320 px pass: not done.
+- Owner calls on the 320 px and Meetings work: the one-row cap on the Upcoming and Done filter views; the 11 versus 12 meetings cliff (11 meetings show every row and exceed the budget); the hub filter track corner at 390 px (16 px against a full capsule); the phone bar at the largest text step on a 320 px phone ends 2 px past the edge (a pinned test would need changing); the Companies table at 200% text scrolls sideways at 768 and 1440 (needs a stacked layout); the Room back link at 1440 is 24 px.
+- New Request four-segment bar is HELD: the canvas file Home_V18_Account and `handoff/g77/v18-owner-rulings.md` are not in this repository, so the grouping is unknown; the shared Intake and the public `/plan` stay untouched.
 - Plan and Invoices keep the word "sample" because the plans and invoices there are samples (ADR-061).
 
 ## Needs server work first (shown as Coming soon, an honest "not available yet" line, or not drawn)
@@ -58,4 +67,4 @@ A request list the whole business shares (requests belong to the person who sent
 
 ## Not verified
 
-No signed-in pass: the branch preview has no customer sign-in settings. Pixel match to the canvas not checked. Native review of new words not done. Each screen group was committed with its own focused checks; the full release checks remain required before merge.
+No signed-in live journey pass is claimed: the branch preview has no customer sign-in settings. Pixel match to the canvas not checked and no "matches the canvas" claim is made. Native review of new words, a real device and a screen reader not done. Last local run on the d5a93770 lineage: the account-v18, new-design-switches-off, ux-all-tools and b5b-refusals-guards vitest files 373 pass (with the switch at "false" 371 pass and 2 known failures that are identical on base); the design-system, guard, v4-1-guard, vocabulary-guard and documents node tests 70 pass; typecheck, lint, format:check and build exit 0; the Delegations hub UX gate 1 pass; w8-meetings 70 pass; fixture width specs 118 pass; ux-move and ux-pseudo-language 26 pass; v3-customer-companies-ui 9 pass; the customer-v18-widths real-page spec 12 pass (Companies skipped: module off). NOT run: the full UX gate across every route, the full integration, e2e, operator and verification suites on the exact head (CI on d5a93770 is the exact-head check), any signed-in journey with real data. The full release checks remain required before merge.
