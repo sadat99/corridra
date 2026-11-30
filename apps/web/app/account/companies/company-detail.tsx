@@ -4,7 +4,8 @@
 // page is hidden and gone at the earlier of the read's expiry and 60 seconds (company-scope.ts). The read has no
 // company-by-id route, so every page of the list's read is walked (at most companyWalkPageCap) and the company's contexts
 // are joined; it is shown only once the walk is complete. A by-id read needs ADR-096 or ADR-097 server work. Until then the
-// worst case is companyWalkPageCap (20) requests of the route's per-client hourly budget for one visit.
+// worst case is companyWalkPageCap (20) requests for one visit, against the route's per-client hourly budget (6 in synthetic
+// mode, shared with the list and the public intake; see companyWalkPageCap). Showing the page again reads again, once.
 import { realCustomerInput } from '@corridra/domain/customer-input-mode';
 import { useCallback, useState } from 'react';
 import { Place } from '../../../components/ux/flag';

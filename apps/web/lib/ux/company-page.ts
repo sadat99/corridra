@@ -31,7 +31,14 @@ export type CompanyPage = {
 export const companyIdPattern = /^[a-f0-9]{64}$/;
 /** A loaded scope is kept for at most this long (or until the read's own expiry, if that is earlier). */
 export const companyScopeWindowMs = 60000;
-/** The company page walks at most this many pages (of five reports each) of the read; more pages than this is a failed read. */
+/**
+ * The company page walks at most this many pages (of five reports each) of the read; more pages than this is a failed read.
+ * The read has no by-id route, so one visit costs one request per page: at most this many, and exactly one per page walked
+ * (the page starts one walk per visit and a second is not started while one is in flight). Every request is counted by
+ * the route's per-client hourly budget, which the Companies list and the public intake share: 6 requests an hour per client
+ * in synthetic mode (app.intake_budget($1,6), packages/missions/src/index.ts) and 120 in real mode (customer.real_request_budget).
+ * A read by company id would make one request; it needs ADR-096 or ADR-097 server work, not a change here.
+ */
 export const companyWalkPageCap = 20;
 
 const uuid = (s: unknown): s is string =>

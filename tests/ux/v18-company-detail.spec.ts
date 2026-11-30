@@ -327,6 +327,58 @@ test.describe('recovery and privacy', () => {
     expect(asked).toHaveLength(2);
   });
 
+  test('a first load makes exactly one request per page, even when pageshow and visibilitychange arrive during the walk', async ({
+    page,
+  }) => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const asked: (string | null)[] = [];
+    await page.route('**/api/customer-companies*', async (route) => {
+      const after = new URL(route.request().url()).searchParams.get('after');
+      asked.push(after);
+      const index = after === null ? 0 : Number(after.slice(-8));
+      if (index === 1) await gate;
+      await route.fulfill({
+        json: companyPage([company(index + 1)], index < 2 ? cursor(index + 1) : null),
+      });
+    });
+    await page.route('**' + fixturePath + '*', (route) =>
+      route.fulfill({ contentType: 'text/html', body: html }),
+    );
+    await open(page, companyId(1));
+    await expect.poll(() => asked.length).toBe(2);
+    // The load event of a first visit fires pageshow, and a tab coming forward fires visibilitychange: neither is a return.
+    await page.evaluate(() => {
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: false }));
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    release();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sample Company 1');
+    expect(asked).toEqual([null, cursor(1), cursor(2)]);
+  });
+
+  test('coming back to a hidden page starts one new walk, not one for pageshow and one for visibilitychange', async ({
+    page,
+  }) => {
+    const asked = await serve(page, onePerPage(2));
+    await open(page, companyId(1));
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sample Company 1');
+    expect(asked).toEqual([null, cursor(1)]);
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event('pagehide'));
+      Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await expect(page.locator('body')).not.toContainText('Sample Company 1');
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sample Company 1');
+    expect(asked).toEqual([null, cursor(1), null, cursor(1)]);
+  });
+
   test('the page turning hidden clears the company', async ({ page }) => {
     await serve(page, onePerPage(1));
     await open(page, companyId(1));
