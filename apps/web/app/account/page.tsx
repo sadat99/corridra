@@ -55,11 +55,38 @@ import { customerAccountLifecycleEnabled } from '@corridra/auth/customer-account
 import { customerNotificationsEnabled } from '@corridra/auth/customer-notifications';
 import { InvitationProvider, OpenInvitationButton } from './invitation-dialog';
 import { parseWorkFilter } from '../../lib/work-items/view';
-import { homeHelper, requestsHelper } from './frame-copy';
+import {
+  homeHelper,
+  moreHelper,
+  moreTitle,
+  myWorkHelpers,
+  myWorkTitle,
+  requestsHelper,
+} from './frame-copy';
+import { MoreCards } from './more-cards-v18';
+import { moreCardList } from '../../lib/ux/more-cards';
+import { customerBusinessLinks } from '../../lib/ux/customer-navigation';
+import { journeyModesOn } from '../../lib/ux/journey-modes-on';
+import { problemReportsOffered } from '../../lib/problem-reports-offered';
+import { notificationSettingsAvailable } from '../../lib/ux/notification-settings';
+import { supportWhatsappHref } from '../../lib/ux/support-whatsapp';
 import { activeJourneyMode } from '../../lib/ux/journey-mode-server';
 import { journeyModeOfWork, journeyModeWords } from '../../lib/ux/journey-mode';
 import { ShowEverything } from '../../components/ux/journey-note';
 import { JourneyScoped } from '../../components/ux/journey-scoped';
+import { actingForView } from '../../lib/ux/acting-for-server';
+import { BusinessNote } from '../../components/ux/acting-for-menu';
+import { loadWorkItems } from '../../lib/work-items/load';
+import {
+  DeliveredReportsV18,
+  deliveredCount,
+  readDelivered,
+  requestContexts,
+  shownDelivered,
+  type DeliveredRead,
+  type RequestContext,
+} from './delivered-reports-v18';
+import './my-work-v18.css';
 import { readJourneyReportScope } from '../../lib/work-items/journey-scope-server';
 import './calm-lists.css';
 import '../../components/ux/row-list.css';
@@ -71,6 +98,8 @@ export const metadata = {
 const views = ['home', 'work', 'results', 'more'] as const;
 /** The Reports view, named once for the journey scope below. */
 const reportsView = views[2];
+/** The More view, named once for the v18 title and cards. */
+const moreView = views[3];
 type View = (typeof views)[number];
 const headings: Record<View, { eyebrow: string; title: string }> = {
   home: { eyebrow: 'HOME', title: 'What would you like to do?' },
@@ -81,7 +110,11 @@ const headings: Record<View, { eyebrow: string; title: string }> = {
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ view?: string | string[]; work?: string | string[] }>;
+  searchParams: Promise<{
+    view?: string | string[];
+    work?: string | string[];
+    business?: string | string[];
+  }>;
 }) {
   const query = await searchParams;
   const requested = query.view;
@@ -159,7 +192,25 @@ export default async function Page({
         /* No tab: the person owns or manages nothing reachable, or the module is not installed. */
       }
   }
-  const heading = headings[view];
+  // Customer account v18: Home shows the work of the business Acting for (the address word, then the cookie). Off, or
+  // with no business chosen, every row is shown as before.
+  const v18 = uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18');
+  const homeBusiness =
+    view === 'home' && uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18')
+      ? ((await actingForView(query.business)).chosen ?? null)
+      : null;
+  // My Work (Requests and Results) shows the business Acting for the same way (the address word, then the cookie).
+  const workBusiness =
+    (view === 'work' || view === reportsView) && v18
+      ? ((await actingForView(query.business)).chosen ?? null)
+      : null;
+  // Customer account v18: one title for the three My Work tabs, each with its own helper line.
+  const heading =
+    v18 && (view === 'work' || view === reportsView)
+      ? { ...headings[view], title: myWorkTitle }
+      : v18 && view === moreView
+        ? { ...headings.more, title: moreTitle }
+        : headings[view];
   // Journey modes (null while that switch is off): on Requests the address's own filter wins, then the journey
   // chosen in the sidebar, so a plain click on Requests opens the chosen journey.
   const mode = await activeJourneyMode(view === 'work' ? journeyModeOfWork(query.work) : null);
@@ -170,6 +221,46 @@ export default async function Page({
   const reportScope =
     scoped && view === reportsView ? await readJourneyReportScope(scoped) : undefined;
   const journeyName = scoped ? journeyModeWords[scoped] : undefined;
+  // Customer account v18, Results: the delivered reports are read once here, so the Delivered segment can say how many
+  // there are and each row can name its request and business from the work list. Never a count nobody read.
+  let resultsV18: {
+    read: DeliveredRead;
+    contexts: Map<string, RequestContext>;
+    names: Map<string, string>;
+    count: string | undefined;
+  } | null = null;
+  if (v18 && view === reportsView && requestIssuer) {
+    const read = await readDelivered(data.user.id, requestIssuer);
+    const list = accountIssuer
+      ? await loadWorkItems(data.user.id, accountIssuer, {
+          rooms: uxSwitchOn('CORRIDRA_UX_ROAD'),
+        }).catch(() => null)
+      : null;
+    const contexts = list ? requestContexts(list) : new Map<string, RequestContext>();
+    const shown =
+      read.state === 'ok'
+        ? shownDelivered(read.reports, contexts, reportScope, workBusiness).shown.length
+        : 0;
+    resultsV18 = {
+      read,
+      contexts,
+      names: new Map((list?.workspaces ?? []).map((workspace) => [workspace.id, workspace.name])),
+      // The assigned deliveries are read by their own list in the same tab, so no single count is true for it.
+      count:
+        savedMissionIssuer && customerDeliveryEnabled() ? undefined : deliveredCount(read, shown),
+    };
+  }
+  // Customer account v18, More: the cards, from what is on. Read only for that view.
+  const moreCards =
+    v18 && view === moreView
+      ? moreCardList({
+          problemReports: await problemReportsOffered(),
+          whatsapp: supportWhatsappHref() !== null,
+          notifications: notificationSettingsAvailable(),
+          programmes: customerProgrammesEnabled(),
+          allTools: uxSwitchOn('CORRIDRA_UX_NAV'),
+        })
+      : [];
   return (
     <CustomerShell
       tab={view}
@@ -177,14 +268,18 @@ export default async function Page({
       title={heading.title}
       journeyMode={mode}
       frame={
-        view === 'home'
-          ? { helper: homeHelper }
-          : view === 'work'
-            ? { helper: requestsHelper }
-            : undefined
+        v18 && (view === 'work' || view === reportsView)
+          ? { helper: myWorkHelpers[view === 'work' ? 'requests' : 'results'] }
+          : v18 && view === moreView
+            ? { helper: moreHelper }
+            : view === 'home'
+              ? { helper: homeHelper }
+              : view === 'work'
+                ? { helper: requestsHelper }
+                : undefined
       }
     >
-      <AccountHashRedirect view={view} />
+      <AccountHashRedirect view={view} v18={v18} />
       {view === 'home' && (
         <>
           <PendingRequestNotice where="account" enabled={realUseEnabled()} />
@@ -204,6 +299,7 @@ export default async function Page({
                 subject={data.user.id}
                 issuer={workspaceIssuer}
                 rooms={uxSwitchOn('CORRIDRA_UX_ROAD')}
+                business={homeBusiness}
               />
             </Suspense>
           )}
@@ -247,9 +343,9 @@ export default async function Page({
           {uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18') && (
             <MyWorkTabs current="requests" meetings={uxSwitchOn('CORRIDRA_UX_SHELLS_V2')} />
           )}
-          <RequestsTabs
-            requests={
-              workspaceIssuer && (
+          {v18 ? (
+            <>
+              {workspaceIssuer && (
                 <Suspense fallback={<p role="status">Loading your work…</p>}>
                   <JourneyScoped mode={scoped}>
                     <WorkList
@@ -257,48 +353,17 @@ export default async function Page({
                       issuer={workspaceIssuer}
                       filter={workFilter}
                       rooms={uxSwitchOn('CORRIDRA_UX_ROAD')}
-                      framed
                       showAll={scoped ? <ShowEverything /> : undefined}
+                      v18={{
+                        business: workBusiness,
+                        workspacesHref: '/account/businesses#customer-workspaces',
+                      }}
                     />
                   </JourneyScoped>
                 </Suspense>
-              )
-            }
-            workspaces={
-              <>
-                {workspaceIssuer && (
-                  <div id="customer-workspaces" tabIndex={-1}>
-                    <CustomerWorkspaces
-                      key={`${workspaceIssuer}:${data.user.id}`}
-                      subject={data.user.id}
-                      issuer={workspaceIssuer}
-                      requestsEnabled={requestCreationEnabled}
-                      programmesEnabled={customerProgrammesEnabled()}
-                      profilesEnabled={customerOrganisationProfilesEnabled()}
-                      draftsEnabled={customerMissionDraftsEnabled()}
-                      memberRolesEnabled={customerMemberRolesEnabled()}
-                      linksEnabled={customerOrganisationLinksEnabled()}
-                      serviceRequestsEnabled={customerServiceRequestsEnabled()}
-                      billingEnabled={customerBillingEnabled()}
-                      framed
-                    />
-                  </div>
-                )}
-                {workspaceIssuer && customerParticipantsEnabled() && (
-                  <p>
-                    <Link
-                      prefetch={false}
-                      className="text-link ux-action"
-                      href="/account/delegations"
-                    >
-                      Delegation registrations
-                    </Link>
-                  </p>
-                )}
-              </>
-            }
-            saved={
-              requestIssuer && (
+              )}
+              {/* The workspaces are on My Businesses. The saved requests keep their own place, and their old address. */}
+              {requestIssuer && (
                 <div id="customer-requests" tabIndex={-1}>
                   <CustomerRequests
                     detailsEnabled={customerRequestDetailsEnabled()}
@@ -306,11 +371,92 @@ export default async function Page({
                     issuer={requestIssuer}
                     statuses={missionStatus.options}
                     canSubmit={requestCreationEnabled}
+                    business={
+                      workBusiness
+                        ? { id: workBusiness.id, note: <BusinessNote name={workBusiness.name} /> }
+                        : null
+                    }
                   />
                 </div>
-              )
-            }
-          />
+              )}
+              {workspaceIssuer && customerParticipantsEnabled() && (
+                <p>
+                  <Link
+                    prefetch={false}
+                    className="text-link ux-action"
+                    href="/account/delegations"
+                  >
+                    Delegation registrations
+                  </Link>
+                </p>
+              )}
+            </>
+          ) : (
+            <RequestsTabs
+              requests={
+                workspaceIssuer && (
+                  <Suspense fallback={<p role="status">Loading your work…</p>}>
+                    <JourneyScoped mode={scoped}>
+                      <WorkList
+                        subject={data.user.id}
+                        issuer={workspaceIssuer}
+                        filter={workFilter}
+                        rooms={uxSwitchOn('CORRIDRA_UX_ROAD')}
+                        framed
+                        showAll={scoped ? <ShowEverything /> : undefined}
+                      />
+                    </JourneyScoped>
+                  </Suspense>
+                )
+              }
+              workspaces={
+                <>
+                  {workspaceIssuer && (
+                    <div id="customer-workspaces" tabIndex={-1}>
+                      <CustomerWorkspaces
+                        key={`${workspaceIssuer}:${data.user.id}`}
+                        subject={data.user.id}
+                        issuer={workspaceIssuer}
+                        requestsEnabled={requestCreationEnabled}
+                        programmesEnabled={customerProgrammesEnabled()}
+                        profilesEnabled={customerOrganisationProfilesEnabled()}
+                        draftsEnabled={customerMissionDraftsEnabled()}
+                        memberRolesEnabled={customerMemberRolesEnabled()}
+                        linksEnabled={customerOrganisationLinksEnabled()}
+                        serviceRequestsEnabled={customerServiceRequestsEnabled()}
+                        billingEnabled={customerBillingEnabled()}
+                        framed
+                      />
+                    </div>
+                  )}
+                  {workspaceIssuer && customerParticipantsEnabled() && (
+                    <p>
+                      <Link
+                        prefetch={false}
+                        className="text-link ux-action"
+                        href="/account/delegations"
+                      >
+                        Delegation registrations
+                      </Link>
+                    </p>
+                  )}
+                </>
+              }
+              saved={
+                requestIssuer && (
+                  <div id="customer-requests" tabIndex={-1}>
+                    <CustomerRequests
+                      detailsEnabled={customerRequestDetailsEnabled()}
+                      subject={data.user.id}
+                      issuer={requestIssuer}
+                      statuses={missionStatus.options}
+                      canSubmit={requestCreationEnabled}
+                    />
+                  </div>
+                )
+              }
+            />
+          )}
         </div>
       )}
       {view === 'results' && (
@@ -323,17 +469,39 @@ export default async function Page({
               <OpenInvitationButton />
               <ReportsTabs
                 journey={!!scoped}
+                v18={
+                  v18 ? { deliveredCount: resultsV18?.count, business: !!workBusiness } : undefined
+                }
                 delivered={
                   (requestIssuer || (savedMissionIssuer && customerDeliveryEnabled())) && (
                     <JourneyScoped mode={scoped}>
                       {requestIssuer && (
-                        <DeliveredReports
-                          subject={data.user.id}
-                          issuer={requestIssuer}
-                          showEmpty={!(savedMissionIssuer && customerDeliveryEnabled())}
-                          scope={reportScope}
-                          journey={journeyName}
-                        />
+                        <>
+                          {resultsV18 ? (
+                            <DeliveredReportsV18
+                              read={resultsV18.read}
+                              contexts={resultsV18.contexts}
+                              names={resultsV18.names}
+                              scope={reportScope}
+                              journey={journeyName}
+                              business={workBusiness}
+                              showEmpty={!(savedMissionIssuer && customerDeliveryEnabled())}
+                            />
+                          ) : (
+                            <DeliveredReports
+                              subject={data.user.id}
+                              issuer={requestIssuer}
+                              showEmpty={!(savedMissionIssuer && customerDeliveryEnabled())}
+                              scope={reportScope}
+                              journey={journeyName}
+                            />
+                          )}
+                        </>
+                      )}
+                      {workBusiness && savedMissionIssuer && customerDeliveryEnabled() && (
+                        <p className="work18-quiet" lang="en">
+                          Missions delivered to you are not sorted by business.
+                        </p>
                       )}
                       {savedMissionIssuer && customerDeliveryEnabled() && (
                         <AssignedMissions
@@ -390,6 +558,12 @@ export default async function Page({
                   )
                 }
               />
+              {v18 && (
+                <p className="work18-quiet" lang="en">
+                  A report does not confirm a meeting, an order or a payment.
+                </p>
+              )}
+              {workBusiness ? <BusinessNote name={workBusiness.name} /> : null}
             </InvitationProvider>
           </div>
         </div>
@@ -397,38 +571,22 @@ export default async function Page({
       {view === 'more' && (
         <div id="more" tabIndex={-1} className="ux-account-groups ux-account-settings">
           {uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18') && (
-            <nav aria-label="More" className="ux-rows">
-              <ul>
-                {customerWorkspacesEnabled() && (
-                  <li className="ux-row">
-                    <Link prefetch={false} className="ux-row-link" href="/account/businesses">
-                      <span className="ux-row-title">My Businesses</span>
-                      <span className="ux-row-cell">Your team, company profile and plan.</span>
-                    </Link>
-                  </li>
-                )}
-                {customerBillingEnabled() && (
-                  <li className="ux-row">
-                    <Link prefetch={false} className="ux-row-link" href="/account/billing">
-                      <span className="ux-row-title">Plan and Invoices</span>
-                      <span className="ux-row-cell">Your plan and the invoices for it.</span>
-                    </Link>
-                  </li>
-                )}
-                <li className="ux-row">
-                  <Link prefetch={false} className="ux-row-link" href="/account/notifications">
-                    <span className="ux-row-title">Notifications</span>
-                    <span className="ux-row-cell">Choose which emails you get.</span>
-                  </Link>
-                </li>
-                <li className="ux-row">
-                  <Link prefetch={false} className="ux-row-link" href="/how-it-works">
-                    <span className="ux-row-title">Help and Support</span>
-                    <span className="ux-row-cell">How Corridra works and how to reach us.</span>
-                  </Link>
-                </li>
-              </ul>
-            </nav>
+            // One grid item, drawn as a block (more-v18.css), so the empty landing point below adds no row gap.
+            <div className="more18-wrap">
+              <MoreCards
+                cards={moreCards}
+                businessLinks={
+                  journeyModesOn()
+                    ? []
+                    : customerBusinessLinks({
+                        businesses: customerWorkspacesEnabled(),
+                        billing: customerBillingEnabled(),
+                      })
+                }
+              />
+              {/* The Account and Privacy card lands here, on the settings below. */}
+              <div id="account-settings" tabIndex={-1} />
+            </div>
           )}
           <AccountSettings
             profile={

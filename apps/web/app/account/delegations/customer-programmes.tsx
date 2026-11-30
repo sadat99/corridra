@@ -80,6 +80,8 @@ type Props = {
   buyingTripEnabled?: boolean;
   /** The page frame shows the back link, the status chips and the helper line, and rare row actions sit in a menu. */
   framed?: boolean;
+  /** Customer account v18 (live by default): the canvas wizard, live page and room look. Off, the page is as it was. */
+  v18?: boolean;
 };
 const uuid = (value: unknown): value is string =>
   typeof value === 'string' &&
@@ -131,6 +133,7 @@ function ScopedProgrammes({
   boardEnabled = false,
   buyingTripEnabled = false,
   framed = false,
+  v18 = false,
 }: Props) {
   // The first run ends on Publish, so it needs the public page and the participants module under it.
   const firstRun = firstRunEnabled && pagesEnabled && participantsEnabled;
@@ -586,16 +589,30 @@ function ScopedProgrammes({
     url.searchParams.set('programme', id);
     if (roomEnabled) {
       url.searchParams.set('tab', 'programmes');
-      url.hash = `${id}-page`;
+      if (!v18) url.hash = `${id}-page`;
     }
     window.history.replaceState(window.history.state, '', url);
     setShowArchived(false);
     setChosenId(id);
     setLinkTarget(null);
-    setMessage(pp('pp.first.published'));
-    setNewChoice(false);
+    // v18: the live page (the first run draws it) stays on screen until the person opens the room from it.
+    if (!v18) setMessage(pp('pp.first.published'));
+    setNewChoice(v18);
     if (roomEnabled) resolveSubTabsAgain();
     void load();
+  };
+  // v18: "Open the Organiser Room" and "Create Invitation Code" on the live page. The room opens on its Overview or on
+  // its Participants view, where invitation codes are made.
+  const [roomLens, setRoomLens] = useState<{
+    programmeId: string;
+    key: 'overview' | 'people';
+    turn: number;
+  } | null>(null);
+  const openRoom = (id: string, key: 'overview' | 'people') => {
+    setRoomLens((last) => ({ programmeId: id, key, turn: (last?.turn ?? 0) + 1 }));
+    setChosenId(id);
+    if (roomEnabled) showNew(false);
+    else setNewChoice(false);
   };
   // Rename, archive and restore. The answer replaces the row in place, so the room, tabs and typed text stay where they are.
   // An archive keeps an Undo for ten seconds; a restore that the cap refuses says so in plain words.
@@ -778,6 +795,8 @@ function ScopedProgrammes({
                   termsEnabled={termsEnabled}
                   decisionsFirst={firstRun}
                   boardFirst={board}
+                  v18={v18}
+                  openLens={roomLens?.programmeId === p.id ? roomLens : null}
                   panels={{
                     companies: projectionsEnabled ? (
                       <ProgrammeProjectionPanel
@@ -1272,7 +1291,14 @@ function ScopedProgrammes({
   // to have no public page yet: the original action is kept.
   const newProgramme = firstRun ? (
     <>
-      <Suspense fallback={<p role="status">{pp('pp.first.restoring')}</p>}>
+      <Suspense
+        fallback={
+          <>
+            {v18 && <h1 className="sr-only">Plan delegations</h1>}
+            <p role="status">{pp('pp.first.restoring')}</p>
+          </>
+        }
+      >
         <FirstRun
           subject={subject}
           issuer={issuer}
@@ -1281,6 +1307,9 @@ function ScopedProgrammes({
           buyingTrip={buyingTripEnabled}
           onPublished={published}
           onDenied={deny}
+          v18={v18}
+          onOpenRoom={openRoom}
+          canInvite={participantsEnabled && roomEnabled}
           plain={
             <details className="first-run-plain">
               <summary>{pp('pp.first.plain')}</summary>
@@ -1367,6 +1396,11 @@ function ScopedProgrammes({
         <a className="text-link ux-back" href="/account#customer-workspaces">
           Back to my workspaces
         </a>
+      )}
+      {/* v18: the page's one h1 is the wizard's own sentence while the wizard is on screen (the frame draws none), and
+          this line for assistive technology otherwise. */}
+      {v18 && !(firstRun && status === 'ready' && (roomEnabled ? creating : true)) && (
+        <h1 className="sr-only">Plan delegations</h1>
       )}
       {!roomEnabled && intro}
       {/* With the room on the page heading is said to assistive technology only; when no programme can be shown

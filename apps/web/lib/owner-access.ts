@@ -37,11 +37,23 @@ export function chooseOwnerTenant(tenants: OwnerTenant[], requested?: string) {
  * workspace, and only while CORRIDRA_INVOICE_ISSUER is exactly "true": an admin is never shown a link to a screen that
  * would refuse them, and with the switch off the screen does not exist, so its address is not shown either.
  */
-export const ownerIssuerLinkLabel = 'Invoice issuer details';
+export const ownerIssuerLinkLabel = 'Invoice Issuer Details';
 export function ownerIssuerLink(
   tenant: Pick<OwnerTenant, 'id' | 'role'>,
   env: NodeJS.ProcessEnv = process.env,
 ): string | null {
-  if (env.CORRIDRA_INVOICE_ISSUER !== 'true' || tenant.role !== 'owner') return null;
+  return issuerLinkFor(tenant, env.CORRIDRA_INVOICE_ISSUER === 'true');
+}
+
+/**
+ * The same rule for a page that cannot read the switch itself (Money, in the browser): `switchOn` is the server's
+ * reading of CORRIDRA_INVOICE_ISSUER, handed down. It only decides whether a link is drawn; the issuer screen and its
+ * save route check the switch, the owner role and the authenticator again on the server.
+ */
+export function issuerLinkFor(
+  tenant: Pick<OwnerTenant, 'id' | 'role'>,
+  switchOn: boolean,
+): string | null {
+  if (!switchOn || tenant.role !== 'owner') return null;
   return '/operator/invoice-issuer?workspace=' + encodeURIComponent(tenant.id);
 }

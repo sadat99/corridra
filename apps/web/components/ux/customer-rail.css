@@ -331,3 +331,14 @@ nav.ux-team-sidebar.ux-customer-nav a span,
     margin-top: var(--space-2);
   }
 }
+
+/* Customer account v18 (canvas artboard 1; owner, 29 Nov 2026: the canvas wins on pill-shaped buttons): New Request
+   is a capsule, 48 px tall, with the plus before the word. Off, the button is exactly as above. */
+.ux-rail-new[data-account='v18'] {
+  border-radius: 999px;
+  background: var(--action);
+  color: var(--on-action);
+}
+.ux-rail-new[data-account='v18']:hover {
+  background: var(--brand-hover);
+}

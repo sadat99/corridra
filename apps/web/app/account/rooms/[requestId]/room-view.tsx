@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useId, useMemo, useRef, useState } from 'react';
 import type { DeliveryReport } from '@corridra/delivery/report';
 import { realCustomerInput } from '@corridra/domain/customer-input-mode';
 import { formatDateTime } from '../../../../lib/ux/format';
@@ -20,6 +20,8 @@ import { translate, type MessageKey } from '../../../../lib/i18n/messages';
 import { afterSaveHref, roadRecords, type RoomLink, type RoomTask } from '../../../../lib/room';
 import { MissingTermNotice } from '../../../../components/missing-term-notice';
 import { classifyObjective } from '../../../../lib/work-items/classify';
+import { customerStatusLabel } from '../../../../lib/ux/customer-road';
+import { v18JourneyWords } from '../../../../lib/ux/account-v18-words';
 import { JourneyMismatchNote } from '../../../../components/ux/journey-mismatch-note';
 import { isCurrentOffer } from '../../../../lib/experience-offers';
 import { SavedCommercialReport, type ReportSection } from '../../missions/saved-commercial-report';
@@ -27,18 +29,26 @@ import { useRoomDetail } from './room-data';
 import { Place } from '../../../../components/ux/flag';
 import { RoomSave } from './room-save';
 import { TripList } from './trip-list';
+import { TripListV18 } from './trip-list-v18';
+import { RoomContext, RoomDetails, RoomPanel, RoomTabs, roomTabBase } from './room-v18';
+import { StoredRoute } from '../../move/move-v18';
+import { StatusPill } from '../../move/status-pill';
+import { RoomWithdraw } from './room-withdraw';
 import './room-view.css';
 import './room-frame.css';
 import '../../../../components/ux/sub-tabs.css';
 import './room-budget.css';
 
-type Lens = 'overview' | 'compare' | 'evidence' | 'trip';
+type Lens = 'overview' | 'compare' | 'evidence' | 'trip' | 'files' | 'messages' | 'details';
 /** One existing icon per view, drawn above its word in the segmented control. */
 const lensIcon: Record<Lens, string> = {
   overview: 'grid',
   compare: 'list',
   evidence: 'evidence',
   trip: 'trip',
+  files: 'document',
+  messages: 'inbox',
+  details: 'draft',
 };
 
 const lensKey: Record<Lens, MessageKey> = {
@@ -46,14 +56,21 @@ const lensKey: Record<Lens, MessageKey> = {
   compare: 'room.lens.compare',
   evidence: 'room.lens.evidence',
   trip: 'room.lens.trip',
+  files: 'room.lens.files',
+  messages: 'room.lens.messages',
+  details: 'room.lens.details',
 };
 // The approved Source room names its views for the sourcing job (owner, 5 Nov 2026). Launch language is
-// English only, so these words carry lang="en" in every locale.
+// English only, so these words carry lang="en" in every locale. Customer account v18 calls the comparison Suppliers;
+// with CORRIDRA_UX_ACCOUNT_V18 at "false" it keeps its earlier name, Compare Quotes.
 const sourceLensWords: Record<Lens, string> = {
   overview: 'Overview',
-  compare: 'Compare Quotes',
+  compare: 'Suppliers',
   evidence: 'Evidence',
   trip: 'Visit',
+  files: 'Files',
+  messages: 'Messages',
+  details: 'Details and changes',
 };
 // The approved Sell room: the buyers, then the meetings (owner, 5 Nov 2026).
 const sellLensWords: Record<Lens, string> = {
@@ -61,6 +78,9 @@ const sellLensWords: Record<Lens, string> = {
   compare: 'Buyers',
   evidence: 'Evidence',
   trip: 'Meetings',
+  files: 'Files',
+  messages: 'Messages',
+  details: 'Details and changes',
 };
 const journeyWords = { SOURCE: 'Sourcing', SELL: 'Selling', ORGANISE: 'Organising' } as const;
 const journeyKey = { SOURCE: 'source', SELL: 'sell', ORGANISE: 'organise' } as const;
@@ -81,6 +101,7 @@ export function RoomView({
   specificationConfirmationsEnabled = false,
   lenses = false,
   trip = false,
+  accountV18 = true,
   memberAccess = false,
   initialLens,
   task,
@@ -88,10 +109,13 @@ export function RoomView({
   unreadable = false,
   reportCount = 0,
   reference,
+  business,
 }: {
   requestId: string;
   /** The request's short reference (RQ-000001), when the person's own list gave one. */
   reference?: string;
+  /** Customer account v18: the name of the business the request belongs to, from the person's own list, when it gave one. */
+  business?: string;
   subject: string;
   issuer: string;
   link: RoomLink;
@@ -101,6 +125,11 @@ export function RoomView({
   lenses?: boolean;
   /** Batch E (`CORRIDRA_UX_TRIP`, read on the server): a fourth lens with the reviewed meetings and visits. */
   trip?: boolean;
+  /**
+   * `CORRIDRA_UX_ACCOUNT_V18` (live by default, read on the server): the Files, Messages and Details and changes
+   * views, the Suppliers name and Withdraw request. False is the request page as it was before account v18.
+   */
+  accountV18?: boolean;
   /** ADR-087 U5 (read on the server): CORRIDRA_MEMBER_ACCESS on and the member access module installed. */
   memberAccess?: boolean;
   /**
@@ -230,9 +259,26 @@ export function RoomView({
   const mission = report.data?.missions[0] ?? null;
   const board = sell && experience ? sellFacts([experience]) : null;
   const lensWords = (item: Lens) =>
-    source ? sourceLensWords[item] : sell ? sellLensWords[item] : say(lensKey[item]);
+    source && item === 'compare' && !accountV18
+      ? 'Compare Quotes'
+      : source && item === 'trip' && accountV18
+        ? // The canvas calls the buying room's visits Meetings (owner, 29 Nov 2026); off, it keeps Visit.
+          'Meetings'
+        : source
+          ? sourceLensWords[item]
+          : sell
+            ? sellLensWords[item]
+            : say(lensKey[item]);
   const lensLang = (item: Lens) =>
-    (source || sell || item === 'trip') && locale !== 'en' ? 'en' : undefined;
+    (source ||
+      sell ||
+      item === 'trip' ||
+      item === 'files' ||
+      item === 'messages' ||
+      item === 'details') &&
+    locale !== 'en'
+      ? 'en'
+      : undefined;
   const next: {
     words: string;
     small: string;
@@ -321,31 +367,57 @@ export function RoomView({
         ? fullReport || (report.status !== 'ready' && report.status !== 'loading')
           ? 'compare'
           : 'none'
-        : lens;
+        : lens === 'files' || lens === 'messages' || lens === 'details'
+          ? 'none'
+          : lens;
 
-  const lensItems: Lens[] = trip
-    ? sell
-      ? ['overview', 'compare', 'trip', 'evidence']
-      : ['overview', 'compare', 'evidence', 'trip']
-    : ['overview', 'compare', 'evidence'];
+  // The board's seven tabs (Overview, Suppliers or Buyers, Meetings, Evidence, Files, Messages, Details and changes).
+  // With CORRIDRA_UX_ACCOUNT_V18 at "false", the earlier three or four.
+  const lensItems: Lens[] = [
+    ...(trip
+      ? sell || accountV18
+        ? (['overview', 'compare', 'trip', 'evidence'] as Lens[])
+        : (['overview', 'compare', 'evidence', 'trip'] as Lens[])
+      : (['overview', 'compare', 'evidence'] as Lens[])),
+    ...(accountV18 ? (['files', 'messages', 'details'] as Lens[]) : []),
+  ];
   const lensCount = (item: Lens) => {
     if (item === 'compare') {
       const n = sell ? (experience?.shortlist.length ?? 0) : quotes.length;
       return n > 0 ? n : undefined;
     }
+    if (item === 'messages' && replies.length > 0) return replies.length;
     if (item === 'trip' && sell && mission && mission.itinerary.length > 0)
       return mission.itinerary.length;
     return undefined;
   };
 
+  // Customer account v18: the tab row and its one panel share these ids; the status word is My Work's own.
+  const tabBase = roomTabBase(useId());
+  const statusWords = status ? customerStatusLabel(status, true).label : '';
+  const chooseLens = (item: Lens) => {
+    arriving.current = false;
+    setWaiting(false);
+    setNothingToCompare(false);
+    setLens(item);
+  };
+  const budget = original?.experience?.requirements;
+
   return (
     <div
       className="room"
       data-room="request"
+      data-account={accountV18 ? 'v18' : undefined}
       lang={html}
       dir={dir}
       data-journey={journey ? journeyKey[journey] : undefined}
     >
+      {/* Customer account v18: one h1 on every state. Once the request is read its own title is the h1 below. */}
+      {accountV18 && !(state === 'ready' && detail?.available && detail.progress) ? (
+        <h1 className="room18-title" lang="en">
+          Your request
+        </h1>
+      ) : null}
       {state === 'loading' && <p role="status">{say('room.loading')}</p>}
       {state === 'denied' && (
         <div role="alert">
@@ -368,51 +440,97 @@ export function RoomView({
       {state === 'ready' && detail?.available && detail.progress && (
         <>
           <JourneyMismatchNote family={family} />
-          <header className="room-head">
-            <div className="room-tags" lang="en">
-              {journey ? (
-                <span className="room-tag" data-journey={journeyKey[journey]}>
-                  {journeyWords[journey]}
-                </span>
-              ) : null}
-              {route ? (
-                <span className="room-route">
-                  <CorridraIcon name="globe" />
-                  {route}
-                </span>
-              ) : null}
-              <ModeLabel real={realCustomerInput()} labels={labels.mode} />
-              {reference ? (
-                <span className="room-route" data-request-reference>
-                  {reference}
-                </span>
-              ) : null}
-            </div>
-            <h2 dir="auto">{title}</h2>
-            <p className="room-meta">
-              {original?.market ? (
-                <>
-                  <Place value={original.market} name={placeName(original.market)} />
-                  {' · '}
-                </>
-              ) : (
-                ''
-              )}
-              {fill(say('room.received'), {
-                date: day(detail.progress.receivedAt),
-              })}
-            </p>
-            <div className="room-stage room-stage--timeline">
-              <StageBar
-                status={detail.progress.status}
-                records={roadRecords(link)}
-                labels={labels.road}
-                name={title}
-                variant="room"
-                stepLang={locale !== 'en' ? 'en' : undefined}
-              />
-            </div>
-          </header>
+          {accountV18 ? (
+            <header className="room18-head">
+              <div className="room18-id">
+                <RoomContext business={business} reference={reference} />
+                <h1 dir="auto">{title}</h1>
+                <div className="room18-chips" lang="en">
+                  {journey ? (
+                    <span className="room-tag" data-journey={journeyKey[journey]}>
+                      {v18JourneyWords[journeyKey[journey]]}
+                    </span>
+                  ) : null}
+                  {from && to ? (
+                    <span className="room-route">
+                      <StoredRoute route={{ from, to }} />
+                    </span>
+                  ) : null}
+                  {statusWords ? <StatusPill words={statusWords} /> : null}
+                  <ModeLabel real={realCustomerInput()} labels={labels.mode} />
+                </div>
+                <p className="room-meta">
+                  {original?.market ? (
+                    <>
+                      <Place value={original.market} name={placeName(original.market)} />
+                      {' · '}
+                    </>
+                  ) : (
+                    ''
+                  )}
+                  {fill(say('room.received'), {
+                    date: day(detail.progress.receivedAt),
+                  })}
+                </p>
+              </div>
+              <RoomWithdraw requestId={requestId} subject={subject} issuer={issuer} outlined />
+              <div className="room18-stage">
+                <StageBar
+                  status={detail.progress.status}
+                  records={roadRecords(link)}
+                  labels={labels.road}
+                  name={title}
+                  variant="row"
+                />
+              </div>
+            </header>
+          ) : (
+            <header className="room-head">
+              <div className="room-tags" lang="en">
+                {journey ? (
+                  <span className="room-tag" data-journey={journeyKey[journey]}>
+                    {journeyWords[journey]}
+                  </span>
+                ) : null}
+                {route ? (
+                  <span className="room-route">
+                    <CorridraIcon name="globe" />
+                    {route}
+                  </span>
+                ) : null}
+                <ModeLabel real={realCustomerInput()} labels={labels.mode} />
+                {reference ? (
+                  <span className="room-route" data-request-reference>
+                    {reference}
+                  </span>
+                ) : null}
+              </div>
+              <h2 dir="auto">{title}</h2>
+              <p className="room-meta">
+                {original?.market ? (
+                  <>
+                    <Place value={original.market} name={placeName(original.market)} />
+                    {' · '}
+                  </>
+                ) : (
+                  ''
+                )}
+                {fill(say('room.received'), {
+                  date: day(detail.progress.receivedAt),
+                })}
+              </p>
+              <div className="room-stage room-stage--timeline">
+                <StageBar
+                  status={detail.progress.status}
+                  records={roadRecords(link)}
+                  labels={labels.road}
+                  name={title}
+                  variant="room"
+                  stepLang={locale !== 'en' ? 'en' : undefined}
+                />
+              </div>
+            </header>
+          )}
 
           <section className="room-next" aria-label="Your next step" lang="en">
             <span className="room-next-words">
@@ -470,7 +588,9 @@ export function RoomView({
               ) : (
                 <Link
                   prefetch={false}
-                  className={next.act === 'request' ? 'text-link' : 'button button-primary'}
+                  className={
+                    next.act === 'request' && !accountV18 ? 'text-link' : 'button button-primary'
+                  }
                   href={`/account/requests/${requestId}`}
                 >
                   Open the Request
@@ -521,189 +641,318 @@ export function RoomView({
             </p>
           ) : null}
 
-          {lenses && (
-            <div className="room-lenses" role="group" aria-label={say('room.lens.overview')}>
-              {lensItems.map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  className="room-lens"
-                  aria-pressed={lens === item}
-                  data-count={lensCount(item)}
-                  onClick={() => {
-                    arriving.current = false;
-                    setWaiting(false);
-                    setNothingToCompare(false);
-                    setLens(item);
-                  }}
-                >
-                  <span className="room-lens-icon" data-count={lensCount(item)}>
-                    <CorridraIcon name={lensIcon[item]} />
-                  </span>
-                  {/* An English word until native review (D16), marked so it is read as English. */}
-                  <span lang={lensLang(item)}>{lensWords(item)}</span>
-                </button>
-              ))}
-            </div>
-          )}
+          {lenses &&
+            (accountV18 ? (
+              <RoomTabs
+                tabs={lensItems.map((item) => ({
+                  id: item,
+                  label: lensWords(item),
+                  lang: lensLang(item),
+                }))}
+                current={lens}
+                locale={locale}
+                label="Views of this request"
+                idBase={tabBase}
+                onSelect={(id) => chooseLens(id as Lens)}
+              />
+            ) : (
+              <div className="room-lenses" role="group" aria-label={say('room.lens.overview')}>
+                {lensItems.map((item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    className="room-lens"
+                    aria-pressed={lens === item}
+                    data-count={lensCount(item)}
+                    onClick={() => {
+                      arriving.current = false;
+                      setWaiting(false);
+                      setNothingToCompare(false);
+                      setLens(item);
+                    }}
+                  >
+                    <span className="room-lens-icon" data-count={lensCount(item)}>
+                      <CorridraIcon name={lensIcon[item]} />
+                    </span>
+                    {/* An English word until native review (D16), marked so it is read as English. */}
+                    <span lang={lensLang(item)}>{lensWords(item)}</span>
+                  </button>
+                ))}
+              </div>
+            ))}
 
-          {(!lenses || lens === 'overview') && (
-            <section className="room-strip" aria-label={say('room.replies.heading')}>
-              <h3>{say('room.replies.heading')}</h3>
-              {replies.length === 0 ? (
-                <p>{say('room.replies.none')}</p>
-              ) : (
-                shown.map((reply) => (
-                  <div key={reply.createdAt + reply.body.slice(0, 12)}>
-                    <p lang="en" dir="ltr">
-                      {reply.body}
-                    </p>
-                    <time dateTime={reply.createdAt}>{day(reply.createdAt)}</time>
-                  </div>
-                ))
-              )}
-              {replies.length > 1 && (
-                <button type="button" className="text-link" onClick={() => setShowAll((v) => !v)}>
-                  {showAll ? '−' : '+'} {say('room.replies.all')}
-                </button>
-              )}
-            </section>
-          )}
+          <RoomPanel on={accountV18 && lenses} idBase={tabBase} tab={lens}>
+            {(!lenses || lens === 'overview') && (
+              <section className="room-strip" aria-label={say('room.replies.heading')}>
+                <h3>{say('room.replies.heading')}</h3>
+                {replies.length === 0 ? (
+                  <p>{say('room.replies.none')}</p>
+                ) : (
+                  shown.map((reply) => (
+                    <div key={reply.createdAt + reply.body.slice(0, 12)}>
+                      <p lang="en" dir="ltr">
+                        {reply.body}
+                      </p>
+                      <time dateTime={reply.createdAt}>{day(reply.createdAt)}</time>
+                    </div>
+                  ))
+                )}
+                {replies.length > 1 && (
+                  <button type="button" className="text-link" onClick={() => setShowAll((v) => !v)}>
+                    {showAll ? '−' : '+'} {say('room.replies.all')}
+                  </button>
+                )}
+              </section>
+            )}
 
-          {lenses && lens === 'compare' && savedResourceId && (
-            <div className="room-compare" lang="en" dir="ltr">
-              {report.status === 'loading' && <p role="status">Opening your approved report…</p>}
-              {report.status === 'ready' &&
-                (experience ? (
-                  sell ? (
-                    <SellBoard
-                      experience={experience}
-                      outcomes={mission?.outcomes ?? null}
-                      more={fullToggle}
-                    />
-                  ) : (
-                    <SourceLedger
-                      experience={experience}
-                      language={locale}
-                      more={fullToggle}
-                      notice={
-                        <MissingTermNotice
-                          experience={experience}
-                          action={
-                            serviceRequestsEnabled
-                              ? (view) => (
-                                  <>
-                                    <Link
-                                      prefetch={false}
-                                      className="button button-primary compare-grid-action"
-                                      href={helpHref}
-                                      lang={wordsLang.lang}
-                                      dir={wordsLang.dir}
-                                    >
-                                      {say('compare.ask')}
-                                    </Link>
-                                    {/* What the action does, as the service request flow does it: the person asks
+            {lenses && lens === 'compare' && savedResourceId && (
+              <div className="room-compare" lang="en" dir="ltr">
+                {report.status === 'loading' && <p role="status">Opening your approved report…</p>}
+                {report.status === 'ready' &&
+                  (experience ? (
+                    sell ? (
+                      <SellBoard
+                        experience={experience}
+                        outcomes={mission?.outcomes ?? null}
+                        more={fullToggle}
+                      />
+                    ) : (
+                      <SourceLedger
+                        experience={experience}
+                        language={locale}
+                        more={fullToggle}
+                        notice={
+                          <MissingTermNotice
+                            experience={experience}
+                            action={
+                              serviceRequestsEnabled
+                                ? (view) => (
+                                    <>
+                                      <Link
+                                        prefetch={false}
+                                        className="button button-primary compare-grid-action"
+                                        href={helpHref}
+                                        lang={wordsLang.lang}
+                                        dir={wordsLang.dir}
+                                      >
+                                        {say('compare.ask')}
+                                      </Link>
+                                      {/* What the action does, as the service request flow does it: the person asks
                                         the Corridra team, who may then ask the supplier. No message goes to a
                                         supplier from here. */}
-                                    <p
-                                      className="compare-grid-assure"
-                                      lang={wordsLang.lang}
-                                      dir={wordsLang.dir}
-                                    >
-                                      {view.missingFrom.length === 1
-                                        ? fillNodes(say('compare.askOne'), {
-                                            // The name keeps its own direction and language, so no character in
-                                            // it can reorder the words around it.
-                                            supplier: (
-                                              <span dir="auto" lang={view.missingFrom[0]!.lang}>
-                                                {view.missingFrom[0]!.supplier}
-                                              </span>
-                                            ),
-                                          })
-                                        : say('compare.askMany')}
-                                    </p>
-                                  </>
-                                )
-                              : null
-                          }
-                        />
-                      }
-                    />
-                  )
+                                      <p
+                                        className="compare-grid-assure"
+                                        lang={wordsLang.lang}
+                                        dir={wordsLang.dir}
+                                      >
+                                        {view.missingFrom.length === 1
+                                          ? fillNodes(say('compare.askOne'), {
+                                              // The name keeps its own direction and language, so no character in
+                                              // it can reorder the words around it.
+                                              supplier: (
+                                                <span dir="auto" lang={view.missingFrom[0]!.lang}>
+                                                  {view.missingFrom[0]!.supplier}
+                                                </span>
+                                              ),
+                                            })
+                                          : say('compare.askMany')}
+                                      </p>
+                                    </>
+                                  )
+                                : null
+                            }
+                          />
+                        }
+                      />
+                    )
+                  ) : (
+                    <>
+                      <p className="ux-empty" role="status">
+                        No company shortlist or supplier quotation has been approved for this report
+                        yet.
+                      </p>
+                      {fullToggle}
+                    </>
+                  ))}
+              </div>
+            )}
+
+            {lenses && lens === 'files' && (
+              <section className="room-strip" aria-label="Files">
+                <h3 lang="en">Files</h3>
+                <p className="ux-empty" role="status" lang="en">
+                  Files for this request are not available here yet. Your original request and any
+                  saved report stay on their own pages.
+                </p>
+              </section>
+            )}
+
+            {lenses && lens === 'messages' && (
+              <section className="room-strip" aria-label="Messages">
+                <h3 lang="en">Messages</h3>
+                {replies.length === 0 ? (
+                  <p className="ux-empty" role="status" lang="en">
+                    No replies from the Corridra team yet.
+                  </p>
                 ) : (
-                  <>
-                    <p className="ux-empty" role="status">
-                      No company shortlist or supplier quotation has been approved for this report
-                      yet.
-                    </p>
-                    {fullToggle}
-                  </>
-                ))}
-            </div>
-          )}
+                  replies.map((reply) => (
+                    <div key={reply.createdAt + reply.body.slice(0, 12)}>
+                      <p lang="en" dir="ltr">
+                        {reply.body}
+                      </p>
+                      <time dateTime={reply.createdAt}>{day(reply.createdAt)}</time>
+                    </div>
+                  ))
+                )}
+                <p className="room-note" lang="en">
+                  Replying here is not available yet.
+                  {serviceRequestsEnabled ? ' To write to the team now, ask for help.' : ''}
+                </p>
+                {serviceRequestsEnabled && (
+                  <Link prefetch={false} className="text-link" href={helpHref}>
+                    {say('room.open.help')}
+                  </Link>
+                )}
+              </section>
+            )}
 
-          {lenses && lens === 'evidence' && (
-            <section aria-labelledby="room-legend">
-              <h3 id="room-legend">{say('room.evidence.heading')}</h3>
-              <p>{say('room.evidence.line')}</p>
-              <ul className="room-legend">
-                {factLabels.map((fact) => (
-                  <li key={fact.label}>
-                    <FactLabel label={fact.label} />
-                    <span lang="en">{fact.line}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
+            {lenses && lens === 'details' && accountV18 ? (
+              <>
+                <RoomDetails
+                  original={original}
+                  route={from && to ? { from, to } : null}
+                  sent={detail?.progress?.receivedAt ? day(detail.progress.receivedAt) : null}
+                  requestHref={`/account/requests/${requestId}`}
+                  requestLink={say('room.open.request')}
+                  budget={
+                    budget?.budgetMinor && budget.currency
+                      ? {
+                          minor: budget.budgetMinor,
+                          currency: budget.currency,
+                          basis: budget.budgetBasis,
+                        }
+                      : null
+                  }
+                />
+                <p className="room-note" lang="en">
+                  Withdrawing can be undone from My Work, Withdrawn. Your answers are not checked by
+                  Corridra. A request is not a contract, a confirmed meeting or a deal.
+                </p>
+              </>
+            ) : null}
+            {lenses && lens === 'details' && !accountV18 && (
+              <section className="room-strip" aria-label="Details and changes">
+                <h3 lang="en">Your answers · as sent</h3>
+                <dl lang="en" dir="ltr">
+                  <dt>Goal</dt>
+                  <dd>{original?.objective?.trim() || 'Not provided'}</dd>
+                  {from && to ? (
+                    <>
+                      <dt>Route</dt>
+                      <dd>{route}</dd>
+                    </>
+                  ) : null}
+                  {detail?.progress?.receivedAt ? (
+                    <>
+                      <dt>Sent</dt>
+                      <dd>{day(detail.progress.receivedAt)}</dd>
+                    </>
+                  ) : null}
+                </dl>
+                <p className="room-note" lang="en">
+                  Changing your answers and a version history are not available yet. Your original
+                  is kept as sent.
+                </p>
+                <Link
+                  prefetch={false}
+                  className="text-link"
+                  href={`/account/requests/${requestId}`}
+                >
+                  {say('room.open.request')}
+                </Link>
+                <p className="room-note" lang="en">
+                  A request is not a contract.
+                </p>
+              </section>
+            )}
+            {lenses && lens === 'evidence' && (
+              <section aria-labelledby="room-legend">
+                <h3 id="room-legend">{say('room.evidence.heading')}</h3>
+                <p>{say('room.evidence.line')}</p>
+                <ul className="room-legend">
+                  {factLabels.map((fact) => (
+                    <li key={fact.label}>
+                      <FactLabel label={fact.label} />
+                      <span lang="en">{fact.line}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
 
-          {/* One report component for every view, always in this place, so the report is read once and
+            {/* One report component for every view, always in this place, so the report is read once and
               anything typed in it survives a switch. The Overview and the comparison summary draw nothing
               from it (section none); the full comparison, Evidence and Trip draw their own part. A report
               that could not be read shows the report's own message in the comparison. */}
-          {lenses && savedResourceId ? (
-            <div lang="en" dir="ltr" className="room-report">
-              <SavedCommercialReport
-                resourceId={savedResourceId}
-                subject={subject}
-                issuer={issuer}
-                decisionsEnabled={decisionsEnabled}
-                specificationConfirmationsEnabled={specificationConfirmationsEnabled}
-                lenses
-                section={reportSection}
-                renderTrip={(itinerary) => <TripList itinerary={itinerary} locale={locale} />}
-                onReport={onReport}
-                memberAccess={memberAccess}
-              />
-            </div>
-          ) : lenses && lens !== 'overview' ? (
-            <p className="ux-empty" role="status">
-              {say(lens === 'trip' ? 'room.trip.noReport' : 'room.lens.none')}
-            </p>
-          ) : null}
+            {lenses && savedResourceId ? (
+              <div lang="en" dir="ltr" className="room-report">
+                <SavedCommercialReport
+                  resourceId={savedResourceId}
+                  subject={subject}
+                  issuer={issuer}
+                  decisionsEnabled={decisionsEnabled}
+                  specificationConfirmationsEnabled={specificationConfirmationsEnabled}
+                  lenses
+                  section={reportSection}
+                  renderTrip={(itinerary) =>
+                    accountV18 ? (
+                      <TripListV18
+                        itinerary={itinerary}
+                        locale={locale}
+                        noun={source ? 'Visit' : 'Meeting'}
+                        helpHref={serviceRequestsEnabled ? helpHref : null}
+                      />
+                    ) : (
+                      <TripList itinerary={itinerary} locale={locale} />
+                    )
+                  }
+                  onReport={onReport}
+                  memberAccess={memberAccess}
+                />
+              </div>
+            ) : lenses && (lens === 'compare' || lens === 'evidence' || lens === 'trip') ? (
+              <p className="ux-empty" role="status">
+                {say(lens === 'trip' ? 'room.trip.noReport' : 'room.lens.none')}
+              </p>
+            ) : null}
 
-          {/* The original pages, on the Overview: one tap away from every view. */}
-          {(!lenses || lens === 'overview') && (
-            <div className="room-actions">
-              <Link prefetch={false} className="text-link" href={`/account/requests/${requestId}`}>
-                {say('room.open.request')}
-              </Link>
-              {serviceRequestsEnabled && (
-                <Link prefetch={false} className="text-link" href={helpHref}>
-                  {say('room.open.help')}
+            {/* The original pages, on the Overview: one tap away from every view. */}
+            {(!lenses || lens === 'overview') && (
+              <div className="room-actions">
+                <Link
+                  prefetch={false}
+                  className="text-link"
+                  href={`/account/requests/${requestId}`}
+                >
+                  {say('room.open.request')}
                 </Link>
-              )}
-              {reportHref ? (
-                <Link prefetch={false} className="text-link" href={reportHref}>
-                  {say('room.open.report')}
-                </Link>
-              ) : hasReport ? (
-                <Link prefetch={false} className="text-link" href="/account?view=results">
-                  {say('room.open.library')}
-                </Link>
-              ) : null}
-            </div>
-          )}
+                {serviceRequestsEnabled && (
+                  <Link prefetch={false} className="text-link" href={helpHref}>
+                    {say('room.open.help')}
+                  </Link>
+                )}
+                {reportHref ? (
+                  <Link prefetch={false} className="text-link" href={reportHref}>
+                    {say('room.open.report')}
+                  </Link>
+                ) : hasReport ? (
+                  <Link prefetch={false} className="text-link" href="/account?view=results">
+                    {say('room.open.library')}
+                  </Link>
+                ) : null}
+              </div>
+            )}
+          </RoomPanel>
         </>
       )}
     </div>

@@ -65,3 +65,34 @@ export function homeLines({ registrationId, place, fees }: HomeInput): HomeLines
   else if (tasks.length > 0) next = { text: 'Next task: ' + tasks[0]!.title };
   return { where: placeWords(place), open: parts.length ? parts.join('; ') + '.' : null, next };
 }
+
+// The way in (customer account v18, canvas artboard 14): six steps from finding a programme to taking part. A step is
+// named only when this registration's own place and fee reads say so, never guessed; a registration whose reads have not
+// arrived, or that ended (not eligible, gave up the place), says nothing about a step.
+export const wayInSteps = [
+  'Find it',
+  'Apply',
+  'Organiser decides',
+  'Confirm your place',
+  'Fee and payment',
+  'Take part and results',
+] as const;
+export type WayIn = { step: number; name: string; next: string | null };
+
+export function wayIn(place: OwnPlace | null, fees: OwnFeeStatus | null): WayIn | null {
+  if (!place) return null;
+  const at = (step: number, nextStep: number | null): WayIn => ({
+    step,
+    name: wayInSteps[step - 1]!,
+    next: nextStep ? wayInSteps[nextStep - 1]! : null,
+  });
+  const { status } = place.enrolment;
+  // A registration exists, so the person has found the programme, applied and been accepted by the organiser.
+  if (status === 'NOT_APPLIED') return at(4, place.terms?.feesApply ? 5 : 6);
+  if (status === 'WAITLISTED') return at(4, null);
+  if (status !== 'PLACED') return null;
+  if (!place.terms?.feesApply) return at(6, null);
+  // The fee read is made only where fees apply; without it nothing is said about this step.
+  if (!fees) return null;
+  return fees.amounts.length === 0 || outstandingAmounts(fees).length > 0 ? at(5, 6) : at(6, null);
+}

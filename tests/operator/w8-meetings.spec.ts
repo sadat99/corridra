@@ -723,7 +723,7 @@ test('Show All stays open and keeps focus when the tab is switched away and back
 // header, footer, fonts, stylesheets, language provider and page are the real ones (w8-meetings-real-page.ts).
 test.describe('the real page', () => {
   test.beforeAll(async () => {
-    real = await serveRealMeetingsPage();
+    real = await serveRealMeetingsPage('false');
   });
   test.afterAll(async () => {
     await real.close();
@@ -1017,6 +1017,268 @@ test.describe('the real page', () => {
     await expect(page.getByRole('tablist')).toHaveCount(0);
     await expect(page.locator('main h2')).toHaveCount(0);
     await expect(page.getByText('Your requests list is not available here yet.')).toBeVisible();
+  });
+});
+
+// The same page with customer account v18 on (the default; the describe above holds the switch at exactly "false"). Meetings
+// is a My Work tab (ui-direction.md "Customer account v18 amendment" rows, customer-account-v18.md My Work): the title is
+// My work, the three My Work links replace the Meetings and Your Requests tabs, and the meetings are one list. The page
+// length limits of the Page length row still hold on it.
+const withNoMeetings = (state: RealPageState): RealPageState => ({
+  ...state,
+  meetings: { ...state.meetings, rows: [] },
+});
+test.describe('the real page with customer account v18 on', () => {
+  let on: RealPage;
+  test.beforeAll(async () => {
+    on = await serveRealMeetingsPage();
+  });
+  test.afterAll(async () => {
+    await on.close();
+  });
+  const openOn = async (page: Page, state: RealPageState) => {
+    await page.goto(realPageUrl(on, state));
+    await expect(page.locator('main h1')).toHaveText('My work.');
+    await page.evaluate(() => document.fonts.ready);
+  };
+  const heightNow = (page: Page) =>
+    page.evaluate(() =>
+      Math.max(
+        document.documentElement.scrollHeight,
+        document.body ? document.body.scrollHeight : 0,
+      ),
+    );
+
+  test('is titled My work, with the three My Work links and the meetings as one list and no Meetings or Your Requests tab', async ({
+    page,
+  }) => {
+    await openOn(page, typicalState());
+    const links = page.getByRole('navigation', { name: 'My Work sections' }).getByRole('link');
+    await expect(links).toHaveText(['Requests', 'Meetings', 'Results']);
+    await expect(links.nth(1)).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByRole('tablist')).toHaveCount(0);
+    await expect(page.getByRole('tab', { name: 'Your Requests' })).toHaveCount(0);
+    await expect(
+      page.getByRole('list', { name: 'Meetings and visits' }).getByRole('listitem'),
+    ).toHaveCount(3);
+  });
+
+  for (const [name, state] of [
+    ['typical: 3 meetings, 2 requests', typicalState],
+    ['no meetings, 2 requests', () => withNoMeetings(typicalState())],
+  ] as const)
+    test(`${name} fits the page budget at 390 and 1440`, async ({ page }) => {
+      for (const viewport of viewports) {
+        await page.setViewportSize({ width: viewport.width, height: viewport.height });
+        await openOn(page, state());
+        await expect(page.locator('footer')).toBeVisible();
+        expect(
+          screensOf(await heightNow(page), viewport),
+          `${name} at ${viewport.width}`,
+        ).toBeLessThanOrEqual(viewport.hard);
+      }
+    });
+
+  // Six meetings or more (owner, 30 Nov 2026, "Upcoming open, Done collapsed" and "start folding at 6 meetings"): the list
+  // shows its first row open, a counted Show All button, and Done meetings under a closed disclosure. The hard limits hold with every state in that
+  // initial many-meetings state; 320 and 768 are recorded, not limited. The cap (meetingsOpenRows) is set by these figures.
+  const withMeetings = (state: RealPageState, over: Partial<RealPageState['meetings']>) => ({
+    ...state,
+    meetings: { ...state.meetings, ...over },
+  });
+  // Nine upcoming and three done: the same twelve long Chinese meetings, three of them in the past.
+  const withThreeDone = (state: RealPageState): RealPageState =>
+    withMeetings(state, {
+      rows: state.meetings.rows.map((row, n) =>
+        n < 3
+          ? {
+              ...(row as object),
+              startsAt: `2020-03-1${n}T04:00:00Z`,
+              endsAt: `2020-03-1${n}T06:00:00Z`,
+              status: 'HELD',
+            }
+          : row,
+      ),
+    });
+  const openRows = (page: Page) =>
+    page.getByRole('list', { name: 'Meetings and visits' }).getByRole('listitem');
+  // The first n of the twelve long Chinese meetings, for the sizes between the fold at six and twelve.
+  const firstRows = (state: RealPageState, count: number) =>
+    withMeetings(state, { rows: state.meetings.rows.slice(0, count) });
+  const sizedStates: [string, () => RealPageState][] = [6, 7, 9, 11].flatMap((count) => [
+    [
+      `${count} long Chinese meetings, all upcoming`,
+      () => firstRows(longChineseState(), count),
+    ] as [string, () => RealPageState],
+    [
+      `${count} long Chinese meetings, 3 of them done`,
+      () => withThreeDone(firstRows(longChineseState(), count)),
+    ] as [string, () => RealPageState],
+    [
+      `${count} long Chinese meetings, 3 of them done, with the cap, partial and not saved notices`,
+      () =>
+        withThreeDone(
+          withMeetings(firstRows(longChineseState(), count), {
+            capped: true,
+            partial: true,
+            notSaved: 2,
+          }),
+        ),
+    ] as [string, () => RealPageState],
+  ]);
+  const manyStates: [string, () => RealPageState][] = [
+    ...sizedStates,
+    ['12 long Chinese meetings, all upcoming', longChineseState],
+    ['12 long Chinese meetings, 9 upcoming and 3 done', () => withThreeDone(longChineseState())],
+    [
+      '12 long Chinese meetings with the partial notice',
+      () => withMeetings(longChineseState(), { partial: true }),
+    ],
+    [
+      '12 long Chinese meetings with the cap notice',
+      () => withMeetings(longChineseState(), { capped: true }),
+    ],
+    [
+      '12 long Chinese meetings with the cap, partial and not saved notices',
+      () => withMeetings(longChineseState(), { capped: true, partial: true, notSaved: 2 }),
+    ],
+    [
+      '9 upcoming and 3 done with the partial and not saved notices',
+      () => withThreeDone(withMeetings(longChineseState(), { partial: true, notSaved: 2 })),
+    ],
+  ];
+  const mediumViewports = [
+    { ...viewports[0]!, width: 320, height: 568 },
+    { ...viewports[0]!, width: 768, height: 1024 },
+  ];
+
+  for (const [name, state] of manyStates)
+    test(`${name}, in its first state, fits the page budget at 390 and 1440`, async ({
+      page,
+    }, info) => {
+      const figures: Record<string, number> = {};
+      for (const viewport of viewports) {
+        await page.setViewportSize({ width: viewport.width, height: viewport.height });
+        await openOn(page, state());
+        await expect(page.locator('footer')).toBeVisible();
+        await expect(page.getByRole('button', { name: /^Show All \d+ Meetings$/ })).toHaveAttribute(
+          'aria-expanded',
+          'false',
+        );
+        const doneFold = page.locator('details.work18-done');
+        if ((await doneFold.count()) > 0) await expect(doneFold).not.toHaveAttribute('open', /.*/);
+        const screens = screensOf(await heightNow(page), viewport);
+        figures[String(viewport.width)] = screens;
+        expect(screens, `${name} at ${viewport.width}`).toBeLessThanOrEqual(viewport.hard);
+      }
+      for (const viewport of mediumViewports) {
+        await page.setViewportSize({ width: viewport.width, height: viewport.height });
+        await openOn(page, state());
+        figures[String(viewport.width)] = screensOf(await heightNow(page), viewport);
+      }
+      info.annotations.push({ type: 'page-length', description: JSON.stringify(figures) });
+      console.log(`page length, v18 many meetings, ${name}: screens ${JSON.stringify(figures)}`);
+    });
+
+  for (const [name, state] of manyStates.slice(0, 2))
+    test(`${name} has no sideways scroll at 320`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 568 });
+      await openOn(page, state());
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      );
+      expect(overflow, `${name} at 320`).toBeLessThanOrEqual(1);
+    });
+
+  test('Show All shows every upcoming meeting and Show Fewer restores the first rows, by mouse and by keyboard', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openOn(page, withThreeDone(longChineseState()));
+    const more = page.getByRole('button', { name: 'Show All 9 Meetings' });
+    const first = await openRows(page).count();
+    expect(first).toBeGreaterThan(0);
+    expect(first).toBeLessThan(9);
+    await more.focus();
+    await page.keyboard.press('Enter');
+    const fewer = page.getByRole('button', { name: 'Show Fewer' });
+    await expect(fewer).toHaveAttribute('aria-expanded', 'true');
+    await expect(fewer).toBeFocused();
+    await expect(openRows(page)).toHaveCount(9);
+    await fewer.click();
+    await expect(page.getByRole('button', { name: 'Show All 9 Meetings' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    await expect(openRows(page)).toHaveCount(first);
+  });
+
+  test('the Done disclosure shows its count, opens from the keyboard and is closed again on its own', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openOn(page, withThreeDone(longChineseState()));
+    await expect(page.getByRole('heading', { level: 2, name: 'Upcoming 9' })).toBeVisible();
+    const fold = page.locator('details.work18-done');
+    const summary = fold.locator('summary');
+    await expect(summary).toHaveText('Done 3');
+    await expect(fold).not.toHaveAttribute('open', /.*/);
+    await summary.focus();
+    await page.keyboard.press('Enter');
+    await expect(fold).toHaveAttribute('open', '');
+    // A closed disclosure costs no page length, so it holds every Done row with no button of its own.
+    await expect(fold.getByRole('listitem')).toHaveCount(3);
+    await expect(fold.getByRole('button', { name: /Show All/ })).toHaveCount(0);
+    await summary.focus();
+    await page.keyboard.press('Enter');
+    await expect(fold).not.toHaveAttribute('open', /.*/);
+  });
+
+  test('the Upcoming filter shows the open block only, and Done shows its rows open with no disclosure', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openOn(page, withThreeDone(longChineseState()));
+    const cap = await openRows(page).count();
+    await page.locator('label.ux-segment', { hasText: 'Upcoming' }).click();
+    await expect(page.getByRole('heading', { level: 2, name: 'Upcoming 9' })).toBeVisible();
+    await expect(page.locator('details.work18-done')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Show All 9 Meetings' })).toBeVisible();
+    await page.locator('label.ux-segment', { hasText: 'Done' }).click();
+    await expect(page.locator('details.work18-done')).toHaveCount(0);
+    await expect(openRows(page)).toHaveCount(Math.min(cap, 3));
+    await expect(page.getByRole('button', { name: /Show All/ })).toHaveCount(cap < 3 ? 1 : 0);
+  });
+
+  test('says "No upcoming meetings." and opens Done when every one of six meetings is over', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const state = longChineseState();
+    await openOn(
+      page,
+      withMeetings(state, {
+        rows: state.meetings.rows.slice(0, 6).map((row, n) => ({
+          ...(row as object),
+          startsAt: `2020-03-${10 + n}T04:00:00Z`,
+          endsAt: `2020-03-${10 + n}T06:00:00Z`,
+          status: 'HELD',
+        })),
+      }),
+    );
+    await expect(page.getByText('No upcoming meetings.')).toBeVisible();
+    await expect(page.locator('details.work18-done')).toHaveAttribute('open', '');
+  });
+
+  test('fewer than six meetings are the list as it was, with every row and no button or disclosure', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const state = longChineseState();
+    await openOn(page, withMeetings(state, { rows: state.meetings.rows.slice(0, 5) }));
+    await expect(openRows(page)).toHaveCount(5);
+    await expect(page.getByRole('button', { name: /Show All/ })).toHaveCount(0);
+    await expect(page.locator('details.work18-done')).toHaveCount(0);
   });
 });
 

@@ -29,6 +29,9 @@ const state = {
   meetings: null as MeetingsRead | null,
   off: [] as string[],
 };
+// These cases describe the Meetings page as it was, so customer account v18 (which draws one list and no Your Requests
+// tab, covered by account-v18-mywork.test.ts) is held off for all of them.
+const legacy = ['CORRIDRA_UX_ACCOUNT_V18'];
 vi.mock('next/link', () => ({
   default: ({ children, href }: { children: unknown; href: string }) =>
     createElement('a', { href }, children as never),
@@ -116,7 +119,7 @@ const beforeEachState = () => {
   state.readable = true;
   state.list = { items: [request(1), request(2)], unreadable: [], partial: false };
   state.meetings = read();
-  state.off = [];
+  state.off = [...legacy];
 };
 beforeEach(beforeEachState);
 
@@ -300,7 +303,7 @@ describe('the link words in the page', () => {
   for (let mask = 0; mask < 8; mask += 1) {
     const off = switchNames.filter((_, bit) => (mask >> bit) & 1);
     it(`words the link to match its destination with ${off.length === 0 ? 'every switch on' : `${off.join(', ')} off`}`, async () => {
-      state.off = off;
+      state.off = [...legacy, ...off];
       state.meetings = read({ rows: [row('Visit one')] });
       const html = await render();
       const link = html.match(/<a [^>]*href="([^"]*)"[^>]*>(Open [^<]*)<span class="sr-only">/);

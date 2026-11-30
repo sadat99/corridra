@@ -702,7 +702,7 @@ test('switch on with section addresses: the queue tiles open each section at its
   );
   await expect(
     queues.getByRole('link', { name: '1 paid-service request to quote' }),
-  ).toHaveAttribute('href', `/operator/delivery?workspace=${tenant}#billing-services`);
+  ).toHaveAttribute('href', `/operator/commercial?workspace=${tenant}#billing-services`);
   await expect(
     queues.getByRole('link', {
       name: /1\s*follow-up past its due date\s*1\s*meeting needs a new time/,

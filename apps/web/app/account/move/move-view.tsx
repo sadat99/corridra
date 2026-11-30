@@ -13,6 +13,7 @@ import {
 import { RowLink, RowList } from '../../../components/ux/row-list';
 import { TodayCard } from '../../../components/today-card';
 import { CorridraIcon } from '../../../components/corridra-icon';
+import { BusinessNote, ShowAllBusinesses } from '../../../components/ux/acting-for-menu';
 import { useLanguage } from '../../../components/language-provider';
 import { fill } from '../../../lib/i18n/fill';
 import { localeMeta } from '../../../lib/i18n/locales';
@@ -31,11 +32,20 @@ import {
   leadFirst,
   journeys as journeyOrder,
   journeyWords,
+  type HomeV18,
   type Journey,
   type JourneyCard,
   type LatestItem,
 } from './journeys';
 import { JourneyCardView, ParticipantCard } from './journey-card';
+import {
+  AttentionCards,
+  MoveV18Columns,
+  ProgressList,
+  progressShown,
+  type AttentionItem,
+} from './move-v18';
+import { v18JourneyWords } from '../../../lib/ux/account-v18-words';
 import type { JourneyFacts } from '../../../lib/home-journeys/load';
 import {
   markSeen,
@@ -163,6 +173,8 @@ export function MoveView({
   taskJourneys = {},
   sortIncomplete = false,
   viewer,
+  accountV18 = true,
+  home = null,
 }: {
   model: MoveModel;
   startHref: string;
@@ -185,6 +197,14 @@ export function MoveView({
   sortIncomplete?: boolean;
   /** The signed-in person, so a journey remembered on a shared browser is theirs alone. */
   viewer?: string;
+  /** `CORRIDRA_UX_ACCOUNT_V18` (read on the server): "needs your attention"; false keeps the earlier "needs you". */
+  accountV18?: boolean;
+  /**
+   * Customer account v18's Home: the two columns (Needs your attention, In progress) in place of the Today card, the
+   * lanes and the Latest card, with the business Acting for applied to the lists already read. Null (the switch is
+   * "false") draws Home exactly as it was.
+   */
+  home?: HomeV18 | null;
 }) {
   const { locale } = useLanguage();
   const say = (key: MessageKey) => translate(locale, key);
@@ -195,6 +215,9 @@ export function MoveView({
   const noStorage = useStorageBlocked();
   const seen = useMemo(() => (raw === null ? null : parseSeen(raw)), [raw]);
 
+  // Customer account v18 says Buying, Selling and Delegations (owner, 29 Nov 2026); off, the earlier words.
+  const words = home ? v18JourneyWords : journeyWords;
+  const business = home?.business ?? null;
   const unread = seen ? unreadReplies(model.replyCandidates, seen) : [];
   const mark = (requestId: string, latestReplyAt: string) =>
     markSeen(seen, requestId, latestReplyAt);
@@ -205,8 +228,13 @@ export function MoveView({
     ...unread.map((reply) => `reply:${reply.requestId}`),
     ...model.cards.map((card) => card.id),
   ];
+  // A chosen business keeps its own tasks only; a task whose business the work list could not name is counted apart.
+  const inBusiness = (id: string) => !business || home?.taskWork[id]?.workspaceId === business.id;
   const perJourney = Object.fromEntries(
-    journeyOrder.map((j) => [j, itemIds.filter((id) => taskJourneys[id] === j).length]),
+    journeyOrder.map((j) => [
+      j,
+      itemIds.filter((id) => taskJourneys[id] === j && inBusiness(id)).length,
+    ]),
   ) as Record<Journey, number>;
   const present = journeyOrder.filter(
     (j) => perJourney[j] > 0 || journeys.some((card) => card.journey === j),
@@ -249,11 +277,21 @@ export function MoveView({
     const j = taskJourneys[id];
     return j && !journey ? (
       <span className="move-tag move-task-tag" data-journey={j} lang="en">
-        {journeyWords[j]}
+        {words[j]}
       </span>
     ) : null;
   };
-  const shown = (id: string) => !journey || taskJourneys[id] === journey;
+  const shown = (id: string) => (!journey || taskJourneys[id] === journey) && inBusiness(id);
+
+  // What a card says and does, one rule for the earlier list and for v18's Needs your attention cards.
+  const cardContext = (card: MoveCardData) =>
+    card.kind === 'report'
+      ? `${say('wsb.move.report.title')}: ${card.context ?? ''}`
+      : card.kind === 'draft'
+        ? [card.context, labels.road.draftSubline].filter(Boolean).join(' · ')
+        : card.context;
+  const cardAction = (card: MoveCardData) =>
+    card.kind === 'draft' ? say('wsb.move.draft.action') : say(actionKey[card.kind]);
 
   const allItems = [
     ...unread.map((reply) => (
@@ -299,17 +337,9 @@ export function MoveView({
             verb={verbOf[card.kind]}
             object={say(objectKey[card.kind])}
             holder={card.holder}
-            context={
-              card.kind === 'report'
-                ? `${say('wsb.move.report.title')}: ${card.context ?? ''}`
-                : card.kind === 'draft'
-                  ? [card.context, labels.road.draftSubline].filter(Boolean).join(' · ')
-                  : card.context
-            }
+            context={cardContext(card)}
             href={card.href}
-            action={
-              card.kind === 'draft' ? say('wsb.move.draft.action') : say(actionKey[card.kind])
-            }
+            action={cardAction(card)}
             labels={labels}
           />
         )}
@@ -332,8 +362,10 @@ export function MoveView({
   const waiting = model.waiting.filter((row) => shown(row.id));
   const lanesId = useId();
   const participant = !journey ? (facts?.participant ?? null) : null;
-  // The latest request has its own card only when no journey card already shows it.
+  // The latest request has its own card only when no journey card already shows it. v18's Home has no such card: its
+  // In progress rows hold every request.
   const latestShown =
+    !home &&
     model.latest &&
     !cards.some((card) => card.kind === 'request' && card.id === model.latest?.id) &&
     (!journey || latestItem?.journey === journey)
@@ -341,10 +373,15 @@ export function MoveView({
       : null;
   // One link per destination: a journey card whose page a task above already opens (Today, the list or the latest
   // request) keeps its facts and drops its own link.
+  const progress = (home?.progress ?? []).filter(
+    (row) =>
+      (!journey || row.journey === journey) && (!business || row.workspaceId === business.id),
+  );
   const linkedAbove = new Set([
     ...unread.filter((reply) => shown(`reply:${reply.requestId}`)).map((reply) => reply.href),
     ...model.cards.filter((card) => shown(card.id)).map((card) => card.href),
     ...(latestShown ? [latestShown.href] : []),
+    ...progress.slice(0, progressShown).map((row) => row.href),
   ]);
 
   const waitingLine = (row: WaitingRow) =>
@@ -361,51 +398,135 @@ export function MoveView({
   // The summary never claims more than the page could read: an unreadable source, a list cut short or
   // workspaces left unread make "all caught up" and "everything else is moving" unprovable.
   const incomplete = unreadable || partial || skippedWorkspaces > 0;
-  const where = journey ? ` in ${journeyWords[journey].toLowerCase()}` : '';
-  const needs = count === 1 ? `One thing needs you${where}` : `${count} things need you${where}`;
+  const where = journey ? ` in ${words[journey].toLowerCase()}` : '';
+  // Customer account v18 says "needs your attention"; with its switch at "false", the earlier "needs you".
+  const you = accountV18 ? 'your attention' : 'you';
+  const needs =
+    count === 1 ? `One thing needs ${you}${where}` : `${count} things need ${you}${where}`;
   // A journey view shows only tasks the work list could sort. Tasks it could not sort, or a work list that was
   // not read in full, mean the view may miss some: it says so and points to All, never "nothing needs you".
   const unsorted = allItems.filter((item) => !taskJourneys[String(item.key)]).length;
   const unsortedWords =
     unsorted === 1
-      ? 'One more thing needs you under All.'
-      : `${unsorted} more things need you under All.`;
+      ? `One more thing needs ${you} under All.`
+      : `${unsorted} more things need ${you} under All.`;
   // A waiting row with no journey is hidden by a journey filter too, so a lane must not say nothing waits.
   const unsortedWaiting = model.waiting.filter((row) => !taskJourneys[row.id]).length;
-  const filterGap = !!journey && (unsorted > 0 || unsortedWaiting > 0 || sortIncomplete);
+  const journeyGap = !!journey && (unsorted > 0 || unsortedWaiting > 0 || sortIncomplete);
+  // v18: a chosen business shows the tasks the work list placed in it. A task it could not place (a company link, a
+  // service quote) is not hidden silently: the view says so and points to All Businesses.
+  const unplaced = business
+    ? allItems.filter((item) => !home?.taskWork[String(item.key)]).length
+    : 0;
+  const unplacedWords =
+    unplaced === 1
+      ? `One more thing needs ${you} under All Businesses.`
+      : `${unplaced} more things need ${you} under All Businesses.`;
+  const filterGap = journeyGap || unplaced > 0;
   // A zero is only said when the view is complete: a cut-short, unread or unsorted view says "not known yet".
   const uncertain = incomplete || filterGap;
   const lede = filterGap
     ? nothing
       ? {
-          head: `Nothing sorted into ${journeyWords[journey!].toLowerCase()} needs you.`,
-          body: unsorted > 0 ? unsortedWords : `This view may not show everything${where} yet.`,
+          head: `Nothing sorted into ${journey ? words[journey].toLowerCase() : 'this business'} needs ${you}.`,
+          body:
+            unsorted > 0 && journeyGap
+              ? unsortedWords
+              : unplaced > 0
+                ? unplacedWords
+                : `This view may not show everything${where} yet.`,
         }
       : {
           head: `${needs} so far.`,
-          body: unsorted > 0 ? unsortedWords : 'This view may not show everything yet.',
+          body:
+            unsorted > 0 && journeyGap
+              ? unsortedWords
+              : unplaced > 0
+                ? unplacedWords
+                : 'This view may not show everything yet.',
         }
     : incomplete
       ? nothing
         ? {
-            head: 'We cannot say yet what needs you.',
+            head: `We cannot say yet what needs ${you}.`,
             body: 'This page may not show everything yet.',
           }
         : { head: `${needs} so far.`, body: 'This page may not show everything yet.' }
       : nothing
         ? journey
-          ? { head: `Nothing needs you${where} right now.`, body: 'Here is where it stands.' }
+          ? { head: `Nothing needs ${you}${where} right now.`, body: 'Here is where it stands.' }
           : { head: 'You are all caught up.', body: 'Here is where your work stands.' }
         : { head: `${needs}.`, body: 'Everything else is moving.' };
 
+  // v18's Needs your attention cards: the Today pick first (the one most important task keeps leading, now as the
+  // first card), then the rest in the order the list had. Titles and actions are the words the list already used.
+  const tagFor = (id: string) => (journey ? null : (taskJourneys[id] ?? null));
+  const referenceOf = (id: string, context?: string | null) =>
+    [home?.taskWork[id]?.reference, context].filter(Boolean).join(' · ');
+  const attention: AttentionItem[] = home
+    ? [
+        ...unread
+          .filter((reply) => shown(`reply:${reply.requestId}`))
+          .map((reply): AttentionItem => {
+            const id = `reply:${reply.requestId}`;
+            return {
+              id,
+              title: movePhrase(
+                labels.move.phrase,
+                labels.move.verbs.Read,
+                say('move.card.reply.object'),
+              ),
+              journey: tagFor(id),
+              context: referenceOf(
+                id,
+                fill(say('move.received'), { date: day(reply.received, locale) }),
+              ),
+              href: reply.href,
+              action: 'Read Reply',
+              mark: {
+                label: say('move.card.reply.read'),
+                onMark: () => mark(reply.requestId, reply.latestReplyAt),
+              },
+            };
+          }),
+        ...model.cards
+          .filter((card) => shown(card.id))
+          .map((card): AttentionItem => {
+            const context = [
+              cardContext(card),
+              card.dueOn ? `${labels.move.due} ${day(card.dueOn, locale)}` : '',
+            ]
+              .filter(Boolean)
+              .join(' · ');
+            return {
+              id: card.id,
+              title:
+                card.kind === 'move'
+                  ? `${card.verb} ${card.object ?? ''}`
+                  : movePhrase(
+                      labels.move.phrase,
+                      labels.move.verbs[verbOf[card.kind]],
+                      say(objectKey[card.kind]),
+                    ),
+              titleLang: card.kind === 'move' ? 'en' : undefined,
+              journey: tagFor(card.id),
+              context: referenceOf(card.id, context),
+              href: card.href,
+              action: cardAction(card),
+            };
+          }),
+      ].sort((a, b) => Number(b.id === today?.id) - Number(a.id === today?.id))
+    : [];
+  const progressWorkspaces = home ? Object.keys(home.businessNames).length : 0;
+
   return (
-    <div className="move-view" lang={html} dir={dir}>
+    <div className="move-view" lang={html} dir={dir} data-account={home ? 'v18' : undefined}>
       <div className="move-hello">
         <div className="move-lede-block" lang="en" dir="ltr">
           <h1 className="move-lede">{lede.head}</h1>
           <p className="move-lede-body" role={incomplete || filterGap ? 'status' : undefined}>
             {lede.body}
-            {filterGap ? (
+            {journeyGap ? (
               <>
                 {' '}
                 <Link
@@ -437,7 +558,7 @@ export function MoveView({
               onClick={() => remember('all')}
             >
               All
-              <NeedCount n={allItems.length} />
+              <NeedCount n={allItems.filter((item) => inBusiness(String(item.key))).length} />
             </Link>
             {present.map((j) => (
               <Link
@@ -447,7 +568,7 @@ export function MoveView({
                 aria-current={journey === j ? 'page' : undefined}
                 onClick={() => remember(j)}
               >
-                {journeyWords[j]}
+                {words[j]}
                 <NeedCount n={perJourney[j]} />
               </Link>
             ))}
@@ -455,274 +576,371 @@ export function MoveView({
         ) : null}
       </div>
 
-      <div className="move-grid">
-        <div className="move-main">
-          {today ? (
-            <div className="move-today" data-kind={today.reply ? 'reply' : 'today'}>
-              <TodayCard
-                heading={say('today.heading')}
-                tag={tag(today.id)}
-                title={
-                  today.reply
-                    ? movePhrase(
-                        labels.move.phrase,
-                        labels.move.verbs.Read,
-                        say('move.card.reply.object'),
-                      )
-                    : (today.title ??
-                      movePhrase(
-                        labels.move.phrase,
-                        labels.move.verbs[verbOf[todayCard!.kind as keyof typeof verbOf]],
-                        say(objectKey[todayCard!.kind as keyof typeof objectKey]),
-                      ))
-                }
-                titleLang={today.title ? 'en' : undefined}
-                context={
-                  today.reply
-                    ? fill(say('move.received'), { date: day(today.reply.received, locale) })
-                    : todayCard!.kind === 'report'
-                      ? `${say('wsb.move.report.title')}: ${todayCard!.context ?? ''}`
-                      : todayCard!.kind === 'draft'
-                        ? [todayCard!.context, labels.road.draftSubline].filter(Boolean).join(' · ')
-                        : todayCard!.context
-                }
-                holder={today.holder}
-                holderLabel={say('today.holds')}
-                holderWords={labels.holder}
-                dueLabel={labels.move.due}
-                due={today.dueOn ? longDay(today.dueOn, locale) : null}
-                href={today.href}
-                action={
-                  today.reply
-                    ? say('move.card.reply.action')
-                    : todayCard!.kind === 'draft'
-                      ? say('wsb.move.draft.action')
-                      : say(actionKey[todayCard!.kind])
-                }
-              >
-                {today.reply ? (
-                  <>
-                    <button
-                      type="button"
-                      className="button button-secondary today-mark"
-                      onClick={() => mark(today.reply!.requestId, today.reply!.latestReplyAt)}
-                    >
-                      {say('move.card.reply.read')}
-                    </button>
-                    {noStorage ? (
-                      <p className="today-note" role="status" lang="en" dir="ltr">
-                        {storageWords}
-                      </p>
-                    ) : null}
-                  </>
-                ) : null}
-              </TodayCard>
-            </div>
-          ) : null}
-
-          <section className="move-card" aria-labelledby="move-you">
-            <h2 id="move-you">{say('move.you.heading')}</h2>
-            <span
-              className="move-count"
-              data-hot={nothing ? 'false' : 'true'}
-              lang={nothing && uncertain ? 'en' : undefined}
-              dir={nothing && uncertain ? 'ltr' : undefined}
-            >
-              <span className="sr-only">: </span>
-              {nothing && uncertain ? 'Not known yet' : count}
-            </span>
-            <Explain
-              className="move-head-key"
-              name={labels.explain.holder.you.name}
-              text={labels.explain.holder.you.text}
-            >
-              <i className="mr-holder-shape" data-holder="you" aria-hidden="true" />
-            </Explain>
-            {/* With work on the page the shortcuts give way, so the way to start a request stays here. */}
-            {!nothing ? (
-              <Link prefetch={false} className="move-card-link" href={startHref}>
-                <span>{say('move.start')}</span>
-                <CorridraIcon name="arrow" />
-              </Link>
-            ) : null}
-            {nothing && unreadable ? (
-              <div className="move-empty" role="status" lang="en">
-                <p>
-                  <strong>{unreadWords.title}</strong> {unreadWords.text}
-                </p>
-                <div className="move-empty-actions">
-                  <a className="text-link ux-action" href="/account/move">
-                    {unreadWords.retry}
-                  </a>
-                  <Link prefetch={false} className="text-link ux-action" href={startHref}>
-                    {say('move.start')}
-                  </Link>
-                </div>
-              </div>
-            ) : nothing && journey ? (
-              <div className="move-empty" role="status" lang="en">
-                <p>
-                  <strong>Nothing here{where}.</strong>{' '}
-                  {filterGap
-                    ? unsorted > 0
-                      ? unsortedWords
-                      : 'Some work may not be sorted into a journey yet.'
-                    : 'Nothing in this journey needs you right now.'}
-                </p>
-                <Link prefetch={false} className="text-link ux-action" href="/account/move">
-                  Show All
-                </Link>
-              </div>
-            ) : nothing ? (
-              <div className="move-empty" role="status">
-                <span className="move-empty-mark" aria-hidden="true">
-                  <CorridraIcon name="check" />
-                </span>
-                <p>
-                  <strong>{say('move.empty.title')}</strong> {say('move.empty.text')}
-                </p>
-                <div className="move-guide">
-                  <span className="move-guide-mark" aria-hidden="true">
-                    <CorridraIcon name="draft" />
-                  </span>
-                  <span className="move-guide-words" lang="en">
-                    <b>Suggested next step</b>
-                    <small>Tell us your goal. It takes a few minutes.</small>
-                  </span>
-                  <Link prefetch={false} className="button button-secondary" href={startHref}>
-                    {say('move.start')}
-                  </Link>
-                </div>
-              </div>
-            ) : rest.length === 0 ? null : (
-              <div className="move-items">
-                <ul className="move-list">{rest.slice(0, rowsShown)}</ul>
-                {rest.length > rowsShown ? (
-                  <details className="move-more">
-                    <summary>{fill(say('move.more'), { count: rest.length - rowsShown })}</summary>
-                    <ul className="move-list">{rest.slice(rowsShown)}</ul>
-                  </details>
-                ) : null}
-              </div>
-            )}
-          </section>
-        </div>
-
-        <div className="move-side">
-          {latestShown ? (
-            <section className="move-card" aria-labelledby="move-latest">
-              <h2 id="move-latest">{say('move.empty.latest')}</h2>
-              <Link prefetch={false} className="move-card-link" href={latestShown.href}>
-                <span>{say('move.wait.open')}</span>
-                <CorridraIcon name="arrow" />
-              </Link>
-              <div className="move-latest">
-                {latestItem?.title ? (
-                  <p className="move-latest-title" dir="auto">
-                    {latestItem.title}
+      {home ? (
+        <MoveV18Columns
+          needHeading="Needs your attention"
+          need={
+            <>
+              {nothing && unreadable ? (
+                <div className="move-empty" role="status" lang="en">
+                  <p>
+                    <strong>{unreadWords.title}</strong> {unreadWords.text}
                   </p>
-                ) : null}
-                <p className="move-latest-top">
-                  <span className="move-latest-sent">
-                    {latestItem?.journey ? `${journeyWords[latestItem.journey]} · ` : ''}
-                    {fill(say('move.received'), {
-                      date: day(latestShown.createdAt.slice(0, 10), locale),
-                    })}
-                  </span>
-                  {latestItem?.statusWords ? (
-                    <span className="move-badge" lang="en">
-                      {latestItem.statusWords}
-                    </span>
+                  <div className="move-empty-actions">
+                    <a className="text-link ux-action" href="/account/move">
+                      {unreadWords.retry}
+                    </a>
+                    <Link prefetch={false} className="text-link ux-action" href={startHref}>
+                      {say('move.start')}
+                    </Link>
+                  </div>
+                </div>
+              ) : nothing && (journey || business) ? (
+                <div className="move-empty" role="status" lang="en">
+                  <p>
+                    <strong>
+                      Nothing here{where}
+                      {business ? (
+                        <>
+                          {' for '}
+                          <span dir="auto">{business.name}</span>
+                        </>
+                      ) : null}
+                      .
+                    </strong>{' '}
+                    {unsorted > 0 && journeyGap
+                      ? unsortedWords
+                      : unplaced > 0
+                        ? unplacedWords
+                        : filterGap
+                          ? 'Some work may not be sorted yet.'
+                          : `Nothing ${journey ? 'in this journey' : 'in this business'} needs your attention right now.`}
+                  </p>
+                  <div className="move-empty-actions">
+                    {journey ? (
+                      <Link
+                        prefetch={false}
+                        className="text-link ux-action"
+                        href="/account/move"
+                        onClick={() => remember('all')}
+                      >
+                        Show All
+                      </Link>
+                    ) : null}
+                    {business ? <ShowAllBusinesses /> : null}
+                  </div>
+                </div>
+              ) : nothing ? (
+                <div className="move-empty" role="status">
+                  <p>
+                    <strong>{say('move.empty.title')}</strong> {say('move.empty.text')}
+                  </p>
+                  <Link
+                    prefetch={false}
+                    className="button button-secondary move18-btn"
+                    href={startHref}
+                  >
+                    {say('move.start')}
+                  </Link>
+                </div>
+              ) : (
+                <>
+                  <AttentionCards items={attention} />
+                  {noStorage && unread.length > 0 ? (
+                    <p className="today-note" role="status" lang="en" dir="ltr">
+                      {storageWords}
+                    </p>
                   ) : null}
-                </p>
-                {latestShown.status ? (
-                  <StageBar status={latestShown.status} labels={labels.road} named />
-                ) : null}
+                </>
+              )}
+            </>
+          }
+          progressHeading="In progress"
+          progress={
+            progress.length > 0 ? (
+              <ProgressList
+                rows={progress}
+                businessNames={!business && progressWorkspaces > 1 ? home.businessNames : {}}
+                showTag={!journey}
+                labels={labels.road}
+                locale={locale}
+              />
+            ) : (
+              <p className="move18-quiet" role={uncertain ? 'status' : undefined} lang="en">
+                {uncertain
+                  ? 'We cannot say yet what else is in progress. This list may not show everything.'
+                  : journey || business
+                    ? 'Nothing else is in progress here.'
+                    : 'Nothing else is in progress right now.'}
+              </p>
+            )
+          }
+          note={
+            business && !(nothing && !unreadable) ? <BusinessNote name={business.name} /> : null
+          }
+        />
+      ) : (
+        <div className="move-grid">
+          <div className="move-main">
+            {today ? (
+              <div className="move-today" data-kind={today.reply ? 'reply' : 'today'}>
+                <TodayCard
+                  heading={say('today.heading')}
+                  tag={tag(today.id)}
+                  title={
+                    today.reply
+                      ? movePhrase(
+                          labels.move.phrase,
+                          labels.move.verbs.Read,
+                          say('move.card.reply.object'),
+                        )
+                      : (today.title ??
+                        movePhrase(
+                          labels.move.phrase,
+                          labels.move.verbs[verbOf[todayCard!.kind as keyof typeof verbOf]],
+                          say(objectKey[todayCard!.kind as keyof typeof objectKey]),
+                        ))
+                  }
+                  titleLang={today.title ? 'en' : undefined}
+                  context={
+                    today.reply
+                      ? fill(say('move.received'), { date: day(today.reply.received, locale) })
+                      : cardContext(todayCard!)
+                  }
+                  holder={today.holder}
+                  holderLabel={say('today.holds')}
+                  holderWords={labels.holder}
+                  dueLabel={labels.move.due}
+                  due={today.dueOn ? longDay(today.dueOn, locale) : null}
+                  href={today.href}
+                  action={today.reply ? say('move.card.reply.action') : cardAction(todayCard!)}
+                >
+                  {today.reply ? (
+                    <>
+                      <button
+                        type="button"
+                        className="button button-secondary today-mark"
+                        onClick={() => mark(today.reply!.requestId, today.reply!.latestReplyAt)}
+                      >
+                        {say('move.card.reply.read')}
+                      </button>
+                      {noStorage ? (
+                        <p className="today-note" role="status" lang="en" dir="ltr">
+                          {storageWords}
+                        </p>
+                      ) : null}
+                    </>
+                  ) : null}
+                </TodayCard>
+              </div>
+            ) : null}
+
+            <section className="move-card" aria-labelledby="move-you">
+              <h2 id="move-you">{say('move.you.heading')}</h2>
+              <span
+                className="move-count"
+                data-hot={nothing ? 'false' : 'true'}
+                lang={nothing && uncertain ? 'en' : undefined}
+                dir={nothing && uncertain ? 'ltr' : undefined}
+              >
+                <span className="sr-only">: </span>
+                {nothing && uncertain ? 'Not known yet' : count}
+              </span>
+              <Explain
+                className="move-head-key"
+                name={labels.explain.holder.you.name}
+                text={labels.explain.holder.you.text}
+              >
+                <i className="mr-holder-shape" data-holder="you" aria-hidden="true" />
+              </Explain>
+              {/* With work on the page the shortcuts give way, so the way to start a request stays here. */}
+              {!nothing ? (
+                <Link prefetch={false} className="move-card-link" href={startHref}>
+                  <span>{say('move.start')}</span>
+                  <CorridraIcon name="arrow" />
+                </Link>
+              ) : null}
+              {nothing && unreadable ? (
+                <div className="move-empty" role="status" lang="en">
+                  <p>
+                    <strong>{unreadWords.title}</strong> {unreadWords.text}
+                  </p>
+                  <div className="move-empty-actions">
+                    <a className="text-link ux-action" href="/account/move">
+                      {unreadWords.retry}
+                    </a>
+                    <Link prefetch={false} className="text-link ux-action" href={startHref}>
+                      {say('move.start')}
+                    </Link>
+                  </div>
+                </div>
+              ) : nothing && journey ? (
+                <div className="move-empty" role="status" lang="en">
+                  <p>
+                    <strong>Nothing here{where}.</strong>{' '}
+                    {filterGap
+                      ? unsorted > 0
+                        ? unsortedWords
+                        : 'Some work may not be sorted into a journey yet.'
+                      : 'Nothing in this journey needs you right now.'}
+                  </p>
+                  <Link prefetch={false} className="text-link ux-action" href="/account/move">
+                    Show All
+                  </Link>
+                </div>
+              ) : nothing ? (
+                <div className="move-empty" role="status">
+                  <span className="move-empty-mark" aria-hidden="true">
+                    <CorridraIcon name="check" />
+                  </span>
+                  <p>
+                    <strong>{say('move.empty.title')}</strong> {say('move.empty.text')}
+                  </p>
+                  <div className="move-guide">
+                    <span className="move-guide-mark" aria-hidden="true">
+                      <CorridraIcon name="draft" />
+                    </span>
+                    <span className="move-guide-words" lang="en">
+                      <b>Suggested next step</b>
+                      <small>Tell us your goal. It takes a few minutes.</small>
+                    </span>
+                    <Link prefetch={false} className="button button-secondary" href={startHref}>
+                      {say('move.start')}
+                    </Link>
+                  </div>
+                </div>
+              ) : rest.length === 0 ? null : (
+                <div className="move-items">
+                  <ul className="move-list">{rest.slice(0, rowsShown)}</ul>
+                  {rest.length > rowsShown ? (
+                    <details className="move-more">
+                      <summary>
+                        {fill(say('move.more'), { count: rest.length - rowsShown })}
+                      </summary>
+                      <ul className="move-list">{rest.slice(rowsShown)}</ul>
+                    </details>
+                  ) : null}
+                </div>
+              )}
+            </section>
+          </div>
+
+          <div className="move-side">
+            {latestShown ? (
+              <section className="move-card" aria-labelledby="move-latest">
+                <h2 id="move-latest">{say('move.empty.latest')}</h2>
+                <Link prefetch={false} className="move-card-link" href={latestShown.href}>
+                  <span>{say('move.wait.open')}</span>
+                  <CorridraIcon name="arrow" />
+                </Link>
+                <div className="move-latest">
+                  {latestItem?.title ? (
+                    <p className="move-latest-title" dir="auto">
+                      {latestItem.title}
+                    </p>
+                  ) : null}
+                  <p className="move-latest-top">
+                    <span className="move-latest-sent">
+                      {latestItem?.journey ? `${journeyWords[latestItem.journey]} · ` : ''}
+                      {fill(say('move.received'), {
+                        date: day(latestShown.createdAt.slice(0, 10), locale),
+                      })}
+                    </span>
+                    {latestItem?.statusWords ? (
+                      <span className="move-badge" lang="en">
+                        {latestItem.statusWords}
+                      </span>
+                    ) : null}
+                  </p>
+                  {latestShown.status ? (
+                    <StageBar status={latestShown.status} labels={labels.road} named />
+                  ) : null}
+                </div>
+              </section>
+            ) : null}
+            <section className="move-card" aria-labelledby="move-others">
+              <h2 id="move-others">{say('move.others.heading')}</h2>
+              <span
+                className="move-count"
+                lang={uncertain ? 'en' : undefined}
+                dir={uncertain ? 'ltr' : undefined}
+              >
+                {uncertain ? `${waiting.length} so far` : waiting.length}
+              </span>
+              <div className="move-lanes">
+                {laneHolders
+                  .map((h) => ({ h, rows: waiting.filter((row) => row.holder === h) }))
+                  .map(({ h, rows }) => (
+                    <section
+                      key={h}
+                      className="move-lane"
+                      data-holder={h}
+                      aria-labelledby={`${lanesId}-${h}`}
+                    >
+                      <h3 className="move-lane-head" id={`${lanesId}-${h}`}>
+                        <Explain
+                          name={labels.explain.holder[h].name}
+                          text={labels.explain.holder[h].text}
+                        >
+                          <i className="mr-holder-shape" data-holder={h} aria-hidden="true" />
+                        </Explain>
+                        <span className="move-lane-count" lang="en" dir="ltr">
+                          {rows.length > 0
+                            ? uncertain
+                              ? `${rows.length} so far`
+                              : rows.length
+                            : uncertain
+                              ? 'Not known yet'
+                              : '0, nothing waiting'}
+                        </span>
+                      </h3>
+                      {rows.length > 0 ? (
+                        <details className="move-lane-more move-more">
+                          <summary lang="en" dir="ltr">
+                            {rows.length === 1 ? 'Show 1 Request' : `Show ${rows.length} Requests`}
+                          </summary>
+                          <RowList
+                            label={say('move.others.heading')}
+                            title="Request"
+                            columns={[{ name: 'Held by' }, { name: 'Where it stands' }]}
+                            lang="en"
+                          >
+                            {rows.map((row) => {
+                              const title =
+                                row.kind !== 'move' && row.title
+                                  ? row.title
+                                  : fill(say('move.received'), {
+                                      date: row.received ? day(row.received, locale) : '',
+                                    });
+                              return (
+                                <RowLink
+                                  key={row.id}
+                                  href={row.href}
+                                  title={title}
+                                  cells={[
+                                    {
+                                      name: 'Held by',
+                                      value: labels.holder[row.holder],
+                                    },
+                                    {
+                                      name: 'Where it stands',
+                                      value: waitingLine(row),
+                                      lang: row.kind === 'move' ? 'en' : undefined,
+                                    },
+                                  ]}
+                                />
+                              );
+                            })}
+                          </RowList>
+                        </details>
+                      ) : null}
+                    </section>
+                  ))}
               </div>
             </section>
-          ) : null}
-          <section className="move-card" aria-labelledby="move-others">
-            <h2 id="move-others">{say('move.others.heading')}</h2>
-            <span
-              className="move-count"
-              lang={uncertain ? 'en' : undefined}
-              dir={uncertain ? 'ltr' : undefined}
-            >
-              {uncertain ? `${waiting.length} so far` : waiting.length}
-            </span>
-            <div className="move-lanes">
-              {laneHolders
-                .map((h) => ({ h, rows: waiting.filter((row) => row.holder === h) }))
-                .map(({ h, rows }) => (
-                  <section
-                    key={h}
-                    className="move-lane"
-                    data-holder={h}
-                    aria-labelledby={`${lanesId}-${h}`}
-                  >
-                    <h3 className="move-lane-head" id={`${lanesId}-${h}`}>
-                      <Explain
-                        name={labels.explain.holder[h].name}
-                        text={labels.explain.holder[h].text}
-                      >
-                        <i className="mr-holder-shape" data-holder={h} aria-hidden="true" />
-                      </Explain>
-                      <span className="move-lane-count" lang="en" dir="ltr">
-                        {rows.length > 0
-                          ? uncertain
-                            ? `${rows.length} so far`
-                            : rows.length
-                          : uncertain
-                            ? 'Not known yet'
-                            : '0, nothing waiting'}
-                      </span>
-                    </h3>
-                    {rows.length > 0 ? (
-                      <details className="move-lane-more move-more">
-                        <summary lang="en" dir="ltr">
-                          {rows.length === 1 ? 'Show 1 Request' : `Show ${rows.length} Requests`}
-                        </summary>
-                        <RowList
-                          label={say('move.others.heading')}
-                          title="Request"
-                          columns={[{ name: 'Held by' }, { name: 'Where it stands' }]}
-                          lang="en"
-                        >
-                          {rows.map((row) => {
-                            const title =
-                              row.kind !== 'move' && row.title
-                                ? row.title
-                                : fill(say('move.received'), {
-                                    date: row.received ? day(row.received, locale) : '',
-                                  });
-                            return (
-                              <RowLink
-                                key={row.id}
-                                href={row.href}
-                                title={title}
-                                cells={[
-                                  {
-                                    name: 'Held by',
-                                    value: labels.holder[row.holder],
-                                  },
-                                  {
-                                    name: 'Where it stands',
-                                    value: waitingLine(row),
-                                    lang: row.kind === 'move' ? 'en' : undefined,
-                                  },
-                                ]}
-                              />
-                            );
-                          })}
-                        </RowList>
-                      </details>
-                    ) : null}
-                  </section>
-                ))}
-            </div>
-          </section>
+          </div>
         </div>
-      </div>
+      )}
 
       {cards.length > 0 || participant ? (
         <section className="move-journeys" aria-labelledby="move-journeys" lang="en">
@@ -735,6 +953,7 @@ export function MoveView({
               card={card}
               lead={index === 0}
               linked={!linkedAbove.has(card.href)}
+              words={words}
               facts={facts?.[card.journey] ?? null}
               labels={labels.road}
               locale={locale}

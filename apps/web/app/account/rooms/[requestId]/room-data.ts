@@ -14,7 +14,12 @@ export type RoomDetail = {
     /** Where the customer's company is, as they wrote it in the brief: the start of the route chip. */
     companyCountry?: string;
     /** The intake's structured choices; the company country and market are stored here (plan/intake.tsx). */
-    experience?: { companyCountry?: string; marketCode?: string };
+    experience?: {
+      companyCountry?: string;
+      marketCode?: string;
+      /** The original budget, in its own currency, when the brief gave one (shown as sent on the Details tab). */
+      requirements?: { budgetMinor?: string; currency?: string; budgetBasis?: string };
+    };
   } | null;
   progress: null | {
     status: string;

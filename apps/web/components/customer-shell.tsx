@@ -17,6 +17,7 @@ import { customerParticipantsEnabled } from '@corridra/auth/customer-participant
 import { customerWorkspacesEnabled } from '@corridra/auth/customer-workspaces';
 import { readNeonAuthConfig } from '@corridra/config';
 import {
+  customerBusinessLinks,
   customerGroupLinks,
   customerJourneyLinks,
   customerTabs,
@@ -29,6 +30,7 @@ import { PocketButton } from './ux/pocket-button';
 import { CustomerBarNote } from './ux/customer-bar-note';
 import { CustomerBarIdentity } from './ux/customer-bar-identity';
 import { LeftNavFrame } from './ux/left-nav';
+import { CustomerPhoneBar } from './ux/customer-phone-bar';
 import {
   CustomerRailFoot,
   CustomerRailTop,
@@ -40,6 +42,8 @@ import { pageFrameSlots, type PageFrameProps } from './ux/page-frame';
 import { IdentifiedClosedAccountGate } from './customer-closed-account-server';
 
 const navId = 'customer-navigation';
+/** The phone bar's landmark name (customer account v18). Below 1024 px it is the one navigation landmark; the sidebar is hidden then. */
+const barLabel = 'Main places';
 const words = {
   navLabel: 'Customer navigation',
   menuLabel: 'Menu',
@@ -117,6 +121,7 @@ function CustomerFrame({
   if (!translated)
     return (
       <WorkspaceShell
+        className={uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18') ? 'ux-account-v18' : undefined}
         eyebrow={eyebrow}
         title={title}
         quietTitle={quietTitle}
@@ -195,10 +200,13 @@ function CustomerFrame({
   }));
   // Your Journeys and Groups (owner-approved mockups, revision 2): pages that were reachable only from links inside
   // pages, now in the sidebar too, each under the same switch or gate as its page and its account-page link.
-  const journeys: CustomerSideItem[] = customerJourneyLinks(move).map((link) => ({
-    ...link,
-    label: <span lang="en">{link.label}</span>,
-  }));
+  // Customer account v18 draws no Your Journeys; their counts are read only for the Journey switcher (journey modes).
+  const journeys: CustomerSideItem[] = (!v18 || mode ? customerJourneyLinks(move) : []).map(
+    (link) => ({
+      ...link,
+      label: <span lang="en">{link.label}</span>,
+    }),
+  );
   const groups: CustomerSideItem[] = customerGroupLinks({
     programmes: customerProgrammesEnabled(),
     registrations:
@@ -206,10 +214,27 @@ function CustomerFrame({
       customerWorkspacesEnabled() &&
       !!readNeonAuthConfig()?.NEON_AUTH_BASE_URL,
   }).map((link) => ({ ...link, label: <span lang="en">{link.label}</span> }));
+  // Customer account v18: the Business group replaces Your Journeys and Groups (customer-rail.tsx, V18SideNav).
+  const business: CustomerSideItem[] | undefined = v18
+    ? customerBusinessLinks({
+        businesses: customerWorkspacesEnabled(),
+        billing: customerBillingEnabled(),
+      }).map((link) => ({ ...link, label: <span lang="en">{link.label}</span> }))
+    : undefined;
+  // Customer account v18, phone bottom bar (owner, 29 Nov 2026, relayed via G77): below 1024 px the five places are a bar
+  // at the bottom edge instead of the drawer. With journey modes on the drawer stays (it holds the Journey switcher), and
+  // with the v18 switch at "false" nothing here changes.
+  const phoneBar = v18 && !journeyModesOn();
   return (
     <LeftNavFrame
       navId={navId}
       words={words}
+      narrow={phoneBar ? 'tabs' : 'drawer'}
+      bar={
+        phoneBar ? (
+          <CustomerPhoneBar label={barLabel} items={items} current={here ?? ''} />
+        ) : undefined
+      }
       nav={
         <CustomerSideNav
           id={navId}
@@ -220,6 +245,7 @@ function CustomerFrame({
           journeyCounts={journeys.length ? readJourneyCounts() : undefined}
           journeyMode={mode}
           groups={groups}
+          business={business}
         />
       }
       top={<CustomerRailTop />}
@@ -238,6 +264,7 @@ function CustomerFrame({
             : 'Preview workspace: use made-up names and details here.'
         }
       />
+      {/* Acting for: the page reads the person's businesses and the header draws the menu (customer-header.tsx). */}
       {v18 ? <ActingFor /> : null}
       {/* Streams after the frame: the identity is for the header's Search only and nothing waits for it. */}
       <Suspense fallback={null}>
