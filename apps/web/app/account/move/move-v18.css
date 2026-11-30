@@ -48,6 +48,24 @@
 .move-view[data-account='v18'] .move-seg a {
   border-radius: 999px;
 }
+/* The segments wrap, as My Work's filter does, instead of the track scrolling sideways (All, Buying, Selling and
+   Delegations with their counts need about 430 px, and more at a large text size). Below 30rem they also share the row, and
+   the track keeps a card corner while it can wrap, because a pill would be broken by a second line. */
+.move-view[data-account='v18'] .move-seg {
+  flex-wrap: wrap;
+  overflow-x: visible;
+}
+@media (max-width: 29.99rem) {
+  .move-view[data-account='v18'] .move-seg {
+    display: flex;
+    border-radius: var(--radius-lg);
+  }
+  .move-view[data-account='v18'] .move-seg a {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding-inline: var(--space-3);
+  }
+}
 
 /* Needs your attention: one card per task, the first action filled, the others outlined. */
 .move18-need-list,
@@ -95,7 +113,9 @@
   min-height: 44px;
   padding-block: var(--space-2);
   border-radius: 999px;
-  white-space: nowrap;
+  /* The label wraps and centres, so a long word at a large text size stays inside the card. */
+  white-space: normal;
+  text-align: center;
 }
 .move18-mark {
   grid-column: 1 / -1;
@@ -164,6 +184,7 @@
   outline-offset: 2px;
 }
 .move18-row {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
@@ -192,9 +213,18 @@
 .move18-row-title:hover {
   text-decoration: underline;
 }
-.move18-row-title:focus-visible {
+/* The whole row is the link, as in My Work: the title stretches over it, so the target is the row (more than 44 px high). */
+.move18-row-title::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.move18-row:has(.move18-row-title:focus-visible) {
   outline: 3px solid var(--focus);
-  outline-offset: 2px;
+  outline-offset: -3px;
+}
+.move18-row-title:focus-visible {
+  outline: none;
 }
 .move18-row-bar {
   grid-area: bar;
@@ -212,14 +242,17 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+  min-width: 0;
+  max-width: 100%;
   min-height: 28px;
-  padding: 0 var(--space-3);
+  padding: calc(var(--space-1) / 2) var(--space-3);
   border-radius: 999px;
   background: var(--selected-surface);
   color: var(--brand);
   font-size: var(--text-sm);
   font-weight: 500;
-  white-space: nowrap;
+  /* The status words wrap rather than run past the card ("Waiting on the Corridra team" at a large text size). */
+  overflow-wrap: anywhere;
 }
 .move18-pill[data-tone='unknown'] {
   background: var(--unknown-surface);
@@ -234,6 +267,7 @@
   color: var(--caution-text);
 }
 .move18-pill i {
+  flex: none;
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -245,7 +279,6 @@
   color: var(--text-2);
   font-size: var(--text-sm);
   text-align: end;
-  white-space: nowrap;
 }
 .move18-quiet {
   margin: 0;
@@ -253,7 +286,18 @@
   font-size: var(--text-sm);
 }
 @media (max-width: 40rem) {
+  /* The words and the bar take a line each, then the status and the date share the next and wrap apart when there is no
+     room for both, as in My Work's rows: in two columns the long status words squeezed the title to a few letters at 320 px. */
   .move18-row {
+    display: flex;
+    flex-wrap: wrap;
     padding-inline: var(--space-4);
+  }
+  .move18-row-words,
+  .move18-row-bar {
+    flex: 1 1 100%;
+  }
+  .move18-row-date {
+    margin-inline-start: auto;
   }
 }
