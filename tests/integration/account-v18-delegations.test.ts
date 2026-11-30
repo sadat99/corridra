@@ -339,7 +339,7 @@ describe('the hub page', () => {
 
   it('wraps and centres the button label so Request Assistance cannot overflow at 200% text at 320', () => {
     const hub = source('app/account/delegation-hub/delegation-hub.css');
-    const btn = hub.match(/\.deleg18-btn \{[^}]*\}/)?.[0] ?? '';
+    const btn = hub.match(/^\.deleg18-btn \{[^}]*\}/m)?.[0] ?? '';
     expect(btn).toContain('min-height: 44px;');
     expect(btn).toContain('padding-inline: var(--space-6);');
     expect(btn).toContain('white-space: normal;');
@@ -380,6 +380,16 @@ describe('the hub page', () => {
       '<h2 id="deleg18-list-title" class="sr-only" lang="en">Your delegations</h2>',
     );
     expect(html).toContain('<ul class="deleg18-rows" aria-labelledby="deleg18-list-title">');
+  });
+
+  it('records the hub in the UX baseline as exactly {pillControls: 6} (owner, "Pills, move the baseline", 30 Nov 2026) and no other key', () => {
+    const baseline = JSON.parse(source('../../tests/ux/ux-baseline.json')) as Record<
+      string,
+      Record<string, number>
+    >;
+    // 6 is the count the UX gate measured across its six widths with the pill buttons and filter; the gate fails at 5.
+    expect(baseline['/account/delegation-hub']).toEqual({ pillControls: 6 });
+    expect(Object.keys(baseline['/account/delegation-hub'] ?? {})).toEqual(['pillControls']);
   });
 
   it('leaves the other v18 route entries in the UX baseline as they were', () => {

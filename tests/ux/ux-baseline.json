@@ -38,7 +38,9 @@
   },
   "/account/delegations": {},
   "/account/delegations/organise": {},
-  "/account/delegation-hub": {},
+  "/account/delegation-hub": {
+    "pillControls": 6
+  },
   "/account/delegations/assist": {},
   "/account/profile": {},
   "/account/service-requests": {},
