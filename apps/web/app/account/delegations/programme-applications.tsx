@@ -22,7 +22,14 @@ export type ApplyTarget = {
   organiser: string;
   open: boolean;
 };
-type Props = { subject: string; issuer: string; target: ApplyTarget | null; asked: boolean };
+type Props = {
+  subject: string;
+  issuer: string;
+  target: ApplyTarget | null;
+  asked: boolean;
+  /** Customer account v18: the apply card says what is shared with the organiser and what is never shared. */
+  v18?: boolean;
+};
 type ApplyField = 'name' | 'statement' | 'consent';
 
 /** The first thing wrong with an application before it is sent, in plain words, or nothing. The server checks it
@@ -59,7 +66,7 @@ export function ProgrammeApplications(props: Props) {
   return <Scoped key={props.issuer + ':' + props.subject} {...props} />;
 }
 
-function Scoped({ subject, issuer, target, asked }: Props) {
+function Scoped({ subject, issuer, target, asked, v18 }: Props) {
   const headers = customerHeaders(subject, issuer);
   const headersRef = useRef(headers);
   const commands = useCommandIds();
@@ -225,6 +232,19 @@ function Scoped({ subject, issuer, target, asked }: Props) {
           </p>
           {target.open ? (
             <>
+              {/* True because the application sent below carries only the name, the statement and the consent. */}
+              {v18 && (
+                <dl className="join18-facts" lang="en">
+                  <div>
+                    <dt>Shared with the organiser</dt>
+                    <dd>The name and statement you write here</dd>
+                  </div>
+                  <div>
+                    <dt>Never shared</dt>
+                    <dd>Your private requests, contacts and prices</dd>
+                  </div>
+                </dl>
+              )}
               <label className="field">
                 <span>{pp('pp.apply.name.label')}</span>
                 <input

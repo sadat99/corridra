@@ -290,15 +290,16 @@ export const homeV43MoreEn = {
   'home.v44.acct.biz.owned': 'Requests owned by the business',
   'home.v44.acct.biz.owned.note':
     'A request list the whole team shares. Each request is still visible to the person who sent it.',
-  'home.v44.acct.del.organise': 'Organise',
+  'home.v44.acct.del.organise': 'Organise a delegation',
   'home.v44.acct.del.organise.note':
-    'Set up a delegation you lead: choose the place and dates, invite people, publish the link and run the room.',
-  'home.v44.acct.del.organise.open': 'Open Organise',
-  'home.v44.acct.del.participate': 'Participate',
+    'Invite companies, confirm places, set fees, plan the days and report. Owners and admins of a business.',
+  'home.v44.acct.del.organise.open': 'Organise',
+  'home.v44.acct.del.participate': 'Participate in a delegation',
   'home.v44.acct.del.participate.note':
-    'Join a delegation with its link or code, and follow your registrations and results.',
-  'home.v44.acct.del.participate.open': 'Open Participate',
-  'home.v44.acct.del.run': 'Ask Corridra to Run One',
+    'Apply, confirm your place, declare payment and see results. Open to anyone with the invitation or public page.',
+  'home.v44.acct.del.participate.open': 'Join or Continue',
+  'home.v44.acct.del.run': 'Ask Corridra to run one',
   'home.v44.acct.del.run.note':
-    'Corridra organises the delegation for you and you approve each step.',
+    'A managed delegation request with a Corridra team, like any other request.',
+  'home.v44.acct.del.run.open': 'Request Assistance',
 };

@@ -194,6 +194,8 @@ function ScopedList({ subject, issuer, workspaceId }: Props) {
                     </a>
                   </li>
                   <li>
+                    {/* The rule reads this page address as the new company page's (/account/companies/[companyId]). */}
+                    {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
                     <a href="/account/companies">An approved company</a>
                   </li>
                   <li>

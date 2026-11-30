@@ -82,6 +82,7 @@ export function LeftNavFrame({
   top,
   foot,
   narrow = 'drawer',
+  bar,
   children,
 }: {
   /** The id of the navigation element inside `nav`; the menu button and collapse control point at it. */
@@ -99,6 +100,8 @@ export function LeftNavFrame({
    * `tabs` has no drawer and no menu button, because the shell draws its own labelled bottom tabs instead.
    */
   narrow?: 'drawer' | 'tabs';
+  /** With `narrow="tabs"`: the shell's own bottom tabs, drawn after the page; their stylesheet shows them below 1024 px only. */
+  bar?: ReactNode;
   children: ReactNode;
 }) {
   const state = useSyncExternalStore(subscribeLeftNav, readLeftNav, readServerLeftNav);
@@ -230,6 +233,7 @@ export function LeftNavFrame({
       <div className="ux-leftnav-page" inert={open}>
         {children}
       </div>
+      {narrow === 'tabs' ? bar : null}
     </div>
   );
 }

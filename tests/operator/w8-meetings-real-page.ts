@@ -86,6 +86,10 @@ const stubs: Record<string, string> = {
   'lib/problem-reports-offered': `export const problemReportsOffered=async()=>false;`,
   // Acting for (customer account v18) reads the person's businesses on the server; here there are none, so it draws nothing.
   'lib/acting-for-workspaces': `export const actingForWorkspaces=async()=>[];`,
+  // The page reads the Acting for cookie through acting-for-server.ts, which only runs on a server: the marker module is
+  // empty here and the cookie store has no cookie, so the page shows every business, as it does for a new visit.
+  'server-only': ``,
+  'next/headers': `export const cookies=async()=>({get:()=>undefined});`,
   '@corridra/auth/customer-organisation-profiles': `export const customerOrganisationProfilesEnabled=()=>false;`,
   // The sidebar's Groups (Programmes and Registrations) are off here, so the frame is the one the budget was set on.
   '@corridra/auth/customer-programmes': `export const customerProgrammesEnabled=()=>false;`,
@@ -117,7 +121,10 @@ createRoot(document.getElementById('root')).render(
 export type RealPage = { origin: string; close: () => Promise<void> };
 
 /** Bundles the real page and serves it with the real stylesheets and fonts. */
-export async function serveRealMeetingsPage(): Promise<RealPage> {
+export async function serveRealMeetingsPage(
+  /** CORRIDRA_UX_ACCOUNT_V18 as the page reads it: exactly "false" draws the page as it was; left out, the switch is on by default. */
+  accountV18?: 'false',
+): Promise<RealPage> {
   const result = await build({
     stdin: { contents: entry, loader: 'tsx', resolveDir: web },
     nodePaths: [resolve(web, 'node_modules')],
@@ -137,6 +144,7 @@ export async function serveRealMeetingsPage(): Promise<RealPage> {
         CORRIDRA_UX_ROAD: 'true',
         CORRIDRA_UX_TRIP: 'true',
         CORRIDRA_UX_LENSES: 'true',
+        ...(accountV18 ? { CORRIDRA_UX_ACCOUNT_V18: accountV18 } : {}),
       }),
     },
     plugins: [

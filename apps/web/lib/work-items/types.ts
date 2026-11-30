@@ -25,8 +25,13 @@ export type WorkItem = {
   atKind: 'updated' | 'created';
   /** An existing route for this record. */
   href: string;
-  /** A request's short reference (RQ-000001), carried only while journey modes are on and the list gave one. */
+  /** A request's short reference (RQ-000001), carried only while journey modes or customer account v18 are on and the list gave one. */
   reference?: string;
+  /**
+   * Customer account v18 only: a request's route from its original brief (where the company is, and the market it
+   * chose), as stored codes or names. Absent when either side is missing or v18 is off.
+   */
+  route?: { from: string; to: string };
 };
 
 export type WorkList = {
