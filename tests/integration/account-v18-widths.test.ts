@@ -227,6 +227,8 @@ describe('the Delegations hub rows name the areas that My Work puts the words an
     expect(work).toMatch(/\.work18-words \{\s*grid-area: words;/);
     expect(rule(hub, '.deleg18-row')).toContain("grid-template-areas: 'words date'");
     expect(rule(hub, '.deleg18-date')).toContain('grid-area: date');
+    // The width is a guarantee of the stylesheet, not of the font: 6rem whatever the date's words measure.
+    expect(rule(hub, '.deleg18-date')).toContain('min-width: 6rem');
   });
 
   it('below 40rem the words and the date take a line each', () => {

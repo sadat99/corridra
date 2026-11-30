@@ -104,6 +104,9 @@
 }
 .deleg18-date {
   grid-area: date;
+  /* The date column never goes narrower than this, whatever the font: the auto column would shrink to the date's own
+     words, and a narrower font gave it less than the row needs to read as a column. */
+  min-width: 6rem;
   margin: 0;
   color: var(--text-2);
   font-size: var(--text-sm);
