@@ -58,7 +58,7 @@ export function StageBar({
    */
   trackedWords?: boolean;
   /**
-   * Hook for the skipped-stage record (ADR-0097, not built): the stages a request's own record says were skipped, and
+   * Hook for a future skipped-stage record, not built: the stages a request's own record says were skipped, and
    * the word the record gives for them. Only `variant="row"` reads it, and no screen passes it today, so a stage with no
    * record stays "Not tracked yet" and never reads as skipped or not needed.
    */

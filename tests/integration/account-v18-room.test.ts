@@ -489,7 +489,7 @@ describe('the stage bar row variant', () => {
     const row = renderToStaticMarkup(createElement(StageBar, { status: 'ACTIVE', variant: 'row' }));
     expect(row).toContain('data-variant="row"');
     expect(row).not.toContain('data-shape="skipped"');
-    // The hook for the future skipped-stage record (ADR-0097): nothing in the Room passes it today.
+    // The hook for a future skipped-stage record, not built: nothing in the Room passes it today.
     const hooked = renderToStaticMarkup(
       createElement(StageBar, {
         status: 'ACTIVE',
