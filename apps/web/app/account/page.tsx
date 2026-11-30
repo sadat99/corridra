@@ -371,6 +371,7 @@ export default async function Page({
                     issuer={requestIssuer}
                     statuses={missionStatus.options}
                     canSubmit={requestCreationEnabled}
+                    business={workBusiness}
                   />
                 </div>
               )}

@@ -522,6 +522,70 @@ describe('v18 My Work, Results', () => {
   });
 });
 
+describe('v18 My Work, the saved requests follow the business Acting for (review fix F10)', () => {
+  const saved = (id: string, workspaceId: string, withdrawn = false) => ({
+    id,
+    workspaceId,
+    withdrawn,
+  });
+  const rows = [saved('r1', acme), saved('r2', dhaka), saved('r3', acme, true)];
+
+  it('keeps only the chosen business, with its withdrawn count of the loaded ones', async () => {
+    const { scopeSavedRequests } = await load('app/account/saved-requests-scope');
+    const one = scopeSavedRequests(rows, acme, ['r3', 'elsewhere']);
+    expect(one.ofBusiness.map((r: { id: string }) => r.id)).toEqual(['r1', 'r3']);
+    expect(one.loadedWithdrawn.map((r: { id: string }) => r.id)).toEqual(['r3']);
+    // A withdrawal on a page not loaded has no business to count under, so it is not counted here.
+    expect(one.withdrawnCount).toBe(1);
+    // With none chosen every request stays and the withdrawals on unloaded pages are counted, as before.
+    const all = scopeSavedRequests(rows, null, ['r3', 'elsewhere']);
+    expect(all.ofBusiness).toHaveLength(3);
+    expect(all.withdrawnCount).toBe(2);
+    // Mutant: a filter that ignored the business would keep the other business's request.
+    expect(one.ofBusiness.some((r: { id: string }) => r.id === 'r2')).toBe(false);
+  });
+
+  it('says when the chosen business has none among what is loaded, and offers more only when there is more', async () => {
+    const { emptySavedWords } = await load('app/account/saved-requests-scope');
+    const base = { showFilter: false, filter: 'active', business: true, anyLoaded: true };
+    expect(emptySavedWords({ ...base, more: false })).toBe('No saved requests for this business.');
+    expect(emptySavedWords({ ...base, more: true })).toContain('among the ones loaded');
+    expect(emptySavedWords({ ...base, more: true })).toContain('Load More Saved Requests');
+    expect(emptySavedWords({ ...base, business: false, more: false })).toBe(
+      'No saved requests yet. Choose a workspace to send your first one.',
+    );
+    expect(emptySavedWords({ ...base, showFilter: true, filter: 'withdrawn', more: false })).toBe(
+      'No withdrawn requests.',
+    );
+  });
+
+  it('draws the same "Showing <business>. Show All Businesses" note, and none with no business chosen', async () => {
+    const { CustomerRequests } = await load('app/account/customer-requests');
+    const props = { subject: 's', issuer: 'i', statuses: ['OPEN'] };
+    const on = render(CustomerRequests, {
+      ...props,
+      business: { id: acme, name: 'Acme Textiles' },
+    });
+    expect(on).toContain('Showing <b dir="auto">Acme Textiles</b>.');
+    expect(on).toContain('Show All Businesses');
+    expect(on).toContain('Saved requests');
+    const off = render(CustomerRequests, props);
+    expectNoForbidden(off, ['Showing', 'Show All Businesses'], { html: true });
+    expect(findForbidden(on, ['Showing', 'Show All Businesses'], { html: true })).not.toEqual([]);
+  });
+
+  it('the page hands the chosen business to the saved requests only with v18 on, and Restore and Withdraw are kept', () => {
+    const page = source('app/account/page.tsx');
+    expect(page).toContain('business={workBusiness}');
+    // The off-state block (the earlier layout) does not pass it.
+    const off = page.slice(page.indexOf('saved={'));
+    expect(off.slice(0, off.indexOf('/>'))).not.toContain('business=');
+    const requests = source('app/account/customer-requests.tsx');
+    expect(requests).toContain('Restore Request');
+    expect(requests).toContain('Withdraw Request');
+  });
+});
+
 describe('v18 My Work, no em or en dashes in what is shipped', () => {
   it('has none in the new files', () => {
     for (const file of [

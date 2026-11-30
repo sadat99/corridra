@@ -8,6 +8,8 @@ import { formatDateTime } from '../../lib/ux/format';
 import { Dialog } from '../../components/ux/dialog';
 import { SegmentedFilter } from '../../components/ux/segmented-filter';
 import { limitWords, notReachedWords } from '../../lib/account-limit';
+import { BusinessNote } from '../../components/ux/acting-for-menu';
+import { emptySavedWords, scopeSavedRequests } from './saved-requests-scope';
 
 type RequestRow = {
   id: string;
@@ -127,12 +129,16 @@ function time(value: string) {
   return formatDateTime(value);
 }
 
+/** Customer account v18: the business Acting for, when one is chosen. The saved requests of that business are shown. */
+type ShownBusiness = { id: string; name: string } | null;
+
 export function CustomerRequests(props: {
   subject: string;
   issuer: string;
   statuses: readonly string[];
   canSubmit?: boolean;
   detailsEnabled?: boolean;
+  business?: ShownBusiness;
 }) {
   return <PrivateRequests key={props.issuer + ':' + props.subject} {...props} />;
 }
@@ -142,12 +148,14 @@ function PrivateRequests({
   statuses,
   canSubmit = false,
   detailsEnabled = false,
+  business = null,
 }: {
   subject: string;
   issuer: string;
   statuses: readonly string[];
   canSubmit?: boolean;
   detailsEnabled?: boolean;
+  business?: ShownBusiness;
 }) {
   const [status, setStatus] = useState<Status>('loading');
   const [requests, setRequests] = useState<RequestRow[]>([]);
@@ -351,16 +359,16 @@ function PrivateRequests({
       if (!pending.signal.aborted) setBusy(false);
     }
   }
-  // Every withdrawal the person has, including ones on pages not loaded yet: the list of reasons is complete.
-  const loadedWithdrawn = requests.filter((one) => one.withdrawn === true);
-  const withdrawnCount = new Set([
-    ...Object.keys(wd.reasons),
-    ...loadedWithdrawn.map((one) => one.id),
-  ]).size;
+  // With a business chosen (v18), only its saved requests are listed; the note under the intro says so.
+  const { ofBusiness, loadedWithdrawn, withdrawnCount } = scopeSavedRequests(
+    requests,
+    business?.id ?? null,
+    Object.keys(wd.reasons),
+  );
   const showFilter = status === 'ready' && (wd.open || withdrawnCount > 0);
   const visible = showFilter
-    ? requests.filter((one) => (one.withdrawn === true) === (filter === 'withdrawn'))
-    : requests;
+    ? ofBusiness.filter((one) => (one.withdrawn === true) === (filter === 'withdrawn'))
+    : ofBusiness;
   return (
     <section
       aria-labelledby="private-requests-heading"
@@ -377,6 +385,7 @@ function PrivateRequests({
         Only requests saved privately to this account appear here. Team membership does not share
         private requests.
       </p>
+      {business ? <BusinessNote name={business.name} /> : null}
       {status === 'loading' && <p role="status">Loading your saved requests…</p>}
       {status === 'denied' && (
         <div role="alert">
@@ -404,7 +413,7 @@ function PrivateRequests({
           value={filter}
           onChange={chooseFilter}
           options={[
-            { value: 'active', label: 'Active', count: requests.length - loadedWithdrawn.length },
+            { value: 'active', label: 'Active', count: ofBusiness.length - loadedWithdrawn.length },
             { value: 'withdrawn', label: 'Withdrawn', count: withdrawnCount },
           ]}
         />
@@ -436,11 +445,13 @@ function PrivateRequests({
         )}
       {status === 'ready' && visible.length === 0 && (
         <p className="ux-empty">
-          {showFilter && filter === 'withdrawn'
-            ? 'No withdrawn requests.'
-            : showFilter
-              ? 'No active requests. The ones you withdrew are under Withdrawn.'
-              : 'No saved requests yet. Choose a workspace to send your first one.'}
+          {emptySavedWords({
+            showFilter,
+            filter,
+            business: !!business,
+            anyLoaded: requests.length > 0,
+            more: !!nextAfter,
+          })}
         </p>
       )}
       {status === 'ready' &&
