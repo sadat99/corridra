@@ -1999,6 +1999,16 @@
       "use": "Owner's Option D handoff readme: package contents, prototype checks and limitations"
     },
     {
+      "path": "docs/revamp/specs/operator-v3/HANDOFF.md",
+      "classification": "Current guide/contract",
+      "use": "Owner's operator account v3 design handoff (29 Nov 2026), verbatim except the prototype file name; amended by the decisions in operator-v3/README.md"
+    },
+    {
+      "path": "docs/revamp/specs/operator-v3/README.md",
+      "classification": "Current guide/contract",
+      "use": "Operator account v3 decision record and acceptance checks OV3-01 to OV3-33: five places with tab rows, customer-order stage bar, no bulk assign (owner, 29 Nov 2026); placed for Guardian G79"
+    },
+    {
       "path": "docs/v3/history/ledger-before-g76-records-option-d-2026-11-29.md",
       "classification": "Historical evidence snapshot",
       "use": "Exact hashed ledger at main e8ad1841, before the 29 Nov 2026 G76 Option D records trimmed older owner-word bullets (23 and 26 Nov detail, route pack install detail, 28 Nov switch list); use the current ledger for live state."
