@@ -11,8 +11,9 @@ import { operatorReturnTo, workspaceSections } from '../../apps/web/lib/workspac
 import { teamSectionHref } from '../../apps/web/lib/ux/shells';
 import {
   allToolsFor,
-  menuGroupsFor,
-  menuItemHref,
+  menuEntriesFor,
+  menuEntryHref,
+  menuPageHref,
   menuPlacesFor,
   teamAccountPlaces,
 } from '../../apps/web/lib/ux/team-map';
@@ -65,6 +66,8 @@ const reserved = [
   // Operator OS Option D: the All Tools index, and the word held for the Delegations overview (no page yet).
   'all-tools',
   'delegations',
+  // Operator v3 (OV3-04): the Business landing list.
+  'business',
 ];
 const reservedWithoutPage = ['delegations'];
 const root = join(__dirname, '../../apps/web');
@@ -123,13 +126,14 @@ describe('every address form of every section', () => {
 });
 
 describe('navigation reaches every section for exactly the roles that may open it', () => {
-  // Through the staff map: the sidebar rows, the segments of each place reached, All Tools and the account menu.
+  // Through the staff map: the five rows and the pages under them, the segments of each place reached, All Tools and the
+  // account menu.
   const reachable = (role: string) => {
     const ids = new Set<string>();
     const options = { supply: true, problemReports: true, ownerPage: true };
-    for (const group of menuGroupsFor(role, options))
-      for (const entry of group.items)
-        for (const place of menuPlacesFor(entry, role)) ids.add(place.id);
+    for (const row of menuEntriesFor(role, options))
+      for (const page of row.pages)
+        for (const place of menuPlacesFor(page, role)) ids.add(place.id);
     for (const section of allToolsFor(role, options))
       for (const row of section.items) if (frozen.some((f) => f[0] === row.id)) ids.add(row.id);
     for (const place of [...ids])
@@ -157,8 +161,11 @@ describe('navigation reaches every section for exactly the roles that may open i
   });
   it('every row of the menu is one click: its address is a plain link to a place the role may open', () => {
     for (const role of all)
-      for (const entry of menuGroupsFor(role, { supply: true }).flatMap((group) => group.items))
-        expect(menuItemHref(entry, role, true, '').startsWith('/operator')).toBe(true);
+      for (const row of menuEntriesFor(role, { supply: true })) {
+        expect(menuEntryHref(row, role, true, '').startsWith('/operator')).toBe(true);
+        for (const page of row.pages)
+          expect(menuPageHref(page, role, true, '').startsWith('/operator')).toBe(true);
+      }
   });
   it('All Tools is never a sign-in or return target', () => {
     expect(operatorReturnTo('/operator/all-tools')).not.toBe('/operator/all-tools');
@@ -213,7 +220,7 @@ describe('the gates that decide access stay where they are', () => {
     const frame = read('components/ux/team-frame.tsx');
     expect(frame).toContain('StepUpDialog');
     expect(frame).toContain('TeamSidebar');
-    expect(read('components/ux/team-sidebar.tsx')).toContain('menuGroupsFor(role, options)');
+    expect(read('components/ux/team-sidebar.tsx')).toContain('menuEntriesFor(role, options)');
     expect(read('lib/ux/team-map.ts')).toContain('sectionAllowedFor');
   });
 });
