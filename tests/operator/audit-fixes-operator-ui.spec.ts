@@ -478,7 +478,7 @@ test('the network jump list wraps instead of clipping its last link at laptop wi
   }
 });
 
-test('the header strip keeps each link on one line, keeps the start page and its access link stays in staff space', async ({
+test('OV3-02 the header strip keeps each link on one line; it holds the staff access help and Sign Out, no workspace link', async ({
   page,
 }) => {
   // The words wrapped from 1024 to 1180 px (and at 1280 and 1600 in the audited workspace) with the scope note
@@ -488,11 +488,10 @@ test('the header strip keeps each link on one line, keeps the start page and its
       await page.setViewportSize({ width, height: 900 });
       await open(page, '', 'owner', purpose);
       await expect(page.locator('.operator-toolbar a.text-link')).toHaveText([
-        'All Workspaces',
         'Sign-In and Access Help',
       ]);
+      await expect(page.locator('.operator-toolbar select, a[href="/workspace"]')).toHaveCount(0);
       for (const selector of [
-        '.operator-toolbar a.text-link[href="/workspace"]',
         '.operator-toolbar a.text-link[href="#workspace-authenticator"]',
         '.operator-toolbar button.text-link',
       ])
@@ -505,9 +504,11 @@ test('the header strip keeps each link on one line, keeps the start page and its
         if (width <= 768) expect(box.height, `target at ${width}`).toBeGreaterThanOrEqual(44);
       }
     }
-  // Nothing is removed: the start page is still one tap away, beside the staff access help.
-  const start = page.locator('.operator-toolbar').getByRole('link', { name: 'All Workspaces' });
-  await expect(start).toHaveAttribute('href', '/workspace');
+  // Every staff member has one workspace (owner decision V2): no workspace link or select is drawn; the access help
+  // stays in staff space.
+  await expect(
+    page.locator('.operator-toolbar').getByRole('link', { name: 'All Workspaces' }),
+  ).toHaveCount(0);
   const help = page.locator('.operator-toolbar').getByRole('link', {
     name: 'Sign-In and Access Help',
   });

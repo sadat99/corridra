@@ -69,7 +69,7 @@ test('signed in: each place once, lines outside the link names, one h1 and secti
   await expect(page.getByText('Every page you can open in this workspace.')).toBeVisible();
   const owner = await names(page);
   expect(new Set(owner).size, 'each place once').toBe(owner.length);
-  for (const word of ['Today', 'Missions', 'Meetings', 'Companies', 'Team & Access', 'Audit'])
+  for (const word of ['Today', 'Missions', 'Meetings', 'Companies', 'Team and Access', 'Audit'])
     expect(owner, word).toContain(word);
   // The line is plain text under the link, never inside the link name.
   const first = page.locator('main .ux-all-tools li').first();
@@ -77,15 +77,27 @@ test('signed in: each place once, lines outside the link names, one h1 and secti
   await expect(first.locator('p')).toHaveText('Your work and what needs action.');
   const headings = await page.locator('main .ux-all-tools h2').allInnerTexts();
   expect(headings.slice(0, 2)).toEqual(['Today', 'Commercial Work']);
-  // The sidebar's All Tools row is current here.
+  // All Tools is a page under Business (OV3-04): the Business row is lit and the one back link leads to its landing.
   await expect(
-    page.locator('#workspace-navigation').getByRole('link', { name: 'All Tools', exact: true }),
-  ).toHaveAttribute('aria-current', 'page');
+    page.locator('#workspace-navigation').getByRole('link', { name: 'Business', exact: true }),
+  ).toHaveAttribute('aria-current', 'true');
+  await expect(page.locator('main a.ux-back')).toHaveCount(1);
+  await expect(page.locator('main a.ux-back')).toHaveText('Back to Business');
+  await expect(page.locator('main a.ux-back')).toHaveAttribute(
+    'href',
+    `/operator/business?workspace=${seed.tenantId}`,
+  );
 
   // An ordinary operator: nothing owner or admin only is listed, and Assistance is.
   await page.goto(`/operator/all-tools?workspace=${operatorTenant}`);
   const operator = await names(page);
-  for (const word of ['Team & Access', 'Audit', 'Routes & Settings', 'Control Center', 'Health'])
+  for (const word of [
+    'Team and Access',
+    'Audit',
+    'Routes and Settings',
+    'Control Center',
+    'Health',
+  ])
     expect(operator, word).not.toContain(word);
   expect(operator).toContain('Assistance');
   expect(operator).not.toContain('Invoice Issuer');

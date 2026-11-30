@@ -3,9 +3,9 @@ import AxeBuilder from '@axe-core/playwright';
 import { startTodayFixture } from './team-today-fixture';
 
 // The staff sidebar at laptop and phone heights, with the real stylesheets (the Today fixture): every row keeps a
-// 44 px target, a list that must scroll scrolls inside the phone drawer with the page behind inert and every focus
-// ring in view, the icon rail keeps its choice across a reload, and nobody loses a route, a role rule or the drawer.
-// (The Admin expander of Navigation v1 and its fit tests are gone with it.)
+// 44 px target, the phone drawer holds the five rows without scrolling (OV3-08) with the page behind inert and every
+// focus ring in view, the icon rail keeps its choice across a reload, and nobody loses a route, a role rule or the
+// drawer. (The Admin expander of Navigation v1 and its fit tests are gone with it.)
 let fixture: Awaited<ReturnType<typeof startTodayFixture>>;
 test.beforeAll(async () => {
   fixture = await startTodayFixture();
@@ -90,20 +90,20 @@ test.describe('the phone drawer', () => {
           (el) => el.getBoundingClientRect().height,
         ),
       );
-      // All Workspaces, Today, and the owner's eleven other rows (no Supply or applications in this fixture).
-      expect(targets).toHaveLength(13);
+      // Today, Commercial Work, Network and Business (no applications in this fixture, so no Delegations row).
+      expect(targets).toHaveLength(4);
       for (const height of targets) expect(height).toBeGreaterThanOrEqual(44);
     });
   }
 
-  test('scrolls in its own panel at 390x560 and reaches All Tools, with the page behind inert', async ({
+  test('OV3-08 fits its own panel at 390x560 without scrolling and reaches Business, with the page behind inert', async ({
     page,
   }) => {
     await open(page, { width: 390, height: 560 });
     const panel = page.locator('.ux-leftnav-panel');
-    expect(await panel.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+    expect(await panel.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(false);
     await expect(page.locator('.ux-leftnav-page')).toHaveJSProperty('inert', true);
-    const last = page.locator('#workspace-navigation').getByRole('link', { name: 'All Tools' });
+    const last = page.locator('#workspace-navigation').getByRole('link', { name: 'Business' });
     for (let press = 0; press < 40; press += 1) {
       if (await last.evaluate((el) => el === document.activeElement)) break;
       await page.keyboard.press('Tab');
@@ -144,12 +144,14 @@ test.describe('the icon rail', () => {
   });
 });
 
-test.describe('roles that are not shown Routes & Settings', () => {
-  test('an operator has no Routes & Settings or Team & Access row', async ({ page }) => {
+test.describe('roles that are not shown Routes and Settings', () => {
+  test('an operator has no Routes and Settings or Team and Access in the menu; Business is there', async ({
+    page,
+  }) => {
     const sidebar = await open(page, { width: 1440, height: 900, role: 'operator' });
-    await expect(sidebar.getByText('Routes & Settings')).toHaveCount(0);
-    await expect(sidebar.getByText('Team & Access')).toHaveCount(0);
-    await expect(sidebar.getByRole('link', { name: 'All Tools', exact: true })).toBeVisible();
+    await expect(sidebar.getByText('Routes and Settings')).toHaveCount(0);
+    await expect(sidebar.getByText('Team and Access')).toHaveCount(0);
+    await expect(sidebar.getByRole('link', { name: 'Business', exact: true })).toBeVisible();
   });
 });
 

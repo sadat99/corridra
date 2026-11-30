@@ -55,7 +55,11 @@ async function open(page: Page, path: string, options: Options) {
   await expect(page.getByText('Loading workspace…')).toHaveCount(0);
 }
 const heading = (page: Page) => page.locator('main#main > header.ux-page-heading');
-const segments = (page: Page) => page.locator('main#main nav.ux-desk-segments');
+// The strip of the page's own group. Operator v3 adds the family row above it (Missions, Meetings, Inbox; Companies,
+// Supply, Helpers), which is a strip of the same look and is named apart.
+const segments = (page: Page) =>
+  page.locator('main#main nav.ux-desk-segments:not(.ux-team-family)');
+const familyRow = (page: Page) => page.locator('main#main nav.ux-team-family');
 
 test('switch off: the header is the one the desk has today', async ({ page }) => {
   await open(page, '/operator/research', { v41: false });
@@ -114,26 +118,26 @@ test('switch on: serif title, one purpose line, segments under the title, no lab
   expect(await head.locator('.ux-frame-primary > *').count()).toBeLessThanOrEqual(1);
   // The segments sit right under the header. Hiding the old second row of links with the switch on is unit D3's
   // (inside team-second-level.tsx), so it is not asserted here.
+  // Operator v3 (OV3-03): Companies is the lit tab of the family row, and the strip of its own group lists the other two.
   const nav = page.getByRole('navigation', { name: 'Companies pages' });
   await expect(nav).toBeVisible();
-  await expect(nav.getByRole('link')).toHaveText([
-    'Companies',
-    'Sources and Claims',
-    'Evidence Review',
-  ]);
-  await expect(nav.locator('a[aria-current="page"]')).toHaveText('Companies');
+  await expect(nav.getByRole('link')).toHaveText(['Sources and Claims', 'Evidence Review']);
+  await expect(nav.locator('[aria-current]')).toHaveCount(0);
   expect(
     await nav.getByRole('link').evaluateAll((links) => links.map((a) => a.getAttribute('href'))),
   ).toEqual([
-    `/operator/research?workspace=00000000-0000-4000-8000-0000000000a1`,
     `/operator/sources?workspace=00000000-0000-4000-8000-0000000000a1`,
     `/operator/evidence?workspace=00000000-0000-4000-8000-0000000000a1`,
   ]);
+  await expect(
+    familyRow(page).getByRole('link', { name: 'Companies', exact: true }),
+  ).toHaveAttribute('aria-current', 'page');
   const order = await page.evaluate(() => {
     const header = document.querySelector('main#main > header.ux-page-heading')!;
-    const row = document.querySelector('main#main nav.ux-desk-segments')!;
+    const family = document.querySelector('main#main nav.ux-team-family')!;
+    const row = document.querySelector('main#main nav.ux-desk-segments:not(.ux-team-family)')!;
     const next = header.nextElementSibling!;
-    return next === row || (next.matches('nav.ux-team-second') && next.nextElementSibling === row);
+    return next === family && family.nextElementSibling === row;
   });
   expect(order).toBe(true);
 });
@@ -179,7 +183,7 @@ test('switch on: an old # link still lands on its section', async ({ page }) => 
   await page.evaluate(() => {
     window.location.hash = 'workspace-audit';
   });
-  await expect(heading(page).locator('h1')).toHaveText('Team & Access');
+  await expect(heading(page).locator('h1')).toHaveText('Team and Access');
   await expect(heading(page).locator('.ux-frame-helper')).toHaveText(
     'What changed in this workspace, who changed it and when.',
   );
@@ -222,28 +226,28 @@ test('switch on: the segments follow the role', async ({ page }) => {
   ).toHaveText(['Operations', 'Dashboard']);
   await open(page, '/operator/settings', { v41: true, role: 'admin' });
   await expect(
-    page.getByRole('navigation', { name: 'Routes & Settings pages' }).getByRole('link'),
-  ).toHaveText(['Routes & Settings', 'Assistance', 'Control Center', 'Owner Controls']);
+    page.getByRole('navigation', { name: 'Routes and Settings pages' }).getByRole('link'),
+  ).toHaveText(['Routes and Settings', 'Assistance', 'Control Center', 'Owner Controls']);
   // The Settings page has no tab called "Settings" (audit staff-admin-08): the title already says it.
   await expect(
-    page.getByRole('navigation', { name: 'Routes & Settings pages' }).getByRole('link', {
+    page.getByRole('navigation', { name: 'Routes and Settings pages' }).getByRole('link', {
       name: 'Settings',
       exact: true,
     }),
   ).toHaveCount(0);
   await expect(
-    page.getByRole('navigation', { name: 'Routes & Settings pages' }).getByRole('link', {
+    page.getByRole('navigation', { name: 'Routes and Settings pages' }).getByRole('link', {
       name: 'Owner Controls',
     }),
   ).toHaveAttribute('href', '/operator/owner');
   await open(page, '/operator/audit', { v41: true, role: 'owner' });
-  await expect(heading(page).locator('h1')).toHaveText('Team & Access');
+  await expect(heading(page).locator('h1')).toHaveText('Team and Access');
   await expect(
-    page.getByRole('navigation', { name: 'Team & Access pages' }).getByRole('link'),
-  ).toHaveText(['Team & Access', 'Audit']);
+    page.getByRole('navigation', { name: 'Team and Access pages' }).getByRole('link'),
+  ).toHaveText(['Team and Access', 'Audit']);
   // A reviewer may open Assistance but none of the other Settings pages: no row for one link.
   await open(page, '/operator/assistance', { v41: true, role: 'reviewer' });
-  await expect(heading(page).locator('h1')).toHaveText('Routes & Settings');
+  await expect(heading(page).locator('h1')).toHaveText('Routes and Settings');
   await expect(segments(page)).toHaveCount(0);
 });
 
@@ -348,7 +352,7 @@ test('switch on: a page the role may not open shows Today, says so in the open a
     }
   // A role that may open the page sees no such note.
   await open(page, '/operator/controls', { v41: true, role: 'owner' });
-  await expect(heading(page).locator('h1')).toHaveText('Team & Access');
+  await expect(heading(page).locator('h1')).toHaveText('Team and Access');
   await expect(page.locator('main#main').getByRole('alert')).toHaveCount(0);
 });
 

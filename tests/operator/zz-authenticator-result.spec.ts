@@ -381,23 +381,11 @@ test('the authenticator panel says each check result beside the field and keeps 
       await expect(back).toHaveCount(0);
     });
 
-    await test.step('switching workspace clears the result', async () => {
+    // There is no workspace switch in the page any more (operator v3, OV3-02, owner decision V2), so the result is
+    // cleared by opening the page again.
+    await test.step('opening the workspace again clears the result', async () => {
       await expect(notice).toHaveCount(1);
-      const select = page.locator('#operator-workspace-select');
-      const other = await select
-        .locator('option')
-        .evaluateAll(
-          (options, current) =>
-            options.map((option) => (option as HTMLOptionElement).value).find((v) => v !== current),
-          seed.tenantId,
-        );
-      if (other) {
-        page.once('dialog', (dialog) => dialog.accept());
-        await select.selectOption(other);
-        await expect(page).toHaveURL(new RegExp('workspace=' + other));
-      } else {
-        await page.reload();
-      }
+      await page.reload();
       await expect(panel).toBeAttached();
       await expect(notice).toHaveCount(0);
       await expect(field).toHaveValue('');

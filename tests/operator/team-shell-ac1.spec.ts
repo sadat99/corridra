@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { startTodayFixture } from './team-today-fixture';
 
 // Staff shell, AC/1 Signal Desk (lane 7), measured with the real stylesheets on the Today fixture: computed
-// colours and row heights, the Option D rows and their order, no horizontal scroll, axe, keyboard.
+// colours and row heights, the five rows of operator v3 and their order, no horizontal scroll, axe, keyboard.
 let fixture: Awaited<ReturnType<typeof startTodayFixture>>;
 test.beforeAll(async () => {
   fixture = await startTodayFixture();
@@ -78,7 +78,9 @@ test('the current place is the cobalt fill with a white stripe, bold, and reads 
 
 test('hover is the lighter navy and keeps 4.5:1', async ({ page }) => {
   await open(page, 1440);
-  const other = page.locator('#workspace-navigation').getByRole('link', { name: 'Missions' });
+  const other = page
+    .locator('#workspace-navigation')
+    .getByRole('link', { name: 'Network', exact: true });
   await other.hover();
   const style = await other.evaluate((el) => ({
     bg: getComputedStyle(el).backgroundColor,
@@ -94,32 +96,23 @@ test('rows keep the 44 px target at 1440 and 390', async ({ page }) => {
     [390, 844],
   ] as const) {
     await open(page, width, height);
-    const row = page.locator('#workspace-navigation .ux-team-menu-top a').first();
+    const row = page.locator('#workspace-navigation a').first();
     expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }
 });
 
-test('the owner rows keep their labels and order', async ({ page }) => {
+test('OV3-01 the owner rows keep their labels and order: five rows at most, no heading or foot', async ({
+  page,
+}) => {
   await open(page, 1440);
-  const names = await page
-    .locator(
-      '#workspace-navigation .ux-team-menu-top a, #workspace-navigation .ux-team-menu-group a, #workspace-navigation .ux-team-menu-foot a',
-    )
-    .allTextContents();
-  expect(names.map((n) => n.trim())).toEqual([
-    'Today',
-    'Missions',
-    'Meetings',
-    'Inbox',
-    'Companies',
-    'Helpers',
-    'Money',
-    'Reports',
-    'Routes & Settings',
-    'Team & Access',
-    'System Status',
-    'All Tools',
-  ]);
+  const names = await page.locator('#workspace-navigation a').allTextContents();
+  // Delegations is drawn only while programme applications are offered, which this fixture does not say.
+  expect(names.map((n) => n.trim())).toEqual(['Today', 'Commercial Work', 'Network', 'Business']);
+  await expect(
+    page.locator(
+      '#workspace-navigation .ux-team-menu-heading, #workspace-navigation .ux-team-menu-foot',
+    ),
+  ).toHaveCount(0);
 });
 
 test('the segment strip is a row of links with the current page marked', async ({ page }) => {
@@ -127,8 +120,14 @@ test('the segment strip is a row of links with the current page marked', async (
   await page.evaluate(() => {
     window.location.hash = '#workspace-research';
   });
-  const current = page.locator('.ux-desk-segments a[aria-current="page"]').first();
+  // Companies is the lit tab of the family row; Sources and Evidence are the page's own strip.
+  const current = page
+    .getByRole('navigation', { name: 'Network pages' })
+    .locator('a[aria-current="page"]');
   await expect(current).toHaveText('Companies');
+  await expect(
+    page.getByRole('navigation', { name: 'Companies pages' }).getByRole('link'),
+  ).toHaveText(['Sources and Claims', 'Evidence Review']);
 });
 
 for (const width of [390, 768, 1440]) {

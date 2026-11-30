@@ -302,18 +302,20 @@ test('page length at 1440 with the rows closed is measured', async ({ page }) =>
 });
 
 for (const width of [320, 390, 768, 1440]) {
-  test(`sidebar at ${width}px: the owner has Today, the headed groups and All Tools, and no Queues list`, async ({
+  test(`sidebar at ${width}px: the owner has the five rows of operator v3, no headings or foot, and no Queues list`, async ({
     page,
   }) => {
     await mount(page, width, 'busy', { role: 'owner', mode: 'sidebar' });
     const nav = page.locator('nav.ux-team-sidebar');
     await expect(nav).toHaveAttribute('data-menu', 'staff');
-    expect(await nav.locator('.ux-team-menu-heading').allInnerTexts()).toEqual([
+    // Delegations is drawn only while programme applications are offered, which this fixture does not say.
+    expect(await nav.getByRole('link').allInnerTexts()).toEqual([
+      'Today',
       'Commercial Work',
       'Network',
       'Business',
     ]);
-    await expect(nav.getByRole('link', { name: 'All Tools', exact: true })).toBeVisible();
+    await expect(nav.locator('.ux-team-menu-heading, .ux-team-menu-foot')).toHaveCount(0);
     await expect(nav.locator('summary, .ux-team-pins')).toHaveCount(0);
     for (const box of await nav
       .locator('a')
@@ -332,13 +334,13 @@ for (const width of [320, 390, 768, 1440]) {
   });
 }
 
-test('an operator sees neither Routes & Settings nor Team & Access', async ({ page }) => {
+test('an operator sees neither Routes and Settings nor Team and Access', async ({ page }) => {
   await mount(page, 390, 'busy', { role: 'operator', mode: 'sidebar' });
   const nav = page.locator('nav.ux-team-sidebar');
   await expect(nav.getByRole('link', { name: 'Today' })).toBeVisible();
   await expect(nav.locator('summary')).toHaveCount(0);
-  await expect(nav.getByText('Routes & Settings')).toHaveCount(0);
-  await expect(nav.getByText('Team & Access')).toHaveCount(0);
+  await expect(nav.getByText('Routes and Settings')).toHaveCount(0);
+  await expect(nav.getByText('Team and Access')).toHaveCount(0);
   await expect(nav.getByRole('list', { name: 'Queues' })).toHaveCount(0);
   await shot(page, 'sidebar-operator-390');
 });

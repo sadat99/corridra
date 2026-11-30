@@ -259,7 +259,7 @@ describe('OV3-03 Commercial Work and Network open a family row of tabs', () => {
 });
 
 describe('OV3-04 Business opens a landing list, and each page under it has one back link to Business', () => {
-  const titles = (role: string | null, options = all) =>
+  const titles = (role: string | null, options: Record<string, boolean> = all) =>
     businessRowsFor(role, { ...options, workspace }).map((row) => row.label);
   test('OV3-04 the landing rows per role, in order', () => {
     const six = [
