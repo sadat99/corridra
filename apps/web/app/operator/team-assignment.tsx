@@ -8,6 +8,8 @@ import type { BulkAssignResult } from '@corridra/domain/operator-assignment';
 import type { AssignmentHistory } from '@corridra/auth/operator-assignment';
 import { Dialog } from '../../components/ux/dialog';
 import { DateTimeInput } from '../../components/ux/date-time-input';
+import { CountryOptions } from './country-options';
+import type { Mission, Owner } from './missions';
 import { formatDateTime } from '../../lib/ux/format';
 import { isStepUpResponse, sendWithStepUp, stepUpKeptMessage } from '../../lib/ux/step-up';
 import { w, type Lane2Key } from '../../lib/i18n/ws/ws-lane2';
@@ -548,6 +550,406 @@ export function NextActionForm({
       )}
       <button type="submit" className="primary-link" disabled={busy}>
         {w('ws2.room.save')}
+      </button>
+    </form>
+  );
+}
+
+/** The zone staff type times in: the team works in Dhaka time, and the field says so (OV3-21). */
+const teamZone = 'Asia/Dhaka';
+const sameInstant = (a: string | null, b: string | null) =>
+  !!a && !!b && new Date(a).getTime() === new Date(b).getTime();
+
+type Field = 'words' | 'due' | 'reason' | 'commitment' | 'profile';
+type Result = { part: string; saved: boolean; text: string };
+
+/**
+ * Operator v3 (OV3-21, owner decision V8): the one dialog behind "Change Owner and Next Action". It asks for the
+ * owner, the next action, a required due date and a reason, and carries the commitment and the market and target
+ * profile in closed groups. A group is drawn only when this person may use it (`can`, read by the server). Each part
+ * still goes to its own existing command and nothing here is a second authority: the owner or details to the mission
+ * command, a changed next action or due date alone to the next-action command (the mission command does not write the
+ * ADR-094 next-action version) and a commitment to the commitment command. A part is sent only if it changed. When
+ * one saves and another is refused, the line names each result and what was typed stays.
+ */
+export function OwnerNextActionForm({
+  tenant,
+  mission,
+  owners,
+  can,
+  target,
+  canAssign,
+  assign,
+  onBusy,
+  onProgress,
+  onSaved,
+}: {
+  tenant: string;
+  mission: Mission;
+  owners: Owner[];
+  /** What the server lets this person do on this mission (the assignment history read); null while unread. */
+  can: AssignmentHistory['can'] | null;
+  target: AssignmentHistory['target'] | null;
+  /** The mission command's authority: an owner, admin or operator on an open mission. */
+  canAssign: boolean;
+  /** Sends one mission command through the page's code-checked request and throws the server's words. */
+  assign: (body: unknown) => Promise<unknown>;
+  /** Tells the dialog a request is out, so it cannot be closed under it. */
+  onBusy: (busy: boolean) => void;
+  /** A part saved and another did not: the mission is read again and the dialog stays open. */
+  onProgress: () => Promise<void>;
+  onSaved: (text: string) => void;
+}) {
+  const hint = useId();
+  const commitmentAllowed = can?.setTarget === true && target !== null;
+  const nextActionAllowed = canAssign || can?.changeNextAction === true;
+  const [owner, setOwner] = useState(mission.owner_id);
+  const [words, setWords] = useState(mission.next_action);
+  const [due, setDue] = useState<string | null>(mission.due_at);
+  const [reason, setReason] = useState('');
+  const [commitment, setCommitment] = useState<string | null>(target?.targetAt ?? null);
+  const [market, setMarket] = useState(mission.country_code ?? 'OTHER');
+  const [profile, setProfile] = useState(mission.target_profile ?? '');
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [commitmentOpen, setCommitmentOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<Notice>(null);
+  const [invalid, setInvalid] = useState<Field | null>(null);
+  // What a stale answer sent back, used while the page still holds the older mission or commitment.
+  const [stale, setStale] = useState<{
+    forVersion: number;
+    version: number;
+    nextAction: string;
+    dueAt: string | null;
+  } | null>(null);
+  const [staleTarget, setStaleTarget] = useState<AssignmentHistory['target'] | null>(null);
+  const now =
+    stale && stale.forVersion === mission.version
+      ? stale
+      : {
+          version: mission.version,
+          nextAction: mission.next_action,
+          dueAt: mission.due_at as string | null,
+        };
+  const targetNow = staleTarget ?? target ?? { version: 0, targetAt: null };
+  const command = useRef<{ key: string; id: string } | null>(null);
+  const commandFor = (key: string) => {
+    if (command.current?.key !== key) command.current = { key, id: crypto.randomUUID() };
+    return command.current.id;
+  };
+  const ownerChanged = owner !== mission.owner_id;
+  const detailsChanged =
+    canAssign &&
+    (market !== (mission.country_code ?? 'OTHER') || profile !== (mission.target_profile ?? ''));
+  const actionChanged =
+    nextActionAllowed && (words.trim() !== now.nextAction || !sameInstant(due, now.dueAt));
+  const commitmentChanged =
+    commitmentAllowed && !!commitment && !sameInstant(commitment, targetNow.targetAt);
+  // The owner and the market or target profile can only go to the mission command, and so can a next action that
+  // this person may not send to the next-action command.
+  const viaMission =
+    canAssign && (ownerChanged || detailsChanged || (actionChanged && !can?.changeNextAction));
+  const viaNextAction = !viaMission && actionChanged;
+
+  function stop(field: Field, text: string | null) {
+    setInvalid(field);
+    setNotice(text ? { kind: 'alert', text } : null);
+  }
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    if (nextActionAllowed && (words.trim().length < 3 || words.trim().length > 300))
+      return stop('words', w('ws2.room.nextActionNeedWords'));
+    if (nextActionAllowed && !due) return stop('due', null);
+    if (!ownerChanged && !detailsChanged && !actionChanged && !commitmentChanged) {
+      setInvalid(null);
+      setNotice({ kind: 'alert', text: 'Nothing has changed yet. Change a field, then save.' });
+      return;
+    }
+    if (reason.trim().length < (commitmentChanged ? 10 : 3))
+      return stop(
+        'reason',
+        commitmentChanged ? w('ws2.assign.needReason') : w('ws2.room.nextActionNeedReason'),
+      );
+    if (commitmentChanged && Date.parse(commitment!) <= Date.now()) return stop('commitment', null);
+    if (viaMission && profile.trim().length < 3) {
+      // The mission command refuses an empty target profile, so its group opens and asks for it.
+      setDetailsOpen(true);
+      return stop('profile', 'Write the target profile in 3 to 1000 characters.');
+    }
+    setInvalid(null);
+    setNotice(null);
+    setBusy(true);
+    onBusy(true);
+    const results: Result[] = [];
+    try {
+      if (viaMission) {
+        try {
+          await assign({
+            id: mission.id,
+            version: mission.version,
+            commandId: commandFor(
+              JSON.stringify([
+                'mission',
+                mission.version,
+                owner,
+                words.trim(),
+                due,
+                market,
+                profile,
+                reason.trim(),
+              ]),
+            ),
+            action: 'assign',
+            reason: reason.trim(),
+            ownerId: owner,
+            nextAction: words.trim(),
+            dueAt: new Date(due ?? mission.due_at).toISOString(),
+            marketCode: market,
+            targetProfile: profile,
+          });
+          results.push({ part: 'Owner and next action', saved: true, text: '' });
+        } catch (error) {
+          results.push({
+            part: 'Owner and next action',
+            saved: false,
+            text: error instanceof Error ? error.message : w('ws2.room.saveFailed'),
+          });
+        }
+      } else if (viaNextAction) {
+        results.push(await sendNextAction());
+      }
+      if (commitmentChanged) results.push(await sendCommitment());
+    } finally {
+      setBusy(false);
+      onBusy(false);
+    }
+    const failed = results.filter((r) => !r.saved);
+    const saved = results.filter((r) => r.saved);
+    if (!failed.length) {
+      const changed = [
+        ownerChanged && viaMission ? 'owner' : '',
+        actionChanged ? 'next action and due date' : '',
+        detailsChanged ? 'market and target profile' : '',
+        commitmentChanged ? 'commitment' : '',
+      ].filter(Boolean);
+      onSaved(`Owner and Next Action saved. Changed: ${changed.join(', ')}.`);
+      return;
+    }
+    setNotice({
+      kind: 'alert',
+      text: [
+        ...saved.map((r) => `${r.part} saved.`),
+        ...failed.map((r) => `${r.part} not saved: ${r.text}`),
+      ].join(' '),
+    });
+    // A saved part moved the mission on: the page reads it again, and what was typed for the other part stays.
+    if (saved.length) await onProgress();
+  }
+  async function sendNextAction(): Promise<Result> {
+    const part = 'Next action';
+    try {
+      const response = await post('next-action', {
+        tenant,
+        commandId: commandFor(
+          JSON.stringify(['next', now.version, words.trim(), due, reason.trim()]),
+        ),
+        missionId: mission.id,
+        expectedVersion: now.version,
+        nextAction: words.trim(),
+        dueAt: due,
+        reason: reason.trim(),
+      });
+      if (response.status === 409) {
+        const body = (await response.json()) as {
+          code?: string;
+          error?: string;
+          current?: { version: number; nextAction: string; dueAt: string | null };
+        };
+        if (body.code === 'STALE' && body.current) {
+          setStale({ forVersion: mission.version, ...body.current });
+          return { part, saved: false, text: w('ws2.room.nextActionStale') };
+        }
+        return { part, saved: false, text: body.error ?? w('ws2.room.saveFailed') };
+      }
+      if (!response.ok)
+        return { part, saved: false, text: await errorText(response, w('ws2.room.saveFailed')) };
+      return { part, saved: true, text: '' };
+    } catch {
+      return { part, saved: false, text: w('ws2.room.noAnswer') };
+    }
+  }
+  async function sendCommitment(): Promise<Result> {
+    const part = 'Commitment';
+    try {
+      const response = await post('target', {
+        tenant,
+        commandId: commandFor(
+          JSON.stringify(['target', targetNow.version, commitment, reason.trim()]),
+        ),
+        missionId: mission.id,
+        expectedTargetVersion: targetNow.version,
+        targetAt: commitment,
+        reason: reason.trim(),
+      });
+      if (response.status === 409) {
+        const body = (await response.json()) as {
+          code?: string;
+          error?: string;
+          current?: { targetVersion: number; targetAt: string | null };
+        };
+        if (body.code === 'STALE' && body.current) {
+          setStaleTarget({ version: body.current.targetVersion, targetAt: body.current.targetAt });
+          return { part, saved: false, text: w('ws2.room.commitmentStale') };
+        }
+        return { part, saved: false, text: body.error ?? w('ws2.room.saveFailed') };
+      }
+      if (!response.ok)
+        return { part, saved: false, text: await errorText(response, w('ws2.room.saveFailed')) };
+      return { part, saved: true, text: '' };
+    } catch {
+      return { part, saved: false, text: w('ws2.room.noAnswer') };
+    }
+  }
+  const invalidMark = (field: Field) => (invalid === field ? true : undefined);
+  return (
+    <form className="operator-form owner-next-form" onSubmit={submit} noValidate aria-busy={busy}>
+      {canAssign && (
+        <label className="field">
+          Assigned owner
+          <select
+            value={owner}
+            disabled={busy}
+            data-autofocus
+            onChange={(e) => setOwner(e.currentTarget.value)}
+          >
+            {owners.map((o) => (
+              <option key={o.user_id} value={o.user_id}>
+                {o.name} · {o.role}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {nextActionAllowed && (
+        <>
+          <label className="field">
+            {w('ws2.room.nextAction')}
+            <input
+              value={words}
+              minLength={3}
+              maxLength={300}
+              disabled={busy}
+              data-autofocus={canAssign ? undefined : true}
+              aria-invalid={invalidMark('words')}
+              aria-describedby={`${hint}-words`}
+              onChange={(e) => {
+                setWords(e.currentTarget.value);
+                if (invalid === 'words') setInvalid(null);
+              }}
+            />
+          </label>
+          <p className="guide-hint" id={`${hint}-words`}>
+            {w('ws2.room.nextActionHint')}
+          </p>
+          <DateTimeInput
+            label="Due at"
+            value={due}
+            timeZone={teamZone}
+            disabled={busy}
+            onChange={(value) => {
+              setDue(value);
+              if (invalid === 'due') setInvalid(null);
+            }}
+            error={invalid === 'due' ? w('ws2.room.nextActionNeedDue') : undefined}
+            required
+          />
+        </>
+      )}
+      <label className="field">
+        Reason for change
+        <textarea
+          value={reason}
+          maxLength={500}
+          disabled={busy}
+          aria-invalid={invalidMark('reason')}
+          aria-describedby={ownerChanged ? `${hint}-handover` : undefined}
+          onChange={(e) => {
+            setReason(e.currentTarget.value);
+            if (invalid === 'reason') setInvalid(null);
+          }}
+        />
+      </label>
+      {ownerChanged && (
+        <p className="guide-hint" id={`${hint}-handover`}>
+          This note is kept as the hand-over note for them.
+        </p>
+      )}
+      {commitmentAllowed && (
+        <details
+          className="owner-next-group"
+          open={commitmentOpen || invalid === 'commitment'}
+          onToggle={(e) => setCommitmentOpen(e.currentTarget.open)}
+        >
+          <summary>Commitment</summary>
+          <p>
+            {w('ws2.room.commitment')}:{' '}
+            {targetNow.targetAt ? formatDateTime(targetNow.targetAt) : w('ws2.room.commitmentNone')}
+          </p>
+          <DateTimeInput
+            label={w('ws2.room.commitmentAt')}
+            value={commitment}
+            timeZone={teamZone}
+            disabled={busy}
+            onChange={(value) => {
+              setCommitment(value);
+              if (invalid === 'commitment') setInvalid(null);
+            }}
+            error={invalid === 'commitment' ? w('ws2.room.commitmentNeedTime') : undefined}
+          />
+        </details>
+      )}
+      {canAssign && (
+        <details
+          className="owner-next-group"
+          open={detailsOpen}
+          onToggle={(e) => setDetailsOpen(e.currentTarget.open)}
+        >
+          <summary>Market and Target Profile</summary>
+          <label className="field">
+            Structured market
+            <select
+              value={market}
+              disabled={busy}
+              onChange={(e) => setMarket(e.currentTarget.value)}
+            >
+              <CountryOptions />
+              <option value="OTHER">Other / needs classification</option>
+            </select>
+          </label>
+          <label className="field">
+            Target profile
+            <textarea
+              value={profile}
+              minLength={3}
+              maxLength={1000}
+              disabled={busy}
+              aria-invalid={invalidMark('profile')}
+              onChange={(e) => {
+                setProfile(e.currentTarget.value);
+                if (invalid === 'profile') setInvalid(null);
+              }}
+            />
+          </label>
+        </details>
+      )}
+      {notice && (
+        <p role={notice.kind} className={notice.kind === 'alert' ? 'ux-error-summary' : undefined}>
+          {notice.text}
+        </p>
+      )}
+      <button type="submit" className="primary-link" disabled={busy}>
+        Save Changes
       </button>
     </form>
   );

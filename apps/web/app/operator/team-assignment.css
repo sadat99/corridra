@@ -30,3 +30,34 @@
   gap: var(--space-2);
   padding-inline-start: var(--space-6);
 }
+
+/* Change Owner and Next Action (operator v3, OV3-21): the closed groups of the one dialog, each a 44 px summary. */
+.owner-next-form {
+  min-width: 0;
+}
+.owner-next-group {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-panel);
+  background: var(--surface-raised);
+  padding: 0 var(--space-4);
+}
+.owner-next-group > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--action);
+  font-weight: 600;
+  cursor: pointer;
+}
+.owner-next-group > summary:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.owner-next-group[open] {
+  display: grid;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+}
+.owner-next-group p {
+  margin: 0;
+}
