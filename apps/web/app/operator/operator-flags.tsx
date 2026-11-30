@@ -8,6 +8,7 @@ const Flags = createContext({
   supplySources: false,
   teamDeskV41: false,
   sectionAddresses: false,
+  invoiceIssuer: false,
 });
 
 export function OperatorFlags({
@@ -15,6 +16,7 @@ export function OperatorFlags({
   supplySources = false,
   teamDeskV41 = false,
   sectionAddresses = false,
+  invoiceIssuer = false,
   children,
 }: {
   replyReview: boolean;
@@ -24,10 +26,14 @@ export function OperatorFlags({
   teamDeskV41?: boolean;
   /** CORRIDRA_UX_OPERATOR_URLS: each team section has its own address, so a link can open `/operator/<word>`. */
   sectionAddresses?: boolean;
+  /** CORRIDRA_INVOICE_ISSUER exactly "true": Money may link the owner to the issuer screen. A link only; the screen checks again. */
+  invoiceIssuer?: boolean;
   children: ReactNode;
 }) {
   return (
-    <Flags.Provider value={{ replyReview, supplySources, teamDeskV41, sectionAddresses }}>
+    <Flags.Provider
+      value={{ replyReview, supplySources, teamDeskV41, sectionAddresses, invoiceIssuer }}
+    >
       {children}
     </Flags.Provider>
   );

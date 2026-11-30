@@ -64,7 +64,11 @@ describe('the pages and the report', () => {
     const view = read(`${roomDir}/room-view.tsx`);
     expect(view).toContain('trip = false');
     expect(view).toContain("trip: 'room.lens.trip'");
-    expect(view).toMatch(/\{lenses && \(\s*<div className="room-lenses"/);
+    // Customer account v18 draws the underlined tab row (RoomTabs) first; the earlier segmented control follows in the
+    // same lenses-only branch, so the lens bar still sits inside the lenses.
+    expect(view).toMatch(
+      /\{lenses &&\s*\(accountV18 \? \(\s*<RoomTabs[\s\S]*?\) : \(\s*<div className="room-lenses"/,
+    );
     // One saved report component for every lens: no second renderer, no second request.
     expect((view.match(/<SavedCommercialReport/g) ?? []).length).toBe(1);
     expect(view).not.toMatch(/fetch\(/);

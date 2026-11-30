@@ -1,12 +1,51 @@
-/* My Work tabs (customer account v18). On a pointer-sized screen the row drops its track padding, so the pages it sits on
-   keep their length budgets; the segments keep their 44 px height. */
-@media (min-width: 64.0625rem) {
-  .ux-my-work-tabs .ux-desk-segments ul {
-    padding: 0;
+/* My Work tabs (customer account v18; owner, 29 Nov 2026: "underlined tabs"). Requests, Meetings and Results are one row of
+   plain links on a quiet baseline; the current one is dark with a 2px brand underline. Targets stay 44 px. Tokens only. */
+.ux-my-work-tabs .ux-desk-segments {
+  border-bottom: 1px solid var(--line);
+}
+.ux-my-work-tabs .ux-desk-segments ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.ux-my-work-tabs .ux-desk-segments a {
+  padding: 0 var(--space-1);
+  border-radius: 0;
+  box-shadow: inset 0 -2px 0 transparent;
+  color: var(--text-2);
+  font-weight: 600;
+}
+.ux-my-work-tabs .ux-desk-segments a:hover {
+  background: transparent;
+  color: var(--ink);
+}
+.ux-my-work-tabs .ux-desk-segments a[aria-current='page'] {
+  background: transparent;
+  box-shadow: inset 0 -2px 0 var(--brand);
+  color: var(--ink);
+}
+.ux-my-work-tabs .ux-desk-segments a:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+@media (forced-colors: active) {
+  .ux-my-work-tabs .ux-desk-segments a[aria-current='page'] {
+    outline: 0;
+    border-bottom: 2px solid Highlight;
   }
 }
 @media (min-width: 64.0625rem) {
   .ux-my-work-tabs {
     margin-block-end: calc(var(--space-3) * -1);
   }
+}
+/* Requests and Results hold the tab row in their account group, which has its own top padding; Meetings does not. The row is
+   the first thing in the group, so the group gives up that padding and the row lands at the same height on all three tabs. */
+.ux-customer .ux-account-groups:has(> .ux-my-work-tabs:first-child) {
+  padding-block-start: 0;
 }

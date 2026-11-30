@@ -1,7 +1,7 @@
 'use client';
 import { realCustomerInput, customerLabelAllowed } from '@corridra/domain/customer-input-mode';
 import { customerProvenanceAllowed } from '@corridra/domain/customer-input-mode';
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { CustomerWorkspace } from '@corridra/auth/customer-workspaces';
 import { CustomerWorkspaceInvitation } from './customer-workspace-invitation';
 import { CustomerWorkspaceTeam } from './customer-workspace-team';
@@ -14,6 +14,14 @@ import { CorridraIcon } from '../../components/corridra-icon';
 import { Dialog } from '../../components/ux/dialog';
 import { EmptyState } from '../../components/ux/empty-state';
 import { MenuAnchor, MenuButton, OverflowMenu } from '../../components/ux/overflow-menu';
+import {
+  BusinessRows,
+  InviteCard,
+  ProfileCard,
+  type BusinessRowView,
+} from './businesses/business-list-v18';
+import { markedBusinessName } from '../../lib/business-name-mark';
+import { useBusinessProfiles } from './businesses/business-profiles';
 import './workspace-table.css';
 
 type Draft = { version: 1; commandId: string; name: string };
@@ -116,6 +124,9 @@ export function CustomerWorkspaces({
   serviceRequestsEnabled = false,
   billingEnabled = false,
   framed = false,
+  v18 = false,
+  chosenId = null,
+  inviteByEmail,
 }: {
   subject: string;
   issuer: string;
@@ -129,7 +140,25 @@ export function CustomerWorkspaces({
   billingEnabled?: boolean;
   /** The Workspaces tab already names this card, so its heading is for assistive technology only. */
   framed?: boolean;
+  /**
+   * Customer account v18 (My Businesses only): the businesses as rows with a role capsule and Manage, the word "business"
+   * for "workspace", and the Invite a colleague and Business profile cards. Left out, the list is exactly what it was.
+   */
+  v18?: boolean;
+  /** The business the person acts for (v18), read on the server; it picks the business the two cards are about. */
+  chosenId?: string | null;
+  /** The "Invite by email, Coming soon" row the v18 Invite a colleague card holds, drawn by the page. */
+  inviteByEmail?: ReactNode;
 }) {
+  // On v18 pages the visible noun is "business". Only fixed words pass through this; names and other words never do.
+  const w = (text: string) =>
+    v18
+      ? text
+          .replace(/workspaces/g, 'businesses')
+          .replace(/Workspaces/g, 'Businesses')
+          .replace(/workspace/g, 'business')
+          .replace(/Workspace/g, 'Business')
+      : text;
   const storageKey = `corridra.customer-workspace.v1:${issuer}:${subject}`;
   const [status, setStatus] = useState<Status>('loading');
   const [rows, setRows] = useState<CustomerWorkspace[]>([]);
@@ -142,11 +171,14 @@ export function CustomerWorkspaces({
   const [working, setWorking] = useState<Record<string, boolean>>({});
   // When the control that opened a dialog is gone (a menu row, or the row itself after leaving), focus goes
   // to that row's menu button, or to the first action at the top of the list.
+  const menuLabel = (name: string) => (v18 ? 'Manage ' : 'Actions for ') + name;
   const focusBack = (name?: string) => () =>
     (name
-      ? [...document.querySelectorAll<HTMLElement>('.ux-ws-table button[aria-label]')].find(
-          (el) => el.getAttribute('aria-label') === 'Actions for ' + name,
-        )
+      ? [
+          ...document.querySelectorAll<HTMLElement>(
+            '.ux-ws-table button[aria-label], .biz18-manage button[aria-label]',
+          ),
+        ].find((el) => el.getAttribute('aria-label') === menuLabel(name))
       : undefined) ?? document.querySelector<HTMLElement>('.ux-ws-head-actions button');
   // The same keys as a ref, so the window-focus refresh can tell at once that a dialog is still sending.
   const sending = useRef(new Set<string>());
@@ -367,17 +399,114 @@ export function CustomerWorkspaces({
       role={message.error ? 'alert' : 'status'}
       className={message.error ? 'ux-error-summary' : 'ux-draft-notice'}
     >
-      {message.text}
+      {w(message.text)}
     </p>
   );
+  const rowActions = (row: CustomerWorkspace) => {
+    const archived = lifecycle.isArchived(row.id);
+    // Archived, or its status could not be read: either way no new request is offered from here.
+    const closedToNew = archived || lifecycle.statusUnknown(row.id);
+    const admin = ['owner', 'admin'].includes(row.role);
+    // Planning delegations starts new programme work, which an archived workspace refuses.
+    const plansDelegations = programmesEnabled && admin && !closedToNew;
+    const start = closedToNew
+      ? null
+      : draftsEnabled
+        ? '/account/drafts/' + row.id
+        : requestsEnabled
+          ? '/account/request/' + row.id
+          : null;
+    const hasMenu =
+      !!start ||
+      profilesEnabled ||
+      plansDelegations ||
+      serviceRequestsEnabled ||
+      billingEnabled ||
+      row.role === 'owner' ||
+      memberRolesEnabled;
+    const menu = hasMenu ? (
+      <OverflowMenu
+        label={menuLabel(row.name)}
+        trigger={v18 ? <span lang="en">Manage</span> : <CorridraIcon name="more" />}
+        align="end"
+      >
+        {start && <MenuAnchor href={start}>New Request</MenuAnchor>}
+        {draftsEnabled && !closedToNew && (
+          <MenuAnchor href={'/account/drafts/' + row.id}>Continue a Saved Request</MenuAnchor>
+        )}
+        {draftsEnabled && requestsEnabled && !closedToNew && (
+          <MenuAnchor href={'/account/request/' + row.id}>Send a Private Request</MenuAnchor>
+        )}
+        {profilesEnabled && (
+          <MenuAnchor href={'/account/profile/' + row.id}>
+            {admin ? 'Edit Company Profile' : 'View Company Profile'}
+          </MenuAnchor>
+        )}
+        {plansDelegations && (
+          <MenuAnchor href={'/account/delegations/' + row.id}>Plan Delegations</MenuAnchor>
+        )}
+        {serviceRequestsEnabled && (
+          <MenuAnchor href={'/account/service-requests/' + row.id}>
+            Paid-Service Requests
+          </MenuAnchor>
+        )}
+        {billingEnabled && (
+          <MenuAnchor href={'/account/billing/' + row.id}>Plan and Billing</MenuAnchor>
+        )}
+        {lifecycle.menuItems(row)}
+        {row.role === 'owner' && (
+          <MenuButton data-menu-close="" onClick={() => setDialog({ kind: 'team', id: row.id })}>
+            Manage Team
+          </MenuButton>
+        )}
+        {memberRolesEnabled && row.role !== 'owner' && !lifecycle.keepsAccess(row.id) && (
+          <MenuButton data-menu-close="" onClick={() => setDialog({ kind: 'leave', id: row.id })}>
+            {w('Leave Workspace')}
+          </MenuButton>
+        )}
+      </OverflowMenu>
+    ) : null;
+    return { archived, menu };
+  };
+  const profiles = useBusinessProfiles(
+    v18 && profilesEnabled && status === 'ready',
+    subject,
+    issuer,
+    rows.map((row) => row.id),
+  );
+  const businessViews: BusinessRowView[] = v18
+    ? lifecycle.visibleRows.map((row) => {
+        const { archived, menu } = rowActions(row);
+        return {
+          id: row.id,
+          name: markedBusinessName(row.name, row.synthetic),
+          role: row.role,
+          archived,
+          profile: profiles[row.id] ?? null,
+          link: linksEnabled ? (
+            <CompanyLinkLine overview={linkOverview} workspaceId={row.id} />
+          ) : null,
+          menu,
+        };
+      })
+    : [];
+  // The two v18 cards are about one business: the one acted for, else the only one. Never a guess between several.
+  const focused =
+    rows.find((row) => row.id === chosenId) ?? (rows.length === 1 ? rows[0] : undefined);
+  const owned = rows.filter(
+    (row) =>
+      row.role === 'owner' && !lifecycle.isArchived(row.id) && !lifecycle.statusUnknown(row.id),
+  );
+  const inviteTarget =
+    owned.find((row) => row.id === chosenId) ?? (owned.length === 1 ? owned[0] : undefined);
   return (
     <section
-      className="detail-card ux-account-missions"
-      aria-label="Workspaces"
+      className={v18 ? 'ux-account-missions biz18' : 'detail-card ux-account-missions'}
+      aria-label={w('Workspaces')}
       aria-busy={status === 'loading' || creating}
     >
       <div className="ux-section-head">
-        <h2 className={framed ? 'sr-only' : undefined}>Workspaces</h2>
+        <h2 className={framed ? 'sr-only' : undefined}>{v18 ? 'Your businesses' : 'Workspaces'}</h2>
         {status === 'ready' && (
           <RefreshButton
             label="workspaces"
@@ -391,31 +520,33 @@ export function CustomerWorkspaces({
             {rows.length > 0 && (
               <button
                 type="button"
-                className="primary-link"
+                className={v18 ? 'button button-secondary biz18-btn' : 'primary-link'}
                 onClick={() => setDialog({ kind: 'create' })}
               >
-                Create a Workspace
+                {w('Create a Workspace')}
               </button>
             )}
             <button
               type="button"
-              className="button button-secondary"
+              className={v18 ? 'button button-secondary biz18-btn' : 'button button-secondary'}
               onClick={() => setDialog({ kind: 'join' })}
             >
-              Join a Workspace
+              {w('Join a Workspace')}
             </button>
           </div>
         )}
       </div>
-      <p>
-        A workspace is where you prepare and send requests.
-        {programmesEnabled && ' Owners and administrators can also plan delegations.'}
-      </p>
-      {status === 'loading' && <p role="status">Loading your workspaces…</p>}
+      {!v18 && (
+        <p>
+          A workspace is where you prepare and send requests.
+          {programmesEnabled && ' Owners and administrators can also plan delegations.'}
+        </p>
+      )}
+      {status === 'loading' && <p role="status">{w('Loading your workspaces…')}</p>}
       {status !== 'loading' && status !== 'ready' && (
         <>
           <p role="alert" className="ux-error-summary">
-            {messages[status]}
+            {w(messages[status])}
           </p>
           {status === 'signed-out' ? (
             <a className="text-link" href="/signin">
@@ -427,7 +558,7 @@ export function CustomerWorkspaces({
             </a>
           ) : (
             <button type="button" className="text-link" onClick={() => void reload()}>
-              Retry Loading Workspaces
+              {w('Retry Loading Workspaces')}
             </button>
           )}
         </>
@@ -444,16 +575,18 @@ export function CustomerWorkspaces({
                   className="primary-link"
                   onClick={() => setDialog({ kind: 'create' })}
                 >
-                  Create a Workspace
+                  {w('Create a Workspace')}
                 </button>
               }
             >
-              No workspaces yet. Create your first one below.
+              {w('No workspaces yet. Create your first one below.')}
             </EmptyState>
           ) : lifecycle.visibleRows.length === 0 ? (
             <p className="ux-empty">
-              All your workspaces are archived. Choose Archived to see them.
+              {w('All your workspaces are archived. Choose Archived to see them.')}
             </p>
+          ) : v18 ? (
+            <BusinessRows rows={businessViews} />
           ) : (
             <table className="ux-ws-table">
               <caption className="sr-only">Your workspaces</caption>
@@ -469,27 +602,7 @@ export function CustomerWorkspaces({
               </thead>
               <tbody>
                 {lifecycle.visibleRows.map((row) => {
-                  const archived = lifecycle.isArchived(row.id);
-                  // Archived, or its status could not be read: either way no new request is offered from here.
-                  const closedToNew = archived || lifecycle.statusUnknown(row.id);
-                  const admin = ['owner', 'admin'].includes(row.role);
-                  // Planning delegations starts new programme work, which an archived workspace refuses.
-                  const plansDelegations = programmesEnabled && admin && !closedToNew;
-                  const start = closedToNew
-                    ? null
-                    : draftsEnabled
-                      ? '/account/drafts/' + row.id
-                      : requestsEnabled
-                        ? '/account/request/' + row.id
-                        : null;
-                  const hasMenu =
-                    !!start ||
-                    profilesEnabled ||
-                    plansDelegations ||
-                    serviceRequestsEnabled ||
-                    billingEnabled ||
-                    row.role === 'owner' ||
-                    memberRolesEnabled;
+                  const { archived, menu } = rowActions(row);
                   return (
                     <tr key={row.id}>
                       <th scope="row">
@@ -512,71 +625,31 @@ export function CustomerWorkspaces({
                           <CompanyLinkLine overview={linkOverview} workspaceId={row.id} />
                         </td>
                       )}
-                      <td className="ux-ws-actions">
-                        {hasMenu && (
-                          <OverflowMenu
-                            label={'Actions for ' + row.name}
-                            trigger={<CorridraIcon name="more" />}
-                            align="end"
-                          >
-                            {start && <MenuAnchor href={start}>New Request</MenuAnchor>}
-                            {draftsEnabled && !closedToNew && (
-                              <MenuAnchor href={'/account/drafts/' + row.id}>
-                                Continue a Saved Request
-                              </MenuAnchor>
-                            )}
-                            {draftsEnabled && requestsEnabled && !closedToNew && (
-                              <MenuAnchor href={'/account/request/' + row.id}>
-                                Send a Private Request
-                              </MenuAnchor>
-                            )}
-                            {profilesEnabled && (
-                              <MenuAnchor href={'/account/profile/' + row.id}>
-                                {admin ? 'Edit Company Profile' : 'View Company Profile'}
-                              </MenuAnchor>
-                            )}
-                            {plansDelegations && (
-                              <MenuAnchor href={'/account/delegations/' + row.id}>
-                                Plan Delegations
-                              </MenuAnchor>
-                            )}
-                            {serviceRequestsEnabled && (
-                              <MenuAnchor href={'/account/service-requests/' + row.id}>
-                                Paid-Service Requests
-                              </MenuAnchor>
-                            )}
-                            {billingEnabled && (
-                              <MenuAnchor href={'/account/billing/' + row.id}>
-                                Plan and Billing
-                              </MenuAnchor>
-                            )}
-                            {lifecycle.menuItems(row)}
-                            {row.role === 'owner' && (
-                              <MenuButton
-                                data-menu-close=""
-                                onClick={() => setDialog({ kind: 'team', id: row.id })}
-                              >
-                                Manage Team
-                              </MenuButton>
-                            )}
-                            {memberRolesEnabled &&
-                              row.role !== 'owner' &&
-                              !lifecycle.keepsAccess(row.id) && (
-                                <MenuButton
-                                  data-menu-close=""
-                                  onClick={() => setDialog({ kind: 'leave', id: row.id })}
-                                >
-                                  Leave Workspace
-                                </MenuButton>
-                              )}
-                          </OverflowMenu>
-                        )}
-                      </td>
+                      <td className="ux-ws-actions">{menu}</td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
+          )}
+          {v18 && rows.length > 0 && (
+            <div className="biz18-cards">
+              <InviteCard
+                byEmail={inviteByEmail}
+                target={inviteTarget ? { id: inviteTarget.id, name: inviteTarget.name } : null}
+                ownsMany={owned.length > 1}
+                ownsNone={owned.length === 0}
+                onCreate={(id) => setDialog({ kind: 'team', id })}
+              />
+              {profilesEnabled && focused && (
+                <ProfileCard
+                  name={focused.name}
+                  profile={profiles[focused.id] ?? null}
+                  href={'/account/profile/' + focused.id}
+                  canEdit={['owner', 'admin'].includes(focused.role)}
+                />
+              )}
+            </div>
           )}
           {rows.map((row) => {
             const here = dialog && 'id' in dialog && dialog.id === row.id ? dialog.kind : null;
@@ -661,7 +734,7 @@ export function CustomerWorkspaces({
           <Dialog
             open={dialog?.kind === 'join'}
             onClose={() => setDialog((d) => (d?.kind === 'join' ? null : d))}
-            title="Join a Workspace"
+            title={w('Join a Workspace')}
             keepMounted
             locked={!!working.join}
             returnFocusTo={focusBack()}
@@ -696,13 +769,13 @@ export function CustomerWorkspaces({
           <Dialog
             open={dialog?.kind === 'create'}
             onClose={() => setDialog((d) => (d?.kind === 'create' ? null : d))}
-            title="Create a Workspace"
+            title={w('Create a Workspace')}
             locked={creating}
             returnFocusTo={focusBack()}
           >
-            <form className="operator-form" aria-label="Create a workspace" onSubmit={create}>
+            <form className="operator-form" aria-label={w('Create a workspace')} onSubmit={create}>
               <div className="field">
-                <label htmlFor="workspace-name">Workspace name</label>
+                <label htmlFor="workspace-name">{w('Workspace name')}</label>
                 <input
                   id="workspace-name"
                   name="test-workspace-name"
@@ -731,15 +804,16 @@ export function CustomerWorkspaces({
                 {creating
                   ? 'Please Wait…'
                   : pending
-                    ? 'Retry Workspace Creation'
-                    : 'Create Workspace'}
+                    ? w('Retry Workspace Creation')
+                    : w('Create Workspace')}
               </button>
             </form>
             {(pending || storageFailed) && (
               <>
                 <p>
-                  Discarding retry details does not delete a workspace. Check the list before
-                  starting another.
+                  {w(
+                    'Discarding retry details does not delete a workspace. Check the list before starting another.',
+                  )}
                 </p>
                 <button type="button" className="text-link" disabled={creating} onClick={discard}>
                   Discard Retry Details

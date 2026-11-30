@@ -1,0 +1,123 @@
+/* The Delegations hub in customer account v18 (canvas artboard 6; owner, 29 and 30 Nov 2026: pill filters and buttons). Tokens
+   only. Three cards in a row from 64rem of content width and one column below it, then the list in one card. */
+.deleg18 {
+  container: deleg18 / inline-size;
+  display: grid;
+  gap: var(--space-6);
+  min-width: 0;
+}
+.deleg18-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@container deleg18 (min-width: 64rem) {
+  .deleg18-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.deleg18-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  box-shadow: var(--shadow-1);
+}
+.deleg18-card h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: var(--leading-title);
+}
+.deleg18-card p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  line-height: var(--leading-reading);
+}
+.deleg18-card .deleg18-btn {
+  margin-block-start: auto;
+}
+/* Pills: owner, 30 Nov 2026. Buttons and filter segments on this route are pills like the rest of the v18 screens; the
+   filter itself is drawn by My Work's rules. Status capsules are not controls and stay capsules. The label wraps and
+   centres so "Request Assistance" cannot overflow at 200% text at 320. */
+.deleg18-btn {
+  min-height: 44px;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-6);
+  border-radius: 999px;
+  white-space: normal;
+  text-align: center;
+}
+@media (forced-colors: active) {
+  .deleg18 .work18-pills .ux-segment:has(input:checked) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+.deleg18-card .deleg18-soon {
+  margin-block-start: auto;
+  color: var(--text-2);
+  font-weight: 500;
+}
+
+/* The list: the same card as My Work's rows, with the title, a second line and a date. */
+.deleg18-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  box-shadow: var(--shadow-1);
+  overflow: hidden;
+}
+.deleg18-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  /* Named, because My Work's rules put the words in an area called "words": without a name for it here that area made
+     implicit columns, the date lost its width and the title sat at the far right. */
+  grid-template-areas: 'words date';
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-4);
+}
+.deleg18-row + .deleg18-row {
+  border-top: 1px solid var(--line);
+}
+.deleg18-row:hover {
+  background: var(--surface-2);
+}
+.deleg18-row:has(.work18-title:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+.deleg18-date {
+  grid-area: date;
+  /* The date column never goes narrower than this, whatever the font: the auto column would shrink to the date's own
+     words, and a narrower font gave it less than the row needs to read as a column. */
+  min-width: 6rem;
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  text-align: end;
+}
+@media (max-width: 40rem) {
+  .deleg18-row {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'words' 'date';
+  }
+  .deleg18-date {
+    text-align: start;
+  }
+}

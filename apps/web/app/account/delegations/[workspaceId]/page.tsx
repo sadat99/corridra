@@ -19,6 +19,9 @@ import { CustomerShell } from '../../../../components/customer-shell';
 import { neonAuth } from '../../../../lib/neon-auth';
 import { uxSwitchOn } from '../../../../lib/ux-switches';
 import { CustomerProgrammes } from '../customer-programmes';
+import { DelegationContext } from '../context-line';
+import { actingForView } from '../../../../lib/ux/acting-for-server';
+import './organise-page-v18.css';
 import { JourneyMismatchNote } from '../../../../components/ux/journey-mismatch-note';
 import { ProgrammeRoomStyles } from '../programme-room-styles';
 import '../programme-frame.css';
@@ -48,6 +51,16 @@ function unavailable(
     </WorkspaceShell>
   );
 }
+/** The business this page is for, from the person's own list (the Acting for menu's read). Never throws. */
+async function businessName(workspaceId: string): Promise<string | null> {
+  try {
+    return (
+      (await actingForView()).workspaces.find((w) => w.id === workspaceId)?.name.trim() || null
+    );
+  } catch {
+    return null;
+  }
+}
 export default async function Page({ params }: { params: Promise<{ workspaceId: string }> }) {
   if (!customerProgrammesEnabled()) return unavailable();
   const id = z.uuid().safeParse((await params).workspaceId);
@@ -60,18 +73,33 @@ export default async function Page({ params }: { params: Promise<{ workspaceId: 
     return unavailable('Your account could not be checked. Return to your account and try again.');
   if (!session.data?.user) redirect('/signin');
   if (session.data.user.emailVerified !== true) redirect('/verify-email');
+  // Customer account v18 (live by default): an arrow context line "Delegations · Organise · For <business>", Delegations
+  // current in the sidebar, and no frame h1, because the first run's step sentence (or the room) draws the heading.
+  // Set to "false", the page is as it was.
+  const v18 = uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18');
+  const business = v18 ? await businessName(id.data) : null;
   return (
     <CustomerShell
-      tab="work"
-      eyebrow="REQUESTS"
+      tab={v18 ? 'delegations' : 'work'}
+      eyebrow={v18 ? 'DELEGATIONS' : 'REQUESTS'}
       // UI/UX.v4.1: the menu is the way back, so the page frame carries no back link.
       title={
         // With the Organise room on, the programme's own title is the visible heading (approved work rooms).
-        uxSwitchOn('CORRIDRA_UX_PROGRAMME') ? (
+        uxSwitchOn('CORRIDRA_UX_PROGRAMME') || v18 ? (
           <span className="sr-only">Plan delegations</span>
         ) : (
           'Plan delegations'
         )
+      }
+      quietTitle={v18 ? true : undefined}
+      frame={
+        v18
+          ? {
+              context: (
+                <DelegationContext here={business ? `Organise · For ${business}` : 'Organise'} />
+              ),
+            }
+          : undefined
       }
     >
       <JourneyMismatchNote family="ORGANISE" subject="programme" />
@@ -96,6 +124,7 @@ export default async function Page({ params }: { params: Promise<{ workspaceId: 
         boardEnabled={uxSwitchOn('CORRIDRA_DELEGATION_BOARD')}
         buyingTripEnabled={uxSwitchOn('CORRIDRA_DELEGATION_BUYING_TRIP')}
         framed
+        v18={v18}
       />
     </CustomerShell>
   );

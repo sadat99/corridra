@@ -377,7 +377,7 @@ describe('the link to the Invoice issuer screen (ADR-092 addendum)', () => {
   const on = { CORRIDRA_INVOICE_ISSUER: 'true' } as unknown as NodeJS.ProcessEnv;
   const id = '11111111-1111-4111-8111-111111111111';
   it('is offered to the workspace owner while the screen is switched on, for the chosen workspace', () => {
-    expect(ownerIssuerLinkLabel).toBe('Invoice issuer details');
+    expect(ownerIssuerLinkLabel).toBe('Invoice Issuer Details');
     expect(ownerIssuerLink({ id, role: 'owner' }, on)).toBe(
       '/operator/invoice-issuer?workspace=' + id,
     );
@@ -402,6 +402,6 @@ describe('the link to the Invoice issuer screen (ADR-092 addendum)', () => {
       /\{issuerLink \? \(\s*<p>\s*<Link prefetch=\{false\} className="text-link" href=\{issuerLink\}>\s*\{ownerIssuerLinkLabel\}\s*<\/Link>\s*<\/p>\s*\) : null\}/,
     );
     // No other address of the screen and no second copy of the label on the page.
-    expect(page).not.toMatch(/invoice-issuer|Invoice issuer details/);
+    expect(page).not.toMatch(/invoice-issuer|Invoice Issuer Details/);
   });
 });

@@ -186,7 +186,8 @@ export function useCustomerHelpGroups(whatsappHref?: string | null): HelpGroup[]
     whatsappHref,
     problemReports ? reportProblemHref(customerProblemReportsPath, pathname) : null,
   );
-  // Customer account v18: no Listen row (owner decision: no Listen).
+  // Customer account v18: no Listen row (owner, 29 Nov 2026, "Drop Listen in signed-in header": "canvas wins; Listen
+  // leaves the signed-in header (public header and rail Help sheet keep it)").
   return v18
     ? groups.map((group) => ({
         ...group,

@@ -16,6 +16,14 @@ import { CustomerShell } from '../../../components/customer-shell';
 import { neonAuth } from '../../../lib/neon-auth';
 import { uxSwitchOn } from '../../../lib/ux-switches';
 import { AccountSection, AccountWord } from '../../../components/ux/account-word';
+import { actingForView } from '../../../lib/ux/acting-for-server';
+import {
+  businessesHelper,
+  businessesTitle,
+  businessIntro,
+  businessIntroTitle,
+} from '../frame-copy';
+import './businesses-v18.css';
 import { CustomerWorkspaces } from '../customer-workspaces';
 import { BusinessRequests } from './business-requests';
 
@@ -44,16 +52,33 @@ export const metadata = {
  * this person has a Start a Request link, and the request page checks the membership again. Invitations by email and
  * a request list the whole team shares need server work, so they are tagged Coming soon here.
  */
-export default async function Page() {
+export default async function Page({
+  searchParams,
+}: {
+  searchParams?: Promise<{ business?: string | string[] }>;
+} = {}) {
   // Customer account v18 (live by default); set to "false", this page does not exist, as before.
   if (!uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18')) notFound();
   const auth = neonAuth();
   if (!auth) redirect('/signin');
   const { data } = await auth.getSession({ query: { disableCookieCache: true } });
   if (!data?.user) redirect('/signin');
+  // The business acted for picks the business the Invite a colleague and Business profile cards are about.
+  const chosen = (await actingForView((await searchParams)?.business)).chosen;
   const issuer = customerWorkspacesEnabled() ? readNeonAuthConfig()?.NEON_AUTH_BASE_URL : undefined;
   return (
-    <CustomerShell tab="more" eyebrow="MORE" title="My Businesses">
+    <CustomerShell
+      tab="more"
+      eyebrow="MORE"
+      title={businessesTitle}
+      frame={{ helper: businessesHelper }}
+    >
+      <section className="biz18-intro" aria-labelledby="biz18-intro-title">
+        <h2 id="biz18-intro-title" lang="en">
+          {businessIntroTitle}
+        </h2>
+        <p lang="en">{businessIntro}</p>
+      </section>
       {issuer ? (
         <Suspense
           fallback={
@@ -76,6 +101,25 @@ export default async function Page() {
               serviceRequestsEnabled={customerServiceRequestsEnabled()}
               billingEnabled={customerBillingEnabled()}
               framed
+              v18
+              chosenId={chosen?.id ?? null}
+              inviteByEmail={
+                <ul className="ux-rows">
+                  <li className="ux-row">
+                    <div className="ux-row-link" aria-disabled="true">
+                      <span className="ux-row-title">
+                        <AccountWord k={WORDS['biz.invite']} />
+                      </span>
+                      <span className="ux-row-cell">
+                        <AccountWord k={WORDS['biz.invite.note']} />
+                      </span>
+                      <span className="ux-badge">
+                        <AccountWord k={WORDS['soon']} />
+                      </span>
+                    </div>
+                  </li>
+                </ul>
+              }
             />
           </div>
         </Suspense>
@@ -95,21 +139,8 @@ export default async function Page() {
           <BusinessRequests subject={data.user.id} issuer={issuer} />
         </Suspense>
       )}
-      <AccountSection k={WORDS['soon']} className="ux-rows guide-area">
+      <AccountSection k={WORDS['soon']} className="ux-rows guide-area biz18-soon">
         <ul>
-          <li className="ux-row">
-            <div className="ux-row-link" aria-disabled="true">
-              <span className="ux-row-title">
-                <AccountWord k={WORDS['biz.invite']} />
-              </span>
-              <span className="ux-row-cell">
-                <AccountWord k={WORDS['biz.invite.note']} />
-              </span>
-              <span className="ux-badge">
-                <AccountWord k={WORDS['soon']} />
-              </span>
-            </div>
-          </li>
           <li className="ux-row">
             <div className="ux-row-link" aria-disabled="true">
               <span className="ux-row-title">

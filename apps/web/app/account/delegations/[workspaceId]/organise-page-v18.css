@@ -1,0 +1,5 @@
+/* The frame of the Organise pages in customer account v18: the title is for assistive technology only (the first run or
+   the room draws the visible heading), so the quiet title line takes no space above the context line. Tokens only. */
+.ux-page-heading > .move-greeting:has(> .sr-only:only-child) {
+  margin: 0;
+}

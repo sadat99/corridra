@@ -16,11 +16,22 @@ import {
   type FocusEvent,
   type PointerEvent,
   type ReactNode,
+  useSyncExternalStore,
 } from 'react';
 import { usePathname } from 'next/navigation';
 import { CorridraIcon } from '../corridra-icon';
 import { OperatorIcon } from '../operator-icon';
-import { customerGroupHere, newRequestHref } from '../../lib/ux/customer-navigation';
+import {
+  customerGroupHere,
+  customerV18Here,
+  newRequestFor,
+  newRequestHref,
+} from '../../lib/ux/customer-navigation';
+import {
+  readCustomerAccountV18,
+  readServerCustomerAccountV18,
+  subscribeCustomerNote,
+} from './customer-bar-store';
 import { groupsShownInJourney, type JourneyMode } from '../../lib/ux/journey-mode';
 import { JourneySwitch } from './journey-switch';
 import { useWorkspaces } from './customer-bar';
@@ -33,19 +44,28 @@ import {
 } from '../../lib/work-items/journey-counts';
 
 /**
- * New Request: a person with a workspace that is not archived goes to where requests are made, otherwise to the plan
- * page.
+ * New Request: a person with exactly one workspace that is not archived goes straight to its request page, one with
+ * several to where requests are made, and one with none to the plan page. With CORRIDRA_UX_ACCOUNT_V18 at "false",
+ * as before: any active workspace goes to where requests are made, none to the plan page.
  */
 export function NewRequestLink({ className = 'ux-rail-new' }: { className?: string }) {
   const pathname = usePathname() ?? '';
   const workspaces = useWorkspaces(pathname.startsWith('/account'));
+  const v18 = useSyncExternalStore(
+    subscribeCustomerNote,
+    readCustomerAccountV18,
+    readServerCustomerAccountV18,
+  );
+  const active = workspaces ? activeWorkspaces(workspaces) : [];
   return (
     <Link
       prefetch={false}
       className={className}
-      href={newRequestHref(!!workspaces && activeWorkspaces(workspaces).length > 0)}
+      href={v18 ? newRequestFor(active) : newRequestHref(active.length > 0)}
+      data-account={v18 ? 'v18' : undefined}
     >
-      <CorridraIcon name="draft" className="ux-rail-new-icon" />
+      {/* Customer account v18 (canvas artboard 1): the plus before the word; off, the draft mark as before. */}
+      <CorridraIcon name={v18 ? 'plus' : 'draft'} className="ux-rail-new-icon" />
       <span>New Request</span>
     </Link>
   );
@@ -231,12 +251,18 @@ export function CustomerSideNav({
   journeyCounts,
   journeyMode,
   groups,
+  business,
 }: {
   id: string;
   label: string;
   items: readonly CustomerSideItem[];
   current: string;
   journeys: readonly CustomerSideItem[];
+  /**
+   * Customer account v18 only: the Business group (My Businesses, Plan and Invoices). Given, the list is the v18 one:
+   * no Your Journeys and no Groups, and a page under Delegations or the Business group marks its own row.
+   */
+  business?: readonly CustomerSideItem[];
   /**
    * Journey modes (journey-mode.ts), given only while that switch is on: the Journey switcher is then the first
    * thing in the list and replaces Your Journeys, and Groups are drawn by `groupsShownInJourney`.
@@ -247,6 +273,18 @@ export function CustomerSideNav({
   groups: readonly CustomerSideItem[];
 }) {
   const pathname = usePathname() ?? '';
+  if (business)
+    return (
+      <V18SideNav
+        id={id}
+        label={label}
+        items={items}
+        current={customerV18Here(pathname) ?? current}
+        business={business}
+        journeyMode={journeyMode}
+        journeyCounts={journeyCounts}
+      />
+    );
   const groupHere = customerGroupHere(pathname);
   const here = groupHere && groups.some((item) => item.key === groupHere) ? groupHere : null;
   return (
@@ -278,6 +316,50 @@ export function CustomerSideNav({
       {!journeyMode || groupsShownInJourney(journeyMode, groupHere !== null) ? (
         <SideGroup id={`${id}-groups`} label="Groups" items={groups} here={here} />
       ) : null}
+    </nav>
+  );
+}
+
+/**
+ * Customer account v18 (canvas artboard 1): the five destinations, then the Business group. Your Journeys and Groups
+ * are not drawn (owner, 29 Nov 2026: "update the current site as per the redesign proposal 100% correctly"); their
+ * pages stay one tap away (Home and My Work filter by journey, Delegations opens Organise and Participate). With journey
+ * modes on, the Journey switcher stays first, as before.
+ */
+function V18SideNav({
+  id,
+  label,
+  items,
+  current,
+  business,
+  journeyMode,
+  journeyCounts,
+}: {
+  id: string;
+  label: string;
+  items: readonly CustomerSideItem[];
+  current: string;
+  business: readonly CustomerSideItem[];
+  journeyMode?: JourneyMode;
+  journeyCounts?: Promise<JourneyCounts | null>;
+}) {
+  return (
+    <nav
+      id={id}
+      tabIndex={-1}
+      className="ux-team-sidebar ux-leftnav-list ux-customer-nav"
+      aria-label={label}
+      data-account="v18"
+    >
+      {journeyMode ? <SwitchWithTip mode={journeyMode} counts={journeyCounts} /> : null}
+      <ul>
+        {items.map((item) => (
+          <li key={item.key}>
+            <SideLink item={item} current={item.key === current} />
+          </li>
+        ))}
+      </ul>
+      <SideGroup id={`${id}-business`} label="Business" items={business} here={current} />
     </nav>
   );
 }

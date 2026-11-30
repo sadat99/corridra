@@ -344,8 +344,13 @@ describe('the mount', () => {
     ]);
     const header = read('apps/web/components/ux/customer-header.tsx');
     expect(header.match(/<CustomerSearch \/>/g)).toHaveLength(1);
+    // Customer account v18 (canvas artboard 1) puts Acting for before Search; it draws nothing unless the page handed
+    // it the person's businesses, which happens only with v18 on, so with the switch at "false" Search is first again.
     expect(header).toMatch(
-      /<div className="ux-bar-tools">\s*<CustomerSearch \/>\s*<NewRequestLink/,
+      /<div className="ux-bar-tools">\s*(?:\{\/\*[\s\S]*?\*\/\}\s*)?<ActingForMenu \/>\s*<CustomerSearch \/>\s*<NewRequestLink/,
+    );
+    expect(read('apps/web/components/customer-shell.tsx')).toContain(
+      '{v18 ? <ActingFor /> : null}',
     );
     // The shared header never names it, so team and contributor markup cannot change.
     const shared = read('apps/web/components/ux/app-header.tsx');

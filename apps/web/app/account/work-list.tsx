@@ -19,6 +19,7 @@ import { formatDate } from '../../lib/ux/format';
 import { RowLink } from '../../components/ux/row-list';
 import { WorkFilterBar } from './work-filter';
 import { WorkRows } from './work-rows';
+import { WorkListV18 } from './work-list-v18';
 import './work-list.css';
 
 const here = (filter: WorkFilter) =>
@@ -194,6 +195,7 @@ export async function WorkList({
   rooms,
   framed,
   showAll,
+  v18,
 }: {
   subject: string;
   issuer: string;
@@ -201,7 +203,19 @@ export async function WorkList({
   rooms: boolean;
   framed?: boolean;
   showAll?: ReactNode;
+  /** Customer account v18: the canvas rows, with the business Acting for applied. Left out, the list is as it was. */
+  v18?: { business: { id: string; name: string } | null; workspacesHref: string };
 }) {
+  if (v18)
+    return (
+      <WorkListV18
+        list={await loadWorkItems(subject, issuer, { rooms })}
+        filter={filter}
+        showAll={showAll}
+        business={v18.business}
+        workspacesHref={v18.workspacesHref}
+      />
+    );
   return (
     <WorkListView
       list={await loadWorkItems(subject, issuer, { rooms })}
