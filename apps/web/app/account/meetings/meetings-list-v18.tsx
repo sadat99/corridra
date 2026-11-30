@@ -3,7 +3,7 @@
 // meeting a row with its name, a second line (journey, reference, request, business), its time and place and its state.
 // The words are the earlier page's own: "Time not confirmed yet" for a meeting with no time, and a changed meeting shows
 // no old time, place or status at all, only that its date changed. Read only: nothing here books, changes or answers a
-// meeting. The counts are the rows each filter shows. A long list (twelve meetings or more) keeps its page length by
+// meeting. The counts are the rows each filter shows. A long list (six meetings or more) keeps its page length by
 // showing the first row of an open list and the rest behind a button that carries their count, and by folding Done
 // meetings under a closed disclosure that carries theirs: no row is hidden without its number beside the control that
 // shows it. A closed disclosure costs no page length, so All draws every Done row inside it; the cap applies to a list
@@ -38,11 +38,14 @@ export const timeNotConfirmed = 'Time not confirmed yet';
 export const meetingInFilter = (show: Show, group: MeetingGroupKey) =>
   show === 'all' || (show === 'done') === (group === 'past');
 
-/** From this many meetings the list shows its first rows open and the rest behind a counted button. */
-export const meetingsFoldAt = 12;
+/**
+ * From this many meetings (owner, 30 Nov 2026: "start folding at 6 meetings") the list shows its first row open and
+ * the rest behind a counted button.
+ */
+export const meetingsFoldAt = 6;
 /**
  * The rows an open long list shows before its button: one. Set by measurement against the hard page-length budget
- * (tests/operator/w8-meetings.spec.ts, twelve long Chinese meetings): 3 is over at 390 and 2 over at 1440, 1 fits.
+ * (tests/operator/w8-meetings.spec.ts, long Chinese meetings, from 6 to 12 of them): with twelve, 3 is over at 390 and 2 over at 1440; 1 fits.
  */
 export const meetingsOpenRows = 1;
 
@@ -154,7 +157,7 @@ export function MeetingsListV18({
   const shown = inFilter(show);
   const upcoming = inFilter('upcoming');
   const done = inFilter('done');
-  // Twelve or more: Upcoming is its own open block with a count, and Done meetings sit under a closed disclosure.
+  // Six or more: Upcoming is its own open block with a count, and Done meetings sit under a closed disclosure.
   const long = rows.length >= meetingsFoldAt;
   return (
     <div className={long ? 'work18 work18-many' : 'work18'}>

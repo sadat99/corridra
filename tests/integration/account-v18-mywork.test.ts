@@ -395,9 +395,9 @@ describe('v18 My Work, Meetings', () => {
   });
 });
 
-// Twelve meetings or more (owner, 30 Nov 2026, "Upcoming open, Done collapsed"): Upcoming is an open block with its count,
-// Done sits under a closed disclosure with its count, and the first few rows show open with the rest behind a button that
-// carries their number. Eleven or fewer are the page as it was.
+// Six meetings or more (owner, 30 Nov 2026, "Upcoming open, Done collapsed" and "start folding at 6 meetings"): Upcoming is
+// an open block with its count, Done sits under a closed disclosure with its count, and the first row shows open with the
+// rest behind a button that carries their number. Five or fewer are the page as it was.
 describe('v18 My Work, Meetings, many meetings', () => {
   const meeting = (key: string, group: string, name = `Visit ${key}`) => ({
     card: card({ key, name }),
@@ -424,7 +424,7 @@ describe('v18 My Work, Meetings, many meetings', () => {
     const { meetingsFoldAt, meetingsOpenRows } = await load(
       'app/account/meetings/meetings-list-v18',
     );
-    expect(meetingsFoldAt).toBe(12);
+    expect(meetingsFoldAt).toBe(6);
     const html = await renderMany(many(9, 3));
     expect(html).toMatch(/All<span class="ux-segment-count"> 12<\/span>/);
     expect(html).toMatch(/Upcoming<span class="ux-segment-count"> 9<\/span>/);
@@ -455,13 +455,48 @@ describe('v18 My Work, Meetings, many meetings', () => {
     );
   });
 
-  it('is the page as it was for eleven meetings: every row, no heading, no disclosure and no button', async () => {
+  it('is the page as it was for five meetings: every row, no heading, no disclosure and no button', async () => {
+    for (const [upcoming, done] of [
+      [3, 2],
+      [5, 0],
+      [0, 5],
+    ] as const) {
+      const html = await renderMany(many(upcoming, done));
+      expect(rowCount(html)).toBe(5);
+      expect(html).not.toContain('<details');
+      expect(html).not.toContain('<h2');
+      expect(html).not.toContain('Show All');
+      expect(html).not.toContain('work18-more');
+      expect(html).not.toContain('work18-many');
+    }
+  });
+
+  it('folds from exactly six meetings: open Upcoming with its count and button, Done closed with every Done row', async () => {
+    const html = await renderMany(many(4, 2));
+    expect(html).toContain('class="work18 work18-many"');
+    expect(html).toMatch(/All<span class="ux-segment-count"> 6<\/span>/);
+    expect(html).toMatch(/Upcoming <span class="work18-count">4<\/span>/);
+    expect(html).toContain('Show All 4 Meetings');
+    expect(html).toMatch(/<details class="account-fold work18-done">/);
+    expect(html).toMatch(/Done <span class="work18-count">2<\/span>/);
+    expect(upcomingRowCount(html)).toBe(1);
+    expect(rowCount(html)).toBe(1 + 2);
+    // All upcoming: no Done meeting, so no disclosure at all.
+    const none = await renderMany(many(6, 0));
+    expect(none).toContain('Show All 6 Meetings');
+    expect(none).not.toContain('<details');
+    expect(rowCount(none)).toBe(1);
+  });
+
+  it('folds eleven meetings too, with the count of every hidden row on its control', async () => {
     const html = await renderMany(many(8, 3));
-    expect(rowCount(html)).toBe(11);
-    expect(html).not.toContain('<details');
-    expect(html).not.toContain('<h2');
-    expect(html).not.toContain('Show All');
-    expect(html).not.toContain('work18-more');
+    expect(html).toContain('class="work18 work18-many"');
+    expect(html).toContain('Show All 8 Meetings');
+    expect(html).toMatch(/<details class="account-fold work18-done">/);
+    expect(html).toMatch(/Done <span class="work18-count">3<\/span>/);
+    expect(upcomingRowCount(html)).toBe(1);
+    expect(rowCount(html)).toBe(1 + 3);
+    expect(html).not.toContain('Show All 3 Meetings');
   });
 
   it('never hides a row without its number: the button names the full count, and a mutant without it is caught', async () => {
@@ -530,7 +565,7 @@ describe('v18 My Work, Meetings, many meetings', () => {
     expect(css).toMatch(/\.work18 > \.work18-done \{\s*margin-block: 0;/);
     expect(css).toMatch(/\.work18\.work18-many \{\s*gap: var\(--space-3\);/);
     expect(await renderMany(many(9, 3))).toContain('class="work18 work18-many"');
-    expect(await renderMany(many(8, 3))).not.toContain('work18-many');
+    expect(await renderMany(many(3, 2))).not.toContain('work18-many');
   });
 
   it('has no forbidden word, no em dash and no text-transform in what it adds', async () => {

@@ -287,7 +287,7 @@
   outline-offset: 2px;
 }
 
-/* Twelve meetings or more: an open Upcoming block, then Done under a closed disclosure. Both carry their count. */
+/* Six meetings or more: an open Upcoming block, then Done under a closed disclosure. Both carry their count. */
 .work18.work18-many {
   gap: var(--space-3);
 }

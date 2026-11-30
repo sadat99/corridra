@@ -1079,8 +1079,8 @@ test.describe('the real page with customer account v18 on', () => {
       }
     });
 
-  // Twelve meetings or more (owner, 30 Nov 2026, "Upcoming open, Done collapsed"): the list shows its first rows open, a
-  // counted Show All button, and Done meetings under a closed disclosure. The hard limits hold with every state in that
+  // Six meetings or more (owner, 30 Nov 2026, "Upcoming open, Done collapsed" and "start folding at 6 meetings"): the list
+  // shows its first row open, a counted Show All button, and Done meetings under a closed disclosure. The hard limits hold with every state in that
   // initial many-meetings state; 320 and 768 are recorded, not limited. The cap (meetingsOpenRows) is set by these figures.
   const withMeetings = (state: RealPageState, over: Partial<RealPageState['meetings']>) => ({
     ...state,
@@ -1102,7 +1102,32 @@ test.describe('the real page with customer account v18 on', () => {
     });
   const openRows = (page: Page) =>
     page.getByRole('list', { name: 'Meetings and visits' }).getByRole('listitem');
+  // The first n of the twelve long Chinese meetings, for the sizes between the fold at six and twelve.
+  const firstRows = (state: RealPageState, count: number) =>
+    withMeetings(state, { rows: state.meetings.rows.slice(0, count) });
+  const sizedStates: [string, () => RealPageState][] = [6, 7, 9, 11].flatMap((count) => [
+    [
+      `${count} long Chinese meetings, all upcoming`,
+      () => firstRows(longChineseState(), count),
+    ] as [string, () => RealPageState],
+    [
+      `${count} long Chinese meetings, 3 of them done`,
+      () => withThreeDone(firstRows(longChineseState(), count)),
+    ] as [string, () => RealPageState],
+    [
+      `${count} long Chinese meetings, 3 of them done, with the cap, partial and not saved notices`,
+      () =>
+        withThreeDone(
+          withMeetings(firstRows(longChineseState(), count), {
+            capped: true,
+            partial: true,
+            notSaved: 2,
+          }),
+        ),
+    ] as [string, () => RealPageState],
+  ]);
   const manyStates: [string, () => RealPageState][] = [
+    ...sizedStates,
     ['12 long Chinese meetings, all upcoming', longChineseState],
     ['12 long Chinese meetings, 9 upcoming and 3 done', () => withThreeDone(longChineseState())],
     [
@@ -1225,7 +1250,7 @@ test.describe('the real page with customer account v18 on', () => {
     await expect(page.getByRole('button', { name: /Show All/ })).toHaveCount(cap < 3 ? 1 : 0);
   });
 
-  test('says "No upcoming meetings." and opens Done when every one of twelve meetings is over', async ({
+  test('says "No upcoming meetings." and opens Done when every one of six meetings is over', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
@@ -1233,7 +1258,7 @@ test.describe('the real page with customer account v18 on', () => {
     await openOn(
       page,
       withMeetings(state, {
-        rows: state.meetings.rows.map((row, n) => ({
+        rows: state.meetings.rows.slice(0, 6).map((row, n) => ({
           ...(row as object),
           startsAt: `2020-03-${10 + n}T04:00:00Z`,
           endsAt: `2020-03-${10 + n}T06:00:00Z`,
@@ -1245,13 +1270,13 @@ test.describe('the real page with customer account v18 on', () => {
     await expect(page.locator('details.work18-done')).toHaveAttribute('open', '');
   });
 
-  test('fewer than twelve meetings are the list as it was, with every row and no button or disclosure', async ({
+  test('fewer than six meetings are the list as it was, with every row and no button or disclosure', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const state = longChineseState();
-    await openOn(page, withMeetings(state, { rows: state.meetings.rows.slice(0, 11) }));
-    await expect(openRows(page)).toHaveCount(11);
+    await openOn(page, withMeetings(state, { rows: state.meetings.rows.slice(0, 5) }));
+    await expect(openRows(page)).toHaveCount(5);
     await expect(page.getByRole('button', { name: /Show All/ })).toHaveCount(0);
     await expect(page.locator('details.work18-done')).toHaveCount(0);
   });
