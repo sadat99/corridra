@@ -169,7 +169,11 @@ export function CompanyTableV18({
           const trust = companyTrustLabel(first.verification);
           return (
             <tr key={company.id}>
-              <th scope="row">{company.contexts[0]!.company}</th>
+              <th scope="row">
+                <a className="text-link ux-co-name" href={'/account/companies/' + company.id}>
+                  {company.contexts[0]!.company}
+                </a>
+              </th>
               <td data-label="Role" lang="en">
                 {companyRoleText(companyRoles(company.contexts))}
               </td>

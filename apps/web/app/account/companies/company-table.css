@@ -136,3 +136,12 @@ section[aria-label='Your approved company portfolio'] > label.field {
     gap: var(--space-1);
   }
 }
+
+/* The company's name is the one link to its page (a 44 px target on every width). */
+.ux-co-table-v18 .ux-co-name {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-block: 0;
+  overflow-wrap: anywhere;
+}

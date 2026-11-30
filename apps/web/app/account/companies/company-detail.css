@@ -1,0 +1,79 @@
+/* The company page (customer account v18): one card with the facts of one approved company. Tokens only. The frame
+   draws no heading here: the company's own name is the page's one h1, drawn by the page body. */
+.ux-page-heading:has(> .move-greeting:empty) {
+  display: none;
+}
+.co18 {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  container: co18 / inline-size;
+}
+.co18 > * {
+  margin: 0;
+}
+.co18-title {
+  color: var(--brand-deep);
+  font-family: var(--serif);
+  font-size: var(--text-h1);
+  font-weight: 500;
+  line-height: var(--leading-heading);
+  overflow-wrap: anywhere;
+}
+.co18-note {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+.co18-card {
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  box-shadow: var(--shadow-1);
+}
+.co18-facts {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+}
+.co18-fact {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.co18-fact > dt {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+.co18-fact > dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.co18-fact > dd p {
+  margin: 0 0 var(--space-1);
+}
+.co18-sources {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.co18-help {
+  margin: var(--space-4) 0 0;
+}
+@media (min-width: 48rem) {
+  .co18-card {
+    padding: var(--space-6);
+  }
+}
+@container co18 (min-width: 40rem) {
+  .co18-fact {
+    grid-template-columns: 11rem minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+}
