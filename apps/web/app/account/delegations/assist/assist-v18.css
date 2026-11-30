@@ -21,7 +21,8 @@
   border-color: var(--brand);
   box-shadow: none;
 }
-.assist18-h2 {
+.assist18-h2,
+.ux-customer :is(section, article, aside):not(.guide-band) .assist18-h2 {
   margin: 0;
   color: var(--text-2);
   font-family: var(--font-mono);

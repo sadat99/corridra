@@ -116,7 +116,8 @@
   color: var(--text-2);
   font-size: var(--text-sm);
 }
-.org18-label {
+.org18-label,
+.ux-customer :is(section, article, aside):not(.guide-band) .org18-label {
   margin: 0;
   color: var(--text-2);
   font-family: var(--font-mono);

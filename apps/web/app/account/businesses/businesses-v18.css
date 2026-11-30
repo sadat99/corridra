@@ -110,7 +110,8 @@
   background: var(--surface-1);
   box-shadow: var(--shadow-1);
 }
-.biz18-card h2 {
+.biz18-card h2,
+.ux-customer .biz18-card:not(.guide-band) h2 {
   margin: 0;
   color: var(--text-2);
   font-family: var(--font-mono);
@@ -155,7 +156,8 @@
   background: var(--surface-1);
   box-shadow: var(--shadow-1);
 }
-.biz18-intro h2 {
+.biz18-intro h2,
+.ux-customer .biz18-intro:not(.guide-band) h2 {
   margin: 0;
   color: var(--text-2);
   font-family: var(--font-mono);

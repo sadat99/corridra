@@ -67,7 +67,8 @@
   display: grid;
   gap: var(--space-3);
 }
-.work18-h2 {
+.work18-h2,
+.ux-customer :is(section, article, aside):not(.guide-band) .work18-h2 {
   margin: 0;
   color: var(--text-2);
   font-family: var(--font-mono);

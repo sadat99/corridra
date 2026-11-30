@@ -1154,6 +1154,60 @@ test.describe('customer account v18', () => {
     await expect(tab(page, 'Overview')).toHaveAttribute('aria-selected', 'true');
   });
 
+  // The real page's main element carries ux-customer, which brings the customer card heading rule (18 px titles); the fixture's
+  // shell does not, so the class is put on it here and the labels are measured against that rule.
+  const asCustomerPage = (page: Page) =>
+    page.evaluate(() => document.querySelector('main')?.classList.add('ux-customer'));
+  const tokenValue = (page: Page, property: string, value: string) =>
+    page.evaluate(
+      ([name, tokenText]) => {
+        const probe = document.createElement('i');
+        probe.style.setProperty(name!, tokenText!);
+        document.body.append(probe);
+        const resolved = getComputedStyle(probe).getPropertyValue(name!);
+        probe.remove();
+        return resolved;
+      },
+      [property, value],
+    );
+
+  for (const width of [1440, 320]) {
+    test(`the Details cards take the label style on one line at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, { accountV18: true }, { body: detail() });
+      await asCustomerPage(page);
+      await tab(page, 'Details and changes').click();
+      const labels = page.locator('.room18-card h3');
+      await expect(labels).toHaveText(['Your answers · as sent', 'History']);
+      const mono = await tokenValue(page, 'font-family', 'var(--font-mono)');
+      const small = await tokenValue(page, 'font-size', 'var(--text-xs)');
+      const muted = await tokenValue(page, 'color', 'var(--text-2)');
+      for (const label of await labels.all()) {
+        const style = await label.evaluate((el) => {
+          const s = getComputedStyle(el);
+          return {
+            family: s.fontFamily,
+            size: s.fontSize,
+            weight: s.fontWeight,
+            transform: s.textTransform,
+            spacing: parseFloat(s.letterSpacing) / parseFloat(s.fontSize),
+            color: s.color,
+            height: el.getBoundingClientRect().height,
+          };
+        });
+        expect(style).toMatchObject({
+          family: mono,
+          size: small,
+          weight: '500',
+          transform: 'uppercase',
+          color: muted,
+        });
+        expect(style.spacing).toBeCloseTo(0.08, 2);
+        expect(style.height).toBeLessThanOrEqual(20);
+      }
+    });
+  }
+
   test('a selling request names its tab Buyers', async ({ page }) => {
     await open(
       page,

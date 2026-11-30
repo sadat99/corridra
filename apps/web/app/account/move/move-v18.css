@@ -24,7 +24,10 @@
   gap: var(--space-4);
   min-width: 0;
 }
-.move18-h2 {
+/* Section labels: the raised twin selector (0,3,1) beats the customer card heading rule in globals.css (0,2,2), which would
+   otherwise draw them as 18 px titles. */
+.move18-h2,
+.ux-customer :is(section, article, aside):not(.guide-band) .move18-h2 {
   margin: 0;
   color: var(--text-2);
   font-family: var(--font-mono);
