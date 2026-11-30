@@ -80,7 +80,8 @@ const places: Record<DeskPlaceId, { title?: string; purpose: string }> = {
   },
   'workspace-commercial': {
     title: 'Money',
-    purpose: 'Opportunities, overdue follow-ups and outcomes for each mission, in exact amounts.',
+    purpose:
+      'Opportunities, overdue follow-ups, outcomes, plans, invoices and payments, in exact amounts.',
   },
   'workspace-delivery': {
     title: 'Reports',
