@@ -1,5 +1,5 @@
-import { realCustomerInput } from '@corridra/domain/customer-input-mode';
 import { foundations } from '../../../lib/foundations';
+import { markedBusinessName } from '../../../lib/business-name-mark';
 
 /**
  * The name of one business for the Plan and Invoices helper line (customer account v18), read for this person from the
@@ -19,10 +19,7 @@ export async function billingBusinessName(
       (row) => row.id === workspaceId,
     );
     if (!business) return null;
-    // CQ-56: a made-up example business says so in a live account, as the business list does.
-    return realCustomerInput() && business.synthetic && !business.name.includes('(madeup)')
-      ? business.name + ' (madeup)'
-      : business.name;
+    return markedBusinessName(business.name, business.synthetic);
   } catch {
     return null;
   }

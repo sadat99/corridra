@@ -1,6 +1,7 @@
 import 'server-only';
 import { cache } from 'react';
 import { foundations } from './foundations';
+import { markedBusinessName } from './business-name-mark';
 import { activeWorkspaces } from './workspace-choice';
 
 export type ActingForChoice = { id: string; name: string; role: 'owner' | 'admin' | 'member' };
@@ -20,7 +21,11 @@ async function readActingForWorkspaces(): Promise<ActingForChoice[]> {
   try {
     await services.ready;
     const rows = await services.customerWorkspaces.list();
-    return activeWorkspaces(rows).map((w) => ({ id: w.id, name: w.name, role: w.role }));
+    return activeWorkspaces(rows).map((w) => ({
+      id: w.id,
+      name: markedBusinessName(w.name, w.synthetic),
+      role: w.role,
+    }));
   } catch {
     return [];
   }

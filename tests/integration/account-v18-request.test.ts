@@ -24,6 +24,7 @@ const source = (path: string) => readFileSync(resolve('apps/web', path), 'utf8')
 
 const business = '11111111-1111-4111-8111-111111111111';
 let user: Record<string, unknown> = {};
+let synthetic = true;
 
 vi.mock('next/link', () => ({
   default: ({
@@ -60,11 +61,12 @@ vi.mock('../../apps/web/lib/foundations', () => ({
     customerRequests: { list: async () => ({ requests: [] }) },
     customerWorkspaces: {
       list: async () => [
-        { id: business, name: 'Atelier Rahman', role: 'owner', synthetic: true, archived: false },
+        { id: business, name: 'Atelier Rahman', role: 'owner', synthetic, archived: false },
       ],
     },
   }),
 }));
+vi.mock('server-only', () => ({}));
 vi.mock('../../apps/web/components/workspace-shell', () => ({
   WorkspaceShell: ({ children }: { children: unknown }) => createElement('main', null, children),
 }));
@@ -82,6 +84,7 @@ const names = [
   'CORRIDRA_CUSTOMER_REQUESTS_ENABLED',
   'CORRIDRA_CUSTOMER_WORKSPACES_ENABLED',
   'CORRIDRA_UX_ACCOUNT_V18',
+  'CORRIDRA_REAL_USE_ENABLED',
   'VERCEL_ENV',
 ] as const;
 const saved = Object.fromEntries(names.map((name) => [name, process.env[name]]));
@@ -91,7 +94,9 @@ beforeEach(() => {
   process.env.CORRIDRA_CUSTOMER_WORKSPACES_ENABLED = 'true';
   delete process.env.CORRIDRA_UX_ACCOUNT_V18;
   delete process.env.VERCEL_ENV;
+  delete process.env.CORRIDRA_REAL_USE_ENABLED;
   user = { name: 'Amira Test', email: 'amira@example.invalid' };
+  synthetic = true;
 });
 afterEach(() => {
   for (const name of names)
@@ -146,6 +151,46 @@ describe('the "Sending for" card', () => {
     const html = await open();
     expectNoForbidden(html, ['You are'], seen);
     expect(html).toContain('On behalf of');
+  });
+
+  it('marks a made-up example business "(madeup)" in a live account, and leaves a real business and a sample account alone', async () => {
+    // A live account (real data) with a made-up example business: the card says so.
+    process.env.DATA_ENVIRONMENT = 'real';
+    process.env.CORRIDRA_REAL_USE_ENABLED = 'true';
+    expect(await open()).toContain(
+      'On behalf of <strong dir="auto">Atelier Rahman (madeup)</strong>',
+    );
+    // A real business is never marked.
+    synthetic = false;
+    const real = await open();
+    expect(real).toContain('On behalf of <strong dir="auto">Atelier Rahman</strong>');
+    expectNoForbidden(real, ['(madeup)'], seen);
+    // A sample account keeps the plain name: everything in it is a sample already.
+    synthetic = true;
+    process.env.DATA_ENVIRONMENT = 'synthetic';
+    delete process.env.CORRIDRA_REAL_USE_ENABLED;
+    expectNoForbidden(await open(), ['(madeup)'], seen);
+    // With the switch at "false" the page is as before, with no mark.
+    process.env.DATA_ENVIRONMENT = 'real';
+    process.env.CORRIDRA_REAL_USE_ENABLED = 'true';
+    process.env.CORRIDRA_UX_ACCOUNT_V18 = 'false';
+    expectNoForbidden(await open(), ['(madeup)'], seen);
+  });
+
+  it('the mark is added once, where the header list is produced, and never twice', async () => {
+    const { markedBusinessName } = await import('../../apps/web/lib/business-name-mark');
+    process.env.DATA_ENVIRONMENT = 'real';
+    process.env.CORRIDRA_REAL_USE_ENABLED = 'true';
+    expect(markedBusinessName('Atelier', true)).toBe('Atelier (madeup)');
+    expect(markedBusinessName('Atelier (madeup)', true)).toBe('Atelier (madeup)');
+    expect(markedBusinessName('Atelier', false)).toBe('Atelier');
+    expect(markedBusinessName('Atelier', undefined)).toBe('Atelier');
+    // The header list carries the same mark, so the header, the card and the form name the business alike.
+    const { actingForWorkspaces } = await import('../../apps/web/lib/acting-for-workspaces');
+    synthetic = true;
+    expect((await actingForWorkspaces()).map((w) => w.name)).toEqual(['Atelier Rahman (madeup)']);
+    synthetic = false;
+    expect((await actingForWorkspaces()).map((w) => w.name)).toEqual(['Atelier Rahman']);
   });
 
   it('Change opens the one Acting for menu of the header and draws no second menu', () => {

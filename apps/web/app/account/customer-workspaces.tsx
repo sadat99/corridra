@@ -20,6 +20,7 @@ import {
   ProfileCard,
   type BusinessRowView,
 } from './businesses/business-list-v18';
+import { markedBusinessName } from '../../lib/business-name-mark';
 import { useBusinessProfiles } from './businesses/business-profiles';
 import './workspace-table.css';
 
@@ -478,12 +479,7 @@ export function CustomerWorkspaces({
         const { archived, menu } = rowActions(row);
         return {
           id: row.id,
-          // CQ-56: a made-up example business says so in a live account, as the table did.
-          name:
-            row.name +
-            (realCustomerInput() && row.synthetic && !row.name.includes('(madeup)')
-              ? ' (madeup)'
-              : ''),
+          name: markedBusinessName(row.name, row.synthetic),
           role: row.role,
           archived,
           profile: profiles[row.id] ?? null,

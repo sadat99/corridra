@@ -9,6 +9,7 @@ import { readNeonAuthConfig } from '@corridra/config';
 import { neonAuth } from '../../../../lib/neon-auth';
 import { foundations } from '../../../../lib/foundations';
 import { PrivateRequestIntake } from '../private-request-intake';
+import { markedBusinessName } from '../../../../lib/business-name-mark';
 import { uxSwitchOn } from '../../../../lib/ux-switches';
 import { SendingFor } from './sending-for';
 export const dynamic = 'force-dynamic';
@@ -73,7 +74,10 @@ export default async function Page({ params }: { params: Promise<{ workspaceId: 
         href: '/account/businesses',
         label: 'Return to My Businesses',
       });
-    name = selected.name;
+    // Customer account v18: a made-up example business says so in a live account, in the header, the card and the form.
+    name = uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18')
+      ? markedBusinessName(selected.name, selected.synthetic)
+      : selected.name;
     realMode = selected.synthetic === false;
   } catch {
     return unavailable(
