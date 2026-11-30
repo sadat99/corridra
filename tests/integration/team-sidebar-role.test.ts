@@ -36,7 +36,8 @@ describe('team sidebar sections while the role is unknown', () => {
     const TeamSidebar = await load();
     const html = renderToStaticMarkup(createElement(TeamSidebar, { urls: true, ownerPage: true }));
     // Four rows: Today, Commercial Work (Missions), Network (Companies) and Business (its landing).
-    for (const word of ['missions', 'research', 'business']) expect(link(html, word), word).toBe(true);
+    for (const word of ['missions', 'research', 'business'])
+      expect(link(html, word), word).toBe(true);
     expect(html).not.toContain('Admin');
     // The Authenticator is in the avatar menu for every role, the unknown one included.
     expect(teamAccountLinks(null, true).map((l) => l.id)).toContain('workspace-authenticator');
@@ -135,8 +136,9 @@ describe('team pages that do not mount the workspace publish the role from the s
     const { TeamSecondLevel } = await import(/* @vite-ignore */ secondPath);
     // The sidebar and the row under the page title are what a person sees on a page.
     return (
-      renderToStaticMarkup(createElement(TeamSidebar, { urls: true, ownerPage: true, ...sidebar })) +
-      renderToStaticMarkup(createElement(TeamSecondLevel, { urls: true, ownerPage: true }))
+      renderToStaticMarkup(
+        createElement(TeamSidebar, { urls: true, ownerPage: true, ...sidebar }),
+      ) + renderToStaticMarkup(createElement(TeamSecondLevel, { urls: true, ownerPage: true }))
     );
   };
   test('every role sees the Business row once the publisher ran; Delegations only for an owner or admin', async () => {
