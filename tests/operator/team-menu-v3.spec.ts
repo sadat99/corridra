@@ -80,9 +80,8 @@ test('Today, four headed groups and All Tools: every item one plain link, no exp
   expect(await href('Missions')).toBe(`/operator/missions${w}`);
   expect(await href('Meetings')).toBe(`/operator/meetings${w}`);
   expect(await href('Inbox')).toBe(`/operator/inbox${w}`);
-  expect(await href('Programmes')).toBe(
-    `/operator/inbox?workspace=${fixtureTenant}&tab=applications`,
-  );
+  // Guardian G78, option B: Programmes opens the Delegations overview.
+  expect(await href('Programmes')).toBe(`/operator/delegations${w}`);
   expect(await href('Companies')).toBe(`/operator/research${w}`);
   expect(await href('Helpers')).toBe(`/operator/network${w}`);
   expect(await href('Supply')).toBe(`/operator/supply${w}`);
@@ -191,6 +190,14 @@ test('the lit item follows the address: a segment lights its item, a queue tab l
   expect(await lit('/operator/inbox?tab=erasure')).toEqual(['Inbox', 'page']);
   expect(await lit('/operator/inbox?tab=services')).toEqual(['Inbox', 'page']);
   expect(await lit('/operator/inbox?tab=applications')).toEqual(['Programmes', 'page']);
+  expect(await lit('/operator/delegations')).toEqual(['Programmes', 'page']);
+  expect(await lit('/operator/delegations/corridra/0f8fad5b-d9cb-469f-a165-70867728950e')).toEqual([
+    'Programmes',
+    'true',
+  ]);
+  expect(
+    await lit('/operator/delegations/independent/0f8fad5b-d9cb-469f-a165-70867728950e'),
+  ).toEqual(['Programmes', 'true']);
   expect(await lit('/operator/invoice-issuer')).toEqual(['Money', 'true']);
   expect(await lit('/operator/all-tools')).toEqual(['All Tools', 'page']);
   // An old address of a queue inside Settings still lights Inbox (the workspace sends it on to the Inbox page).

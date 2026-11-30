@@ -39,6 +39,10 @@ function placeOf(href: string): string {
   if (first === 'inbox') return tab ? 'inbox:' + tab : 'inbox';
   if (['owner', 'supply', 'invoice-issuer', 'problem-reports', 'all-tools'].includes(first))
     return first;
+  // The Delegations overview (the Programmes row since Guardian G78, option B). The one place on it that menu v3
+  // reached is the applications list its Applications view links to; the overview and programme pages themselves are
+  // new work (inventory rows S06-01 and S07-01, still counted as missing), so they add no place to this baseline.
+  if (url.pathname === '/operator/delegations') return 'inbox:applications';
   throw new Error('unclassified address ' + href);
 }
 

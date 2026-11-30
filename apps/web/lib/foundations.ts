@@ -168,6 +168,7 @@ import {
 } from '@corridra/auth/customer-specification-confirmation';
 import { CustomerBookService, customerBooksEnabled } from '@corridra/auth/customer-books';
 import { HelperInterestService } from '@corridra/auth/helper-interest';
+import { StaffProgrammeDesk } from '@corridra/auth/staff-programme-desk';
 import {
   CustomerProgrammePublicationService,
   ProgrammePageReader,
@@ -661,6 +662,7 @@ function createServices() {
     problemReportsOffered: () => problemReportsOffered(runtimePool),
     staffProblemReports: new StaffProblemReports(runtimePool),
     staffProgrammeApplications: new StaffProgrammeApplications(runtimePool),
+    staffProgrammeDesk: new StaffProgrammeDesk(runtimePool),
     helperInterest: new HelperInterestService(runtimePool, config.AUTH_SECRET),
     customerAccountLifecycle: new CustomerAccountLifecycleService(
       runtimePool,

@@ -59,6 +59,8 @@ import { migrateOperatorAssignment } from '../packages/db/src/operator-assignmen
 import { configureSourcingWorkflow } from '../packages/auth/src/sourcing-workflow-configuration';
 import { migrateSupplySources } from '../packages/db/src/supply-source-migrate';
 import { migrateHelperInterest } from '../packages/db/src/helper-interest-migrate';
+// Option D lane 3 (ADR-095): the staff Delegations desk read.
+import { migrateOperatorDelegations } from '../packages/db/src/operator-delegations-migrate';
 import { migrateCustomerPersonalProfiles } from '../packages/db/src/customer-personal-profile-migrate';
 import { migrateCustomerProfilePictures } from '../packages/db/src/customer-profile-picture-migrate';
 import {
@@ -139,6 +141,8 @@ const v = z
     PROBLEM_REPORTS_ACTION: z.enum(['unchanged', 'install']).default('unchanged'),
     PROGRAMME_PAGES_ACTION: z.enum(['unchanged', 'install']).default('unchanged'),
     HELPER_INTEREST_ACTION: z.enum(['unchanged', 'install']).default('unchanged'),
+    // Option D lane 3 (ADR-095): the staff Delegations desk read. Install only; there is no control and no switch.
+    OPERATOR_DELEGATIONS_ACTION: z.enum(['unchanged', 'install']).default('unchanged'),
     PROGRAMME_ERASURE_ACTION: z.enum(['unchanged', 'install']).default('unchanged'),
     PERSONAL_PROFILE_ACTION: z.enum(['unchanged', 'install']).default('unchanged'),
     PROFILE_PICTURE_ACTION: z.enum(['unchanged', 'install']).default('unchanged'),
@@ -353,6 +357,9 @@ if (v.PROGRAMME_PAGES_ACTION !== 'unchanged' && !apply)
   throw new Error('Programme page installation requires INSTALL_APPLY=yes');
 if (v.HELPER_INTEREST_ACTION !== 'unchanged' && !apply)
   throw new Error('Helper interest installation requires INSTALL_APPLY=yes');
+// Option D lane 3 (ADR-095).
+if (v.OPERATOR_DELEGATIONS_ACTION !== 'unchanged' && !apply)
+  throw new Error('Delegations desk installation requires INSTALL_APPLY=yes');
 if (v.PROGRAMME_ERASURE_ACTION !== 'unchanged' && !apply)
   throw new Error('Programme words erasure installation requires INSTALL_APPLY=yes');
 if (v.PERSONAL_PROFILE_ACTION !== 'unchanged' && !apply)
@@ -423,6 +430,7 @@ const registries = [
   'ai_model_policy_real_migrations',
   'supply_source_migrations',
   'helper_interest_migrations',
+  'operator_delegations_migrations',
   'customer_migrations',
   'customer_commercial_migrations',
   'customer_company_migrations',
@@ -828,6 +836,14 @@ try {
       console.log(
         'Helper interest register installed or already current (application switches unchanged)',
       );
+    }
+    // Option D lane 3 (ADR-095 section 1): the staff Delegations desk read is never part of the base run. Installing it adds
+    // two read functions and writes no row; nothing changes for anyone until the Delegations page reads it. It installs no
+    // other module and refuses, naming the step, unless the programme pages module is installed first. Reached only through
+    // field_modules_action=operator_delegations, and only on the owner's word.
+    if (v.OPERATOR_DELEGATIONS_ACTION === 'install') {
+      await migrateOperatorDelegations(pool);
+      console.log('Delegations desk read installed or already current (writes no row)');
     }
     // Redaction of the applicant's and participant's words under an erasure request (privacy). Never part of the base run. It
     // installs the account lifecycle, programme pages and participant label modules it depends on, controls left as they were.

@@ -7,7 +7,10 @@ import { workspaceSections } from '../workspace-navigation';
 import { teamSectionHref, workspaceQuery } from './shells';
 
 type SectionId = (typeof workspaceSections)[number]['id'];
-/** A team page that is not one of the seventeen places and has its own address: the Inbox and the Supply pages. */
+/**
+ * A team page that is not one of the seventeen places and has its own address: the Inbox, All Tools, the Supply
+ * pages and the Delegations pages (a programme page is reached from the Delegations overview).
+ */
 export const deskOwnPages = {
   inbox: '/operator/inbox',
   'all-tools': '/operator/all-tools',
@@ -15,6 +18,8 @@ export const deskOwnPages = {
   'supply-dnc': '/operator/supply/do-not-contact',
   'supply-mission': '/operator/supply',
   'supply-candidate': '/operator/supply',
+  delegations: '/operator/delegations',
+  'delegation-programme': '/operator/delegations',
 } as const;
 export type DeskOwnPageId = keyof typeof deskOwnPages;
 /** A place of the team desk: the workspace home, a workspace section, the owner page or a page of its own. */
@@ -134,6 +139,16 @@ const places: Record<DeskPlaceId, { title?: string; purpose: string }> = {
   'supply-candidate': {
     title: 'Candidate',
     purpose: 'One candidate company with its source, its review and its match.',
+  },
+  delegations: {
+    title: 'Delegations',
+    purpose:
+      "Programmes Corridra runs and the independent organisers' public programmes, read only.",
+  },
+  'delegation-programme': {
+    title: 'Programme',
+    purpose:
+      "Programmes Corridra runs and the independent organisers' public programmes, read only.",
   },
 };
 
