@@ -20,6 +20,7 @@ import {
 import { CountryOptions } from '../country-options';
 import { useOperatorFlags } from '../operator-flags';
 import { OrganisationPicker } from './organisation-picker';
+import './supply-tabrow.css';
 import {
   DeniedNote,
   Loading,
@@ -318,7 +319,8 @@ export function DncPanel({ tenant, role }: { tenant: string; role: string }) {
   const current = rows.filter((row) => row.current);
   return (
     <section className="supply-flow" aria-labelledby="dnc-heading">
-      <SupplyTabRow tenant={tenant} />
+      {/* OV3-26, team desk only: the same four entries as the hub's row. The desk-off page is as it was. */}
+      {deskV41 ? <SupplyTabRow tenant={tenant} /> : null}
       <h2 id="dnc-heading" className="sr-only">
         Blocked companies
       </h2>
