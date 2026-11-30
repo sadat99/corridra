@@ -2,7 +2,7 @@
 // The three Today views (Option D, S01): My Work, Team Operations and Business Overview. They read one route,
 // /api/team-today, which composes the reads the workspace already has. Nothing here decides access or counts
 // anything itself: a source that could not be read is shown as "Not available" with its reason, never as 0.
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import type {
   Count,
   SourceName,
@@ -15,11 +15,26 @@ import type {
 import { SegmentedFilter } from '../../components/ux/segmented-filter';
 import { RowLink, RowList } from '../../components/ux/row-list';
 import { StatusChip } from '../../components/ux/status-chip';
+import { formatMoney, currency } from '@corridra/domain/opportunities';
 import { formatDate } from '../../lib/ux/format';
 import { w, type Lane2Key } from '../../lib/i18n/ws/ws-lane2';
 import { DeskFold } from './today-desk-parts';
-import { stageLabel } from './[section]/[missionId]/mission-labels';
-import { BulkAssign, fill } from './team-assignment';
+import { missionHref, stageLabel } from './[section]/[missionId]/mission-labels';
+import { TodayViewLinks } from './today-view-links';
+import {
+  corridraKinds,
+  moneyLines,
+  tradeKinds,
+  type MoneyLine,
+  type TodayMoney,
+} from './today-money';
+import './today-views.css';
+
+/** The Today answer as the route gives it: the count answer, and for an owner or admin the money of the same dashboard read. */
+export type TodayAnswer = TeamTodayAnswer & { money?: TodayMoney };
+
+const fill = (key: Lane2Key, parts: Record<string, string | number>) =>
+  w(key).replace(/\{(\w+)\}/g, (_, name: string) => String(parts[name] ?? ''));
 
 const VIEW_PARAM = 'view';
 const views: TodayView[] = ['my', 'team', 'business'];
@@ -29,19 +44,21 @@ export function viewFromAddress(): TodayView | null {
   const value = new URLSearchParams(window.location.search).get(VIEW_PARAM);
   return views.find((v) => v === value) ?? null;
 }
-/** Keeps the view in the address without adding a history entry. */
-export function keepViewInAddress(view: TodayView, fallback: TodayView) {
+/**
+ * Puts the view in the address and adds a history entry, so Back returns to the view before. The view is always named
+ * (`?view=`), so a reload and a copied address keep it; every other word in the address and the # part stay.
+ */
+export function showViewInAddress(view: TodayView) {
   const params = new URLSearchParams(window.location.search);
-  if (view === fallback) params.delete(VIEW_PARAM);
-  else params.set(VIEW_PARAM, view);
-  const text = params.toString();
-  window.history.replaceState(
+  params.set(VIEW_PARAM, view);
+  window.history.pushState(
     window.history.state,
     '',
-    `${window.location.pathname}${text ? `?${text}` : ''}${window.location.hash}`,
+    `${window.location.pathname}?${params.toString()}${window.location.hash}`,
   );
 }
 
+/** The three pills. A plain click switches without a page load; a polite line says which view is showing. */
 export function TodayViewSwitch({
   view,
   onChange,
@@ -49,24 +66,45 @@ export function TodayViewSwitch({
   view: TodayView;
   onChange: (view: TodayView) => void;
 }) {
+  const [said, setSaid] = useState('');
   return (
-    <SegmentedFilter<TodayView>
-      label={w('ws2.today.views')}
-      value={view}
-      onChange={onChange}
-      options={views.map((v) => ({ value: v, label: w(`ws2.today.view.${v}` as Lane2Key) }))}
-    />
+    <>
+      <TodayViewLinks
+        label={w('ws2.today.views')}
+        current={view}
+        views={views.map((v) => ({ view: v, label: w(`ws2.today.view.${v}` as Lane2Key) }))}
+        onSelect={(next) => {
+          showViewInAddress(next);
+          onChange(next);
+          setSaid(`Showing ${w(`ws2.today.view.${next}` as Lane2Key)}.`);
+        }}
+      />
+      <p className="sr-only" role="status" aria-live="polite" lang="en">
+        {said}
+      </p>
+    </>
   );
 }
 
 const reasonWords = (reason: UnavailableReason) => w(`ws2.today.reason.${reason}` as Lane2Key);
 
-function CountTile({ name, count, href }: { name: Lane2Key; count: Count; href?: string }) {
+function CountTile({
+  name,
+  count,
+  href,
+  label,
+}: {
+  name: Lane2Key;
+  count: Count;
+  href?: string;
+  /** Words that replace the catalogue name (an inline English literal; no catalogue key changes). */
+  label?: string;
+}) {
   const body = (
     <>
       <strong>{count.n === null ? w('ws2.today.unavailable') : count.n}</strong>
       <span>
-        {w(name)}
+        {label ?? w(name)}
         {count.n === null ? ` (${reasonWords(count.reason)})` : null}
       </span>
     </>
@@ -152,7 +190,7 @@ function Groups({
   sectionLink,
   reviewFirst,
 }: {
-  answer: TeamTodayAnswer;
+  answer: TodayAnswer;
   groups: TodayGroups;
   sectionLink: (id: string) => string;
   reviewFirst: boolean;
@@ -220,32 +258,27 @@ function Groups({
 }
 
 /**
- * Team Operations: the missions read that have no eligible owner or still have the intake owner, and, for an owner or
- * admin (the role the server returned), Assign Missions with one result per mission. Never a count of its own: the
- * whole-team figure is the "Intake owner, never assigned" tile, read by the server.
+ * Team Operations: the missions read that have no eligible owner or still have the intake owner, as a read-only list
+ * of links. Each row opens the mission room, where Change Owner and Next Action is. Nothing is changed from here (no
+ * bulk assignment: the team assignment function stays dormant). Never a count of its own: the whole-team figure is
+ * the "Intake owner, never assigned" tile, read by the server.
  */
 function AssignmentExceptions({
   tenant,
   answer,
   groups,
-  onAssigned,
 }: {
   tenant: string;
-  answer: TeamTodayAnswer;
+  answer: TodayAnswer;
   groups: TodayGroups;
-  onAssigned: () => void;
 }) {
   const source = answer.sources.assignment;
-  const exceptions = new Map<string, TodayItem & { version: number }>();
+  const exceptions = new Map<string, TodayItem>();
+  // An intake-owner placeholder counts as unassigned (OV3-10): flags are independent, a mission may carry either.
   for (const item of [...groups.needsAction, ...groups.waiting, ...groups.upcoming])
-    if (
-      item.kind === 'mission' &&
-      item.version !== null &&
-      (item.flags.unassigned || item.flags.placeholder === true)
-    )
-      exceptions.set(item.recordId, { ...item, version: item.version });
+    if (item.kind === 'mission' && (item.flags.unassigned || item.flags.placeholder === true))
+      exceptions.set(item.recordId, item);
   const listed = [...exceptions.values()];
-  const lead = answer.role === 'owner' || answer.role === 'admin';
   // With the module unavailable only "no eligible owner" can be told; the summary says so and never "Not available"
   // above a list it is showing.
   const summary =
@@ -270,27 +303,14 @@ function AssignmentExceptions({
         <ul className="ux-assign-exceptions" data-testid="assignment-exceptions">
           {listed.map((item) => (
             <li key={item.recordId}>
-              {item.title}: {item.ownerDisplay ?? w('ws2.today.flag.unassigned')}
+              <a href={missionHref(item.recordId, tenant)}>{item.title}</a>:{' '}
+              {item.ownerDisplay ?? w('ws2.today.flag.unassigned')}
               {item.flags.placeholder ? ` (${w('ws2.today.flag.placeholder')})` : ''}
             </li>
           ))}
         </ul>
       ) : (
         source?.state === 'ok' && <p>{w('ws2.assign.exceptionsNone')}</p>
-      )}
-      {lead && listed.length > 0 && (
-        <BulkAssign
-          tenant={tenant}
-          preselect
-          owners={answer.owners ?? []}
-          candidates={listed.map((item) => ({
-            id: item.recordId,
-            version: item.version,
-            title: item.title,
-            owner: item.ownerDisplay,
-          }))}
-          onAssigned={onAssigned}
-        />
       )}
     </DeskFold>
   );
@@ -301,6 +321,85 @@ function withQuery(link: string, params: Record<string, string>) {
   if (link.startsWith('#')) return link;
   const [path, hash = ''] = link.split('#');
   return `${path}${path!.includes('?') ? '&' : '?'}${new URLSearchParams(params)}${hash ? `#${hash}` : ''}`;
+}
+
+function figureText(minor: string, code: string) {
+  const known = currency.safeParse(code);
+  return known.success ? formatMoney(minor, known.data) : `${code} ${minor} minor units`;
+}
+
+function MoneyGroup({
+  group,
+  title,
+  lead,
+  lines,
+  empty,
+  children,
+}: {
+  group: string;
+  title: string;
+  lead: string;
+  lines: MoneyLine[];
+  empty: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="ux-today-money-group" data-group={group}>
+      <h5>{title}</h5>
+      <p>{lead}</p>
+      <div className="ux-money-figures" role="group" aria-label={title}>
+        {lines.length === 0 ? (
+          <p>{empty}</p>
+        ) : (
+          lines.map((line) => (
+            <dl key={line.currency} aria-label={`${line.currency} amounts`}>
+              {line.figures.map((figure) => (
+                <div key={figure.kind}>
+                  <dt>{figure.label}</dt>
+                  {figure.minor === null ? (
+                    <dd data-state="unrecorded">Not recorded</dd>
+                  ) : (
+                    <dd>{figureText(figure.minor, line.currency)}</dd>
+                  )}
+                </div>
+              ))}
+            </dl>
+          ))
+        )}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * Business Overview money (V3): what the existing dashboard read gives, one line per currency. Corridra's own fees
+ * are apart from the customers' trade, which is never Corridra revenue. Exact amounts; nothing is added across
+ * currencies and nothing is converted; a customer receipt is a report, never confirmed cash.
+ */
+function MoneyBlock({ money }: { money: TodayMoney }) {
+  return (
+    <div className="ux-today-money" lang="en">
+      <h4>Money, by currency</h4>
+      <MoneyGroup
+        group="corridra"
+        title="Corridra fees"
+        lead="What Corridra has earned, invoiced and collected as fees. Exact amounts, one currency at a time."
+        lines={moneyLines(money.corridra, corridraKinds)}
+        empty="No Corridra fee records yet. A missing record means unknown, not zero."
+      />
+      <MoneyGroup
+        group="trade"
+        title="Customers' trade"
+        lead="Customers' own contracts, invoices and receipts. These are never Corridra revenue."
+        lines={moneyLines(money.customerTrade, tradeKinds)}
+        empty="No customer trade records yet. A missing record means unknown, not zero."
+      >
+        <p>Reported receipts are not confirmed cash. Confirmed cash is in Money.</p>
+      </MoneyGroup>
+      <p>No total across currencies is shown.</p>
+    </div>
+  );
 }
 
 export function TodayViewBody({
@@ -317,7 +416,7 @@ export function TodayViewBody({
   role?: string;
 }) {
   const [scope, setScope] = useState<'mine' | 'all'>('mine');
-  const [answer, setAnswer] = useState<TeamTodayAnswer | null>(null);
+  const [answer, setAnswer] = useState<TodayAnswer | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [more, setMore] = useState<TodayGroups | null>(null);
@@ -328,7 +427,7 @@ export function TodayViewBody({
       if (after) query.set('after', after);
       const r = await fetch(`/api/team-today?${query}`, { signal, cache: 'no-store' });
       if (!r.ok) throw new Error('read');
-      return (await r.json()) as TeamTodayAnswer;
+      return (await r.json()) as TodayAnswer;
     },
     [tenant, view, scope],
   );
@@ -376,18 +475,25 @@ export function TodayViewBody({
       }
     : answer.groups;
   const counts = answer.counts;
-  const tile = (key: string, href?: string) =>
+  const tile = (key: string, href?: string, label?: string) =>
     counts[key] ? (
       <CountTile
         key={key}
         name={`ws2.today.count.${key}` as Lane2Key}
         count={counts[key]!}
         href={href}
+        label={label}
       />
     ) : null;
   const missionsLink = sectionLink('workspace-missions');
   return (
-    <div className="ux-today-view" data-view={view}>
+    <div
+      className="ux-today-view"
+      data-view={view}
+      role="region"
+      aria-label={view === 'business' ? undefined : w(`ws2.today.view.${view}` as Lane2Key)}
+      aria-labelledby={view === 'business' ? 'today-business-title' : undefined}
+    >
       {view === 'my' && (
         <SegmentedFilter<'mine' | 'all'>
           label={w('ws2.today.scope')}
@@ -407,7 +513,11 @@ export function TodayViewBody({
           {tile('openMissions', missionsLink)}
           {tile('overdueMissions', withQuery(missionsLink, { show: 'overdue' }))}
           {tile('heldMissions', withQuery(missionsLink, { stage: 'ON_HOLD' }))}
-          {tile('unassignedMissions', withQuery(missionsLink, { scope: 'unassigned' }))}
+          {tile(
+            'unassignedMissions',
+            withQuery(missionsLink, { scope: 'unassigned' }),
+            'Unassigned',
+          )}
           {tile('repliesToReview', sectionLink('workspace-delivery'))}
           {tile('serviceRequestsToQuote', sectionLink('workspace-delivery'))}
           {tile('acceptedQuotesNotStarted', sectionLink('workspace-commercial'))}
@@ -419,15 +529,14 @@ export function TodayViewBody({
         </ul>
       )}
       {view === 'team' && (
-        <AssignmentExceptions
-          tenant={tenant}
-          answer={answer}
-          groups={groups}
-          onAssigned={() => setAttempt((n) => n + 1)}
-        />
+        <p className="ux-today-note" lang="en">
+          Unassigned work is counted apart from overdue work. Missions on the intake owner are also
+          unassigned.
+        </p>
       )}
+      {view === 'team' && <AssignmentExceptions tenant={tenant} answer={answer} groups={groups} />}
       {view === 'business' ? (
-        <section className="ux-today41-region" aria-labelledby="today-business-title">
+        <div className="ux-today41-region">
           <header className="ux-today41-head">
             <h3 id="today-business-title">{w('ws2.today.view.business')}</h3>
           </header>
@@ -449,6 +558,16 @@ export function TodayViewBody({
               <p>{w('ws2.today.business.note')}</p>
             </>
           ) : null}
+          {/* Money: only the amounts the dashboard read gives, only for a role the read lets see finance. */}
+          {answer.role === 'owner' || answer.role === 'admin' ? (
+            answer.money ? (
+              <MoneyBlock money={answer.money} />
+            ) : null
+          ) : (
+            <p className="ux-today-note" lang="en">
+              Money figures are shown to owners and admins.
+            </p>
+          )}
           {answer.sources.counts.state === 'ok' && (
             <ul className="ux-today-tiles" aria-label="Decisions">
               {tile('repliesToReview', sectionLink('workspace-delivery'))}
@@ -456,7 +575,7 @@ export function TodayViewBody({
               {tile('acceptedQuotesNotStarted', sectionLink('workspace-commercial'))}
             </ul>
           )}
-        </section>
+        </div>
       ) : (
         <>
           {view === 'team' ? (

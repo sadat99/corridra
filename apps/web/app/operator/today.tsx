@@ -49,7 +49,7 @@ import {
   type RegionRowView,
 } from './today-desk-parts';
 import { useOperatorFlags } from './operator-flags';
-import { TodayViewBody, TodayViewSwitch, keepViewInAddress, viewFromAddress } from './today-views';
+import { TodayViewBody, TodayViewSwitch, viewFromAddress } from './today-views';
 import { defaultTodayView, type TodayView } from '@corridra/auth/team-today-items';
 import { operatorSectionPath } from '../../lib/operator-urls';
 import { Flagged, placeMark } from '../../components/ux/flag';
@@ -1522,13 +1522,7 @@ export function TodayPanel({
           {today && !failure && totals && (
             <p className="ux-desk-sentence">{deskHeadline(totals, otherDecisions(today))}</p>
           )}
-          <TodayViewSwitch
-            view={view}
-            onChange={(next) => {
-              setAsked(next);
-              keepViewInAddress(next, fallbackView);
-            }}
-          />
+          <TodayViewSwitch view={view} onChange={setAsked} />
         </header>
         {/* My Work keeps the page as it opens (one screen); the assigned lists open from the header. */}
         {asked !== undefined && (view !== 'my' || assignedOpen) ? (

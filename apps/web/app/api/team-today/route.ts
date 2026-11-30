@@ -9,6 +9,7 @@ import {
   type UnavailableReason,
 } from '@corridra/auth/team-today-items';
 import { foundations } from '../../../lib/foundations';
+import { pickTodayMoney } from '../../operator/today-money';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
@@ -132,7 +133,10 @@ export async function GET(request: Request) {
       operations: operations as never,
       assignment,
     });
-    return Response.json(answer, { headers });
+    // Business Overview money (operator v3): the same dashboard read, passed through. Only for a role the read itself
+    // says may see finance, per currency, and absent (no key) when there is nothing to show.
+    const money = operations?.ok ? pickTodayMoney(operations.value) : null;
+    return Response.json(money ? { ...answer, money } : answer, { headers });
   } catch (error) {
     const status =
       error instanceof DomainError ? error.status : error instanceof z.ZodError ? 400 : 500;

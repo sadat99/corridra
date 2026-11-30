@@ -6,8 +6,7 @@ import { missionId, startLane2Fixture } from './lane2-fixture';
 
 // Option D Lane 2, PR 2 (ADR-094): Team Operations with the team assignment module. The real overview and the real
 // mission room are bundled from the source; every read and write is answered here, so no database is needed. It
-// proves the assignment exceptions, Assign Missions with one result per mission (including a code check in the middle
-// that keeps the choice and the reason and sends the same command once more), the counts shown as a dash with a reason
+// proves the assignment exceptions as a read-only list of links (operator v3: no bulk assignment anywhere), the counts shown as a dash with a reason
 // when the module is not installed, and the room's commitment and next action with a stale conflict.
 // LANE2_SHOTS (optional) is a folder for screenshots.
 const shots = process.env.LANE2_SHOTS ?? '.cache/lane2-pr2';
@@ -207,76 +206,48 @@ test.describe('Team Operations with team assignment', () => {
     expect(axe.violations).toEqual([]);
   });
 
-  test('Assign Missions: a code check in the middle keeps the choice and reason, sends the same command once more, then shows one result per mission', async ({
+  test('OV3-14: Team Operations has no Assign Missions button and sends no bulk request; each exception is a link to the mission room', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    const { sent, reads } = await openToday(page);
+    const { sent } = await openToday(page);
     await exceptions(page).click();
-    await page.getByRole('button', { name: 'Assign Missions' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Assign Missions' });
-    await expect(dialog.getByRole('checkbox')).toHaveCount(2);
-    for (const box of await dialog.getByRole('checkbox').all()) await expect(box).toBeChecked();
-    // Nothing is sent until the form is whole.
-    await dialog.getByRole('button', { name: 'Assign Missions' }).click();
-    await expect(dialog.getByRole('alert')).toHaveText('Choose the new owner.');
+    const list = page.getByTestId('assignment-exceptions');
+    await expect(list.getByRole('listitem')).toHaveCount(2);
+    // Read-only: the old button, its dialog, its checkboxes and its owner choice are gone for an owner.
+    await expect(page.getByRole('button', { name: 'Assign Missions' })).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: 'Assign Missions' })).toHaveCount(0);
+    await expect(page.getByRole('checkbox')).toHaveCount(0);
+    await expect(page.getByLabel('New owner')).toHaveCount(0);
+    // Each row opens the mission room, where Change Owner and Next Action is.
+    await expect(list.getByRole('link', { name: 'Sample Company 1' })).toHaveAttribute(
+      'href',
+      `/operator/missions/${id(1)}?workspace=${fixtureTenant}`,
+    );
+    await expect(list.getByRole('link', { name: 'Sample Company 2' })).toHaveAttribute(
+      'href',
+      `/operator/missions/${id(2)}?workspace=${fixtureTenant}`,
+    );
+    await list.getByRole('link', { name: 'Sample Company 1' }).focus();
+    await page.screenshot({ path: `${shots}/team-operations-exceptions-390.png` });
     expect(sent).toHaveLength(0);
-    await dialog.getByLabel('New owner').selectOption({ label: 'Sample Ravi · Operator' });
-    await dialog.getByLabel('Reason').fill('Hand intake missions to Ravi');
-    await page.screenshot({ path: `${shots}/bulk-assign-form-390.png` });
-    await dialog.getByRole('button', { name: 'Assign Missions' }).click();
-    await page.getByLabel('Six-digit code').fill('123456');
-    await page.getByRole('button', { name: 'Confirm and continue' }).click();
-    await expect(dialog.getByTestId('bulk-assign-result')).toBeVisible();
-    expect(sent).toHaveLength(2);
-    expect(sent[1]!.body).toEqual(sent[0]!.body);
-    expect(sent[0]!.body).toMatchObject({
-      tenant: fixtureTenant,
-      ownerId: id(901),
-      reason: 'Hand intake missions to Ravi',
-      items: [
-        { missionId: id(1), expectedVersion: 1 },
-        { missionId: id(2), expectedVersion: 2 },
-      ],
-    });
-    // A partial result is never shown as full.
-    await expect(dialog.getByRole('status')).toHaveText('1 of 2 assigned.');
-    await expect(dialog.locator('[data-outcome="ASSIGNED"]')).toContainText(
-      'Sample Company 1: Assigned',
-    );
-    await expect(dialog.locator('[data-outcome="STALE"]')).toContainText(
-      'Sample Company 2: Not assigned: someone changed it. Refresh and try again.',
-    );
-    await page.screenshot({ path: `${shots}/bulk-assign-result-390.png` });
-    const before = reads.length;
-    await dialog.getByRole('button', { name: 'Done' }).click();
-    await expect(dialog).toBeHidden();
-    await expect.poll(() => reads.length).toBeGreaterThan(before);
   });
 
-  test('a refusal is said in place and keeps everything typed: denied, not installed', async ({
+  test('OV3-14: Team Operations never asks the bulk assignment route and draws no Assign control', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 768, height: 1024 });
-    let answer = {
-      status: 403,
-      json: { error: 'Only an owner or admin can assign missions in bulk' },
-    };
-    await openToday(page, { bulk: () => answer });
+    const { sent } = await openToday(page);
+    const asked: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().includes('/api/team-assignment/bulk')) asked.push(request.url());
+    });
     await exceptions(page).click();
-    await page.getByRole('button', { name: 'Assign Missions' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Assign Missions' });
-    await dialog.getByLabel('New owner').selectOption({ label: 'Sample Ana · Owner' });
-    await dialog.getByLabel('Reason').fill('Assign these to the owner');
-    await dialog.getByRole('button', { name: 'Assign Missions' }).click();
-    await expect(dialog.getByRole('alert')).toHaveText(
-      'Only an owner or admin can assign missions in bulk',
-    );
-    answer = { status: 503, json: { error: 'Team assignment is not installed yet' } };
-    await dialog.getByRole('button', { name: 'Assign Missions' }).click();
-    await expect(dialog.getByRole('alert')).toHaveText('Team assignment is not installed yet');
-    await expect(dialog.getByLabel('Reason')).toHaveValue('Assign these to the owner');
-    await page.screenshot({ path: `${shots}/bulk-assign-refused-768.png` });
+    await expect(page.getByTestId('assignment-exceptions')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Assign/ })).toHaveCount(0);
+    await page.screenshot({ path: `${shots}/team-operations-exceptions-768.png` });
+    expect(asked).toEqual([]);
+    expect(sent).toHaveLength(0);
   });
 
   test('an operator and a viewer see the exceptions but no Assign Missions', async ({ page }) => {

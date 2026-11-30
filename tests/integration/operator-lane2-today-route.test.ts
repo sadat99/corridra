@@ -141,11 +141,11 @@ describe('GET /api/team-today', () => {
     }
   });
 
-  test('an owner gets the dashboard counts and never its money', async () => {
+  test('an owner gets the dashboard counts; the dashboard rows themselves are never passed on (the money is picked and summed per currency, see ov3-today.test.ts)', async () => {
     const text = await (await ask(`tenant=${tenant}&view=business`)).text();
     const body = JSON.parse(text);
     expect(body.business).toMatchObject({ submitted: 3 });
-    expect(text).not.toMatch(/corridraMoney|currency|USD/i);
+    expect(text).not.toMatch(/corridraMoney|observed_minor|USD/i);
   });
 
   test('a source that fails is unavailable with its reason, and the body holds no error text', async () => {

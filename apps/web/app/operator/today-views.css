@@ -1,0 +1,98 @@
+/* Operator v3, Today (lane B1): the view pills and the Business Overview money block. Tokens only; no motion.
+   The pills reuse the segment links look of components/ux/sub-tabs.css; this file only adds what Today needs
+   outside the team desk frame. */
+
+/* A narrow screen keeps the pills in one row that scrolls sideways inside the row; the view in use is brought
+   into view by the component. Every pill is at least 44 px high (the shared segment rule). */
+@media (max-width: 29.99rem) {
+  .ux-today-views-nav ul {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+  }
+  .ux-today-views-nav li {
+    flex: none;
+  }
+  .ux-today-views-nav a {
+    max-width: none;
+    overflow-wrap: normal;
+    white-space: nowrap;
+  }
+}
+
+/* Money, by currency: two groups, one line (one list of figures) per currency. The figure cells come from
+   money-figures.css (two across on a phone, three from 40rem, five from 64rem; a long amount wraps in its cell). */
+.ux-operator-home .ux-today-money {
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+.ux-operator-home .ux-today-money-group {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+.ux-operator-home .ux-today-money :is(h4, h5) {
+  margin: 0;
+  color: var(--ink);
+  font: 600 var(--text-base) / 1.3 var(--font-ui);
+}
+.ux-operator-home .ux-today-money :is(p, small) {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+.ux-operator-home .ux-today-money .ux-money-figures dt {
+  margin: 0;
+  color: var(--text-2);
+  font: 400 var(--text-sm) / 1.3 var(--font-ui);
+}
+.ux-operator-home .ux-today-money .ux-money-figures dd {
+  margin: 0;
+  color: var(--text-1);
+  font: 600 var(--text-lg) / 1.3 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.ux-operator-home .ux-today-money .ux-money-figures dd[data-state='unrecorded'] {
+  color: var(--text-2);
+  font-weight: 400;
+  font-size: var(--text-base);
+}
+@media (min-width: 40rem) {
+  .ux-operator-home .ux-today-money .ux-money-figures dd:not([data-state='unrecorded']) {
+    font-size: var(--text-2xl);
+  }
+}
+/* Corridra fees are three figures: three across from 40rem, never a row of five with two empty cells. */
+@media (min-width: 40rem) {
+  .ux-operator-home .ux-today-money-group[data-group='corridra'] .ux-money-figures > dl {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* The assignment exceptions: a read-only list of links, one mission each; every link is a 44 px target. */
+.ux-operator-home .ux-assign-exceptions {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ux-operator-home .ux-assign-exceptions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+
+/* One quiet line under a block of tiles or figures. */
+.ux-operator-home .ux-today-note {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
