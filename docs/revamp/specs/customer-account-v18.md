@@ -21,7 +21,7 @@ Bulk assign: "go as approved, but 100% correctly". Recorded meaning: no bulk-ass
 - New Request: a "Sending for" card above the signed-in request form.
 - Companies: All, Suppliers and Buyers pill filter; Role, Came from and How far checked columns.
 - Company page `/account/companies/[companyId]`, read only: the server page reads no company data; a client component with the list's privacy lifecycle walks every page of the existing list read (cap 20 pages), merges the contexts and shows the one company. Unknown, foreign, expired and capped ids all show the identical "Companies could not be loaded." state. There is no archive state. It answers 404 when `CORRIDRA_UX_ACCOUNT_V18` is `"false"`. Worst case is 20 requests against the synthetic-mode budget of 6 per client per hour (120 in real mode), so a by-id read needs ADR-096/097 server work. No new server command, migration or permission.
-- Meetings (My Work): with 12 or more meetings (`meetingsFoldAt` 12) the open Upcoming list shows `meetingsOpenRows` 1 row, chosen by measurement against the hard page-length budget (2.0 screens at 390 px, 1.0 at 1440 px), with a counted "Show All N Meetings"; Done is a closed disclosure that holds every Done row. The cap stays on open lists and on the Upcoming and Done filter views. Measured screens at 320/390/768/1440: 12 upcoming 2.07/1.23/1.00/1.00; 9 upcoming + 3 done 2.17/1.29/1.00/1.00; three-notice states 2.62/1.54/1.03/1.00 and 2.64/1.55/1.06/1.00. Below 12 meetings every row is shown (see Open owner items).
+- Meetings (My Work): with 6 or more meetings (`meetingsFoldAt` 6, owner pick C2, 30 Nov 2026) the open Upcoming list shows `meetingsOpenRows` 1 row, chosen by measurement against the hard page-length budget (2.0 screens at 390 px, 1.0 at 1440 px), with a counted "Show All N Meetings"; Done is a closed disclosure that holds every Done row. The cap stays on open lists and on the Upcoming and Done filter views. Measured at 320/390/768/1440 for 6, 7, 9, 11 and 12 meetings, with and without Done meetings and with the three notices: worst case 1.60 screens at 390 px against the 2.0 limit, and 1.00 at 1440 px in every case. Fewer than 6 meetings render as before, every row shown (the earlier 11 versus 12 cliff is gone).
 - The 320 px pass: shared and per-screen CSS, `lang="en"` on the English-only filters, 44 px report summaries, fixture width specs at 320/390/768/1440, and 200% text at 320 px clean in the fixtures. Header CSS is scoped to the v18 Acting for state. Disclosure markers and a one-walk fix on the lists.
 - Delegations hub: three cards (Organise, Join or Continue, Request Assistance) and an All, I organise, I take part pill filter.
 - Participate: a context link back to Delegations, three cards (invitation code, public page link, Acting for), the apply card, the Continue list with a place status and a six-segment way-in bar.
@@ -45,19 +45,22 @@ Bulk assign: "go as approved, but 100% correctly". Recorded meaning: no bulk-ass
 - Search still finds Meetings and Results by name. Programmes and Registrations are no longer sidebar links on v18; Organise and Participate are cards in the Delegations hub.
 - No Listen in the signed-in menus and header (owner ruling 3; the public header and the rail Help sheet still offer it).
 
+## Decided by the owner, 30 Nov 2026 (decisions board, first hand)
+
+Exact words are in the work log entry of 30 Nov 2026 (decisions board). C1 "Meetings filter views: keep one row plus the counted Show All button (new, recommended)". C2 "Fold threshold: start folding at 6 meetings" (differs from the recommendation; built, `meetingsFoldAt` 6). C3 "Hub filter: 16 px corner under 480 px (new, recommended)". C4 "Phone bar: accept the 2 px overrun at 320 px with the largest text (new, recommended)". C5 "Companies table at 200% text: leave it (new, recommended)". C6 "Room back link at 1440 px: keep the 24 px text link (new, recommended)". C7 "Company page: keep Country and Approved Reports with the three facts (new, recommended)". C8 "New Request bar: wait for the canvas file, then build exactly what it shows (recommended)" (HELD, see Open owner items). Decided, nothing further to build for C1 to C7 beyond what is on the branch. C7: the company page keeps Country and Approved Reports with the three facts (company-detail.tsx draws Role, Country, Came from, How far checked and Approved Reports; read, not run).
+
 ## Open owner items
 
 These are not built and are not claimed as built.
 
-- New Request four-segment progress bar: not drawn; it is shared with the public `/plan` page.
+- New Request four-segment progress bar: not drawn; it is shared with the public `/plan` page (owner C8: wait for the canvas file).
 - Participant room two-card layout: not built. There is no participant-room page; the fee blocks live inside the registrations page.
 - Hub programme stage bars: the Delegations hub rows carry no stage bar, because the reads that feed the hub do not hold a stage.
 - Organise step 2 has four lines (Who should apply is required, then eligibility, places and apply by), more than the owner's ruling on step 1 covers. Organise stays four steps; the canvas's other step shapes are not drawn.
-- Company page extras not drawn: Country and Approved Reports (owner call).
 - Hub programme "N of M" counts and Room tab counts: not built.
 - The skipped-stage record: until that server record exists a stage with no record reads "Not tracked yet", never Done, Later or not needed. `StageBar` already takes a `skipped` hook that nothing passes. The record is a separate server change (architect, migration, installer).
 - Language freeze changes: three keys added in Phase 1 (`room.lens.files`, `room.lens.messages`, `room.lens.details`); eight English values changed under the same keys (`home.v44.acct.del.*`) and one English-only key added (`home.v44.acct.del.run.open`). The freeze and untranslated counts were moved by the documented procedure and await the reviewers' ruling. Native review of new words is open.
-- Owner calls on the 320 px and Meetings work: the one-row cap on the Upcoming and Done filter views; the 11 versus 12 meetings cliff (11 meetings show every row and exceed the budget); the hub filter track corner at 390 px (16 px against a full capsule); the phone bar at the largest text step on a 320 px phone ends 2 px past the edge (a pinned test would need changing); the Companies table at 200% text scrolls sideways at 768 and 1440 (needs a stacked layout); the Room back link at 1440 is 24 px.
+- The 320 px, Meetings and company page owner calls are decided (section above): none remain open.
 - New Request four-segment bar is HELD: the canvas file Home_V18_Account and `handoff/g77/v18-owner-rulings.md` are not in this repository, so the grouping is unknown; the shared Intake and the public `/plan` stay untouched.
 - Plan and Invoices keep the word "sample" because the plans and invoices there are samples (ADR-061).
 
