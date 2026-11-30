@@ -395,6 +395,142 @@ describe('v18 My Work, Meetings', () => {
   });
 });
 
+// Twelve meetings or more (owner, 30 Nov 2026, "Upcoming open, Done collapsed"): Upcoming is an open block with its count,
+// Done sits under a closed disclosure with its count, and the first few rows show open with the rest behind a button that
+// carries their number. Eleven or fewer are the page as it was.
+describe('v18 My Work, Meetings, many meetings', () => {
+  const meeting = (key: string, group: string, name = `Visit ${key}`) => ({
+    card: card({ key, name }),
+    group,
+    journey: 'source',
+  });
+  const many = (upcoming: number, done: number) => [
+    ...Array.from({ length: upcoming }, (_, n) => meeting(`u${n}`, 'upcoming')),
+    ...Array.from({ length: done }, (_, n) => meeting(`d${n}`, 'past')),
+  ];
+  const rowCount = (html: string) => html.match(/class="work18-row"/g)?.length ?? 0;
+  const renderMany = async (rows: unknown[]) => {
+    const { MeetingsListV18 } = await load('app/account/meetings/meetings-list-v18');
+    return render(MeetingsListV18, { rows, opensRequest: true });
+  };
+  /** True when every row that is not drawn has its number on a visible button, for each list that hides rows. */
+  const hiddenRowsHaveCount = (html: string, drawn: number, total: number) =>
+    drawn >= total || html.includes(`Show All ${total} Meetings`);
+
+  it('shows the first rows of Upcoming open, a counted Show All button and a closed Done disclosure with its count', async () => {
+    const { meetingsFoldAt, meetingsOpenRows } = await load(
+      'app/account/meetings/meetings-list-v18',
+    );
+    expect(meetingsFoldAt).toBe(12);
+    const html = await renderMany(many(9, 3));
+    expect(html).toMatch(/All<span class="ux-segment-count"> 12<\/span>/);
+    expect(html).toMatch(/Upcoming<span class="ux-segment-count"> 9<\/span>/);
+    expect(html).toMatch(/Done<span class="ux-segment-count"> 3<\/span>/);
+    expect(html).toMatch(
+      /<h2 class="work18-h2" lang="en">Upcoming <span class="work18-count">9<\/span><\/h2>/,
+    );
+    const upcomingList = html.slice(html.indexOf('aria-label="Meetings and visits"'));
+    expect(upcomingList.slice(0, upcomingList.indexOf('</ul>')).match(/work18-row"/g)).toHaveLength(
+      meetingsOpenRows,
+    );
+    expect(html).toMatch(
+      /<button type="button" class="work18-more" lang="en" aria-expanded="false" aria-controls="[^"]+">Show All 9 Meetings<\/button>/,
+    );
+    // Done is a native closed disclosure; its rows stay mounted, as every Fold keeps its content.
+    expect(html).toMatch(/<details class="account-fold work18-done">/);
+    expect(html).not.toMatch(/<details[^>]*\sopen/);
+    expect(html).toMatch(
+      /<summary><span class="work18-h2" lang="en">Done <span class="work18-count">3<\/span><\/span><\/summary>/,
+    );
+    expect(rowCount(html)).toBe(meetingsOpenRows + 3);
+    expect(hiddenRowsHaveCount(html, meetingsOpenRows, 9)).toBe(true);
+  });
+
+  it('is the page as it was for eleven meetings: every row, no heading, no disclosure and no button', async () => {
+    const html = await renderMany(many(8, 3));
+    expect(rowCount(html)).toBe(11);
+    expect(html).not.toContain('<details');
+    expect(html).not.toContain('<h2');
+    expect(html).not.toContain('Show All');
+    expect(html).not.toContain('work18-more');
+  });
+
+  it('never hides a row without its number: the button names the full count, and a mutant without it is caught', async () => {
+    const html = await renderMany(many(9, 3));
+    const drawn = html.match(/class="work18-row"/g)?.length ?? 0;
+    expect(drawn).toBeLessThan(12);
+    expect(hiddenRowsHaveCount(html, 3, 9)).toBe(true);
+    const mutant = html.replace('Show All 9 Meetings', 'Show All Meetings');
+    expect(hiddenRowsHaveCount(mutant, 3, 9)).toBe(false);
+    const wrongCount = html.replace('Show All 9 Meetings', 'Show All 8 Meetings');
+    expect(hiddenRowsHaveCount(wrongCount, 3, 9)).toBe(false);
+  });
+
+  it('keeps the filter counts equal to what each filter shows', async () => {
+    const { meetingInFilter } = await load('app/account/meetings/meetings-list-v18');
+    const rows = many(9, 3);
+    const html = await renderMany(rows);
+    for (const [show, word] of [
+      ['all', 'All'],
+      ['upcoming', 'Upcoming'],
+      ['done', 'Done'],
+    ] as const) {
+      const expected = rows.filter((row) => meetingInFilter(show, row.group)).length;
+      expect(html).toContain(`${word}<span class="ux-segment-count"> ${expected}</span>`);
+    }
+  });
+
+  it('opens the Done disclosure and says "No upcoming meetings." when every meeting is over', async () => {
+    const html = await renderMany(many(0, 12));
+    expect(html).toContain('No upcoming meetings.');
+    expect(html).toMatch(/<details class="account-fold work18-done" open="">/);
+    expect(html).toMatch(/Done <span class="work18-count">12<\/span>/);
+    expect(html).toContain('Show All 12 Meetings');
+  });
+
+  it('caps a list of twelve upcoming meetings with no Done: open block, counted button, no disclosure', async () => {
+    const html = await renderMany(many(12, 0));
+    expect(rowCount(html)).toBe(3);
+    expect(html).toContain('Show All 12 Meetings');
+    expect(html).not.toContain('<details');
+  });
+
+  it('keeps the empty states, the Show All and Show Fewer words and the filter branches in the source', () => {
+    const list = source('app/account/meetings/meetings-list-v18.tsx');
+    expect(list).toContain("expanded ? 'Show Fewer' : `Show All ${rows.length} Meetings`");
+    expect(list).toContain(
+      "show === 'done' ? 'No meetings are done yet.' : 'No upcoming meetings.'",
+    );
+    // Filter Upcoming shows the open block only; filter Done shows its rows open with no disclosure.
+    expect(list).toContain("show !== 'done' ? (");
+    expect(list).toContain("show === 'all' && done.length > 0 ? (");
+    expect(list).toContain("show === 'done' ? <MeetingRows rows={done}");
+    expect(list).toContain('aria-expanded={expanded}');
+    expect(list).toContain('aria-controls={listId}');
+    expect(list).toContain('<div className="work18-pills" lang="en">');
+  });
+
+  it('has no forbidden word, no em dash and no text-transform in what it adds', async () => {
+    const html = await renderMany(many(9, 3));
+    expectNoForbidden(
+      html,
+      ['Show More', 'Coming up', 'Done and past', 'Your Requests', 'not needed'],
+      seen,
+    );
+    // The check can fail (mutant): a leaked old word is found.
+    expect(
+      findForbidden(html.replace('Show All 9 Meetings', 'Show More'), ['Show More'], seen),
+    ).not.toEqual([]);
+    expect(html).not.toMatch(/ — | – /);
+    const list = source('app/account/meetings/meetings-list-v18.tsx');
+    expect(list).not.toMatch(/—|–/);
+    const css = source('app/account/my-work-v18.css');
+    const block = css.slice(css.indexOf('.work18-block {'), css.indexOf('/* A quiet line'));
+    expect(block).toContain('.work18-done > summary');
+    expect(block).not.toMatch(/text-transform|—|–|#[0-9a-f]{3,6}\b|rgb|hsl|font-size: \d/i);
+  });
+});
+
 describe('v18 My Work, Results', () => {
   const report = (id: string, requestId: string, title = 'Supplier shortlist') => ({
     id,

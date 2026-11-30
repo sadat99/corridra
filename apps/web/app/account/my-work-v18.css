@@ -283,6 +283,27 @@
   outline-offset: 2px;
 }
 
+/* Twelve meetings or more: an open Upcoming block, then Done under a closed disclosure. Both carry their count. */
+.work18-block {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.work18-done {
+  margin-block: 0;
+}
+.work18-done > summary {
+  gap: var(--space-2);
+  min-height: 44px;
+}
+.work18-done > summary:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.work18-done > .work18-rows {
+  margin-block-start: var(--space-3);
+}
+
 /* A quiet line: plain text, never a tinted box. */
 .work18-quiet {
   margin: 0;
