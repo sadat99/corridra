@@ -164,6 +164,11 @@ type Options = {
   hintClosed?: boolean;
   unreadable?: boolean;
   reportCount?: number;
+  /**
+   * What the request page passes from CORRIDRA_UX_ACCOUNT_V18: false when the switch is exactly "false" (the Room as it was, which
+   * every test below that names no v18 holds unchanged), true otherwise (customer account v18).
+   */
+  accountV18?: boolean;
 };
 const props = (o: Options) => ({
   requestId,
@@ -179,6 +184,7 @@ const props = (o: Options) => ({
   hintClosed: o.hintClosed,
   unreadable: o.unreadable,
   reportCount: o.reportCount,
+  accountV18: o.accountV18 ?? false,
 });
 
 test.beforeAll(async () => {
@@ -196,7 +202,7 @@ test.beforeAll(async () => {
         q.get('mode')==='report'
           ? <SavedCommercialReport subject={props.subject} issuer={props.issuer} resourceId={q.get('resourceId')}/>
           : <LanguageProvider offered={offered}>
-              <WorkspaceShell eyebrow="ROOM" title="Your request, in one place.">
+              <WorkspaceShell eyebrow="ROOM" title={props.accountV18?null:"Your request, in one place."} quietTitle={props.accountV18?true:undefined}>
                 <RoomView {...props}/>
               </WorkspaceShell>
             </LanguageProvider>);`,
@@ -1079,6 +1085,218 @@ test('with the switch Trip is the fourth lens, last, and Overview is still the o
   await lens(page, 'Trip').click();
   await expect(lens(page, 'Trip')).toHaveAttribute('aria-pressed', 'true');
   await expect(lens(page, 'Overview')).toHaveAttribute('aria-pressed', 'false');
+});
+
+// Customer account v18, Room row of ui-direction.md ("Customer account v18 amendment", owner ruling 1 relayed via G77, not
+// first hand): the lenses are underlined text tabs with real tab semantics in place of the segmented control (Overview,
+// Suppliers or Buyers, Meetings, Evidence, Files, Messages, Details and changes), the request's own title is the one h1 with
+// a back-arrow context line above it, and the stage is a horizontal six segment bar. Owner ruling 4 renames the buying
+// room's Trip lens Meetings. The tests above hold the Room with the switch at exactly "false".
+test.describe('customer account v18', () => {
+  const tabs = (page: Page) => page.getByRole('tablist', { name: 'Views of this request' });
+  const tab = (page: Page, name: string) => tabs(page).getByRole('tab', { name, exact: true });
+
+  test('draws one h1, a back link to My Work, the stage bar and the underlined tabs, and none of the earlier header or lens control', async ({
+    page,
+  }) => {
+    await open(
+      page,
+      { accountV18: true, trip: true },
+      { body: detail({ original: { objective: 'Source suppliers', market: 'CN' } }) },
+    );
+    await expect(page.locator('main h1')).toHaveText(/^Source suppliers/);
+    await expect(
+      page.locator('.room18-context').getByRole('link', { name: 'My Work' }),
+    ).toHaveAttribute('href', '/account?view=work');
+    await expect(tabs(page).getByRole('tab')).toHaveText([
+      'Overview',
+      'Suppliers',
+      'Meetings',
+      'Evidence',
+      'Files',
+      'Messages',
+      'Details and changes',
+    ]);
+    // The earlier header, the segmented lens control and the vertical timeline are not drawn.
+    await expect(page.locator('.room-head, .room-lenses, .room-stage--timeline')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Trip', exact: true })).toHaveCount(0);
+    await expect(tab(page, 'Compare Quotes')).toHaveCount(0);
+    const stage = page.locator('.room18-stage .mr-stage');
+    await expect(stage.locator('li')).toHaveCount(6);
+    await expect(stage.locator('[aria-current="step"]')).toContainText('Visit');
+    // A stage with no record is Not tracked yet, never Done, Later or not needed.
+    await expect(stage.getByText('Not tracked yet').first()).toBeVisible();
+    await expect(stage.getByText(/not needed/i)).toHaveCount(0);
+  });
+
+  test('the tabs are one tab stop, move with the arrow keys, Home and End, and name the one panel', async ({
+    page,
+  }) => {
+    await open(
+      page,
+      { accountV18: true },
+      { body: detail({ original: { objective: 'Source suppliers', market: 'CN' } }) },
+    );
+    await expect(tab(page, 'Overview')).toHaveAttribute('aria-selected', 'true');
+    await expect(tab(page, 'Overview')).toHaveAttribute('tabindex', '0');
+    await expect(tab(page, 'Evidence')).toHaveAttribute('tabindex', '-1');
+    await tab(page, 'Overview').focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(tab(page, 'Suppliers')).toBeFocused();
+    await expect(tab(page, 'Suppliers')).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('End');
+    await expect(tab(page, 'Details and changes')).toBeFocused();
+    await expect(tab(page, 'Details and changes')).toHaveAttribute('aria-selected', 'true');
+    const controls = await tab(page, 'Details and changes').getAttribute('aria-controls');
+    await expect(page.locator(`[id="${controls}"]`)).toHaveAttribute('role', 'tabpanel');
+    await page.keyboard.press('Home');
+    await expect(tab(page, 'Overview')).toBeFocused();
+    await expect(tab(page, 'Overview')).toHaveAttribute('aria-selected', 'true');
+  });
+
+  // The real page's main element carries ux-customer, which brings the customer card heading rule (18 px titles); the fixture's
+  // shell does not, so the class is put on it here and the labels are measured against that rule.
+  const asCustomerPage = (page: Page) =>
+    page.evaluate(() => document.querySelector('main')?.classList.add('ux-customer'));
+  const tokenValue = (page: Page, property: string, value: string) =>
+    page.evaluate(
+      ([name, tokenText]) => {
+        const probe = document.createElement('i');
+        probe.style.setProperty(name!, tokenText!);
+        document.body.append(probe);
+        const resolved = getComputedStyle(probe).getPropertyValue(name!);
+        probe.remove();
+        return resolved;
+      },
+      [property, value],
+    );
+
+  for (const width of [1440, 320]) {
+    test(`the Details cards take the label style on one line at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, { accountV18: true }, { body: detail() });
+      await asCustomerPage(page);
+      await tab(page, 'Details and changes').click();
+      const labels = page.locator('.room18-card h3');
+      await expect(labels).toHaveText(['Your answers · as sent', 'History']);
+      const mono = await tokenValue(page, 'font-family', 'var(--font-mono)');
+      const small = await tokenValue(page, 'font-size', 'var(--text-xs)');
+      const muted = await tokenValue(page, 'color', 'var(--text-2)');
+      for (const label of await labels.all()) {
+        const style = await label.evaluate((el) => {
+          const s = getComputedStyle(el);
+          return {
+            family: s.fontFamily,
+            size: s.fontSize,
+            weight: s.fontWeight,
+            transform: s.textTransform,
+            spacing: parseFloat(s.letterSpacing) / parseFloat(s.fontSize),
+            color: s.color,
+            height: el.getBoundingClientRect().height,
+          };
+        });
+        expect(style).toMatchObject({
+          family: mono,
+          size: small,
+          weight: '500',
+          transform: 'uppercase',
+          color: muted,
+        });
+        expect(style.spacing).toBeCloseTo(0.08, 2);
+        expect(style.height).toBeLessThanOrEqual(20);
+      }
+    });
+  }
+
+  for (const [width, service] of [
+    [1440, false],
+    [1024, true],
+    [768, true],
+    [390, false],
+    [320, true],
+  ] as const)
+    test(`the next step is a navy card with the label above the title and a white pill action at ${width} px${service ? ' with the question link' : ''}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      // Nothing asked of the person: the one action is Open the Request. A saved report with the service on: the report's
+      // own action, with the question link beside it.
+      await open(
+        page,
+        service
+          ? {
+              accountV18: true,
+              service,
+              link: { reportAvailable: true, savedResourceId: resourceId },
+            }
+          : { ...idle(), accountV18: true },
+        { body: detail() },
+      );
+      await asCustomerPage(page);
+      const card = page.getByRole('region', { name: 'Your next step' });
+      const label = card.locator('.room-next-words > small');
+      const title = card.locator('.room-next-words > b');
+      const sentence = card.locator('.room-next-words > span');
+      await expect(label).toHaveText('Your next step');
+      const action = card.locator('.room-next-actions .button-primary');
+      await expect(action).toHaveCount(1);
+      if (!service) {
+        await expect(action).toHaveText('Open the Request');
+        await expect(action).toHaveAttribute('href', `/account/requests/${requestId}`);
+      }
+      const [cardBox, labelBox, titleBox, sentenceBox, actionBox] = await Promise.all(
+        [card, label, title, sentence, action].map((locator) => locator.boundingBox()),
+      );
+      // The label stands above the title on its own line, the sentence below it.
+      expect(titleBox!.y).toBeGreaterThanOrEqual(labelBox!.y + labelBox!.height - 1);
+      expect(sentenceBox!.y).toBeGreaterThanOrEqual(titleBox!.y + titleBox!.height - 1);
+      const navy = await tokenValue(page, 'color', 'var(--brand-deep)');
+      await expect(card).toHaveCSS('background-color', navy);
+      expect(await label.evaluate((el) => getComputedStyle(el).textTransform)).toBe('uppercase');
+      expect(await label.evaluate((el) => getComputedStyle(el).fontFamily)).toBe(
+        await tokenValue(page, 'font-family', 'var(--font-mono)'),
+      );
+      expect(await title.evaluate((el) => getComputedStyle(el).fontFamily)).toBe(
+        await tokenValue(page, 'font-family', 'var(--serif)'),
+      );
+      expect(await title.evaluate((el) => getComputedStyle(el).fontSize)).toBe(
+        await tokenValue(page, 'font-size', 'var(--text-h2)'),
+      );
+      // A white pill with navy words, 44 px high at least and 48 px from tablet width.
+      await expect(action).toHaveCSS(
+        'background-color',
+        await tokenValue(page, 'color', 'var(--on-brand)'),
+      );
+      await expect(action).toHaveCSS('color', navy);
+      await expect(action).toHaveCSS('border-top-left-radius', '999px');
+      expect(actionBox!.height).toBeGreaterThanOrEqual(width >= 640 ? 48 : 44);
+      if (width >= 640) {
+        // Beside the words, at the end of the card.
+        expect(actionBox!.x).toBeGreaterThan(titleBox!.x + 100);
+        expect(actionBox!.x + actionBox!.width).toBeLessThanOrEqual(cardBox!.x + cardBox!.width);
+      } else {
+        // Under the words, the whole width inside the card.
+        expect(actionBox!.y).toBeGreaterThanOrEqual(sentenceBox!.y + sentenceBox!.height);
+        expect(actionBox!.width).toBeGreaterThan(cardBox!.width - 60);
+      }
+      // The question link beside it stays a plain link, never a second filled button.
+      if (service)
+        await expect(card.getByRole('link', { name: 'Ask a Question' })).toHaveClass(/text-link/);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        width,
+      );
+    });
+
+  test('a selling request names its tab Buyers', async ({ page }) => {
+    await open(
+      page,
+      { accountV18: true, trip: true },
+      { body: detail({ original: { objective: 'Sell in a new market', market: 'ES' } }) },
+      { body: reportBody() },
+    );
+    await expect(tab(page, 'Buyers')).toBeVisible();
+    await expect(tab(page, 'Suppliers')).toHaveCount(0);
+  });
 });
 
 test('shows the reviewed meeting with its status, its time in the time zone of the place, and its place', async ({

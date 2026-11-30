@@ -28,6 +28,7 @@ import { useParticipantView, type ParticipantScope } from './participant-client'
 import { useChecklistTerms } from './programme-checklist';
 import { useApplicationCounts } from './programme-page-client';
 import { useProgrammeGlance } from './programme-projections';
+import { ProgrammeStageRow } from './programme-stage-v18';
 
 // The Programme Room (Lane 10; the Organise work room, owner-approved mockups of 5 Nov 2026): one programme in
 // one place. Its styles come from programme-room-styles.tsx, which the page mounts with the switch, so this file
@@ -54,14 +55,26 @@ function Stage({
   projection,
   onInvite,
   checking = false,
+  v18 = false,
 }: {
   counts: BoardingCounts | null;
   projection?: ProgrammeGlanceSource | null;
   onInvite?: () => void;
+  /** Customer account v18: the horizontal six-segment bar the request Room draws (programme-stage-v18.tsx). */
+  v18?: boolean;
   /** Before the first read answers: the six stages stand grey, unnamed for assistive technology, and the line says
    *  the room is checking. The layout is the stage's own, so nothing moves when the answer draws the real stage. */
   checking?: boolean;
 }) {
+  if (v18)
+    return (
+      <ProgrammeStageRow
+        counts={counts}
+        projection={projection}
+        onInvite={onInvite}
+        checking={checking}
+      />
+    );
   if (checking)
     return (
       <div className="mr-stage-wrap programme-stage" data-named="true">
@@ -597,6 +610,8 @@ export function ProgrammeRoom({
   termsEnabled = false,
   decisionsFirst = false,
   boardFirst = false,
+  v18 = false,
+  openLens = null,
 }: {
   programmeId: string;
   name: string;
@@ -616,6 +631,10 @@ export function ProgrammeRoom({
   decisionsFirst?: boolean;
   /** ADR-084 S3: applications are answered on the people board, so that decision opens the People group at the board. */
   boardFirst?: boolean;
+  /** Customer account v18: the horizontal stage bar and the underlined views. Off, the room is as it was. */
+  v18?: boolean;
+  /** v18: the live page asked for this view (its turn counts up, so the same view can be asked again). */
+  openLens?: { key: RoomGroupKey; turn: number } | null;
 }) {
   // An old link to one of this programme's sections (#<programme id>-<view>) opens the group that holds it
   // (layout budget L-03); the section is then scrolled to.
@@ -629,10 +648,13 @@ export function ProgrammeRoom({
       roomGroups.find((group) => (group.members as readonly string[]).includes(view))?.key ?? null
     );
   });
-  const [lens, setLens] = useState<RoomGroupKey>(linked ?? 'overview');
+  const [lens, setLens] = useState<RoomGroupKey>(linked ?? openLens?.key ?? 'overview');
   const [opened, setOpened] = useState<ReadonlySet<RoomGroupKey>>(
-    () => new Set<RoomGroupKey>(['overview', ...(linked ? [linked] : [])]),
+    () =>
+      new Set<RoomGroupKey>(['overview', ...(linked ? [linked] : openLens ? [openLens.key] : [])]),
   );
+  // v18: a view asked for after the room was drawn (the live page's Create Invitation Code) opens at once.
+  const [askedTurn, setAskedTurn] = useState(openLens?.turn ?? 0);
   useEffect(() => {
     if (!linked) return;
     document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
@@ -816,8 +838,17 @@ export function ProgrammeRoom({
     setLens(key);
     setOpened((current) => (current.has(key) ? current : new Set(current).add(key)));
   }
+  if (openLens && openLens.turn !== askedTurn) {
+    setAskedTurn(openLens.turn);
+    if (panels[openLens.key]) choose(openLens.key);
+  }
   return (
-    <article ref={watch} className="room programme-room" aria-label={name}>
+    <article
+      ref={watch}
+      className="room programme-room"
+      data-account={v18 ? 'v18' : undefined}
+      aria-label={name}
+    >
       <header className="room-head">
         <div className="room-tags">
           <span className="room-tag" data-journey="organise">
@@ -836,6 +867,7 @@ export function ProgrammeRoom({
             projection={projection}
             onInvite={onInvite}
             checking={checking}
+            v18={v18}
           />
         </div>
       </header>

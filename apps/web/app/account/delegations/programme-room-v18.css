@@ -1,0 +1,74 @@
+/* The Programme Room in customer account v18 (canvas artboards 20 and 7; owner, 29 Nov 2026, relayed via G77): the
+   horizontal stage bar keeps the request Room's row look (its own stylesheet) and the views are one
+   underlined text row. Tokens only. Every rule is scoped to `[data-account='v18']`, so the room with the switch at
+   "false" is as it was. */
+article.room.programme-room[data-account='v18'] .mr-stage-wrap[data-variant='row'] .mr-stage > li {
+  margin: 0;
+}
+/* The Invite stage name is a button; it reads like the other names and keeps a 44 px tap height. */
+article.room.programme-room[data-account='v18']
+  .mr-stage-wrap[data-variant='row']
+  .mr-stage
+  > li
+  > button.mr-stage-name.text-link {
+  display: inline-flex;
+  align-items: flex-start;
+  justify-self: start;
+  width: auto;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0 0 calc(1.25em - 44px);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--brand);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* The views as an underlined text row, wrapping rather than scrolling sideways. Each is still a toggle button. */
+article.room.programme-room[data-account='v18'] > .room-lenses {
+  gap: 0 var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+article.room.programme-room[data-account='v18'] > .room-lenses > .room-lens {
+  min-height: 44px;
+  margin-bottom: -1px;
+  padding-inline: var(--space-1);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-2);
+  font-weight: 600;
+}
+article.room.programme-room[data-account='v18'] > .room-lenses > .room-lens:hover {
+  color: var(--ink);
+}
+article.room.programme-room[data-account='v18'] > .room-lenses > .room-lens[aria-pressed='true'] {
+  border-bottom-color: var(--brand);
+  background: transparent;
+  color: var(--ink);
+}
+@media (forced-colors: active) {
+  article.room.programme-room[data-account='v18'] > .room-lenses > .room-lens[aria-pressed='true'] {
+    border-bottom-color: Highlight;
+  }
+}
+
+/* The bar runs the full width under the title and the notes, not in a column beside them. */
+@media (min-width: 64rem) {
+  article.room.programme-room[data-account='v18'] > .room-head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  article.room.programme-room[data-account='v18'] > .room-head > .room-stage {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}

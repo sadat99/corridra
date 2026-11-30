@@ -217,8 +217,10 @@ describe('role shells (D14)', () => {
       'billing-invoices',
       'billing-payments',
     ]) {
-      expect(currentTeamSection('/operator', '#' + id, sectionForSlug)).toBe('workspace-delivery');
-      expect(at('/operator', '#' + id)).toBe('reports');
+      expect(currentTeamSection('/operator', '#' + id, sectionForSlug)).toBe(
+        'workspace-commercial',
+      );
+      expect(at('/operator', '#' + id)).toBe('money');
     }
     expect(at('/operator', '#billing-unknown')).toBe('today');
     expect(at('/operator/missions', '#workspace-network')).toBe('helpers');

@@ -12,7 +12,7 @@ import type {
   SellFacts,
   SourceFacts,
 } from '../../../lib/home-journeys/facts';
-import { journeyWords, type JourneyCard } from './journeys';
+import { journeyWords, type Journey, type JourneyCard } from './journeys';
 
 type Stat = { value: string; label: string; warn?: boolean };
 
@@ -125,6 +125,7 @@ export function JourneyCardView({
   locale,
   lead = false,
   linked = true,
+  words = journeyWords,
 }: {
   card: JourneyCard;
   facts: SourceFacts | SellFacts | OrganiseFacts | null;
@@ -134,6 +135,8 @@ export function JourneyCardView({
   lead?: boolean;
   /** False when a task above already links to this card's page, so the page has one link per destination. */
   linked?: boolean;
+  /** The journey words; customer account v18 passes Buying, Selling and Delegations (owner, 29 Nov 2026). */
+  words?: Record<Journey, string>;
 }) {
   const body = !facts
     ? null
@@ -152,7 +155,7 @@ export function JourneyCardView({
     >
       <header className="move-journey-head">
         <span className="move-tag" data-journey={card.journey}>
-          {journeyWords[card.journey]}
+          {words[card.journey]}
         </span>
         <h3 id={`move-journey-${card.journey}`} dir="auto">
           {title}
@@ -175,7 +178,7 @@ export function JourneyCardView({
         ) : (
           <p className="move-journey-count">
             {card.count === '1' ? '1 piece of work' : `${card.count} pieces of work`} in{' '}
-            {journeyWords[card.journey].toLowerCase()}
+            {words[card.journey].toLowerCase()}
           </p>
         )}
       </div>

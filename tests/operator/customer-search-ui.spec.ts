@@ -238,7 +238,11 @@ async function mount(page: Page, path = '/account', answer: Answer = { json: spa
   await page.waitForSelector('header.ux-app-header');
   return { searches, heard, next: (value: Answer) => (current = value) } satisfies Mounted;
 }
-const trigger = (page: Page) => page.getByRole('button', { name: 'Search', exact: true });
+// Customer account v18 (customer-account-v18.md, gap spec 2.5): from 1024 px the trigger is the field named "Search Your
+// Work"; below 1024 px it is the "Search" icon button it was. The name follows the width the page is at.
+const triggerName = (page: Page) =>
+  page.viewportSize()!.width >= 1024 ? 'Search Your Work' : 'Search';
+const trigger = (page: Page) => page.getByRole('button', { name: triggerName(page), exact: true });
 const dialogOf = (page: Page) =>
   page.getByRole('dialog', { name: 'Search Requests, Companies and pages' });
 const field = (page: Page) =>
@@ -278,10 +282,14 @@ test.describe('the Search button', () => {
     await expect(button).toHaveCount(1);
     await expect(button).toHaveAttribute('aria-haspopup', 'dialog');
     await expect(button).toHaveAttribute('aria-keyshortcuts', 'Control+K Meta+K');
-    await expect(button).toHaveAttribute('title', 'Search');
+    // Was "Search" at every width; the v18 field is named "Search Your Work" from 1024 px (the default window is wider).
+    await expect(button).toHaveAttribute('title', 'Search Your Work');
+    await expect(page.getByRole('button', { name: 'Search', exact: true })).toHaveCount(0);
     await expect(button).toHaveAttribute('type', 'button');
     await expect(button.locator('kbd')).toHaveCount(0);
-    expect(await button.evaluate((node) => node.textContent?.trim())).toBe('Search');
+    expect(await button.evaluate((node) => (node as HTMLElement).innerText.trim())).toBe(
+      'Search Your Work',
+    );
     // First in the tools row, before New Request, and it opens nothing by itself.
     const order = await page.evaluate(() =>
       Array.from(document.querySelectorAll('.ux-bar-tools > *')).map(
@@ -290,6 +298,19 @@ test.describe('the Search button', () => {
     );
     expect(order[0]).toContain('ux-csearch-trigger');
     await expect(page.locator('dialog.ux-csearch[open]')).toHaveCount(0);
+  });
+
+  test('with customer account v18 off the button is named Search at every width, as it was', async ({
+    page,
+  }) => {
+    await mount(page, '/account?v18=off');
+    for (const width of [390, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      const button = page.getByRole('button', { name: 'Search', exact: true });
+      await expect(button).toHaveCount(1);
+      await expect(button).toHaveAttribute('title', 'Search');
+      await expect(page.getByRole('button', { name: 'Search Your Work' })).toHaveCount(0);
+    }
   });
 
   test('is the icon below 64em and the field with the word from 64em', async ({ page }) => {
@@ -302,6 +323,10 @@ test.describe('the Search button', () => {
     ] as const) {
       await page.setViewportSize({ width, height: 800 });
       expect(await page.evaluate(() => matchMedia('(min-width:64em)').matches)).toBe(wide);
+      // The other name is not on the page: one button, named for the width it is drawn at.
+      await expect(
+        page.getByRole('button', { name: wide ? 'Search' : 'Search Your Work', exact: true }),
+      ).toHaveCount(0);
       const box = (await trigger(page).boundingBox())!;
       expect(box.height).toBeGreaterThanOrEqual(44);
       expect(box.width).toBeGreaterThanOrEqual(44);
@@ -316,7 +341,9 @@ test.describe('the Search button', () => {
       // The word is on screen only in the field; the name is the same either way.
       const word = await trigger(page)
         .locator('span')
-        .evaluate((node) => node.getBoundingClientRect().width);
+        .evaluateAll((nodes) =>
+          Math.max(...nodes.map((node) => node.getBoundingClientRect().width)),
+        );
       if (wide) expect(word).toBeGreaterThan(20);
       else expect(word).toBeLessThanOrEqual(1);
       expect(await trigger(page).evaluate((node) => getComputedStyle(node).borderTopWidth)).toBe(

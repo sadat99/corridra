@@ -216,11 +216,11 @@ test('Operator Today panel reads the real mission list, shows new and overdue wo
   await expect(page.locator('#workspace-missions')).toBeVisible();
 });
 
-// W3-6 and W3-7: the paid-service requests tile on the real server. The tile must open the Delivery section
+// W3-6 and W3-7: the paid-service requests tile on the real server. The tile must open the Money section
 // and its request list through the real section router (the billing blocks are in-section addresses of
-// Delivery); an address the router does not know shows the "section is unavailable" alert on the overview
-// instead. Only the Today count read is answered here (the real database holds no waiting
-// request); the router, the Delivery section and its request list are the real ones.
+// Money since Option D lane 4 moved them from Reports); an address the router does not know shows the
+// "section is unavailable" alert on the overview instead. Only the Today count read is answered here (the
+// real database holds no waiting request); the router, the Money section and its request list are the real ones.
 const tileCount = (counts: Record<string, unknown>) => ({
   acceptedQuotesNotStarted: 0,
   serviceRequestsToQuote: 0,
@@ -256,10 +256,13 @@ async function ownerOverview(page: Page, counts: Record<string, unknown>) {
   await expect(page.getByText('Your access: owner', { exact: true })).toBeVisible();
   return page.getByRole('region', { name: 'Today' });
 }
+// Money's billing hub sits in one fold, closed by default; an address naming a block inside it opens it.
+const billingFold = (page: Page) =>
+  page.locator('#workspace-commercial details.money-billing-fold');
 const unavailableAlert = (page: Page) =>
   page.getByRole('alert').filter({ hasText: 'This section is unavailable' });
 
-test('W3-6 as an owner, the paid-service requests tile opens the Delivery section and its request list, with no unavailable-section alert', async ({
+test('W3-6 as an owner, the paid-service requests tile opens the Money section and its request list, with no unavailable-section alert', async ({
   page,
 }) => {
   test.setTimeout(180000);
@@ -270,36 +273,27 @@ test('W3-6 as an owner, the paid-service requests tile opens the Delivery sectio
     .filter({ hasText: 'paid-service requests to quote' });
   await expect(tile.locator('strong')).toHaveText('3');
   await tile.getByRole('link').click();
-  const delivery = page.locator('#workspace-delivery');
-  await expect(delivery).toBeVisible();
-  // The panel is named Reports (its heading may be one pixel where the page title says it), and its own
-  // section navigation is drawn: that is what shows the Delivery section opened.
+  const money = page.locator('#workspace-commercial');
+  await expect(money).toBeVisible();
+  // The panel holds Commercial progress, then the billing hub: that is what shows the Money section opened.
   await expect(
-    page
-      .locator('#workspace-delivery')
-      .getByRole('heading', { name: 'Reports', exact: true, level: 2 }),
+    money.getByRole('heading', { name: 'Commercial progress', exact: true, level: 2 }),
   ).toHaveCount(1);
-  await expect(
-    page
-      .locator('#workspace-delivery')
-      .getByRole('navigation', { name: 'Publication and reporting sections' }),
-  ).toBeVisible();
+  // The billing hub sits in one fold on Money; the address names a block inside it, so the fold is open.
+  await expect(billingFold(page)).toHaveAttribute('open', '');
+  await expect(money.getByRole('region', { name: 'Plans, Invoices and Payments' })).toBeVisible();
   await expect(unavailableAlert(page)).toHaveCount(0);
   await expect(page).toHaveURL(/#billing-services$/);
   await expect(page.getByRole('heading', { name: 'Start with a mission.' })).toHaveCount(0);
-  // The request list is mounted in the Delivery section for owners and admins, in the tab for mission and
-  // delegation experience. The address names a block inside that tab, so the tab opens by itself and the
-  // list is in view, with nothing to click first.
-  await expect(
-    delivery.getByRole('tab', { name: 'Mission and delegation experience', exact: true }),
-  ).toHaveAttribute('aria-selected', 'true');
-  const heading = delivery.getByRole('heading', { name: 'Customer paid-service requests' });
+  // The request list is mounted on Money for owners and admins. The address names that block, so the list is
+  // in view, with nothing to click first.
+  const heading = money.getByRole('heading', { name: 'Customer paid-service requests' });
   await expect(heading).toBeVisible();
   await expect(page.locator('#billing-services')).toBeInViewport();
   await expect(unavailableAlert(page)).toHaveCount(0);
 });
 
-test('W3-7 when the count is Not available, the tile still opens the Delivery section and shows no unavailable-section alert', async ({
+test('W3-7 when the count is Not available, the tile still opens the Money section and shows no unavailable-section alert', async ({
   page,
 }) => {
   test.setTimeout(180000);
@@ -313,29 +307,15 @@ test('W3-7 when the count is Not available, the tile still opens the Delivery se
   await expect(tile.locator('strong')).toHaveText('Not available');
   await tile.getByRole('link').click();
   await expect(page).toHaveURL(/#billing-services$/);
-  await expect(page.locator('#workspace-delivery')).toBeVisible();
-  // The panel is named Reports (its heading may be one pixel where the page title says it), and its own
-  // section navigation is drawn: that is what shows the Delivery section opened.
+  const money = page.locator('#workspace-commercial');
+  await expect(money).toBeVisible();
   await expect(
-    page
-      .locator('#workspace-delivery')
-      .getByRole('heading', { name: 'Reports', exact: true, level: 2 }),
+    money.getByRole('heading', { name: 'Commercial progress', exact: true, level: 2 }),
   ).toHaveCount(1);
-  await expect(
-    page
-      .locator('#workspace-delivery')
-      .getByRole('navigation', { name: 'Publication and reporting sections' }),
-  ).toBeVisible();
   await expect(unavailableAlert(page)).toHaveCount(0);
+  await expect(billingFold(page)).toHaveAttribute('open', '');
   await expect(
-    page
-      .locator('#workspace-delivery')
-      .getByRole('tab', { name: 'Mission and delegation experience', exact: true }),
-  ).toHaveAttribute('aria-selected', 'true');
-  await expect(
-    page
-      .locator('#workspace-delivery')
-      .getByRole('heading', { name: 'Customer paid-service requests' }),
+    money.getByRole('heading', { name: 'Customer paid-service requests' }),
   ).toBeVisible();
 });
 
@@ -372,22 +352,23 @@ async function expectAtTop(page: Page, id: string) {
     .toBe(true);
 }
 
-test('W3-8 as an owner, each billing jump link and a full page load of a billing address keep Delivery open and land on their block', async ({
+test('W3-8 as an owner, each billing jump link and a full page load of a billing address keep Money open and land on their block', async ({
   page,
 }) => {
   test.setTimeout(180000);
   const seed = JSON.parse(await readFile('.cache/part03-browser.json', 'utf8'));
   const today = await ownerOverview(page, { serviceRequestsToQuote: 1 });
   await today.getByRole('link', { name: /paid-service request/ }).click();
-  const delivery = page.locator('#workspace-delivery');
-  const jump = delivery.getByRole('navigation', { name: 'Jump to a billing section' });
+  const money = page.locator('#workspace-commercial');
+  const jump = money.getByRole('navigation', { name: 'Jump to a billing section' });
   const blocks = [
     ['Services', 'billing-services'],
     ['Plans', 'billing-plans'],
-    ['Sample invoices', 'billing-sample-invoices'],
+    ['Sample Invoices', 'billing-sample-invoices'],
     ['Invoices', 'billing-invoices'],
     ['Payments', 'billing-payments'],
   ] as const;
+  await expect(billingFold(page)).toHaveAttribute('open', '');
   await expect(jump).toBeVisible();
   // A block whose feature is off renders nothing: its link and the block itself are hidden, so nothing
   // empty can take focus. Which blocks are off depends on the switches of this database, so read it.
@@ -404,32 +385,25 @@ test('W3-8 as an owner, each billing jump link and a full page load of a billing
     }
     await link.click();
     await expect(page).toHaveURL(new RegExp('#' + id + '$'));
-    await expect(delivery).toBeVisible();
+    await expect(money).toBeVisible();
     await expect(unavailableAlert(page)).toHaveCount(0);
-    await expect(
-      delivery.getByRole('tab', { name: 'Mission and delegation experience', exact: true }),
-    ).toHaveAttribute('aria-selected', 'true');
     await expect(page.locator('#' + id)).toBeFocused();
     await expectAtTop(page, id);
   }
-  // A shared address opened cold: the section and the tab show first and the block lands once its data
-  // has loaded, without a click.
+  // A shared address opened cold: the section shows first and the block lands once its data has loaded,
+  // without a click.
   for (const [, id] of blocks) {
     if (empty.includes(id)) continue;
     await page.goto(
       '/operator?workspace=' + encodeURIComponent(seed.tenantId) + '&open=' + id + '#' + id,
     );
-    await expect(page.locator('#workspace-delivery')).toBeVisible({ timeout: 30000 });
-    await expect(
-      page
-        .locator('#workspace-delivery')
-        .getByRole('tab', { name: 'Mission and delegation experience', exact: true }),
-    ).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#workspace-commercial')).toBeVisible({ timeout: 30000 });
     await expect(page.locator('#' + id)).toBeFocused();
+    await expect(billingFold(page)).toHaveAttribute('open', '');
     await expect(unavailableAlert(page)).toHaveCount(0);
     await expectAtTop(page, id);
   }
-  // On a phone the billing hub sits in a closed fold. An address that names a block inside it opens the fold.
+  // On a phone an address that names a block lands on it, with nothing folded in the way.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(
     '/operator?workspace=' + encodeURIComponent(seed.tenantId) + '&open=phone#billing-plans',
@@ -437,6 +411,7 @@ test('W3-8 as an owner, each billing jump link and a full page load of a billing
   await expect(page.locator('#billing-plans > section.detail-card')).toBeVisible({
     timeout: 30000,
   });
+  await expect(billingFold(page)).toHaveAttribute('open', '');
   await expect(unavailableAlert(page)).toHaveCount(0);
 });
 
@@ -454,11 +429,11 @@ test('W3-9 when invoicing and payments are off, their jump links and empty block
   );
   await page.reload();
   await today.getByRole('link', { name: /paid-service request/ }).click();
-  const delivery = page.locator('#workspace-delivery');
-  const jump = delivery.getByRole('navigation', { name: 'Jump to a billing section' });
+  const money = page.locator('#workspace-commercial');
+  const jump = money.getByRole('navigation', { name: 'Jump to a billing section' });
   await expect(jump).toBeVisible();
   for (const [name, id] of [
-    ['Sample invoices', 'billing-sample-invoices'],
+    ['Sample Invoices', 'billing-sample-invoices'],
     ['Invoices', 'billing-invoices'],
     ['Payments', 'billing-payments'],
   ] as const) {

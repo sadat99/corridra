@@ -103,7 +103,7 @@ test.beforeAll(async () => {
 });
 
 async function open(page: Page, width: number, query = '') {
-  const lede = query.includes('empty') ? 'You are all caught up.' : '4 things need you.';
+  const lede = query.includes('empty') ? 'You are all caught up.' : '4 things need your attention.';
   await page.route('**' + fixturePath + '*', (route) =>
     route.fulfill({ contentType: 'text/html', body: html }),
   );
@@ -228,7 +228,7 @@ test('the heading size never shrinks on a wider screen and is one size across ph
 const headlines: Record<string, { dir: 'ltr' | 'rtl'; head: string; body: string }> = {
   English: {
     dir: 'ltr',
-    head: 'Nothing sorted into manufacturing needs you.',
+    head: 'Nothing sorted into manufacturing needs your attention.',
     body: 'This view may not show everything in your journeys yet.',
   },
   'English long word': {

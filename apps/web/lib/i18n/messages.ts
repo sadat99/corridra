@@ -339,6 +339,11 @@ export const en = {
   'room.lens.overview': 'Overview',
   'room.lens.compare': 'Compare',
   'room.lens.evidence': 'Evidence',
+  // Customer account v18 request page views. English placeholder until native review (D16): no other catalogue
+  // has its own words for these keys, so every language shows the English word, marked lang="en".
+  'room.lens.files': 'Files',
+  'room.lens.messages': 'Messages',
+  'room.lens.details': 'Details and changes',
   'room.lens.none':
     'Offers and evidence appear here once the Corridra team delivers a report for this request and you save it.',
   'room.open.request': 'Open the saved request',

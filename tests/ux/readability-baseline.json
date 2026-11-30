@@ -85,6 +85,13 @@
     "sentences": 7,
     "words": 66
   },
+  "/account/delegations/assist": {
+    "grade": 6,
+    "hard": 2,
+    "long": 2,
+    "sentences": 13,
+    "words": 162
+  },
   "/account/meetings": {
     "unavailable": true
   },

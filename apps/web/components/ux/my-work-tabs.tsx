@@ -10,7 +10,7 @@ export type MyWorkTab = 'requests' | 'meetings' | 'results';
  */
 export function MyWorkTabs({ current, meetings }: { current: MyWorkTab; meetings: boolean }) {
   return (
-    <div className="ux-my-work-tabs">
+    <div className="ux-my-work-tabs" lang="en">
       <SegmentLinks
         label="My Work sections"
         segments={[
