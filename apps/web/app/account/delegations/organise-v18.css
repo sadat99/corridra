@@ -185,6 +185,16 @@
   gap: var(--space-1);
   min-width: 0;
 }
+/* On a phone the Edit button drops under the words, so a large text size never squeezes them to a few letters. */
+@media (max-width: 40rem) {
+  .org18-checks li {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .org18-checks li > button {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
 .org18-check-label {
   font-weight: 600;
 }
