@@ -104,6 +104,9 @@
   }
   .ux-bar-tools {
     gap: 0;
+    /* On the one row the tools may be narrower than their widest control, so a large text size wraps them (and
+       Acting for gives way) instead of running past the screen. */
+    min-width: 0;
   }
 }
 @media (min-width: 640px) and (max-width: 700px) {
