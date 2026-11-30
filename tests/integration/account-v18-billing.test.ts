@@ -254,7 +254,7 @@ describe('the pages', () => {
     const { default: page } = await load('app/account/billing/[workspaceId]/page.tsx');
     const html = render(await page({ params: Promise.resolve({ workspaceId }) }));
     expect(html).toContain('data-title="Plan, invoices and billing."');
-    expect(html).toContain('<p data-helper="">Acme Textiles · owners and admins.</p>');
+    expect(html).toContain('<p data-helper="">Acme Textiles · invoices for owners and admins.</p>');
     expect(html).not.toMatch(/[–—]/);
   });
 
@@ -263,7 +263,7 @@ describe('the pages', () => {
     const { default: page } = await load('app/account/billing/page.tsx');
     const html = render(page());
     expect(html).toContain('data-title="Plan, invoices and billing."');
-    expect(html).toContain('<p data-helper="">Owners and admins.</p>');
+    expect(html).toContain('<p data-helper="">Invoices for owners and admins.</p>');
   });
 
   it('with the switch "false" both pages keep the earlier title and have no helper line', async () => {
@@ -284,8 +284,13 @@ describe('the pages', () => {
 
   it('the helper line says only who the page is for when the business name could not be read', async () => {
     const { billingHelper } = await load('app/account/frame-copy.ts');
-    expect(billingHelper(null)).toBe('Owners and admins.');
-    expect(billingHelper('Acme Textiles')).toBe('Acme Textiles · owners and admins.');
+    expect(billingHelper(null)).toBe('Invoices for owners and admins.');
+    expect(billingHelper('Acme Textiles')).toBe('Acme Textiles · invoices for owners and admins.');
+    // The plan is readable by members, so the line must not limit the whole page to owners and admins (mutant).
+    expect(findForbidden(billingHelper('Acme Textiles'), [/· owners and admins/i], {})).toEqual([]);
+    expect(
+      findForbidden('Acme Textiles · owners and admins.', [/· owners and admins/i], {}),
+    ).toHaveLength(1);
   });
 });
 
