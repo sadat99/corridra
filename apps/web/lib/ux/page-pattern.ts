@@ -8,11 +8,12 @@ import { teamSectionHref, workspaceQuery } from './shells';
 
 type SectionId = (typeof workspaceSections)[number]['id'];
 /**
- * A team page that is not one of the seventeen places and has its own address: the Inbox, All Tools, the Supply
- * pages and the Delegations pages (a programme page is reached from the Delegations overview).
+ * A team page that is not one of the seventeen places and has its own address: the Inbox, the Business landing, All
+ * Tools, the Supply pages and the Delegations pages (a programme page is reached from the Delegations overview).
  */
 export const deskOwnPages = {
   inbox: '/operator/inbox',
+  business: '/operator/business',
   'all-tools': '/operator/all-tools',
   supply: '/operator/supply',
   'supply-dnc': '/operator/supply/do-not-contact',
@@ -25,7 +26,15 @@ export type DeskOwnPageId = keyof typeof deskOwnPages;
 /** A place of the team desk: the workspace home, a workspace section, the owner page or a page of its own. */
 export type DeskPlaceId = SectionId | 'home' | 'owner' | DeskOwnPageId;
 export type DeskGroupKey = 'companies' | 'status' | 'team' | 'settings';
-export type DeskSegment = { id: DeskPlaceId; label: string };
+export type DeskSegment = {
+  id: DeskPlaceId;
+  label: string;
+  /**
+   * The page is already a tab of the family row above (Companies, team-map.ts `menuFamilyFor`), so the row of its
+   * group leaves it out: no address is linked twice inside the page. It stays one of the group's places (title).
+   */
+  inFamilyRow?: true;
+};
 
 /**
  * Where the seventeen places go. Each group is one menu word with its places as segments, in order. A place
@@ -36,7 +45,7 @@ export const deskGroups: Record<DeskGroupKey, { title: string; segments: readonl
     companies: {
       title: 'Companies',
       segments: [
-        { id: 'workspace-research', label: 'Companies' },
+        { id: 'workspace-research', label: 'Companies', inFamilyRow: true },
         { id: 'workspace-sources', label: 'Sources and Claims' },
         { id: 'workspace-evidence', label: 'Evidence Review' },
       ],
@@ -51,16 +60,16 @@ export const deskGroups: Record<DeskGroupKey, { title: string; segments: readonl
       ],
     },
     team: {
-      title: 'Team & Access',
+      title: 'Team and Access',
       segments: [
-        { id: 'workspace-controls', label: 'Team & Access' },
+        { id: 'workspace-controls', label: 'Team and Access' },
         { id: 'workspace-audit', label: 'Audit' },
       ],
     },
     settings: {
-      title: 'Routes & Settings',
+      title: 'Routes and Settings',
       segments: [
-        { id: 'workspace-settings', label: 'Routes & Settings' },
+        { id: 'workspace-settings', label: 'Routes and Settings' },
         { id: 'workspace-ai', label: 'Assistance' },
         { id: 'ops-center', label: 'Control Center' },
         { id: 'owner', label: 'Owner Controls' },
@@ -116,6 +125,10 @@ const places: Record<DeskPlaceId, { title?: string; purpose: string }> = {
     purpose: 'Readiness reviews, budgets, documents and effort records for each route.',
   },
   owner: { purpose: 'What is blocked, what is still open and which features are switched on.' },
+  business: {
+    title: 'Business',
+    purpose: 'Money, reports, routes, access and the health of the system. Checked now and then.',
+  },
   'all-tools': {
     title: 'All Tools',
     purpose: 'Every page you can open in this workspace.',
@@ -203,7 +216,8 @@ export function deskPlaceHref(place: DeskPlaceId, urls: boolean, workspace = '')
 /**
  * The segments under the title for the place in view: the places of its group this role may open, each with
  * its address. Nothing for a place in no group, for a place the role may not open, or when fewer than two
- * segments are left (one link to the page itself says nothing).
+ * segments are left (one link to the page itself says nothing). A segment that is a tab of the family row
+ * above is left out; the page that tab opens still shows the row (Companies lists Sources and Evidence).
  */
 export function deskSegmentsFor(
   place: DeskPlaceId,
@@ -212,11 +226,12 @@ export function deskSegmentsFor(
 ): { label: string; segments: { id: string; label: string; href: string; current: boolean }[] } {
   const group = deskGroupOf(place);
   if (!group) return { label: '', segments: [] };
-  const allowed = deskGroups[group].segments.filter(
+  const shown = deskGroups[group].segments.filter(
     (segment) =>
       deskPlaceAllowed(segment.id, role) && (segment.id !== 'owner' || options.ownerPage),
   );
-  if (allowed.length < 2 || !allowed.some((segment) => segment.id === place))
+  const allowed = shown.filter((segment) => !segment.inFamilyRow);
+  if (allowed.length < 2 || !shown.some((segment) => segment.id === place))
     return { label: '', segments: [] };
   return {
     label: `${deskGroups[group].title} pages`,

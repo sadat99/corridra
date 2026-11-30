@@ -1,0 +1,29 @@
+/* The back link of a staff page (operator v3, OV3-06): one quiet link above the title. A text link, never a button and
+   never the primary action; at least 44 px tall; its left edge is the content column's edge. The chevron is a decoration
+   (the words are the name) and points the way back. Tokens only. */
+.ux-workspace .ux-frame-above > .text-link.ux-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--brand);
+  text-decoration: none;
+}
+.ux-workspace .ux-frame-above > .text-link.ux-back:hover {
+  color: var(--brand-deep);
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.ux-workspace .ux-frame-above > .text-link.ux-back:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+.ux-workspace .ux-frame-above > .text-link.ux-back .operator-icon {
+  flex: none;
+  transform: scaleX(-1);
+}

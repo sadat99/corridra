@@ -9,9 +9,9 @@ import { staffMap, teamAccountPlaces } from '../../../lib/ux/team-map';
 
 /** Section id to the menu word: the label of the place in the staff map, then the avatar menu (the Authenticator). */
 const labelBySection = new Map<string, string>();
-for (const group of staffMap)
-  for (const item of group.items)
-    for (const place of item.places) labelBySection.set(place.id, place.label);
+for (const entry of staffMap)
+  for (const page of entry.pages)
+    for (const place of page.places) labelBySection.set(place.id, place.label);
 for (const place of teamAccountPlaces('owner'))
   if (!labelBySection.has(place.id)) labelBySection.set(place.id, place.label);
 
@@ -20,9 +20,9 @@ for (const [section, slug] of Object.entries(operatorSlugs)) {
   const label = labelBySection.get(section);
   if (label) places.set(slug, label);
 }
-// Pages that are not workspace sections: the Inbox and Supply pages carry their menu item's word.
-for (const group of staffMap)
-  for (const item of group.items) if (item.special) places.set(item.special, item.label);
+// Pages that are not workspace sections: the Inbox and Supply pages carry their page's word.
+for (const entry of staffMap)
+  for (const page of entry.pages) if (page.special) places.set(page.special, page.label);
 places.set('owner', 'Owner Controls');
 
 /**

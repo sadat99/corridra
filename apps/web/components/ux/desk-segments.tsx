@@ -1,6 +1,7 @@
 'use client';
 // The parts of a team desk page header that follow the address (team desk v4.1, unit D4): the title, the
-// purpose line with the one primary action, and the segments of the group the page belongs to. All three read
+// purpose line with the one primary action, and the rows of links under them: the family row of the menu row the page
+// belongs to (operator v3: Missions, Meetings, Inbox; Companies, Supply, Helpers) and the segments of its group. All read
 // ONE place, so they always agree: a `#` part wins (an old link), then the section word of the address, and
 // the place the server named is used for the server render and for an address that names no place. The role
 // comes from the loaded workspace, the same read the team menu uses. Convenience only: a segment is listed for
@@ -24,8 +25,15 @@ import {
   readTeamContext,
   subscribeTeamContext,
 } from '../../lib/ux/team-context';
+import {
+  readServerTeamNavOptions,
+  readTeamNavOptions,
+  subscribeTeamNavOptions,
+} from '../../lib/ux/team-nav-options';
+import { menuFamilyFor } from '../../lib/ux/team-map';
 import { PageFrameLead } from './page-frame';
 import { SegmentLinks } from './sub-tabs';
+import { TeamFamilyTabs } from './team-family-tabs';
 
 /** The place in view. `place` is what the server rendered; the address is read once the page is in the browser. */
 export function useDeskPlace(place: DeskPlaceId): DeskPlaceId {
@@ -82,15 +90,31 @@ export function TeamPageSegments({
   ownerPage: boolean;
 }) {
   const current = useDeskPlace(place);
+  const pathname = usePathname() ?? '/operator';
   const { tenant, role } = useSyncExternalStore(
     subscribeTeamContext,
     readTeamContext,
     readServerTeamContext,
+  );
+  const navOptions = useSyncExternalStore(
+    subscribeTeamNavOptions,
+    readTeamNavOptions,
+    readServerTeamNavOptions,
   );
   const { label, segments } = deskSegmentsFor(current, role, {
     urls,
     ownerPage,
     workspace: tenant,
   });
-  return <SegmentLinks label={label} segments={segments} />;
+  // A page more than one level deep (a mission room) is inside its row's page and has its own back link, so only the
+  // top pages of a row draw the family row.
+  const family = /^\/operator\/[^/]+\/[^/]+/.test(pathname)
+    ? null
+    : menuFamilyFor(current, role, { ...navOptions, urls, workspace: tenant });
+  return (
+    <>
+      {family ? <TeamFamilyTabs label={family.label} tabs={family.segments} /> : null}
+      <SegmentLinks label={label} segments={segments} />
+    </>
+  );
 }

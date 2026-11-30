@@ -505,7 +505,8 @@ function TenantWorkspace({
       setBusy(false);
     }
   }
-  // Toolbar: one guarded way to change workspace, used by the select here and by the one menu v3 draws.
+  // The one guarded way to change workspace (the unsaved-entries question). No control draws it any more (operator v3:
+  // one workspace per staff member); the switcher it feeds is read by nothing and goes in a later clean-up.
   function chooseTenant(next: string) {
     if (
       edited.current &&
@@ -538,30 +539,9 @@ function TenantWorkspace({
         if ((event.target as HTMLElement).closest('form')) edited.current = true;
       }}
     >
-      {/* Team desk v4.1: the workspace switch is at the top of the menu, and Help and Sign Out are in the header menus. */}
+      {/* Team desk v4.1: Help and Sign Out are in the header menus. */}
       {menuV3 ? null : (
         <div className="operator-toolbar">
-          <label className="field">
-            Workspace
-            <select
-              id="operator-workspace-select"
-              disabled={busy}
-              value={tenant}
-              onChange={(e) => chooseTenant(e.target.value)}
-            >
-              {sortTeamWorkspaces(tenants).map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          {/* The start page stays one tap away: nothing else on a signed-in staff workspace links to it. On a phone it
-              shows its icon only (the words stay its name), so the three links share one row. */}
-          <Link prefetch={false} className="text-link operator-toolbar-compact" href="/workspace">
-            <OperatorIcon name="grid" />{' '}
-            <span className="operator-toolbar-words">All Workspaces</span>
-          </Link>
           {/* Staff stay in staff space (ADR-020): the access help every staff role can open is the Authenticator section. */}
           <Link prefetch={false} className="text-link" href="#workspace-authenticator">
             <OperatorIcon name="help" /> Sign-In and Access Help
@@ -898,11 +878,6 @@ function TenantWorkspace({
                     tenant={tenant}
                     role={data.role}
                     workspaceName={tenants.find((item) => item.id === tenant)?.name}
-                    onChooseWorkspace={() => {
-                      const selector = document.getElementById('operator-workspace-select');
-                      selector?.scrollIntoView({ block: 'center', behavior: 'instant' });
-                      selector?.focus();
-                    }}
                   />
                   <BackToSections />
                 </div>

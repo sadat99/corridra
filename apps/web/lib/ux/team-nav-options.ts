@@ -1,10 +1,10 @@
-// The optional pages the server says exist and the workspaces of the signed-in person, for the parts of the staff shell
-// that cannot be given them as props (the header breadcrumb): the frame publishes them once, the breadcrumb reads them. Convenience only: they decide which
-// row the breadcrumb names, never what a role may open. Owner: S4.
+// The optional pages the server says exist, for the parts of the staff shell that cannot be given them as props (the
+// header breadcrumb and the family row under a page title): the frame publishes them once, those parts read them.
+// Convenience only: they decide which row the breadcrumb names and which pages a family row lists, never what a role
+// may open. Owner: S4.
 import type { MenuOptions } from './team-map';
-import type { TeamWorkspace } from './team-desk-v41';
 
-export type TeamNavOptions = Required<MenuOptions> & { workspaces: readonly TeamWorkspace[] };
+export type TeamNavOptions = Required<MenuOptions>;
 
 const empty: TeamNavOptions = {
   supply: false,
@@ -13,7 +13,6 @@ const empty: TeamNavOptions = {
   programmeApplications: false,
   ownerPage: false,
   invoiceIssuer: false,
-  workspaces: [],
 };
 let current: TeamNavOptions = empty;
 const listeners = new Set<() => void>();
@@ -24,12 +23,7 @@ const same = (a: TeamNavOptions, b: TeamNavOptions) =>
   a.inboxPage === b.inboxPage &&
   a.programmeApplications === b.programmeApplications &&
   a.ownerPage === b.ownerPage &&
-  a.invoiceIssuer === b.invoiceIssuer &&
-  a.workspaces.length === b.workspaces.length &&
-  a.workspaces.every(
-    (entry, index) =>
-      entry.id === b.workspaces[index]?.id && entry.name === b.workspaces[index]?.name,
-  );
+  a.invoiceIssuer === b.invoiceIssuer;
 
 export function publishTeamNavOptions(next: Partial<TeamNavOptions>) {
   const merged: TeamNavOptions = { ...empty, ...next };

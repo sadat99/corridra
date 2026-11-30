@@ -67,6 +67,8 @@ export default async function Page({
       className={'ux-operator-home ' + frame.className}
     >
       <TeamContextPublisher tenant={tenant.id} role={tenant.role} />
+      {/* Operator v3 (V6): the place row first (Missions, Meetings, Inbox), then the queue row inside the lists. */}
+      {frame.segments}
       {canOpenInbox(tenant.role) ? (
         <OperatorFlags replyReview={false} teamDeskV41>
           <InboxLists
