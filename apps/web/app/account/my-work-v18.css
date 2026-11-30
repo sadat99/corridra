@@ -306,9 +306,12 @@
 .work18 > .work18-done {
   margin-block: 0;
 }
-.work18-done > summary {
-  gap: var(--space-2);
+/* The Done summary stays a list item, so the browser draws the disclosure marker (in forced colours too), and the block
+   padding makes the 44 px target: the shared fold's flex summary would lose the marker and nothing else shows that it opens. */
+.work18-done.account-fold > summary {
+  display: list-item;
   min-height: 44px;
+  padding-block: var(--space-3);
 }
 .work18-done > summary:focus-visible {
   outline: 3px solid var(--focus);

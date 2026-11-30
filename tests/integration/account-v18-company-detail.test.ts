@@ -318,6 +318,17 @@ describe('the look of the page', () => {
     );
   });
 
+  it('a report disclosure stays a list item, so its marker is drawn, and the padding makes the 44 px height', () => {
+    const start = css.indexOf('.co18-fact > dd summary {');
+    expect(start).toBeGreaterThanOrEqual(0);
+    const body = css.slice(css.indexOf('{', start) + 1, css.indexOf('}', start));
+    expect(body).toContain('display: list-item;');
+    expect(body).toContain('min-height: 44px;');
+    expect(body).toContain('padding-block: var(--space-3);');
+    expect(body).not.toMatch(/display:\s*(flex|grid|inline-flex)/);
+    expect(body).not.toMatch(/list-style/);
+  });
+
   it('every class it styles is a co18 class, and the frame heading is hidden only while it holds no title', () => {
     const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
     const selectors = [...bare.matchAll(/^([^{}@/][^{}]*)\{/gm)].map((m) => m[1]!.trim());

@@ -539,7 +539,14 @@ describe('v18 My Work, Meetings, many meetings', () => {
     expect(list).not.toMatch(/—|–/);
     const css = source('app/account/my-work-v18.css');
     const block = css.slice(css.indexOf('.work18-block {'), css.indexOf('/* A quiet line'));
-    expect(block).toContain('.work18-done > summary');
+    expect(block).toContain('.work18-done.account-fold > summary');
+    // The summary stays a list item, so the browser draws the disclosure marker (the fold's flex summary would lose it).
+    const summary = block.slice(block.indexOf('.work18-done.account-fold > summary {'));
+    const summaryBody = summary.slice(summary.indexOf('{') + 1, summary.indexOf('}'));
+    expect(summaryBody).toContain('display: list-item;');
+    expect(summaryBody).toContain('min-height: 44px;');
+    expect(summaryBody).toContain('padding-block: var(--space-3);');
+    expect(summaryBody).not.toMatch(/display:\s*(flex|grid|inline-flex)|list-style/);
     expect(block).not.toMatch(/text-transform|—|–|#[0-9a-f]{3,6}\b|rgb|hsl|font-size: \d/i);
   });
 });

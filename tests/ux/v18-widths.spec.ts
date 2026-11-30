@@ -24,9 +24,13 @@ test.beforeAll(async () => {
 
 const height = (width: number) => (width < 700 ? 844 : 900);
 
-async function open(page: Page, scene: Scene | 'companies', options: { longNames?: boolean } = {}) {
+async function open(
+  page: Page,
+  scene: Scene | 'companies',
+  options: { longNames?: boolean; many?: boolean } = {},
+) {
   await answerFixtureApis(page, html, options);
-  await page.goto(`${fixturePath}?scene=${scene}`);
+  await page.goto(`${fixturePath}?scene=${scene}${options.many ? '&many=1' : ''}`);
   // The scene is drawn once its reads are answered (the Room and Companies read first).
   await page.waitForFunction(
     () => (document.querySelector('main#main')?.textContent ?? '').trim().length > 20,
@@ -246,6 +250,34 @@ test.describe('the Companies list', () => {
       expect((await link.boundingBox())!.width).toBeGreaterThanOrEqual(44);
     }
   });
+});
+
+test.describe('the Meetings Done disclosure', () => {
+  for (const width of widths) {
+    test(`at ${width}px it is closed, shows a disclosure marker, is a 44 px target and opens from the keyboard`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: height(width) });
+      await open(page, 'meetings', { many: true });
+      const fold = page.locator('details.work18-done');
+      await expect(fold).toHaveCount(1);
+      expect(await fold.evaluate((el) => (el as HTMLDetailsElement).open)).toBe(false);
+      const summary = fold.locator('> summary');
+      // A list item draws the browser's marker; a flex or grid summary draws none.
+      const style = await summary.evaluate((el) => {
+        const own = getComputedStyle(el);
+        return { display: own.display, marker: own.listStyleType };
+      });
+      expect(style.display).toBe('list-item');
+      expect(style.marker).not.toBe('none');
+      expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await summary.focus();
+      await page.keyboard.press('Enter');
+      expect(await fold.evaluate((el) => (el as HTMLDetailsElement).open)).toBe(true);
+      await expect(fold.locator('.work18-row').first()).toBeVisible();
+      expect(await sideways(page)).toBeLessThanOrEqual(1);
+    });
+  }
 });
 
 test.describe('the Delegations hub rows', () => {

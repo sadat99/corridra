@@ -120,6 +120,31 @@ test.describe('a company that is found', () => {
     expect(asked).toHaveLength(5);
   });
 
+  test('each report disclosure keeps its marker, is at least 44 px high and opens from the keyboard', async ({
+    page,
+  }) => {
+    await serve(page, () => ({ body: companyPage([company(1, [context(1), context(2)])], null) }));
+    await open(page, companyId(1));
+    const summaries = page.locator('.co18-fact details > summary');
+    await expect(summaries).toHaveCount(2);
+    for (const summary of await summaries.all()) {
+      // A list item draws the browser's marker; a flex summary draws none, so nothing would show that it opens.
+      const style = await summary.evaluate((el) => {
+        const own = getComputedStyle(el);
+        return { display: own.display, marker: own.listStyleType };
+      });
+      expect(style.display).toBe('list-item');
+      expect(style.marker).not.toBe('none');
+      expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+    await summaries.first().focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.co18-fact details').first()).toHaveAttribute('open', '');
+    await expect(
+      page.getByRole('link', { name: 'Open approved commercial report' }).first(),
+    ).toBeVisible();
+  });
+
   test('says Not stated for a role and a trust word the record does not give, and lists each source once', async ({
     page,
   }) => {

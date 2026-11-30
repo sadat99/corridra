@@ -56,11 +56,13 @@
 .co18-fact > dd p {
   margin: 0 0 var(--space-1);
 }
-/* The report disclosures are the list's own; here each one opens from a 44 px target. */
+/* The report disclosures are the list's own; here each one opens from a 44 px target. The summary stays a list item, so
+   the browser draws the disclosure marker (in forced colours too), and the block padding makes the height: a flex summary
+   would lose the marker and nothing else would show that it opens. */
 .co18-fact > dd summary {
-  display: flex;
-  align-items: center;
+  display: list-item;
   min-height: 44px;
+  padding-block: var(--space-3);
 }
 .co18-sources {
   display: grid;

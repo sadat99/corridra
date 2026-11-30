@@ -7,7 +7,7 @@ import { resolve } from 'node:path';
 
 // Customer account v18, widths: the real signed-in frame (header with Acting for, the rail, the phone bar and the page's quiet
 // title) and, inside it, the real component of each screen with its real stylesheet, on one small bundled page. The reads each
-// screen makes are answered by the spec; every name, date and company is invented. `?scene=` picks the screen. This is a
+// screen makes are answered by the spec; every name, date and company is invented. `?scene=` picks the screen; `?many=1` gives Meetings fourteen rows, so its Done disclosure is drawn. This is a
 // component protocol fixture, not the production build: the server-drawn parts of a page (its own reads, its cookies) are
 // measured by tests/e2e/verification/revamp-s2/customer-v18-widths.spec.ts on the database-backed server.
 // Shared by v18-widths.spec.ts.
@@ -174,7 +174,9 @@ const scenesNode = {
   meetings: () => (
     <>
       <MyWorkTabs current="meetings" meetings />
-      <MeetingsListV18 opensRequest rows={[meetingRow(1, 'upcoming'), meetingRow(2, 'upcoming'), meetingRow(3, 'undated', { starts: null, ends: null, place: 'Dhaka Chamber of Commerce', placeLang: undefined }), meetingRow(4, 'past')]} />
+      <MeetingsListV18 opensRequest rows={q.get('many') === '1'
+        ? Array.from({ length: 14 }, (_, i) => meetingRow(i + 1, i < 8 ? 'upcoming' : 'past'))
+        : [meetingRow(1, 'upcoming'), meetingRow(2, 'upcoming'), meetingRow(3, 'undated', { starts: null, ends: null, place: 'Dhaka Chamber of Commerce', placeLang: undefined }), meetingRow(4, 'past')]} />
     </>
   ),
   results: () => (
