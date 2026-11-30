@@ -105,11 +105,11 @@ describe('what the workspace shows for an address', () => {
 describe('addresses inside a section', () => {
   it('the closed list names the five billing blocks and the section that holds them', () => {
     expect(inSectionAddresses).toEqual({
-      'billing-services': 'workspace-delivery',
-      'billing-plans': 'workspace-delivery',
-      'billing-sample-invoices': 'workspace-delivery',
-      'billing-invoices': 'workspace-delivery',
-      'billing-payments': 'workspace-delivery',
+      'billing-services': 'workspace-commercial',
+      'billing-plans': 'workspace-commercial',
+      'billing-sample-invoices': 'workspace-commercial',
+      'billing-invoices': 'workspace-commercial',
+      'billing-payments': 'workspace-commercial',
     });
     for (const section of Object.values(inSectionAddresses))
       expect(workspaceSections.map((s) => s.id as string)).toContain(section);
@@ -117,8 +117,8 @@ describe('addresses inside a section', () => {
   it('a section id gives itself, an in-section address gives its section, anything else is kept', () => {
     expect(sectionOfFragment('workspace-research')).toBe('workspace-research');
     expect(sectionOfFragment('ops-gates')).toBe('ops-gates');
-    expect(sectionOfFragment('billing-services')).toBe('workspace-delivery');
-    expect(sectionOfFragment('billing-payments')).toBe('workspace-delivery');
+    expect(sectionOfFragment('billing-services')).toBe('workspace-commercial');
+    expect(sectionOfFragment('billing-payments')).toBe('workspace-commercial');
     expect(sectionOfFragment('main')).toBe('main');
     expect(sectionOfFragment('')).toBe('');
     expect(sectionOfFragment('billing-unknown')).toBe('billing-unknown');
@@ -137,7 +137,7 @@ describe('addresses inside a section', () => {
 });
 
 describe('where the workspace sends the eyes for an address', () => {
-  const tile = { fragment: 'billing-services', sectionId: 'workspace-delivery', allowed: true };
+  const tile = { fragment: 'billing-services', sectionId: 'workspace-commercial', allowed: true };
   it('lands on the block when it is there', () => {
     expect(addressDestination({ ...tile, blockExists: true, holderExists: true })).toBe('block');
     expect(

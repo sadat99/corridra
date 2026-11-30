@@ -88,13 +88,13 @@ test('the way back works after a billing address too: the workspace passes the s
   ]) {
     expect(authenticatorReturnTarget(block, 'owner')).toBeNull();
     expect(authenticatorReturnTarget(sectionOfFragment(block), 'owner'), block).toEqual({
-      href: '#workspace-delivery',
-      label: 'Client and institution delivery',
+      href: '#workspace-commercial',
+      label: 'Commercial progress',
     });
   }
   expect(authenticatorReturnTarget(sectionOfFragment('billing-services'), 'viewer')).toEqual({
-    href: '#workspace-delivery',
-    label: 'Client and institution delivery',
+    href: '#workspace-commercial',
+    label: 'Commercial progress',
   });
 });
 
