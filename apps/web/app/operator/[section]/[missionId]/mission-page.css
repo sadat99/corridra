@@ -468,8 +468,8 @@ details[open] > summary .mission-more-chevron {
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
 }
-.mission-desk[data-compact='yes'] .mr-stage-lines,
-.mission-desk[data-compact='yes'] .mr-stage-fold {
+.mission-desk[data-compact='yes'] .mr-stage-wrap[data-variant='room'] .mr-stage-lines,
+.mission-desk[data-compact='yes'] .mr-stage-wrap[data-variant='room'] .mr-stage .mr-stage-fold {
   display: none;
 }
 .mission-desk[data-compact='yes'] .mr-stage-wrap[data-variant='room'] .mr-stage {
