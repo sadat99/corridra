@@ -7,7 +7,7 @@ import { expectNoForbidden, findForbidden } from './support/forbidden-words';
 // Customer account v18 Companies (gap spec 7.1 to 7.5; canvas artboards 5 and 24; owner, 29 Nov 2026): the title and
 // helper, the All, Suppliers and Buyers filter (roles from classifyObjective only), the columns Company, Role, Country,
 // Came from and How far checked (one of the five trust labels, never a new word), the quiet line, and the earlier table
-// when CORRIDRA_UX_ACCOUNT_V18 is "false". The company page (7.5) needs a server record and is not built.
+// when CORRIDRA_UX_ACCOUNT_V18 is "false". The company page (7.5) is read-only, from this same read (account-v18-company-detail.test.ts).
 const web = createRequire(resolve('apps/web/package.json'));
 const createElement = web('react').createElement as (
   type: unknown,
@@ -145,6 +145,33 @@ describe('the v18 table', () => {
     expect(html).toContain('/account/service-requests/new?kind=company&amp;ref=');
     expect(html).toContain('Request help with this company');
     expect(html).not.toMatch(/ — | – /);
+  });
+
+  it('on, each company name is the one link to its page, 44 px high; the link is the only one to that address in the row', async () => {
+    const { CompanyTableV18 } = await load('app/account/companies/company-portfolio.tsx');
+    const html = render(CompanyTableV18, {
+      companies: [supplier, buyer],
+      serviceRequestsEnabled: true,
+    });
+    for (const [row, name] of [
+      [supplier, 'Foshan Textile Co.'],
+      [buyer, 'Dubai Retail'],
+    ] as const) {
+      const link = `<a class="text-link ux-co-name" href="/account/companies/${row.id}">${name}</a>`;
+      expect(html).toContain(`<th scope="row">${link}</th>`);
+      expect(html.split(`href="/account/companies/${row.id}"`)).toHaveLength(2);
+    }
+    expect(source('app/account/companies/company-table.css')).toMatch(
+      /\.ux-co-table-v18 \.ux-co-name \{\s*display: inline-flex;\s*align-items: center;\s*min-height: 44px;/,
+    );
+  });
+
+  it('off, the earlier table has no link to a company page', () => {
+    const portfolio = source('app/account/companies/company-portfolio.tsx');
+    const old = portfolio.slice(portfolio.indexOf('{shown.length > 0 && !v18 && ('));
+    const table = old.slice(0, old.indexOf('</table>'));
+    expect(table).toContain('<th scope="row">{company.contexts[0].company}</th>');
+    expect(table).not.toContain('/account/companies/');
   });
 
   it('draws no help column when service requests are off', async () => {

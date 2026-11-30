@@ -162,6 +162,15 @@ describe('customer account v18 switch', () => {
     delete process.env.CORRIDRA_UX_ACCOUNT_V18;
     expect(render(assist())).toContain('data-title="Ask Corridra to run a delegation."');
   });
+  it('off, the company page does not exist: a 404 before any session or read; unset, it is drawn', async () => {
+    const { default: detail } = await load('app/account/companies/[companyId]/page.tsx');
+    const params = Promise.resolve({ companyId: 'a'.repeat(64) });
+    process.env.CORRIDRA_UX_ACCOUNT_V18 = 'false';
+    await expect(detail({ params })).rejects.toThrow('notFound');
+    delete process.env.CORRIDRA_UX_ACCOUNT_V18;
+    // Unset, the switch no longer stops it: the page answers (here the module is off, so with its unavailable words).
+    expect(render(await detail({ params }))).toContain('Approved companies are unavailable.');
+  });
   it('off, the request page has its earlier views, Compare Quotes and no Withdraw request', () => {
     const view = read('apps/web/app/account/rooms/[requestId]/room-view.tsx');
     expect(view).toContain("...(accountV18 ? (['files', 'messages', 'details'] as Lens[]) : [])");

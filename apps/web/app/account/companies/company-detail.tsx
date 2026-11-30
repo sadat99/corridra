@@ -142,7 +142,7 @@ function ScopedDetail({ id, subject, issuer, serviceRequestsEnabled = false }: P
       }
       // Not found, or not found within the walk: the same words as any failed read, so the page says nothing about
       // which companies exist.
-      throw Error('Company not found');
+      throw Error('Company absent from the read');
     } catch {
       if (scope.live(task)) {
         clear();
