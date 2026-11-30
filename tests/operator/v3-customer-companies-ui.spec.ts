@@ -134,7 +134,7 @@ test('approved company context preserves original qualification and opens the ex
   // A list table: the company is the row header, each report context stays openable in its row.
   await expect(page.getByRole('table', { name: 'Approved companies' })).toBeVisible();
   await expect(page.getByRole('rowheader', { name: context.company })).toHaveCount(1);
-  await page.getByText(context.missionTitle, { exact: true }).click();
+  await page.getByText(context.missionTitle, { exact: true }).and(page.locator('summary')).click();
   await expect(page.getByText('Uncertainty: ' + context.uncertainty)).toBeVisible();
   await expect(page.getByText('Evidence gaps: ' + context.gaps)).toBeVisible();
   // The Evidence column of the table says the same words, so the opened detail is the paragraph (account v18).
@@ -175,7 +175,7 @@ test('pagination merges canonical company references while retaining separate re
   await page.getByRole('button', { name: 'Load companies from more missions' }).click();
   await expect(page.getByRole('rowheader', { name: context.company })).toHaveCount(1);
   await expect(page.getByText('2 approved report contexts', { exact: true })).toBeVisible();
-  await page.getByText(second.missionTitle, { exact: true }).click();
+  await page.getByText(second.missionTitle, { exact: true }).and(page.locator('summary')).click();
   await expect(page.getByText(second.objective, { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Load companies from more missions' })).toHaveCount(
     0,
@@ -309,7 +309,10 @@ test('company continuity supports keyboard,axe and original script at mobile,tab
     await page.setViewportSize({ width, height: 1000 });
     await page.goto(origin);
     await expect(page.getByRole('rowheader', { name: context.company })).toBeVisible();
-    await page.getByText(context.missionTitle, { exact: true }).focus();
+    await page
+      .getByText(context.missionTitle, { exact: true })
+      .and(page.locator('summary'))
+      .focus();
     await page.keyboard.press('Enter');
     // The Evidence column of the table says the same words, so the opened detail is the paragraph (account v18).
     await expect(
