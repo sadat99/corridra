@@ -1,0 +1,429 @@
+import { build } from 'esbuild';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import type { Page } from '@playwright/test';
+import { company, companyPage, context } from './v18-company-fixture';
+import { resolve } from 'node:path';
+
+// Customer account v18, widths: the real signed-in frame (header with Acting for, the rail, the phone bar and the page's quiet
+// title) and, inside it, the real component of each screen with its real stylesheet, on one small bundled page. The reads each
+// screen makes are answered by the spec; every name, date and company is invented. `?scene=` picks the screen. This is a
+// component protocol fixture, not the production build: the server-drawn parts of a page (its own reads, its cookies) are
+// measured by tests/e2e/verification/revamp-s2/customer-v18-widths.spec.ts on the database-backed server.
+// Shared by v18-widths.spec.ts.
+export const fixturePath = '/__v18-widths-fixture';
+export const issuer = 'https://ep-ui-fixture.neonauth.c-5.eu-central-1.aws.neon.tech/corridra/auth';
+export const requestId = '11111111-1111-4111-8111-111111111111';
+
+export const scenes = [
+  'home',
+  'work',
+  'meetings',
+  'results',
+  'hub',
+  'join',
+  'organise',
+  'businesses',
+  'billing',
+  'more',
+  'room',
+  'companies',
+] as const;
+export type Scene = (typeof scenes)[number];
+
+const entry = `
+import { createRoot } from 'react-dom/client';
+import { LanguageProvider } from {{language-provider}};
+import { WorkspaceShell } from {{workspace-shell}};
+import { AppHeader } from {{app-header}};
+import { BrandLockup } from {{site-header}};
+import { LeftNavFrame } from {{left-nav}};
+import { CustomerPhoneBar } from {{customer-phone-bar}};
+import { CustomerRailFoot, CustomerRailTop, CustomerSideNav } from {{customer-rail}};
+import { ActingForNote } from {{acting-for-menu}};
+import { customerBusinessLinks, customerTabs } from {{customer-navigation}};
+import { MoveView } from {{move-view}};
+import { WorkListV18 } from {{work-list-v18}};
+import { MyWorkTabs } from {{my-work-tabs}};
+import { ReportsTabs } from {{reports-tabs}};
+import { MeetingsListV18 } from {{meetings-list-v18}};
+import { DelegationCards } from {{delegation-cards}};
+import { DelegationList } from {{delegation-list}};
+import { ActingCard, LinkCard, StartRequestCard, WayInLine } from {{join-cards-v18}};
+import { OrganiseSteps, ReviewChecklist } from {{organise-v18}};
+import { BusinessRows, InviteCard, ProfileCard } from {{business-list-v18}};
+import { InvoiceSummary } from {{invoice-summary-v18}};
+import { MoreCards } from {{more-cards-v18}};
+import { RoomView } from {{room-view}};
+import { CompanyPortfolio } from {{company-portfolio}};
+import { SubTabs } from {{sub-tabs}};
+import {{assist-css}};
+import {{join-css}};
+import {{businesses-css}};
+import {{billing-css}};
+import {{organise-css}};
+import {{programme-room-css}};
+
+const q = new URLSearchParams(location.search);
+const scene = q.get('scene');
+const long = 'Foshan Shunde Longname Textile Manufacturing and Trading Company Limited Unbroken'.repeat(2);
+const subject = 'synthetic-alice';
+const issuer = ${JSON.stringify(issuer)};
+const stamp = (n) => new Date(Date.UTC(2026, 10, 30 - n, 9)).toISOString();
+
+const tabs = customerTabs({ companies: true, move: true, v18: true });
+const items = tabs.map((item) => ({
+  key: item.key,
+  label: <span lang="en">{item.label}</span>,
+  href: item.href,
+  icon: item.icon,
+  count: undefined,
+}));
+const business = customerBusinessLinks({ businesses: true, billing: true }).map((link) => ({
+  ...link,
+  label: <span lang="en">{link.label}</span>,
+}));
+const hereFor = { home: 'home', work: 'requests', meetings: 'requests', results: 'requests', hub: 'delegations', join: 'delegations', organise: 'delegations', businesses: 'more', billing: 'more', more: 'more', room: 'requests', companies: 'companies' };
+const words = { navLabel: 'Customer navigation', menuLabel: 'Menu', closeLabel: 'Close menu', collapseLabel: 'Collapse menu', expandLabel: 'Expand menu' };
+const brand = <BrandLockup />;
+
+function Frame({ children, title, quiet }) {
+  const here = hereFor[scene] ?? 'home';
+  return (
+    <div className="site-shell">
+    <AppHeader kind="customer" live={false} notifications brandMark={brand} />
+    <LeftNavFrame
+      navId="customer-navigation"
+      words={words}
+      narrow="tabs"
+      bar={<CustomerPhoneBar label="Main places" items={items} current={here} />}
+      nav={<CustomerSideNav id="customer-navigation" label={words.navLabel} items={items} current={here} journeys={[]} groups={[]} business={business} />}
+      top={<CustomerRailTop />}
+      foot={<CustomerRailFoot href={null} allTools />}
+    >
+      <ActingForNote workspaces={[{ id: 'w1', name: 'Atelier Rahman Garments', role: 'owner' }, { id: 'w2', name: 'Dhaka Trading', role: 'admin' }]} chosenId={null} />
+      <WorkspaceShell title={title} quietTitle={quiet} customer>
+        {children}
+      </WorkspaceShell>
+    </LeftNavFrame>
+    </div>
+  );
+}
+
+const workItem = (n, over = {}) => ({
+  key: 'request:r' + n,
+  kind: 'request',
+  id: 'r' + n,
+  workspaceId: n % 2 ? 'w1' : 'w2',
+  family: ['SOURCE', 'SELL', 'ORGANISE', 'UNCLASSIFIED'][n % 4],
+  title: 'Request number ' + n + ' for a long product name',
+  status: 'MEETINGS',
+  at: stamp(n),
+  atKind: 'updated',
+  href: '/account/rooms/r' + n,
+  reference: 'RQ-00000' + n,
+  route: { from: 'Bangladesh', to: 'China' },
+  ...over,
+});
+const workList = {
+  items: [
+    workItem(1), workItem(2, { status: 'DRAFT' }), workItem(3), workItem(4, { status: 'QUALIFICATION' }), workItem(5),
+    { ...workItem(6), kind: 'draft', key: 'draft:d6', id: 'd6', status: '', title: 'A saved request with a rather long title that does not fit' },
+  ],
+  unreadable: [], partial: false, skippedWorkspaces: 0,
+  workspaces: [{ id: 'w1', name: 'Atelier Rahman Garments' }, { id: 'w2', name: 'Dhaka Trading' }],
+};
+
+const home = {
+  business: null, taskWork: {}, businessNames: { w1: 'Atelier Rahman Garments', w2: 'Dhaka Trading' },
+  progress: [1, 2, 3].map((n) => ({
+    key: 'request:r' + n, title: 'Request number ' + n, kind: 'request', journey: ['source', 'sell', 'organise'][n - 1], workspaceId: 'w1',
+    reference: 'RQ-00000' + n, route: { from: 'Bangladesh', to: 'China' }, status: n === 2 ? 'QUALIFICATION' : 'MEETINGS',
+    statusWords: n === 2 ? 'Waiting on the Corridra team' : 'Meetings are being arranged', dateWords: 'Updated', at: stamp(n), href: '/account/rooms/r' + n,
+  })),
+};
+const moveModel = {
+  cards: [
+    { id: 'c1', kind: 'draft', verb: 'finish', holder: 'you', context: 'Source suppliers in Guangdong', href: '/account/request', requestId: 'r1' },
+    { id: 'c2', kind: 'move', verb: 'answer', holder: 'you', context: 'Sell in Spain', object: 'Confirm the sample address', href: '/account/rooms/r2', requestId: 'r2' },
+  ],
+  waiting: [], replyCandidates: [], latest: null,
+};
+const journeyCard = (journey, n) => ({ journey, id: 'r' + n, workspaceId: 'w1', count: '1', title: 'Request ' + n, kind: 'request', status: 'MEETINGS', statusWords: 'Meetings', dateWords: 'Updated', at: stamp(n), href: '/account/rooms/r' + n, listHref: '/account?view=work' });
+
+const meetingRow = (n, group, details) => ({
+  group, journey: ['source', 'sell', 'organise'][n % 3], reference: 'RQ-00000' + n,
+  card: {
+    key: 'm' + n, name: 'Visit ' + n + ' with a long factory name', nameLang: undefined,
+    badge: { text: group === 'past' ? 'Held' : 'Scheduled', tone: group === 'past' ? 'positive' : 'info' },
+    requestTitle: 'Sell in Spain', requestLang: undefined, href: '/account/rooms/r' + n, linkLabel: 'Open the request',
+    details: details === undefined ? { starts: { iso: stamp(n), text: 'Fri 13 Nov, 10:00 (Dhaka)' }, ends: { iso: stamp(n), text: 'Fri 13 Nov, 12:30 (Dhaka)' }, place: 'Gazipur factory', placeLang: undefined } : details,
+  },
+});
+
+const scenesNode = {
+  home: () => (
+    <MoveView model={moveModel} startHref="/account/request" journeys={[journeyCard('source', 1), journeyCard('sell', 2), journeyCard('organise', 3)]} taskJourneys={{ c1: 'source', c2: 'sell' }} viewer="v" accountV18 home={home} />
+  ),
+  work: () => (
+    <>
+      <MyWorkTabs current="requests" meetings />
+      <WorkListV18 list={workList} filter="all" workspacesHref="/account/businesses" />
+    </>
+  ),
+  meetings: () => (
+    <>
+      <MyWorkTabs current="meetings" meetings />
+      <MeetingsListV18 opensRequest rows={[meetingRow(1, 'upcoming'), meetingRow(2, 'upcoming'), meetingRow(3, 'undated', { starts: null, ends: null, place: 'Dhaka Chamber of Commerce', placeLang: undefined }), meetingRow(4, 'past')]} />
+    </>
+  ),
+  results: () => (
+    <>
+      <MyWorkTabs current="results" meetings />
+      <ReportsTabs delivered={<p>Delivered reports.</p>} shared={<p>Shared.</p>} saved={<p>Saved.</p>} members={<p>Members.</p>} journey={false} v18={{ deliveredCount: '3', business: false }} />
+    </>
+  ),
+  hub: () => (
+    <div className="deleg18">
+      <DelegationCards organiseHref="/account/delegations/organise" participateHref="/account/delegations" />
+      <DelegationList
+        organisePartial={false}
+        participatePartial={false}
+        unread={false}
+        rows={[
+          { key: 'o1', role: 'organise', title: 'Dhaka Garment Sourcing Trip', line: 'Atelier Rahman Garments', href: '/account/delegations/w1/p1', date: '30 Nov 2026', dateWords: 'Updated' },
+          { key: 'p1', role: 'participate', title: long, line: 'Alice Rahman', href: '/account/delegations/join', date: '28 Nov 2026', dateWords: 'Registered' },
+        ]}
+      />
+    </div>
+  ),
+  join: () => (
+    <div className="join18">
+      <div className="join18-cards">
+        <LinkCard />
+        <ActingCard business={long} />
+        <StartRequestCard href="/account/request" />
+      </div>
+      <div className="join18-lower">
+        <section className="join18-continue">
+          <h2>Continue</h2>
+          <WayInLine way={{ step: 4, name: 'Confirm your place', next: 'Fee and payment' }} />
+          <dl className="join18-facts">
+            <div><dt>Registered as</dt><dd>{long}</dd></div>
+            <div><dt>Programme</dt><dd>Canton Fair Visit</dd></div>
+          </dl>
+        </section>
+      </div>
+    </div>
+  ),
+  organise: () => (
+    <div className="first-run" data-account="v18">
+      <OrganiseSteps step={1} />
+      <div className="org18-card">
+        <ReviewChecklist locked={false} onEdit={() => {}} items={[
+          { key: 'a', label: 'Programme name', value: long, done: true, step: 0 },
+          { key: 'b', label: 'Eligibility', value: '', done: false, step: 1 },
+        ]} />
+      </div>
+    </div>
+  ),
+  businesses: () => (
+    <div className="biz18">
+      <BusinessRows rows={[
+        { id: 'w1', name: long, role: 'owner', archived: false, profile: null, link: null, menu: <details className="ux-menu"><summary className="ux-menu-button">Manage</summary></details> },
+        { id: 'w2', name: 'Dhaka Trading', role: 'member', archived: true, profile: null, link: null, menu: <details className="ux-menu"><summary className="ux-menu-button">Manage</summary></details> },
+      ]} />
+      <div className="biz18-cards">
+        <InviteCard byEmail={null} target={{ id: 'w1', name: 'Atelier Rahman Garments' }} ownsMany ownsNone={false} onCreate={() => {}} />
+        <ProfileCard name={long} profile={null} href="/account/profile" canEdit />
+      </div>
+    </div>
+  ),
+  billing: () => (
+    <>
+      <SubTabs label="Billing sections" className="billing18-tabs" tabs={[
+        { id: 'plan', label: 'Plan', panel: <p>Plan</p> },
+        { id: 'invoices', label: 'Invoices', panel: (
+          <InvoiceSummary kind="real" invoices={[
+            { id: 'i1', number: 'INV-2026-0001', planTitle: 'Team plan for a year', currency: 'USD', totalMinor: '1840000', status: 'unpaid', overdue: true },
+            { id: 'i2', number: 'INV-2026-0002', planTitle: null, currency: 'BDT', totalMinor: '9900', status: 'paid', overdue: false },
+          ]} />
+        ) },
+      ]} />
+    </>
+  ),
+  more: () => (
+    <MoreCards
+      cards={[
+        { id: 'language', title: 'Language and Reading' },
+        { id: 'account', title: 'Account settings', line: 'Your profile and sign-in.', href: '/account/settings' },
+        { id: 'help', title: 'Help', line: 'Ask a question.', href: '/account/help' },
+      ]}
+      businessLinks={[{ key: 'businesses', label: 'My Businesses', href: '/account/businesses' }, { key: 'billing', label: 'Plan and Invoices', href: '/account/billing' }]}
+    />
+  ),
+  room: () => (
+    <RoomView requestId={${JSON.stringify(requestId)}} subject={subject} issuer={issuer} link={{ reportAvailable: false, savedResourceId: null }} serviceRequestsEnabled decisionsEnabled={false} lenses trip={false} accountV18 />
+  ),
+  companies: () => <CompanyPortfolio subject={subject} issuer={issuer} serviceRequestsEnabled v18 />,
+};
+
+const quiet = !['companies'].includes(scene);
+createRoot(document.getElementById('app')).render(
+  <LanguageProvider offered={[{ code: 'en', draft: false }]}>
+    <Frame title={quiet ? null : 'Companies.'} quiet={quiet ? true : undefined}>{scenesNode[scene]()}</Frame>
+  </LanguageProvider>,
+);
+`;
+
+const app = (path: string) => JSON.stringify(resolve('apps/web', path));
+const modules: Record<string, string> = {
+  'language-provider': app('components/language-provider.tsx'),
+  'workspace-shell': app('components/workspace-shell.tsx'),
+  'app-header': app('components/ux/app-header.tsx'),
+  'site-header': app('components/site-header.tsx'),
+  'left-nav': app('components/ux/left-nav.tsx'),
+  'customer-phone-bar': app('components/ux/customer-phone-bar.tsx'),
+  'customer-rail': app('components/ux/customer-rail.tsx'),
+  'acting-for-menu': app('components/ux/acting-for-menu.tsx'),
+  'customer-navigation': app('lib/ux/customer-navigation.ts'),
+  'move-view': app('app/account/move/move-view.tsx'),
+  'work-list-v18': app('app/account/work-list-v18.tsx'),
+  'my-work-tabs': app('components/ux/my-work-tabs.tsx'),
+  'reports-tabs': app('app/account/reports-tabs.tsx'),
+  'meetings-list-v18': app('app/account/meetings/meetings-list-v18.tsx'),
+  'delegation-cards': app('app/account/delegation-hub/delegation-cards.tsx'),
+  'delegation-list': app('app/account/delegation-hub/delegation-list.tsx'),
+  'join-cards-v18': app('app/account/delegations/join-cards-v18.tsx'),
+  'organise-v18': app('app/account/delegations/organise-v18.tsx'),
+  'business-list-v18': app('app/account/businesses/business-list-v18.tsx'),
+  'invoice-summary-v18': app('app/account/billing/invoice-summary-v18.tsx'),
+  'more-cards-v18': app('app/account/more-cards-v18.tsx'),
+  'room-view': app('app/account/rooms/[requestId]/room-view.tsx'),
+  'company-portfolio': app('app/account/companies/company-portfolio.tsx'),
+  'sub-tabs': app('components/ux/sub-tabs.tsx'),
+  'assist-css': app('app/account/delegations/assist/assist-v18.css'),
+  'join-css': app('app/account/delegations/join-v18.css'),
+  'businesses-css': app('app/account/businesses/businesses-v18.css'),
+  'billing-css': app('app/account/billing/billing-v18.css'),
+  'organise-css': app('app/account/delegations/organise-v18.css'),
+  'programme-room-css': app('app/account/delegations/programme-room-v18.css'),
+};
+
+/**
+ * The app's global stylesheet as the build makes it: Tailwind's reset (border-box sizing, list and button resets) is part of
+ * it, and the widths below mean nothing without it. Built once with the app's own PostCSS plugin.
+ */
+let globals: Promise<string> | undefined;
+function globalStyles(): Promise<string> {
+  globals ??= (async () => {
+    const web = createRequire(resolve('apps/web/package.json'));
+    const tailwind = web('@tailwindcss/postcss');
+    const postcss = createRequire(web.resolve('@tailwindcss/postcss'))('postcss');
+    const file = resolve('apps/web/app/globals.css');
+    const result = await postcss([tailwind()]).process(readFileSync(file, 'utf8'), { from: file });
+    return result.css as string;
+  })();
+  return globals;
+}
+
+/** The fixture page: a next/link and next/navigation stand-in, the real stylesheets, one bundle for every scene. */
+export async function widthsFixtureHtml(): Promise<string> {
+  const contents = entry.replace(/\{\{([a-z0-9-]+)\}\}/g, (_, key: string) => modules[key]!);
+  const bundle = await build({
+    stdin: { contents, loader: 'tsx', resolveDir: resolve('apps/web') },
+    plugins: [
+      {
+        name: 'next-fixture',
+        setup(b) {
+          b.onResolve({ filter: /^next\/(link|navigation)$/ }, (args) => ({
+            path: args.path,
+            namespace: 'fixture',
+          }));
+          b.onLoad({ filter: /.*/, namespace: 'fixture' }, (args) => ({
+            loader: 'tsx',
+            resolveDir: resolve('apps/web'),
+            contents:
+              args.path === 'next/link'
+                ? 'export default function Link({prefetch,...props}){return <a {...props}/>}'
+                : "const router={replace(){},push(){},refresh(){},back(){},prefetch(){}};export function useRouter(){return router}export const usePathname=()=>new URLSearchParams(location.search).get('path')??'/account';export const useSearchParams=()=>new URLSearchParams(location.search);",
+          }));
+        },
+      },
+    ],
+    nodePaths: [resolve('apps/web/node_modules')],
+    bundle: true,
+    external: ['/flags/*'],
+    outdir: 'out',
+    loader: { '.css': 'css', '.woff2': 'empty' },
+    write: false,
+    format: 'esm',
+    platform: 'browser',
+    jsx: 'automatic',
+    define: { 'process.env.NODE_ENV': '"production"', 'process.env': '{}' },
+  });
+  const js = bundle.outputFiles.find((file) => file.path.endsWith('.js'))!.text;
+  const bundled = bundle.outputFiles.find((file) => file.path.endsWith('.css'))?.text ?? '';
+  const css = [
+    await globalStyles(),
+    readFileSync(resolve('apps/web/components/ux/shells.css'), 'utf8'),
+    bundled,
+  ].join('\n');
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Widths fixture</title><style>${css}</style></head><body><div id="app"></div><script type="module">${js.replace(/<\/script/g, '<\\/script')}</script></body></html>`;
+}
+
+const long =
+  'Foshan Shunde Longname Textile Manufacturing and Trading Company Limited Unbroken'.repeat(2);
+
+/** What the Room reads for its request: a sent request at the Visit stage with one team reply. */
+const roomDetail = {
+  id: requestId,
+  synthetic: true,
+  available: true,
+  original: { objective: 'Source suppliers in Guangdong for the autumn range', market: 'CN' },
+  progress: {
+    status: 'MEETINGS',
+    receivedAt: '2026-10-02T09:00:00Z',
+    replies: [
+      { body: 'Meetings are being arranged for November.', createdAt: '2026-10-09T10:00:00Z' },
+    ],
+  },
+};
+
+/** Answers every read the scenes make; any other API call is a 404, so a scene that needs one fails loudly. */
+export async function answerFixtureApis(
+  page: Page,
+  html: string,
+  options: { longNames?: boolean } = {},
+) {
+  const name = options.longNames ? long : 'Foshan Shunde Textile Manufacturing Limited';
+  await page.route('**/api/**', (route) => route.fulfill({ status: 404, json: {} }));
+  await page.route('**/api/customer-requests/**', (route) => route.fulfill({ json: roomDetail }));
+  await page.route('**/api/customer-companies*', (route) =>
+    route.fulfill({
+      json: companyPage(
+        [
+          company(1, [
+            context(1, {
+              company: name,
+              missionTitle: 'Source suppliers in Guangdong for the autumn range',
+            }),
+            context(2, { company: name, missionTitle: 'A second report about the same company' }),
+          ]),
+          company(2, [
+            context(3, {
+              company: 'Dubai Retail',
+              objective: 'Sell in a new market',
+              country: 'Bangladesh',
+            }),
+          ]),
+          company(3, [context(4, { company: 'Unclear Ltd', verification: 'Reviewed by someone' })]),
+        ],
+        null,
+      ),
+    }),
+  );
+  await page.route('**' + fixturePath + '*', (route) =>
+    route.fulfill({ contentType: 'text/html', body: html }),
+  );
+}
