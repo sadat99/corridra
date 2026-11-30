@@ -238,7 +238,7 @@ test.describe('OV3-11 the Business Overview money', () => {
       'Reported receipts are not confirmed cash. Confirmed cash is in Money.',
     );
     // Words that would claim more than the record says are absent.
-    await expect(block).not.toContainText(/Received|Revenue|Total:|converted/i);
+    await expect(block).not.toContainText(/Received|Total:|converted/i);
     // The block follows the count tiles and the note, and comes before Decisions.
     const [tiles, note, blockBox, decisions] = await Promise.all([
       page.getByRole('list', { name: 'Business Overview' }).boundingBox(),

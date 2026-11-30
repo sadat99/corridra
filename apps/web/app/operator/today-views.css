@@ -4,6 +4,15 @@
 
 /* A narrow screen keeps the pills in one row that scrolls sideways inside the row; the view in use is brought
    into view by the component. Every pill is at least 44 px high (the shared segment rule). */
+/* The row may be narrower than its words: the page grid and the heading row let it shrink to the window, so the
+   pills scroll inside it instead of widening the page. */
+.ux-operator-home .ux-today {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ux-operator-home .operator-today-heading .ux-today-views-nav {
+  min-width: 0;
+  max-width: 100%;
+}
 @media (max-width: 29.99rem) {
   .ux-today-views-nav ul {
     display: flex;
@@ -95,4 +104,10 @@
   color: var(--text-2);
   font-size: var(--text-sm);
   line-height: 1.4;
+}
+
+/* A pill is as high as its link (44 px): the list items carry no margin of the page's list rule. */
+.ux-operator-home .ux-today-views-nav li {
+  display: flex;
+  margin: 0;
 }

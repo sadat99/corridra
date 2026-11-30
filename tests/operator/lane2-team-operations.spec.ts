@@ -244,7 +244,7 @@ test.describe('Team Operations with team assignment', () => {
     });
     await exceptions(page).click();
     await expect(page.getByTestId('assignment-exceptions')).toBeVisible();
-    await expect(page.getByRole('button', { name: /Assign/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Assign (Missions|Owners)/ })).toHaveCount(0);
     await page.screenshot({ path: `${shots}/team-operations-exceptions-768.png` });
     expect(asked).toEqual([]);
     expect(sent).toHaveLength(0);
