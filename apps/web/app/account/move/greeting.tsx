@@ -10,8 +10,21 @@ function partOfDay(): string {
   return hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
 }
 
-export function Greeting({ name }: { name: string | null }) {
+export function Greeting({ name, business }: { name: string | null; business?: string }) {
   const first = name && !name.includes('@') ? name.split(/\s+/)[0] : null;
   const opening = useSyncExternalStore(noop, partOfDay, () => 'Hello');
-  return <>{first ? `${opening}, ${first}` : opening}</>;
+  return (
+    <>
+      {first ? `${opening}, ${first}` : opening}
+      {/* Customer account v18 (canvas artboard 1): the business Acting for shows, only when one is chosen. */}
+      {business ? (
+        <>
+          {' · acting for '}
+          <b className="move-greeting-business" dir="auto">
+            {business}
+          </b>
+        </>
+      ) : null}
+    </>
+  );
 }

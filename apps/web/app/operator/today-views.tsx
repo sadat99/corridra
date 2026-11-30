@@ -192,7 +192,7 @@ function Groups({
 }: {
   answer: TodayAnswer;
   groups: TodayGroups;
-  sectionLink: (id: string) => string;
+  sectionLink: (id: string, hash?: string) => string;
   reviewFirst: boolean;
 }) {
   const ordered = reviewFirst
@@ -412,7 +412,7 @@ export function TodayViewBody({
   tenant: string;
   view: TodayView;
   revision: number;
-  sectionLink: (id: string) => string;
+  sectionLink: (id: string, hash?: string) => string;
   role?: string;
 }) {
   const [scope, setScope] = useState<'mine' | 'all'>('mine');
@@ -519,7 +519,7 @@ export function TodayViewBody({
             'Unassigned',
           )}
           {tile('repliesToReview', sectionLink('workspace-delivery'))}
-          {tile('serviceRequestsToQuote', sectionLink('workspace-delivery'))}
+          {tile('serviceRequestsToQuote', sectionLink('workspace-commercial', '#billing-services'))}
           {tile('acceptedQuotesNotStarted', sectionLink('workspace-commercial'))}
           {tile('meetingsNextSevenDays', sectionLink('workspace-meetings'))}
           {tile('placeholderMissions')}
@@ -571,7 +571,10 @@ export function TodayViewBody({
           {answer.sources.counts.state === 'ok' && (
             <ul className="ux-today-tiles" aria-label="Decisions">
               {tile('repliesToReview', sectionLink('workspace-delivery'))}
-              {tile('serviceRequestsToQuote', sectionLink('workspace-delivery'))}
+              {tile(
+                'serviceRequestsToQuote',
+                sectionLink('workspace-commercial', '#billing-services'),
+              )}
               {tile('acceptedQuotesNotStarted', sectionLink('workspace-commercial'))}
             </ul>
           )}

@@ -4,9 +4,10 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { clearSignInLimits, totp } from './operator-signin';
 import { openSection, openTab } from './workspace-nav';
 
-// The staff billing panel inside the real workspace frame (Delivery, phone fold, delivery
-// experience, billing hub), where its text column was narrowed on phones. The committed
-// v3-billing-ui fixture mounts the panel without that nesting, so it cannot show the fault.
+// The staff billing panel inside the real workspace frame (Money, then the billing hub; Option D
+// lane 4 moved the hub there from Delivery, where a phone fold and the delivery experience card
+// narrowed its text column on phones). The committed v3-billing-ui fixture mounts the panel without
+// the workspace frame, so it cannot show the fault.
 // BILLING_PHONE_EVIDENCE=before|after also writes the captures and measurements of the panel, and
 // PHONE_FOLLOWUPS_EVIDENCE=before|after those of the plan form and the jump bars.
 type Evidence = { on: boolean; folder: string };
@@ -39,7 +40,7 @@ const framedCard = {
   background: 'rgb(255, 255, 255)',
   radius: '12px',
 };
-const wideFrames = [
+const deliveryFrames = [
   { selector: '#workspace-delivery section.delivery-ops.detail-card', ...framedCard },
   {
     selector: '#workspace-delivery details.phone-fold',
@@ -49,6 +50,9 @@ const wideFrames = [
     radius: '12px',
   },
   { selector: '#workspace-delivery details.phone-fold > section.detail-card', ...framedCard },
+];
+const wideFrames = [
+  ...deliveryFrames,
   { selector: '#billing-plans > section.detail-card', ...framedCard },
 ];
 
@@ -222,7 +226,7 @@ async function measure(page: Page) {
     }
     const small = [
       ...Array.from(card.querySelectorAll('button, input, select, textarea, summary')),
-      ...Array.from(document.querySelectorAll('#workspace-delivery .billing-jump a')),
+      ...Array.from(document.querySelectorAll('#workspace-commercial .billing-jump a')),
     ]
       .filter((element) => {
         const rect = element.getBoundingClientRect();
@@ -262,7 +266,7 @@ async function checkPhone(page: Page, width: number, state: string) {
 async function axeClean(page: Page, label: string) {
   expect
     .soft(
-      (await new AxeBuilder({ page }).include('#workspace-delivery').analyze()).violations.map(
+      (await new AxeBuilder({ page }).include('#workspace-commercial').analyze()).violations.map(
         (v) => v.id,
       ),
       label,
@@ -299,7 +303,7 @@ async function frameNotice(page: Page, label: string) {
 }
 
 // Signs the seeded operator in with a code from a fresh 30-second window and returns the address
-// of its Delivery panel.
+// of its workspace.
 async function signIn(page: Page) {
   const seed = JSON.parse(await readFile('.cache/part03-browser.json', 'utf8'));
   const { secret } = JSON.parse(await readFile('.cache/part06-browser-authenticator.json', 'utf8'));
@@ -311,13 +315,13 @@ async function signIn(page: Page) {
   await page.getByLabel('Six-digit code', { exact: true }).fill(totp(secret));
   await page.getByRole('button', { name: 'Verify and Open Workspace' }).click();
   await expect(page.getByRole('heading', { name: 'Your workspace.', exact: true })).toBeVisible();
-  return '/operator?workspace=' + seed.tenantId + '#workspace-delivery';
+  return '/operator?workspace=' + seed.tenantId;
 }
 // A fresh load of the Delivery panel at the given width.
 async function openDelivery(page: Page, address: string, width: number) {
   await page.setViewportSize({ width, height: 900 });
   await page.goto('about:blank');
-  await page.goto(address);
+  await page.goto(address + '#workspace-delivery');
   await page.addStyleTag({ content: 'html { scroll-behavior: auto !important; }' });
   // The heading may be one pixel where the page title says Reports; the section navigation is drawn.
   await expect(
@@ -330,16 +334,67 @@ async function openDelivery(page: Page, address: string, width: number) {
       .locator('#workspace-delivery')
       .getByRole('navigation', { name: 'Publication and reporting sections' }),
   ).toBeVisible();
-  // The billing hub sits in the tab for mission and delegation experience (L-03).
-  await openTab(page.locator('#workspace-delivery'), 'Mission and delegation experience');
 }
-// Opens the phone fold that holds the billing hub, where it is closed.
-async function unfoldBilling(page: Page) {
-  // The fold sits in the Delivery tab for mission and delegation experience (L-03).
+// A fresh load of the Delivery panel at the given width, on the tab for mission and delegation
+// experience (L-03), which holds the phone fold whose phone rules still ship. The fold's card is drawn
+// once its options have loaded (a loading line stands there before), so this waits for that card: on
+// main the billing hub sat in the same card and its wait covered this.
+async function openDeliveryFold(page: Page, address: string, width: number) {
+  await openDelivery(page, address, width);
   await openTab(page.locator('#workspace-delivery'), 'Mission and delegation experience');
-  const fold = page.locator('#workspace-delivery details.phone-fold').first();
-  if (!(await fold.evaluate((details) => (details as HTMLDetailsElement).open)))
-    await fold.locator(':scope > summary').click();
+  await expect(
+    page.locator('#workspace-delivery details.phone-fold > section.detail-card').first(),
+  ).toBeAttached({ timeout: 30000 });
+  await expect(
+    page
+      .locator('#workspace-delivery details.phone-fold > section.detail-card')
+      .first()
+      // On phones the fold is closed, so its heading is looked for among hidden elements too.
+      .getByRole('heading', {
+        name: 'Mission and delegation experience',
+        level: 2,
+        includeHidden: true,
+      }),
+  ).toHaveCount(1);
+}
+// The computed frame of each selector, as compared with wideFrames.
+async function framesOf(page: Page, selectors: string[]) {
+  return page.evaluate(
+    (list) =>
+      list.map((selector) => {
+        const style = getComputedStyle(document.querySelector(selector)!);
+        return {
+          selector,
+          border: style.borderLeftWidth + ' ' + style.borderTopWidth,
+          padding: style.paddingLeft + ' ' + style.paddingTop,
+          background: style.backgroundColor,
+          radius: style.borderTopLeftRadius,
+        };
+      }),
+    selectors,
+  );
+}
+// A fresh load of Money at the given width, with the billing hub drawn (it sits under Commercial
+// progress in one fold, "Plans, Invoices and Payments", closed by default and opened here; no tab in the way).
+async function openMoney(page: Page, address: string, width: number) {
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto('about:blank');
+  await page.goto(address + '#workspace-commercial');
+  await page.addStyleTag({ content: 'html { scroll-behavior: auto !important; }' });
+  await expect(
+    page
+      .locator('#workspace-commercial')
+      .getByRole('heading', { name: 'Commercial progress', exact: true, level: 2 }),
+  ).toHaveCount(1);
+  const fold = page.locator('#workspace-commercial details.money-billing-fold');
+  await expect(fold).not.toHaveAttribute('open');
+  await fold.locator('summary', { hasText: 'Plans, Invoices and Payments' }).click();
+  await expect(fold).toHaveAttribute('open', '');
+  await expect(
+    page
+      .locator('#workspace-commercial')
+      .getByRole('region', { name: 'Plans, Invoices and Payments' }),
+  ).toBeVisible();
   await expect(page.locator('#billing-plans > section.detail-card')).toBeVisible();
 }
 
@@ -349,7 +404,6 @@ test('the staff billing panel reads in normal lines on phones and is unchanged f
   test.setTimeout(240000);
   const local = JSON.parse(await readFile('.cache/part03-local.json', 'utf8'));
   const card = page.locator('#billing-plans > section.detail-card');
-  const fold = page.locator('#workspace-delivery details.phone-fold').first();
   const mode: Mode = { list: 'one', save: 'conflict' };
   if (billingEvidence.on) await mkdir(billingEvidence.folder, { recursive: true });
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -357,25 +411,20 @@ test('the staff billing panel reads in normal lines on phones and is unchanged f
   try {
     const address = await signIn(page);
     const held = await serveBilling(page, mode);
-    const open = (width: number) => openDelivery(page, address, width);
-    const unfold = () => unfoldBilling(page);
+    const open = (width: number) => openMoney(page, address, width);
 
     for (const width of [320, 390]) {
       mode.list = 'one';
       mode.save = 'conflict';
+      // The Delivery phone fold is closed by default on phones.
+      await openDeliveryFold(page, address, width);
+      await expect(
+        page.locator('#workspace-delivery details.phone-fold').first(),
+      ).not.toHaveAttribute('open', '');
       await open(width);
-      // Closed by default on phones: the heading and the fold summary, with the parents flattened.
-      await expect(fold).not.toHaveAttribute('open', '');
-      await toTop(page, '#workspace-delivery section.delivery-ops');
-      await capture(page, `delivery-top-${width}`);
-      const closedLength = await page
-        .locator('#workspace-delivery')
+      record[`${width} panel length`] = await page
+        .locator('#workspace-commercial')
         .evaluate((panel) => panel.getBoundingClientRect().height);
-      await unfold();
-      const openLength = await page
-        .locator('#workspace-delivery')
-        .evaluate((panel) => panel.getBoundingClientRect().height);
-      record[`${width} panel length`] = { closed: closedLength, open: openLength };
 
       await expect(card.locator('.billing-request')).toHaveCount(1);
       await toTop(page, '#billing-plans');
@@ -434,7 +483,6 @@ test('the staff billing panel reads in normal lines on phones and is unchanged f
       for (const list of ['empty', 'denied', 'loading'] as const) {
         mode.list = list;
         await open(width);
-        await unfold();
         await expect(
           card.getByText(
             list === 'empty'
@@ -450,30 +498,22 @@ test('the staff billing panel reads in normal lines on phones and is unchanged f
       for (const route of held.splice(0)) await route.abort().catch(() => undefined);
     }
 
-    // From 40rem up nothing changes: each frame keeps its border and padding, the phone fold has
-    // no chrome, and the conflict notice sits where it did.
+    // From 40rem up nothing changes: each Delivery frame and the plans card keep their border and
+    // padding, the Delivery phone fold has no chrome, and the conflict notice sits where it did.
     for (const width of [768, 1024, 1440]) {
       mode.list = 'one';
       mode.save = 'conflict';
+      await openDeliveryFold(page, address, width);
+      const delivery = await framesOf(
+        page,
+        deliveryFrames.map((frame) => frame.selector),
+      );
       await open(width);
       await expect(card).toBeVisible();
-      const frames = await page.evaluate(() =>
-        [
-          '#workspace-delivery section.delivery-ops.detail-card',
-          '#workspace-delivery details.phone-fold',
-          '#workspace-delivery details.phone-fold > section.detail-card',
-          '#billing-plans > section.detail-card',
-        ].map((selector) => {
-          const style = getComputedStyle(document.querySelector(selector)!);
-          return {
-            selector,
-            border: style.borderLeftWidth + ' ' + style.borderTopWidth,
-            padding: style.paddingLeft + ' ' + style.paddingTop,
-            background: style.backgroundColor,
-            radius: style.borderTopLeftRadius,
-          };
-        }),
-      );
+      const frames = [
+        ...delivery,
+        ...(await framesOf(page, ['#billing-plans > section.detail-card'])),
+      ];
       record[`${width} frames`] = frames;
       expect.soft(frames, `${width} frames`).toEqual(wideFrames);
       if (width !== 1024) {
@@ -630,6 +670,9 @@ test('on phones the plan form selects show whole values and the jump bars keep w
     const address = await signIn(page);
     await serveBilling(page, { list: 'one', save: 'saved' });
     async function openPlanForm() {
+      // The plans read and the list read share one request slot, so the plans are opened once the list is in
+      // (as the test above does); opened sooner, the list read cancels the plans read.
+      await expect(card.locator('.billing-request')).toHaveCount(1);
       await card.getByText('Plans on offer and plan versions').click();
       await card.getByRole('button', { name: 'Add a New Plan' }).click();
       await expect(card.getByRole('form', { name: 'Plan version' })).toBeVisible();
@@ -662,8 +705,8 @@ test('on phones the plan form selects show whole values and the jump bars keep w
       followup[`${width} programme select`] = programme;
       expect.soft(programme!.width, `${width} Programme select width`).toBeGreaterThanOrEqual(min);
 
-      // The plan form inside "Plans on offer and plan versions".
-      await unfoldBilling(page);
+      // The plan form inside "Plans on offer and plan versions", on Money.
+      await openMoney(page, address, width);
       await openPlanForm();
       await toTop(page, '#billing-plans .billing-pair');
       await capture(page, `billing-plan-form-${width}`, followupEvidence);
@@ -699,20 +742,27 @@ test('on phones the plan form selects show whole values and the jump bars keep w
         await toTop(page, '#workspace-delivery section.delivery-ops');
         await capture(page, `delivery-jump-${width}`, followupEvidence);
       }
+      const bar = await page.evaluate(() => {
+        const row = document.querySelector('#workspace-delivery .ux-operator-workbench > div')!;
+        const [r, b] = [row, row.querySelector('button')!].map((e) => getComputedStyle(e));
+        return {
+          rowDisplay: r!.display,
+          rowGap: r!.gap,
+          chipHeight: b!.minHeight,
+          chipPadding: b!.paddingLeft,
+        };
+      });
+      await openMoney(page, address, width);
       await openPlanForm();
       if (width !== 1024) {
         await toTop(page, planForm);
         await capture(page, `billing-plan-form-${width}`, followupEvidence);
       }
-      const styles = await page.evaluate((formSelector) => {
+      const form = await page.evaluate((formSelector) => {
         const form = document.querySelector(formSelector)!;
         const details = form.closest('details')!;
         const select = form.querySelector('select')!;
-        const row = document.querySelector('#workspace-delivery .ux-operator-workbench > div')!;
-        const button = row.querySelector('button')!;
-        const [d, f, s, r, b] = [details, form, select, row, button].map((e) =>
-          getComputedStyle(e),
-        );
+        const [d, f, s] = [details, form, select].map((e) => getComputedStyle(e));
         return {
           detailsBorder: d!.borderLeftWidth,
           detailsRadius: d!.borderTopLeftRadius,
@@ -723,12 +773,9 @@ test('on phones the plan form selects show whole values and the jump bars keep w
           formRadius: f!.borderTopLeftRadius,
           formMargin: f!.marginLeft,
           selectPadding: s!.paddingLeft,
-          rowDisplay: r!.display,
-          rowGap: r!.gap,
-          chipHeight: b!.minHeight,
-          chipPadding: b!.paddingLeft,
         };
       }, planForm);
+      const styles = { ...form, ...bar };
       followup[`${width} styles`] = styles;
       expect.soft(styles, `${width} styles`).toEqual(wideForm);
     }

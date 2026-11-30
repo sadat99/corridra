@@ -16,7 +16,14 @@ test.beforeEach(async ({ context }, info) => {
 
 const widths = [320, 390, 768, 1024, 1440] as const;
 const header = (page: Page) => page.locator('header.ux-app-header');
-const search = (page: Page) => header(page).getByRole('button', { name: 'Search', exact: true });
+// Customer account v18 (docs/revamp/specs/customer-account-v18.md, Shell; gap spec 2.5): from 1024 px (64em) the trigger is
+// the field named "Search Your Work"; below 1024 px it is the "Search" icon button it was. The name follows the width the page
+// is at, the same as `trigger` in tests/operator/customer-search-ui.spec.ts.
+const searchNameAt = (width: number) => (width >= 1024 ? 'Search Your Work' : 'Search');
+const otherNameAt = (width: number) => (width >= 1024 ? 'Search' : 'Search Your Work');
+const searchAt = (page: Page, width: number) =>
+  header(page).getByRole('button', { name: searchNameAt(width), exact: true });
+const search = (page: Page) => searchAt(page, page.viewportSize()!.width);
 const dialog = (page: Page) =>
   page.getByRole('dialog', { name: 'Search Requests, Companies and pages' });
 /**
@@ -77,12 +84,17 @@ for (const text of ['normal', '200%'] as const)
       if (text === '200%') await largeText(page);
       const button = search(page);
       await expect(button).toBeVisible();
-      await expect(header(page).getByRole('button', { name: 'Search', exact: true })).toHaveCount(
-        1,
-      );
+      await expect(searchAt(page, width)).toHaveCount(1);
+      // The other name is not on the page: one button, named for the width it is drawn at.
+      await expect(
+        header(page).getByRole('button', { name: otherNameAt(width), exact: true }),
+      ).toHaveCount(0);
       await expect(button).toHaveAttribute('aria-haspopup', 'dialog');
       await expect(button).toHaveAttribute('aria-keyshortcuts', 'Control+K Meta+K');
-      expect(await button.evaluate((node) => node.textContent?.trim())).toBe('Search');
+      // The words on screen are the rendered ones (innerText), not both spans of the markup (textContent).
+      expect(await button.evaluate((node) => (node as HTMLElement).innerText.trim())).toBe(
+        searchNameAt(width),
+      );
       // KI-54: from 64em of the browser's own font size the button is the field; below it, the icon.
       expect(await page.evaluate(() => matchMedia('(min-width:64em)').matches)).toBe(width >= 1024);
       const n = await numbers(page);
@@ -142,14 +154,16 @@ test('CX-03 still holds with the button: the header is at most 64 px at 1440 and
 });
 
 for (const width of [320, 390, 768] as const)
-  test(`below 1024 px at ${width} there is no bottom tab bar, and the drawer lists the same destinations as 44 px targets with one current page`, async ({
+  test(`below 1024 px at ${width} the phone bar lists the same destinations as 44 px targets with one current page`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto('/account');
     await expect(phoneTabs(page)).toHaveCount(0);
-    await page.getByRole('button', { name: 'Menu', exact: true }).click();
-    const links = sidebar(page).locator(':scope > ul').getByRole('link');
+    // Customer account v18 (owner, 29 Nov 2026, relayed via G77): the bar replaces the drawer, so no Menu button.
+    await expect(page.getByRole('button', { name: 'Menu', exact: true })).toHaveCount(0);
+    const bar = page.getByRole('navigation', { name: 'Main places' });
+    const links = bar.getByRole('link');
     const count = await links.count();
     // Five destinations, or four where the approved-companies module is off (it is off on this server).
     expect([4, 5]).toContain(count);
@@ -157,7 +171,7 @@ for (const width of [320, 390, 768] as const)
       all.map((link) => link.getBoundingClientRect().height),
     ))
       expect(box).toBeGreaterThanOrEqual(44);
-    await expect(sidebar(page).locator(':scope > ul [aria-current]')).toHaveCount(1);
+    await expect(bar.locator('[aria-current]')).toHaveCount(1);
   });
 
 for (const width of [1024, 1440] as const)
@@ -254,7 +268,7 @@ test('Ctrl K opens the dialog from the page, Pages answer in the browser, Escape
   expect(sent).toEqual([]);
   await page.keyboard.press('Escape');
   await expect(dialog(page)).toBeHidden();
-  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await search(page).click();
   await expect(dialog(page).getByRole('combobox')).toHaveValue('');
 });
 

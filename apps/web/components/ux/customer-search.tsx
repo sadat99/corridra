@@ -749,6 +749,9 @@ export function CustomerSearch() {
   const pathname = usePathname() ?? '';
   const onAccount = pathname === '/account' || pathname.startsWith('/account/');
   const [generation, setGeneration] = useState(0);
+  // Customer account v18 (canvas artboard 1): from 1024 px the trigger is a wide field that reads "Search Your Work".
+  const v18 = useFlag(readCustomerAccountV18, readServerCustomerAccountV18);
+  const trigger = v18 ? words.triggerV18 : words.trigger;
   useEffect(() => {
     const next = () => setGeneration((count) => count + 1);
     const onPageShow = (event: PageTransitionEvent) => {
@@ -770,7 +773,8 @@ export function CustomerSearch() {
         className="ux-csearch-trigger"
         aria-haspopup="dialog"
         aria-keyshortcuts="Control+K Meta+K"
-        title={words.trigger}
+        title={trigger}
+        data-account={v18 ? 'v18' : undefined}
         lang="en"
         onClick={(event) =>
           // The button is passed along: Safari does not focus a clicked button, so focus could not be returned to it.
@@ -780,7 +784,15 @@ export function CustomerSearch() {
         }
       >
         <CorridraIcon name="search" />
-        <span>{words.trigger}</span>
+        {v18 ? (
+          <>
+            {/* The name follows what is drawn: "Search" on the icon below 1024 px, the field's words from 1024 px. */}
+            <span className="ux-csearch-word-short">{words.trigger}</span>
+            <span className="ux-csearch-word-wide">{words.triggerV18}</span>
+          </>
+        ) : (
+          <span>{trigger}</span>
+        )}
       </button>
       <SearchDialog key={generation} onAccount={onAccount} pathname={pathname} />
     </>

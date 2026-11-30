@@ -855,7 +855,7 @@ function DeskAlsoWaiting({
           )}
           {team && (mayCount || services !== null) && (
             <WaitingItem
-              /* The request list is the billing hub's first block in the Delivery section; the router maps this address to that section. */
+              /* The request list is the billing hub's first block on Money; the router maps this address to that section. */
               href="#billing-services"
               value={services ?? 'Not available'}
               tone={services === 0 ? 'zero' : services === null ? 'unavailable' : undefined}
@@ -1082,8 +1082,8 @@ function DecisionRegion({
       'services',
       queues.services,
       today.team !== null && (mayCount || queues.services !== null),
-      /* The request list is the billing hub's first block in the Delivery section; the router maps this address to that section. */
-      sectionLink('workspace-delivery', '#billing-services'),
+      /* The request list is the billing hub's first block on Money; the router maps this address to that section. */
+      sectionLink('workspace-commercial', '#billing-services'),
       plural(queues.services, 'paid-service request to quote', 'paid-service requests to quote'),
     ),
     queue(
@@ -1805,7 +1805,7 @@ export function TodayPanel({
                       : undefined
                 }
               >
-                {/* The request list is the billing hub's first block in the Delivery section; the router maps this address to that section. */}
+                {/* The request list is the billing hub's first block on Money; the router maps this address to that section. */}
                 <a href="#billing-services">
                   <strong>
                     {today.team.unavailable?.includes('serviceRequestsToQuote')

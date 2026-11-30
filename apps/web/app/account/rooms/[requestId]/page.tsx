@@ -12,6 +12,7 @@ import { loadRoomLink } from '../../../../lib/room-loader';
 import { uxSwitchOn } from '../../../../lib/ux-switches';
 import { memberAccessForPage } from '../../../../lib/foundations';
 import { requestReference } from '../../../../lib/work-items/request-reference';
+import { requestContext } from '../../../../lib/work-items/request-context';
 import { RoomView } from './room-view';
 
 export const dynamic = 'force-dynamic';
@@ -72,11 +73,16 @@ export default async function Page({
     trip: uxSwitchOn('CORRIDRA_UX_TRIP'),
     lenses: uxSwitchOn('CORRIDRA_UX_LENSES'),
   });
+  // Customer account v18: the request's own title is the page's one h1, drawn by the Room, so the frame draws no h1.
+  // The business and reference come from the person's own list. With the switch at "false" nothing here changes.
+  const v18 = uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18');
+  const context = v18 ? await requestContext(session.subject, session.issuer, parsed.data) : null;
   return (
     <CustomerShell
       tab="work"
       eyebrow="ROOM"
-      title={<span className="sr-only">Your request, in one place.</span>}
+      title={v18 ? null : <span className="sr-only">Your request, in one place.</span>}
+      quietTitle={v18 ? true : undefined}
     >
       <RoomView
         requestId={parsed.data}
@@ -92,9 +98,14 @@ export default async function Page({
         specificationConfirmationsEnabled={await specificationConfirmationForPage()}
         lenses={uxSwitchOn('CORRIDRA_UX_LENSES')}
         trip={uxSwitchOn('CORRIDRA_UX_TRIP')}
+        accountV18={uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18')}
         memberAccess={(await memberAccessForPage()).memberAccess}
         initialLens={initialLens}
-        reference={await requestReference(session.subject, session.issuer, parsed.data)}
+        reference={
+          (await requestReference(session.subject, session.issuer, parsed.data)) ??
+          context?.reference
+        }
+        business={context?.business}
       />
     </CustomerShell>
   );

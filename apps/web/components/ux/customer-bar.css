@@ -105,6 +105,12 @@
   .ux-bar-tools {
     gap: 0;
   }
+  /* Customer account v18 only: Acting for is drawn only with the switch on, and only then may the tools be narrower than
+     their widest control, so a large text size wraps them (and Acting for gives way) instead of running past the screen.
+     With the switch at "false" there is no Acting for and the rule does not match: the header is as it was. */
+  .ux-bar-tools:has(.acting-for) {
+    min-width: 0;
+  }
 }
 @media (min-width: 640px) and (max-width: 700px) {
   /* From 640 px the language trigger is on the row beside New Request: its shade must not touch the blue button. */
@@ -208,4 +214,12 @@ body:has(.ux-customer-header) .corner-dock:not(.header-help) {
       margin-inline-start: auto;
     }
   }
+}
+
+/* Customer account v18: the phone New Request is a capsule too (owner, 29 Nov 2026: the canvas wins on pill-shaped
+   buttons). */
+.ux-bar-primary[data-account='v18'] {
+  border-radius: 999px;
+  background: var(--action);
+  color: var(--on-action);
 }

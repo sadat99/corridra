@@ -1,0 +1,41 @@
+/* The context line of the Delegations pages (customer account v18): an arrow link back, then where this page is. Tokens
+   only. The same look as the Room's context line. */
+.ctx18 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-1);
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+.ctx18-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-2);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.ctx18-back:hover {
+  color: var(--ink);
+}
+.ctx18-back:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.ctx18-back .corridra-icon {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  /* The arrow points back; in a right to left page the way back is to the right. */
+  transform: scaleX(-1);
+}
+.ctx18-back:dir(rtl) .corridra-icon {
+  transform: none;
+}
+@media (max-width: 48rem) {
+  .ctx18-back {
+    min-height: 44px;
+  }
+}

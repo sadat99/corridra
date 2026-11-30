@@ -9,7 +9,9 @@ import { readNeonAuthConfig } from '@corridra/config';
 import { neonAuth } from '../../../../lib/neon-auth';
 import { foundations } from '../../../../lib/foundations';
 import { PrivateRequestIntake } from '../private-request-intake';
+import { markedBusinessName } from '../../../../lib/business-name-mark';
 import { uxSwitchOn } from '../../../../lib/ux-switches';
+import { SendingFor } from './sending-for';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 export const metadata = {
@@ -22,16 +24,26 @@ function unavailable(
     : 'Private sample requests are unavailable.',
   back = { href: '/account', label: 'Return to your account' },
 ) {
-  return (
-    <WorkspaceShell
-      eyebrow="YOUR ACCOUNT"
-      title={realCustomerInput() ? 'Private request' : 'Private sample request'}
-      compact
-    >
+  const title = realCustomerInput() ? 'Private request' : 'Private sample request';
+  const body = (
+    <>
       <p role="status">{message}</p>
       <a className="text-link" href={back.href}>
         {back.label}
       </a>
+    </>
+  );
+  // Customer account v18: the closed and failed branches sit in the same customer frame as the form (sidebar, phone bar and
+  // header), never the older workspace header. With the switch at "false" they are exactly as before.
+  if (uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18'))
+    return (
+      <CustomerShell tab="work" eyebrow="REQUESTS" title={title}>
+        {body}
+      </CustomerShell>
+    );
+  return (
+    <WorkspaceShell eyebrow="YOUR ACCOUNT" title={title} compact>
+      {body}
     </WorkspaceShell>
   );
 }
@@ -52,6 +64,9 @@ export default async function Page({ params }: { params: Promise<{ workspaceId: 
   const services = foundations();
   if (!services) return unavailable();
   let name: string;
+  // The person as the account names them: the display name, else the address they signed in with.
+  const person =
+    (typeof data.user.name === 'string' ? data.user.name.trim() : '') || data.user.email || '';
   let realMode = false;
   try {
     await services.ready;
@@ -69,7 +84,10 @@ export default async function Page({ params }: { params: Promise<{ workspaceId: 
         href: '/account/businesses',
         label: 'Return to My Businesses',
       });
-    name = selected.name;
+    // Customer account v18: a made-up example business says so in a live account, in the header, the card and the form.
+    name = uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18')
+      ? markedBusinessName(selected.name, selected.synthetic)
+      : selected.name;
     realMode = selected.synthetic === false;
   } catch {
     return unavailable(
@@ -78,6 +96,7 @@ export default async function Page({ params }: { params: Promise<{ workspaceId: 
   }
   return (
     <CustomerShell tab="work" eyebrow="REQUESTS" title="What do you want to achieve?">
+      {uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18') && <SendingFor person={person} business={name} />}
       <PrivateRequestIntake
         issuer={issuer}
         subject={data.user.id}

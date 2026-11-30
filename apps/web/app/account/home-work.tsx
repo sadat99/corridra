@@ -12,6 +12,7 @@ import {
 } from '../../lib/work-items/view';
 import type { WorkList } from '../../lib/work-items/types';
 import { formatDate } from '../../lib/ux/format';
+import { BusinessNote, ShowAllBusinesses } from '../../components/ux/acting-for-menu';
 
 /** Home shows the newest few; the whole list is one link away. */
 export const homeWorkRows = 5;
@@ -21,11 +22,36 @@ export const homeWorkRows = 5;
  * slim bar. Every state has its own words, the same as the Work list; a list that could not be read in full
  * says so, and an empty one says it is empty.
  */
-export function HomeWorkView({ list }: { list: WorkList }) {
+export function HomeWorkView({
+  list: whole,
+  business = null,
+}: {
+  list: WorkList;
+  /** Customer account v18: the business Acting for shows. Its own work only, and the page says so. Null: every row. */
+  business?: { id: string; name: string } | null;
+}) {
+  const list = business
+    ? { ...whole, items: whole.items.filter((item) => item.workspaceId === business.id) }
+    : whole;
   const state = workState(list, 'all');
   const names = new Map(list.workspaces.map((workspace) => [workspace.id, workspace.name]));
   const shown = list.items.slice(0, homeWorkRows);
   const newest = list.items.find((item) => item.kind === 'request' && item.status !== '');
+  // A business with no work says so by name and offers every business back, never a bare "no work".
+  if (business && state === 'empty' && !incomplete(list))
+    return (
+      <section aria-labelledby="home-work-title" className="guide-area home-work home-work-empty">
+        <h2 id="home-work-title" className="sr-only">
+          Active work
+        </h2>
+        <p lang="en">
+          <strong>
+            Nothing here for <span dir="auto">{business.name}</span>.
+          </strong>{' '}
+          <ShowAllBusinesses />
+        </p>
+      </section>
+    );
   // Nothing to show yet: one quiet line with the way on, not a section of its own. The heading stays for assistive
   // technology, so the region keeps its name (UI/UX.v3 audit, screens batch A).
   if (state === 'empty')
@@ -107,6 +133,7 @@ export function HomeWorkView({ list }: { list: WorkList }) {
           {incomplete(list) && <p role="note">This list may not show everything.</p>}
         </>
       )}
+      {business && <BusinessNote name={business.name} />}
     </section>
   );
 }
@@ -116,10 +143,14 @@ export async function HomeWork({
   subject,
   issuer,
   rooms,
+  business = null,
 }: {
   subject: string;
   issuer: string;
   rooms: boolean;
+  business?: { id: string; name: string } | null;
 }) {
-  return <HomeWorkView list={await loadWorkItems(subject, issuer, { rooms })} />;
+  return (
+    <HomeWorkView list={await loadWorkItems(subject, issuer, { rooms })} business={business} />
+  );
 }

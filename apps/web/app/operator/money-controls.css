@@ -1,0 +1,75 @@
+/* Option D, Money (S13): the billing hub moved here from Reports, behind one closed fold so the page keeps its length
+   budget. The fold's line is the heading, with the workspace's summary look and the global focus ring; the hub stays
+   mounted inside. The workspace's desktop summary is shorter, so the touch-size line is held on Money by its id. */
+/* One space-6 above the fold at every width: the panel's grid gap (space-4, space-1 from 1024px) plus this margin,
+   in place of the workspace's shared details margin. */
+#workspace-commercial > .money-billing-fold {
+  margin-block-start: calc(var(--space-6) - var(--space-4));
+}
+@media (min-width: 1024px) {
+  #workspace-commercial > .money-billing-fold {
+    margin-block-start: calc(var(--space-6) - var(--space-1));
+  }
+}
+#workspace-commercial .money-billing-fold > summary {
+  display: flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+}
+.money-billing-fold > summary > h3 {
+  display: inline;
+  margin: 0;
+}
+/* The hub's own full width would add to the workspace's inner margin of folded content and overflow the fold. */
+#workspace-commercial .money-billing-fold > .billing-hub {
+  inline-size: auto;
+  margin-block-start: var(--space-3);
+}
+/* The line above the jump links holds the owner's issuer link, drawn only when the owner has it. */
+.billing-hub > .money-controls-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+.billing-hub > .money-controls-head > .text-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+/* One frame per panel on phones (owner decision 23 Oct 2026; a card inside a card is a tinted block). These are the
+   billing rules Reports had, now scoped to Money where the hub sits: below 40rem the five billing cards lose their side
+   chrome and a hairline keeps them apart, the price pair stacks, and the plans disclosure and plan form use the full
+   card width so the plan form's selects show their whole value. Nothing changes from 40rem up. */
+@media (max-width: 39.99rem) {
+  .ux-workspace-body #workspace-commercial .billing-hub .detail-card {
+    padding: var(--space-6) 0 0;
+    border: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+    background: none;
+  }
+  .ux-workspace-body #workspace-commercial .billing-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ux-workspace-body #workspace-commercial #billing-plans details:not(.ux-journey-disclosure) {
+    border: 0;
+  }
+  .ux-workspace-body
+    #workspace-commercial
+    #billing-plans
+    details:not(.ux-journey-disclosure)
+    > :not(summary) {
+    margin-inline: 0;
+  }
+  .ux-workspace-body #workspace-commercial #billing-plans form.billing-form {
+    padding: var(--space-6) 0 0;
+    border: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+    background: none;
+  }
+  .ux-workspace-body #workspace-commercial #billing-plans form.billing-form select {
+    padding-inline: var(--space-3);
+  }
+}

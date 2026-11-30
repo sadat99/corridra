@@ -202,9 +202,10 @@ describe('journey mode: the short request reference', () => {
     );
     expect(reader).toContain("item.kind === 'request' && item.id === requestId");
     expect(reader).not.toMatch(/foundations|\.query\(|services\./);
-    // Switch off: the work item is exactly what it was.
+    // Both switches off: the work item is exactly what it was. Customer account v18 (Home's In progress rows) carries the
+    // reference too, from the same read, so the line now names both switches.
     expect(web('lib/work-items/load.ts')).toContain(
-      '...(journeyModesOn() && text(row.reference) ? { reference: text(row.reference)! } : {}),',
+      '...((journeyModesOn() || accountV18) && text(row.reference)',
     );
   });
 

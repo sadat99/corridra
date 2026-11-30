@@ -10,6 +10,9 @@ import { InvoicesSection } from '../invoices-section';
 import { RealInvoicesSection } from '../real-invoices-section';
 import { SimulatedPaymentsSection } from '../simulated-payments-section';
 import { billingSession } from '../session';
+import { billingBusinessName } from '../business-name';
+import { uxSwitchOn } from '../../../../lib/ux-switches';
+import { billingHelper, billingTitle } from '../../frame-copy';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 export const metadata = {
@@ -21,9 +24,18 @@ export default async function Page({ params }: { params: Promise<{ workspaceId: 
   if (!id.success) notFound();
   const session = await billingSession();
   if ('notice' in session) return session.notice;
+  // Customer account v18 (live by default); set to "false", the page keeps its earlier title and tabs.
+  const v18 = uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18');
+  const business = v18 ? await billingBusinessName(session.subject, session.issuer, id.data) : null;
   return (
-    <CustomerShell tab="more" eyebrow="YOUR WORKSPACE" title="Plan and billing">
+    <CustomerShell
+      tab="more"
+      eyebrow="YOUR WORKSPACE"
+      title={v18 ? billingTitle : 'Plan and billing'}
+      frame={v18 ? { helper: billingHelper(business) } : undefined}
+    >
       <BillingOverviewView
+        v18={v18}
         subject={session.subject}
         issuer={session.issuer}
         workspaceId={id.data}
@@ -34,6 +46,7 @@ export default async function Page({ params }: { params: Promise<{ workspaceId: 
               subject={session.subject}
               issuer={session.issuer}
               workspaceId={id.data}
+              v18={v18}
             />
           ) : null
         }
@@ -48,6 +61,7 @@ export default async function Page({ params }: { params: Promise<{ workspaceId: 
                       subject={session.subject}
                       issuer={session.issuer}
                       workspaceId={id.data}
+                      v18={v18}
                     />
                   ),
                 },

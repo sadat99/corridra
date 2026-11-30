@@ -61,6 +61,8 @@ test.beforeAll(async () => {
         {key:'registrations',label:'Registrations',href:'/account/delegations',icon:'people'},
       ];
       const mode=q.get('mode');
+      // As the request page does with account v18 on: the Room's own title is the one h1, so the frame draws none.
+      const v18Room=mode==='room'&&JSON.parse(q.get('props')).accountV18===true;
       const body=mode==='room'
         ? <RoomView {...JSON.parse(q.get('props'))}/>
         : mode==='shared'
@@ -71,7 +73,7 @@ test.beforeAll(async () => {
         <LanguageProvider offered={[{code:'en',draft:false}]}>
           <LeftNavFrame navId="customer-navigation" words={words}
             nav={<CustomerSideNav id="customer-navigation" label="Customer navigation" items={items} current={q.get('current')??'requests'} journeys={journeys} groups={groups}/>}>
-            <WorkspaceShell customer title={<span className="sr-only">Your request, in one place.</span>}>
+            <WorkspaceShell customer title={v18Room?null:<span className="sr-only">Your request, in one place.</span>} quietTitle={v18Room?true:undefined}>
               {body}
             </WorkspaceShell>
           </LeftNavFrame>
@@ -160,7 +162,14 @@ const objectives = {
   sell: 'Sell in a new market',
   organise: 'Run a multi-company mission',
 } as const;
-async function openRoom(page: Page, width: number, journey?: keyof typeof objectives) {
+// The Room prop `accountV18` is what the page passes from CORRIDRA_UX_ACCOUNT_V18: false when the switch is exactly "false" (the
+// Room as it was, which the tests below that name no v18 hold unchanged), true otherwise (customer account v18).
+async function openRoom(
+  page: Page,
+  width: number,
+  journey?: keyof typeof objectives,
+  accountV18 = false,
+) {
   await page.setViewportSize({ width, height: width < 1024 ? 844 : 900 });
   await page.route('**/api/customer-requests/**', (route) =>
     route.fulfill({
@@ -181,11 +190,14 @@ async function openRoom(page: Page, width: number, journey?: keyof typeof object
     decisionsEnabled: false,
     lenses: true,
     trip: false,
+    accountV18,
   };
   await page.goto(
     `${origin}/account/rooms/${requestId}?mode=room&props=${encodeURIComponent(JSON.stringify(props))}`,
   );
-  await expect(page.locator('.room-stage .mr-stage')).toBeVisible();
+  await expect(
+    page.locator(accountV18 ? '.room18-stage .mr-stage' : '.room-stage .mr-stage'),
+  ).toBeVisible();
 }
 
 test.describe('20: a programme room belongs to Programmes in the sidebar', () => {
@@ -209,7 +221,7 @@ test.describe('20: a programme room belongs to Programmes in the sidebar', () =>
   }
 });
 
-test.describe('22: the request room stage lines up with the left column on a desktop', () => {
+test.describe('22: the request room stage lines up with the left column on a desktop (account v18 off)', () => {
   for (const width of [1280, 1440]) {
     test(`at ${width} the stage timeline and the journey tags start on one line`, async ({
       page,
@@ -247,40 +259,105 @@ test.describe('22: the request room stage lines up with the left column on a des
   }
 });
 
-test.describe('23: one colour per journey', () => {
-  test('the sidebar dot, the room tag and the Home tag of a journey share one colour, and the tags pass axe', async ({
-    page,
-  }) => {
-    for (const journey of ['source', 'sell', 'organise'] as const) {
-      await page.unrouteAll({ behavior: 'ignoreErrors' });
-      await openRoom(page, 1440, journey);
-      const colours = await page.evaluate((j) => {
-        const sample = document.createElement('span');
-        sample.className = 'move-tag';
-        sample.dataset.journey = j;
-        sample.textContent = j;
-        document.body.append(sample);
-        const tone = j === 'sell' ? 'ornament' : j === 'organise' ? 'positive' : 'action';
-        const dot = document.querySelector(`.ux-customer-nav-dot[data-tone='${tone}']`)!;
-        const tag = document.querySelector('.room-tag')!;
-        const out = {
-          tagJourney: tag.getAttribute('data-journey'),
-          dot: getComputedStyle(dot).backgroundColor,
-          homeDot: getComputedStyle(sample, '::before').backgroundColor,
-          homeText: getComputedStyle(sample).color,
-          roomText: getComputedStyle(tag).color,
+// Customer account v18, Room row of ui-direction.md ("Customer account v18 amendment", owner ruling 1, relayed via G77): the
+// stage is a horizontal six segment bar at every width (three by two on a phone) in place of the vertical timeline, and a
+// back-arrow context line "My Work" sits above the one h1. The old test above held the timeline's line and the 24 px;
+// these hold the bar that replaces it.
+test.describe('22: the request room stage bar under the title (account v18)', () => {
+  const segmentTops = (page: Page) =>
+    page.evaluate(() =>
+      Array.from(document.querySelectorAll('.room18-stage .mr-stage > li')).map((li) =>
+        Math.round(li.getBoundingClientRect().top),
+      ),
+    );
+  for (const width of [1280, 1440]) {
+    test(`at ${width} the six segments are one row, 24 px under the top bar, with the back link above the title`, async ({
+      page,
+    }) => {
+      await openRoom(page, width, undefined, true);
+      const tops = await segmentTops(page);
+      expect(tops).toHaveLength(6);
+      expect(new Set(tops).size).toBe(1);
+      // The vertical timeline is gone: no timeline class, and the old header with its h2 is not drawn.
+      await expect(page.locator('.room-stage--timeline, .room-head')).toHaveCount(0);
+      await expect(page.locator('main h1')).toHaveCount(1);
+      const order = await page.evaluate(() => {
+        const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+        return {
+          header: document.querySelector('.site-header')!.getBoundingClientRect().bottom,
+          context: box('.room18-context').top,
+          back: document.querySelector('.room18-back')!.textContent,
+          title: box('.room18-head h1').top,
+          stage: box('.room18-stage').top,
         };
-        sample.remove();
-        return out;
-      }, journey);
-      expect(colours.tagJourney).toBe(journey);
-      // The sidebar dot and the Home dot are the journey colour; the room tag and the Home tag words share one ink.
-      expect(colours.homeDot).toBe(colours.dot);
-      expect(colours.roomText).toBe(colours.homeText);
-      expect(await axe(page)).toEqual([]);
-      await shot(page, `23-room-tag-${journey}-1440`);
-    }
-  });
+      });
+      expect(order.back).toBe('My Work');
+      expect(order.context).toBeLessThan(order.title);
+      expect(order.title).toBeLessThan(order.stage);
+      // 24 px from the top bar to the first thing on the page (ui-direction, Sizes in use).
+      expect(Math.abs(order.context - order.header - 24)).toBeLessThanOrEqual(1);
+      await shot(page, `22-room-v18-${width}`);
+    });
+  }
+  for (const width of [360, 390, 768]) {
+    test(`at ${width} the stage stays under the title${width < 768 ? ', three by two' : ''}`, async ({
+      page,
+    }) => {
+      await openRoom(page, width, undefined, true);
+      const order = await page.evaluate(() => {
+        const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+        return { title: box('.room18-head h1').bottom, stage: box('.room18-stage').top };
+      });
+      expect(order.stage).toBeGreaterThanOrEqual(order.title);
+      const tops = await segmentTops(page);
+      expect(tops).toHaveLength(6);
+      if (width < 768) {
+        // Three by two: two rows, three segments in each.
+        const rows = [...new Set(tops)];
+        expect(rows).toHaveLength(2);
+        expect(tops.filter((top) => top === rows[0])).toHaveLength(3);
+      }
+      await expect(page.locator('.room-stage--timeline, .room-head')).toHaveCount(0);
+      await shot(page, `22-room-v18-${width}`);
+    });
+  }
+});
+
+test.describe('23: one colour per journey', () => {
+  for (const accountV18 of [false, true])
+    test(`the sidebar dot, the room tag and the Home tag of a journey share one colour, and the tags pass axe (account v18 ${accountV18 ? 'on' : 'off'})`, async ({
+      page,
+    }) => {
+      for (const journey of ['source', 'sell', 'organise'] as const) {
+        await page.unrouteAll({ behavior: 'ignoreErrors' });
+        await openRoom(page, 1440, journey, accountV18);
+        const colours = await page.evaluate((j) => {
+          const sample = document.createElement('span');
+          sample.className = 'move-tag';
+          sample.dataset.journey = j;
+          sample.textContent = j;
+          document.body.append(sample);
+          const tone = j === 'sell' ? 'ornament' : j === 'organise' ? 'positive' : 'action';
+          const dot = document.querySelector(`.ux-customer-nav-dot[data-tone='${tone}']`)!;
+          const tag = document.querySelector('.room-tag')!;
+          const out = {
+            tagJourney: tag.getAttribute('data-journey'),
+            dot: getComputedStyle(dot).backgroundColor,
+            homeDot: getComputedStyle(sample, '::before').backgroundColor,
+            homeText: getComputedStyle(sample).color,
+            roomText: getComputedStyle(tag).color,
+          };
+          sample.remove();
+          return out;
+        }, journey);
+        expect(colours.tagJourney).toBe(journey);
+        // The sidebar dot and the Home dot are the journey colour; the room tag and the Home tag words share one ink.
+        expect(colours.homeDot).toBe(colours.dot);
+        expect(colours.roomText).toBe(colours.homeText);
+        expect(await axe(page)).toEqual([]);
+        await shot(page, `23-room-tag-${journey}-1440`);
+      }
+    });
 });
 
 test.describe('28: Shared With Me reads open missions again', () => {

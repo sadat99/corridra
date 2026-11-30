@@ -51,6 +51,8 @@ vi.mock('../../apps/web/lib/foundations', () => ({
     customerWorkspaces: { list: () => state.list() },
   }),
 }));
+// The participant page reads the business acted for through a server-only module; the sign-in redirect fires before that read.
+vi.mock('server-only', () => ({}));
 vi.mock('../../packages/config/src/index.ts', () => ({
   readNeonAuthConfig: () => ({ NEON_AUTH_BASE_URL: 'https://auth.example' }),
 }));

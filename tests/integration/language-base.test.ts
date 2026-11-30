@@ -48,14 +48,21 @@ if (process.env.LANGUAGE_FREEZE_WRITE === '1')
  * Additions only: the freeze gained 56 lines, none changed or went. Native review stays OPEN; no translation is claimed.
  * Follow-up (owner, 28 Nov 2026): 16 more English-only `home.v44.acct.*` keys for the My Businesses and Delegations pages, so every
  * number rose by 16 again (1270 to 1286 and so on); additions only, the freeze gained 16 lines.
+ * Follow-up (customer account v18, 29 Nov 2026): the request page's Files, Messages and Details and changes views had
+ * borrowed `room.lens.overview`; each now has its own English-only key (`room.lens.files`, `room.lens.messages`,
+ * `room.lens.details`), so every number rose by 3 (1286 to 1289 and so on); additions only, the freeze gained 3 lines.
+ * Follow-up (customer account v18, 29 Nov 2026, Delegations hub): the three cards take the canvas words, so eight English
+ * values changed under the same keys (`home.v44.acct.del.organise`, `.organise.note`, `.organise.open`, `.participate`,
+ * `.participate.note`, `.participate.open`, `.run`, `.run.note`; no language holds words for them) and one English-only key
+ * was added (`home.v44.acct.del.run.open`), so every number rose by 1 (1289 to 1290 and so on). Awaits the reviewers' ruling.
  */
 const untranslated: Record<OtherLocale, number> = {
-  bn: 1286, // L1
-  zh: 1286, // L2
-  es: 1291, // L3
-  ar: 1306, // L4
-  fr: 1312, // L5
-  de: 1308, // L6
+  bn: 1290, // L1
+  zh: 1290, // L2
+  es: 1295, // L3
+  ar: 1310, // L4
+  fr: 1316, // L5
+  de: 1312, // L6
 };
 
 describe('English is frozen', () => {
@@ -148,15 +155,16 @@ describe('a translated page carries no note', () => {
 // 25 Nov 2026) added home.v42.line.buys, home.v42.line.sells and home.v42.not.eyebrow to English and all six
 // languages, so every line moved (native review not done). Home page v4.3 (owner, 26 Nov 2026) added 311 English-only
 // `home.v43.*` keys, so every line moved again; no language file changed. Home page v4.4 (owner, 28 Nov 2026) added 55
-// English-only `home.v44.*` keys, so every line moved once more; no language file changed. The My Businesses and Delegations words (16 `home.v44.acct.*` keys) moved every line again.
+// English-only `home.v44.*` keys, so every line moved once more; no language file changed. The My Businesses and Delegations words (16 `home.v44.acct.*` keys) moved every line again. The three
+// request page view keys (`room.lens.files`, `room.lens.messages`, `room.lens.details`, English only) moved every line once more.
 const catalogueHash: Record<(typeof localeCodes)[number], string> = {
-  en: '3b4d9f691d0f5761',
-  bn: '74cc6da10001487e',
-  zh: 'bad69e350e36854c',
-  es: 'c9a2e2e00c40ac6a',
-  ar: '7c01f9b722d307f4',
-  fr: '26cf960d4543ec68',
-  de: '6971a3802feae83b',
+  en: 'aae12cb4bf743fa4',
+  bn: '0999a30fb40fae60',
+  zh: '34164d0f2e6a5d70',
+  es: 'cad2c0616c45a012',
+  ar: 'a678c146470aa539',
+  fr: 'b85541bf0a25dfb0',
+  de: 'e1646b488305bca2',
 };
 
 describe('each catalogue is exactly the recorded one', () => {

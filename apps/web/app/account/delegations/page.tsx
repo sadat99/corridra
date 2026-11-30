@@ -19,7 +19,10 @@ import {
 } from '@corridra/auth/customer-programme-publication';
 import { foundations } from '../../../lib/foundations';
 import { ParticipantAccount } from './participant-account';
-import { registrationsHelper } from '../frame-copy';
+import { joinHelper, joinTitle, registrationsHelper } from '../frame-copy';
+import { actingForView } from '../../../lib/ux/acting-for-server';
+import { newRequestFor } from '../../../lib/ux/customer-navigation';
+import { DelegationContext } from './context-line';
 import { ProgrammeApplications, type ApplyTarget } from './programme-applications';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -56,6 +59,23 @@ async function applyTarget(address: string): Promise<ApplyTarget | null> {
     open: page.state === 'OPEN',
   };
 }
+/**
+ * What Join or continue needs from Acting for: the business the header shows (the menu's own rule: the chosen one, the
+ * only one, else All Businesses), null when the person has no business so there is no menu to change it in, and the
+ * address New Request opens (the same one the header uses). It never throws: a read that fails draws no card.
+ */
+async function actingFor(): Promise<{ acting: string | null; startRequestHref: string }> {
+  try {
+    const { workspaces, chosen } = await actingForView();
+    const shown = chosen ?? (workspaces.length === 1 ? workspaces[0] : null);
+    return {
+      acting: workspaces.length === 0 ? null : (shown?.name ?? 'All Businesses'),
+      startRequestHref: shown ? `/account/request/${shown.id}` : newRequestFor(workspaces),
+    };
+  } catch {
+    return { acting: null, startRequestHref: newRequestFor([]) };
+  }
+}
 export default async function Page({
   searchParams,
 }: {
@@ -74,22 +94,31 @@ export default async function Page({
     return unavailable('Your account could not be checked. Return and try again.');
   if (!session.data?.user) redirect(`/signin?next=${encodeURIComponent('/account/delegations')}`);
   if (session.data.user.emailVerified !== true) redirect('/verify-email');
+  // Customer account v18 (live by default): Join or continue, with three cards and the Continue list. Set to "false",
+  // the page is the earlier Delegation registrations.
+  const v18 = uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18');
+  const applications = pagesOn ? (
+    <ProgrammeApplications
+      subject={session.data.user.id}
+      issuer={issuer}
+      target={address ? await applyTarget(address) : null}
+      asked={typeof asked === 'string'}
+      v18={v18}
+    />
+  ) : null;
   return (
     <CustomerShell
-      tab="work"
-      eyebrow="REQUESTS"
-      title="Delegation registrations"
-      frame={{ helper: registrationsHelper() }}
+      tab={v18 ? 'delegations' : 'work'}
+      eyebrow={v18 ? 'DELEGATIONS' : 'REQUESTS'}
+      title={v18 ? joinTitle : 'Delegation registrations'}
+      frame={
+        v18
+          ? { context: <DelegationContext here="Participate" />, helper: joinHelper }
+          : { helper: registrationsHelper() }
+      }
     >
       <div className="account-compact">
-        {pagesOn && (
-          <ProgrammeApplications
-            subject={session.data.user.id}
-            issuer={issuer}
-            target={address ? await applyTarget(address) : null}
-            asked={typeof asked === 'string'}
-          />
-        )}
+        {v18 ? null : applications}
         <ParticipantAccount
           contextEnabled={customerProgrammeContextEnabled()}
           missionSharesEnabled={customerMissionSharesEnabled()}
@@ -102,7 +131,9 @@ export default async function Page({
           subject={session.data.user.id}
           issuer={issuer}
           framed
+          v18={v18 ? { ...(await actingFor()), apply: applications } : undefined}
         />
+        {v18 ? <p className="join18-note">{registrationsHelper()}</p> : null}
       </div>
     </CustomerShell>
   );

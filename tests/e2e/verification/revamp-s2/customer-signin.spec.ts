@@ -45,7 +45,7 @@ test('S-04 the same customer opens the Requests view, which a signed-out visitor
   const response = await page.goto('/account?view=work');
   expect(response?.status()).toBe(200);
   await expect(page).toHaveURL(/\/account\?view=work/);
-  await expect(
-    page.getByRole('heading', { level: 1, name: 'Your requests and workspaces.' }),
-  ).toBeVisible();
+  // Customer account v18 (docs/revamp/specs/customer-account-v18.md, My Work: one title per tab): the Requests view is titled
+  // for My Work.
+  await expect(page.getByRole('heading', { level: 1, name: 'My work.' })).toBeVisible();
 });
