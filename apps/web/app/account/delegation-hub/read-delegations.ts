@@ -47,8 +47,11 @@ export async function readDelegations(subject: string, issuer: string): Promise<
           )
           .catch(() => null)
       : null;
-    if (!own || own.failed) unread = true;
-    else {
+    // A failed read leaves no registrations, so the counts are "N+" (at least), never exact.
+    if (!own || own.failed) {
+      unread = true;
+      participatePartial = true;
+    } else {
       participatePartial = !own.complete;
       registrations = participateRows(own.items);
     }

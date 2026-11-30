@@ -219,6 +219,25 @@ describe('the hub list', () => {
     expect(html).toMatch(/I take part<span class="ux-segment-count"> 1<\/span>/);
   });
 
+  it('says "N+" on the take-part and All pills when the registrations could not be read (never an exact 0)', async () => {
+    const { DelegationList } = await load('app/account/delegation-hub/delegation-list.tsx');
+    const html = render(DelegationList, {
+      ...props,
+      participatePartial: true,
+      unread: true,
+      rows: (await rows()).filter((row: { role: string }) => row.role === 'organise'),
+    });
+    expect(html).toMatch(/I take part<span class="ux-segment-count"> 0\+<\/span>/);
+    expect(html).toMatch(/All<span class="ux-segment-count"> 1\+<\/span>/);
+    // Mutant: the old props (partial false) drew exact numbers on a failed read.
+    const exact = render(DelegationList, {
+      ...props,
+      unread: true,
+      rows: (await rows()).filter((row: { role: string }) => row.role === 'organise'),
+    });
+    expect(exact).toMatch(/I take part<span class="ux-segment-count"> 0<\/span>/);
+  });
+
   it('with nothing to list, says so; when a read failed, says that and offers a retry', async () => {
     const { DelegationList } = await load('app/account/delegation-hub/delegation-list.tsx');
     const empty = render(DelegationList, { ...props, rows: [] });
