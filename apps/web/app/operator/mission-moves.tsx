@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useId, useState } from 'react';
 import { formatDate } from '../../lib/ux/format';
+import { useOperatorFlags } from './operator-flags';
 import { maxMoveObject, maxOpenMoves, moveHolders, moveVerbs } from '@corridra/domain/moves';
 
 // Set a Move (ADR-068): the one thing a person must do next, written by the Corridra team about one
@@ -35,6 +36,8 @@ export function MissionMoves({
   quiet?: boolean;
 }) {
   const counter = useId();
+  // The live count of the 80 characters belongs to the team desk (operator v3); with it off the form is as it was.
+  const { teamDeskV41: desk } = useOperatorFlags();
   const [rows, setRows] = useState<Row[] | null>(null);
   // The version of the Moves this person is looking at; every command names it, so a newer change is shown, not replaced.
   const [version, setVersion] = useState<number | null>(null);
@@ -189,7 +192,7 @@ export function MissionMoves({
                 required
                 minLength={3}
                 maxLength={maxMoveObject}
-                aria-describedby={`${counter}-${index}`}
+                aria-describedby={desk ? `${counter}-${index}` : undefined}
                 value={draft.object}
                 onChange={(event) =>
                   setDrafts((all) =>
@@ -198,9 +201,11 @@ export function MissionMoves({
                 }
               />
             </label>
-            <p className="guide-hint" id={`${counter}-${index}`}>
-              {draft.object.length} of {maxMoveObject} characters
-            </p>
+            {desk && (
+              <p className="guide-hint" id={`${counter}-${index}`}>
+                {draft.object.length} of {maxMoveObject} characters
+              </p>
+            )}
             <label className="field">
               Who holds it
               <select
