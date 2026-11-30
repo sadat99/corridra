@@ -413,11 +413,14 @@ describe('v18 My Work, Meetings, many meetings', () => {
     const { MeetingsListV18 } = await load('app/account/meetings/meetings-list-v18');
     return render(MeetingsListV18, { rows, opensRequest: true });
   };
+  /** The rows drawn in the open Upcoming list (the first list on the page, before the Done disclosure). */
+  const upcomingRowCount = (html: string) =>
+    html.slice(0, html.indexOf('<details')).match(/class="work18-row"/g)?.length ?? 0;
   /** True when every row that is not drawn has its number on a visible button, for each list that hides rows. */
   const hiddenRowsHaveCount = (html: string, drawn: number, total: number) =>
     drawn >= total || html.includes(`Show All ${total} Meetings`);
 
-  it('shows the first rows of Upcoming open, a counted Show All button and a closed Done disclosure with its count', async () => {
+  it('shows the first row of Upcoming open with a counted Show All button, and every Done row inside a closed disclosure with its count', async () => {
     const { meetingsFoldAt, meetingsOpenRows } = await load(
       'app/account/meetings/meetings-list-v18',
     );
@@ -442,10 +445,14 @@ describe('v18 My Work, Meetings, many meetings', () => {
     expect(html).toMatch(
       /<summary><span class="work18-h2" lang="en">Done <span class="work18-count">3<\/span><\/span><\/summary>/,
     );
-    // The Done rows stay mounted in the closed disclosure, shown to the same cap, and hold their own counted button.
-    expect(rowCount(html)).toBe(meetingsOpenRows + Math.min(meetingsOpenRows, 3));
-    expect(hiddenRowsHaveCount(html, meetingsOpenRows, 9)).toBe(true);
-    if (meetingsOpenRows < 3) expect(html).toContain('Show All 3 Meetings');
+    // A closed disclosure costs no page length, so every Done row is mounted in it and none is behind a button.
+    expect(upcomingRowCount(html)).toBe(meetingsOpenRows);
+    expect(rowCount(html)).toBe(meetingsOpenRows + 3);
+    expect(hiddenRowsHaveCount(html, upcomingRowCount(html), 9)).toBe(true);
+    expect(html).not.toContain('Show All 3 Meetings');
+    expect((await renderMany(many(9, 7))).match(/class="work18-row"/g)).toHaveLength(
+      meetingsOpenRows + 7,
+    );
   });
 
   it('is the page as it was for eleven meetings: every row, no heading, no disclosure and no button', async () => {
@@ -459,13 +466,13 @@ describe('v18 My Work, Meetings, many meetings', () => {
 
   it('never hides a row without its number: the button names the full count, and a mutant without it is caught', async () => {
     const html = await renderMany(many(9, 3));
-    const drawn = html.match(/class="work18-row"/g)?.length ?? 0;
-    expect(drawn).toBeLessThan(12);
-    expect(hiddenRowsHaveCount(html, 3, 9)).toBe(true);
+    const drawn = upcomingRowCount(html);
+    expect(drawn).toBeLessThan(9);
+    expect(hiddenRowsHaveCount(html, drawn, 9)).toBe(true);
     const mutant = html.replace('Show All 9 Meetings', 'Show All Meetings');
-    expect(hiddenRowsHaveCount(mutant, 3, 9)).toBe(false);
+    expect(hiddenRowsHaveCount(mutant, drawn, 9)).toBe(false);
     const wrongCount = html.replace('Show All 9 Meetings', 'Show All 8 Meetings');
-    expect(hiddenRowsHaveCount(wrongCount, 3, 9)).toBe(false);
+    expect(hiddenRowsHaveCount(wrongCount, drawn, 9)).toBe(false);
   });
 
   it('keeps the filter counts equal to what each filter shows', async () => {
@@ -483,10 +490,13 @@ describe('v18 My Work, Meetings, many meetings', () => {
   });
 
   it('opens the Done disclosure and says "No upcoming meetings." when every meeting is over', async () => {
+    const { meetingsOpenRows } = await load('app/account/meetings/meetings-list-v18');
     const html = await renderMany(many(0, 12));
     expect(html).toContain('No upcoming meetings.');
     expect(html).toMatch(/<details class="account-fold work18-done" open="">/);
     expect(html).toMatch(/Done <span class="work18-count">12<\/span>/);
+    // Only Done exists, so its disclosure is forced open and keeps the cap that holds the page-length budget.
+    expect(rowCount(html)).toBe(meetingsOpenRows);
     expect(html).toContain('Show All 12 Meetings');
   });
 
@@ -545,7 +555,7 @@ describe('v18 My Work, Meetings, many meetings', () => {
     const summaryBody = summary.slice(summary.indexOf('{') + 1, summary.indexOf('}'));
     expect(summaryBody).toContain('display: list-item;');
     expect(summaryBody).toContain('min-height: 44px;');
-    expect(summaryBody).toContain('padding-block: var(--space-3);');
+    expect(summaryBody).toContain('padding-block: var(--space-2);');
     expect(summaryBody).not.toMatch(/display:\s*(flex|grid|inline-flex)|list-style/);
     expect(block).not.toMatch(/text-transform|—|–|#[0-9a-f]{3,6}\b|rgb|hsl|font-size: \d/i);
   });

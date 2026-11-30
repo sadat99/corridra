@@ -1194,8 +1194,6 @@ test.describe('the real page with customer account v18 on', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await openOn(page, withThreeDone(longChineseState()));
     await expect(page.getByRole('heading', { level: 2, name: 'Upcoming 9' })).toBeVisible();
-    // The open-row cap is read from the page, so it can be tuned to the page-length budget without editing this test.
-    const cap = await openRows(page).count();
     const fold = page.locator('details.work18-done');
     const summary = fold.locator('summary');
     await expect(summary).toHaveText('Done 3');
@@ -1203,14 +1201,9 @@ test.describe('the real page with customer account v18 on', () => {
     await summary.focus();
     await page.keyboard.press('Enter');
     await expect(fold).toHaveAttribute('open', '');
-    await expect(fold.getByRole('listitem')).toHaveCount(Math.min(cap, 3));
-    // Done meetings past the cap sit behind their own counted button, so no row is hidden without its number.
-    const doneMore = fold.getByRole('button', { name: 'Show All 3 Meetings' });
-    await expect(doneMore).toHaveCount(cap < 3 ? 1 : 0);
-    if (cap < 3) {
-      await doneMore.click();
-      await expect(fold.getByRole('listitem')).toHaveCount(3);
-    }
+    // A closed disclosure costs no page length, so it holds every Done row with no button of its own.
+    await expect(fold.getByRole('listitem')).toHaveCount(3);
+    await expect(fold.getByRole('button', { name: /Show All/ })).toHaveCount(0);
     await summary.focus();
     await page.keyboard.press('Enter');
     await expect(fold).not.toHaveAttribute('open', /.*/);

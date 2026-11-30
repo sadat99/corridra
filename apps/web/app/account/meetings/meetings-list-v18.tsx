@@ -4,8 +4,10 @@
 // The words are the earlier page's own: "Time not confirmed yet" for a meeting with no time, and a changed meeting shows
 // no old time, place or status at all, only that its date changed. Read only: nothing here books, changes or answers a
 // meeting. The counts are the rows each filter shows. A long list (twelve meetings or more) keeps its page length by
-// showing the first few rows open and the rest behind a button that carries their count, and by folding Done meetings
-// under a closed disclosure that carries theirs: no row is hidden without its number beside the control that shows it.
+// showing the first row of an open list and the rest behind a button that carries their count, and by folding Done
+// meetings under a closed disclosure that carries theirs: no row is hidden without its number beside the control that
+// shows it. A closed disclosure costs no page length, so All draws every Done row inside it; the cap applies to a list
+// that is open (Upcoming, the Upcoming and Done filters, and Done when it is the only block and so is open already).
 import { useId, useState } from 'react';
 import { SegmentedFilter } from '../../../components/ux/segmented-filter';
 import { translate } from '../../../lib/i18n/messages';
@@ -39,7 +41,7 @@ export const meetingInFilter = (show: Show, group: MeetingGroupKey) =>
 /** From this many meetings the list shows its first rows open and the rest behind a counted button. */
 export const meetingsFoldAt = 12;
 /**
- * The rows a long list shows open before its button. Set by measurement against the hard page-length budget
+ * The rows an open long list shows before its button: one. Set by measurement against the hard page-length budget
  * (tests/operator/w8-meetings.spec.ts, twelve long Chinese meetings): 3 is over at 390 and 2 over at 1440, 1 fits.
  */
 export const meetingsOpenRows = 1;
@@ -93,11 +95,22 @@ function Row({ row }: { row: MeetingRowV18 }) {
   );
 }
 
-/** Rows in one list: the first few while it is long and shut, all of them after Show All N Meetings. */
-function MeetingRows({ rows, label }: { rows: readonly MeetingRowV18[]; label: string }) {
+/**
+ * Rows in one list: the first while it is long and shut, all of them after Show All N Meetings. A list inside a closed
+ * disclosure passes `capped={false}` and draws every row, with the disclosure's count beside it.
+ */
+function MeetingRows({
+  rows,
+  label,
+  capped = true,
+}: {
+  rows: readonly MeetingRowV18[];
+  label: string;
+  capped?: boolean;
+}) {
   const [expanded, setExpanded] = useState(false);
   const listId = useId();
-  const long = rows.length > meetingsOpenRows;
+  const long = capped && rows.length > meetingsOpenRows;
   return (
     <div className="work18-rows">
       <ul id={listId} aria-label={label}>
@@ -183,7 +196,7 @@ export function MeetingsListV18({
                 </span>
               }
             >
-              <MeetingRows rows={done} label="Done meetings" />
+              <MeetingRows rows={done} label="Done meetings" capped={upcoming.length === 0} />
             </Fold>
           ) : null}
           {show === 'done' ? <MeetingRows rows={done} label="Meetings and visits" /> : null}
