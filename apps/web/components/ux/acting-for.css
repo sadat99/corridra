@@ -3,8 +3,10 @@
    a 44 px target on every control. */
 .acting-for {
   position: relative;
-  flex: none;
+  /* It keeps its own width while the row has room and gives way before the row is wider than the screen (large text). */
+  flex: 0 1 auto;
   min-width: 0;
+  max-width: 100%;
 }
 .acting-for > summary {
   display: inline-flex;
@@ -129,7 +131,7 @@
     white-space: nowrap;
   }
   .acting-for > summary {
-    max-width: 9.5rem;
+    max-width: min(9.5rem, 100%);
     padding: 0 var(--space-3);
   }
 }
