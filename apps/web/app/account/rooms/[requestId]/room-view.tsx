@@ -588,7 +588,9 @@ export function RoomView({
               ) : (
                 <Link
                   prefetch={false}
-                  className={next.act === 'request' ? 'text-link' : 'button button-primary'}
+                  className={
+                    next.act === 'request' && !accountV18 ? 'text-link' : 'button button-primary'
+                  }
                   href={`/account/requests/${requestId}`}
                 >
                   Open the Request

@@ -7,6 +7,86 @@
   display: none;
 }
 
+/* Your next step: a navy card (canvas artboards 3 and 25; owner ruling 1, 29 Nov 2026, canvas wins on visual layout). The small
+   caps label, the serif title and one sentence stand in a column; the action is a white pill on the right from 40rem and
+   full width under the words on a phone. Navy is chrome: the one filled action on it is the light button, the question
+   link beside it stays a plain link. The words, the actions and their destinations are the Room's own. */
+.room[data-room='request'][data-account='v18'] .room-next {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-4) var(--space-6);
+  padding: var(--space-5) var(--space-6);
+  border-radius: var(--radius-lg);
+}
+.room[data-room='request'][data-account='v18'] .room-next-words {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.room[data-room='request'][data-account='v18'] .room-next-words > small {
+  color: color-mix(in srgb, var(--on-brand) 78%, transparent);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.room[data-room='request'][data-account='v18'] .room-next-words > b {
+  display: block;
+  font-family: var(--serif);
+  font-size: var(--text-h2);
+  font-weight: 500;
+  line-height: var(--leading-heading);
+  overflow-wrap: anywhere;
+}
+.room[data-room='request'][data-account='v18'] .room-next-words > span {
+  font-size: var(--text-sm);
+}
+.room[data-room='request'][data-account='v18'] .room-next-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.room[data-room='request'][data-account='v18'] .room-next-actions :is(.button, .text-link) {
+  justify-content: center;
+  min-height: 44px;
+  text-align: center;
+}
+.room[data-room='request'][data-account='v18'] .room-next-actions .button-primary {
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.room[data-room='request'][data-account='v18'] .room-next-actions .text-link {
+  display: inline-flex;
+  align-items: center;
+  color: var(--on-brand);
+}
+.room[data-room='request'][data-account='v18']
+  .room-next
+  > :not(.room-next-words, .room-next-actions) {
+  grid-column: 1 / -1;
+}
+@media (min-width: 40rem) {
+  .room[data-room='request'][data-account='v18'] .room-next {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .room[data-room='request'][data-account='v18'] .room-next-actions {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2) var(--space-4);
+  }
+  .room[data-room='request'][data-account='v18'] .room-next-actions .button {
+    min-height: 3rem;
+  }
+  .room[data-room='request'][data-account='v18'] .room-next-actions .button-primary {
+    padding-inline: var(--space-6);
+  }
+}
+
 /* Header: context line, title, chips, then the stage bar; Withdraw Request at the end from 64rem. */
 .room18-head {
   display: grid;

@@ -424,6 +424,69 @@ describe('Meetings on v18', () => {
   });
 });
 
+describe('Your next step on v18', () => {
+  const nextStep = (html: string) =>
+    html.slice(
+      html.indexOf('<section class="room-next"'),
+      html.indexOf('</section>', html.indexOf('<section class="room-next"')),
+    );
+
+  it('keeps the earlier words and the destination, with the label before the title and the action as a button', async () => {
+    const html = nextStep(await draw());
+    expect(html).toContain('aria-label="Your next step"');
+    expect(html.indexOf('<small>Your next step</small>')).toBeGreaterThan(-1);
+    expect(html.indexOf('<small>')).toBeLessThan(html.indexOf('<b>'));
+    expect(html).toContain('<b>Meetings are being arranged or held.</b>');
+    // With nothing to ask of the person the action is still Open the Request, to the same address, now a light button.
+    expect(html).toMatch(
+      /<a class="button button-primary" href="\/account\/requests\/11111111-1111-4111-8111-111111111111">Open the Request<\/a>/,
+    );
+    expect(html).not.toMatch(/class="text-link" href="\/account\/requests\//);
+    expect(html).not.toMatch(/ — | – /);
+  });
+
+  it('is a navy card with a small caps label, the serif title and a white pill, as v18 rules only', () => {
+    const css = source(`${roomDir}/room-v18.css`);
+    const scope = ".room[data-room='request'][data-account='v18']";
+    const rule = (selector: string) =>
+      css.match(new RegExp(`${selector.replace(/[.[\]()'=]/g, '\\$&')} \\{([^}]*)\\}`))?.[1] ?? '';
+    expect(rule(`${scope} .room-next`)).toContain('display: grid;');
+    expect(rule(`${scope} .room-next-words > small`)).toMatch(/font-family: var\(--font-mono\);/);
+    expect(rule(`${scope} .room-next-words > small`)).toContain('text-transform: uppercase;');
+    expect(rule(`${scope} .room-next-words > b`)).toContain('font-size: var(--text-h2);');
+    expect(rule(`${scope} .room-next-words > b`)).toContain('font-family: var(--serif);');
+    expect(rule(`${scope} .room-next-actions .button-primary`)).toContain('border-radius: 999px;');
+    // 44 px on a phone, 48 px from 40rem; the white fill on navy is the Room's own rule (room-frame.css).
+    expect(rule(`${scope} .room-next-actions :is(.button, .text-link)`)).toContain(
+      'min-height: 44px;',
+    );
+    expect(css).toMatch(
+      /@media \(min-width: 40rem\) \{[^@]*\.room-next-actions \.button \{\s*min-height: 3rem;/,
+    );
+    const frame = source(`${roomDir}/room-frame.css`);
+    expect(frame).toMatch(
+      /\.room \.room-next \.button-primary \{\s*color: var\(--brand-deep\);\s*background: var\(--on-brand\);/,
+    );
+    // No raw colour or pixel type in the new rules.
+    const block = css.slice(
+      css.indexOf('/* Your next step'),
+      css.indexOf('/* Header: context line'),
+    );
+    expect(block).not.toMatch(/#[0-9a-f]{3,8}\b|rgb\(|font-size: \d+px/i);
+  });
+
+  it('keeps the earlier text link and strip when the switch is at "false"', async () => {
+    const html = nextStep(await draw({ accountV18: false }));
+    expect(html).toMatch(
+      /<a class="text-link" href="\/account\/requests\/11111111-1111-4111-8111-111111111111">Open the Request<\/a>/,
+    );
+    expect(html).not.toContain('button button-primary" href="/account/requests/');
+    expect(source(`${roomDir}/room-view.tsx`)).toContain(
+      "next.act === 'request' && !accountV18 ? 'text-link' : 'button button-primary'",
+    );
+  });
+});
+
 describe('the Room with CORRIDRA_UX_ACCOUNT_V18 at "false"', () => {
   it('is drawn as before: no h1 of its own, the earlier header, the segmented lenses with Visit and Compare Quotes', async () => {
     const html = await draw({ accountV18: false, business: undefined });

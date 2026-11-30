@@ -1208,6 +1208,85 @@ test.describe('customer account v18', () => {
     });
   }
 
+  for (const [width, service] of [
+    [1440, false],
+    [1024, true],
+    [768, true],
+    [390, false],
+    [320, true],
+  ] as const)
+    test(`the next step is a navy card with the label above the title and a white pill action at ${width} px${service ? ' with the question link' : ''}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      // Nothing asked of the person: the one action is Open the Request. A saved report with the service on: the report's
+      // own action, with the question link beside it.
+      await open(
+        page,
+        service
+          ? {
+              accountV18: true,
+              service,
+              link: { reportAvailable: true, savedResourceId: resourceId },
+            }
+          : { ...idle(), accountV18: true },
+        { body: detail() },
+      );
+      await asCustomerPage(page);
+      const card = page.getByRole('region', { name: 'Your next step' });
+      const label = card.locator('.room-next-words > small');
+      const title = card.locator('.room-next-words > b');
+      const sentence = card.locator('.room-next-words > span');
+      await expect(label).toHaveText('Your next step');
+      const action = card.locator('.room-next-actions .button-primary');
+      await expect(action).toHaveCount(1);
+      if (!service) {
+        await expect(action).toHaveText('Open the Request');
+        await expect(action).toHaveAttribute('href', `/account/requests/${requestId}`);
+      }
+      const [cardBox, labelBox, titleBox, sentenceBox, actionBox] = await Promise.all(
+        [card, label, title, sentence, action].map((locator) => locator.boundingBox()),
+      );
+      // The label stands above the title on its own line, the sentence below it.
+      expect(titleBox!.y).toBeGreaterThanOrEqual(labelBox!.y + labelBox!.height - 1);
+      expect(sentenceBox!.y).toBeGreaterThanOrEqual(titleBox!.y + titleBox!.height - 1);
+      const navy = await tokenValue(page, 'color', 'var(--brand-deep)');
+      await expect(card).toHaveCSS('background-color', navy);
+      expect(await label.evaluate((el) => getComputedStyle(el).textTransform)).toBe('uppercase');
+      expect(await label.evaluate((el) => getComputedStyle(el).fontFamily)).toBe(
+        await tokenValue(page, 'font-family', 'var(--font-mono)'),
+      );
+      expect(await title.evaluate((el) => getComputedStyle(el).fontFamily)).toBe(
+        await tokenValue(page, 'font-family', 'var(--serif)'),
+      );
+      expect(await title.evaluate((el) => getComputedStyle(el).fontSize)).toBe(
+        await tokenValue(page, 'font-size', 'var(--text-h2)'),
+      );
+      // A white pill with navy words, 44 px high at least and 48 px from tablet width.
+      await expect(action).toHaveCSS(
+        'background-color',
+        await tokenValue(page, 'color', 'var(--on-brand)'),
+      );
+      await expect(action).toHaveCSS('color', navy);
+      await expect(action).toHaveCSS('border-top-left-radius', '999px');
+      expect(actionBox!.height).toBeGreaterThanOrEqual(width >= 640 ? 48 : 44);
+      if (width >= 640) {
+        // Beside the words, at the end of the card.
+        expect(actionBox!.x).toBeGreaterThan(titleBox!.x + 100);
+        expect(actionBox!.x + actionBox!.width).toBeLessThanOrEqual(cardBox!.x + cardBox!.width);
+      } else {
+        // Under the words, the whole width inside the card.
+        expect(actionBox!.y).toBeGreaterThanOrEqual(sentenceBox!.y + sentenceBox!.height);
+        expect(actionBox!.width).toBeGreaterThan(cardBox!.width - 60);
+      }
+      // The question link beside it stays a plain link, never a second filled button.
+      if (service)
+        await expect(card.getByRole('link', { name: 'Ask a Question' })).toHaveClass(/text-link/);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        width,
+      );
+    });
+
   test('a selling request names its tab Buyers', async ({ page }) => {
     await open(
       page,
