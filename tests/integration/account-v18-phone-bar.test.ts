@@ -244,17 +244,26 @@ describe('the bar keeps its promises in the stylesheet', () => {
     expect(rule('  .ux-phone-bar li {')).toContain('min-width: 0');
   });
   it('gives the page and the footer room for the bar and the safe area', () => {
-    const room = rule(
-      "  .site-shell:has(.ux-leftnav-frame[data-narrow='tabs']) {\n    padding-block-end",
-    );
+    const room = rule('  .site-shell:has(.ux-phone-bar) {\n    padding-block-end');
     expect(room).toContain('var(--phone-bar-h, 3.5rem)');
     expect(room).toContain('env(safe-area-inset-bottom, 0px)');
   });
   it('raises the Quick button above the bar, so the two never overlap', () => {
-    const pocket = rule("  .ux-leftnav-frame[data-narrow='tabs'] .ux-pocket {");
+    const pocket = rule('  .site-shell:has(.ux-phone-bar) .ux-pocket {');
     expect(pocket).toContain('var(--phone-bar-h, 3.5rem)');
     expect(pocket).toContain('env(safe-area-inset-bottom, 0px)');
     expect(pocket).toContain('var(--space-4)');
+  });
+  it('makes room only in a shell that draws the bar, never for any narrow="tabs" frame (the contributor frame uses it too)', () => {
+    const rules = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    // Every selector that moves the page, the footer or the Quick button names the bar; none keys on the frame attribute.
+    expect(rules.match(/\.site-shell:has\(\.ux-phone-bar\)/g)).toHaveLength(4);
+    // Mutant: the earlier selector (keyed on the frame attribute) is caught by the same check.
+    const keysOnFrame = (text: string) => text.includes("[data-narrow='tabs']");
+    expect(keysOnFrame(rules)).toBe(false);
+    expect(
+      keysOnFrame(rules.replaceAll('.ux-phone-bar)', ".ux-leftnav-frame[data-narrow='tabs'])")),
+    ).toBe(true);
   });
   it('is drawn only below 1024 px and has no raw colour, px spacing or text-transform', () => {
     expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgb\(|text-transform/);

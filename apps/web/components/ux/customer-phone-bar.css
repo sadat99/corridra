@@ -1,12 +1,14 @@
 /* The customer phone bar (customer account v18, canvas artboard 12): the five places at the bottom edge below 1024 px,
    icon above word, 44 px targets or more, the current place filled with the selected tone. Tokens only. Drawn only with
    the v18 switch on and journey modes off, together with the frame's narrow="tabs" (left-nav.css hides the drawer and the
-   sidebar below 1024 px then), so there is one navigation at every width. */
+   sidebar below 1024 px then), so there is one navigation at every width. Every rule that makes room for the bar is
+   scoped to a shell that draws the bar (`.site-shell:has(.ux-phone-bar)`): the contributor frame also uses
+   narrow="tabs", and this sheet stays loaded after a soft navigation, so the frame's attribute alone must not match. */
 .ux-phone-bar {
   display: none;
 }
 @media (max-width: 1023.98px) {
-  .site-shell:has(.ux-leftnav-frame[data-narrow='tabs']) {
+  .site-shell:has(.ux-phone-bar) {
     /* The bar's own height, read by the room the page and footer keep and by the Quick button that rides above it. */
     --phone-bar-h: 3.5rem;
   }
@@ -98,16 +100,16 @@
   }
 
   /* The page and the signed-in footer end above the bar, never under it. */
-  .site-shell:has(.ux-leftnav-frame[data-narrow='tabs']) {
+  .site-shell:has(.ux-phone-bar) {
     padding-block-end: calc(var(--phone-bar-h, 3.5rem) + env(safe-area-inset-bottom, 0px));
   }
   /* The Quick button rides above the bar in the end corner, so the two never overlap. */
-  .ux-leftnav-frame[data-narrow='tabs'] .ux-pocket {
+  .site-shell:has(.ux-phone-bar) .ux-pocket {
     inset-block-end: calc(
       var(--phone-bar-h, 3.5rem) + env(safe-area-inset-bottom, 0px) + var(--space-4)
     );
   }
-  .ux-leftnav-frame[data-narrow='tabs'] .ux-pocket-panel {
+  .site-shell:has(.ux-phone-bar) .ux-pocket-panel {
     max-height: calc(100dvh - 9rem - var(--phone-bar-h, 3.5rem));
   }
 }
