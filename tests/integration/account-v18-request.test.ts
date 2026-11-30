@@ -103,9 +103,9 @@ afterEach(() => {
     if (saved[name] === undefined) delete process.env[name];
     else process.env[name] = saved[name];
 });
-const open = async () => {
+const open = async (workspaceId = business) => {
   const { default: page } = await import('../../apps/web/app/account/request/[workspaceId]/page');
-  return render(await page({ params: Promise.resolve({ workspaceId: business }) }));
+  return render(await page({ params: Promise.resolve({ workspaceId }) }));
 };
 
 // Words are checked on what is read, with generated ids taken out first (the business id sits in `data-intake` and in links).
@@ -224,6 +224,43 @@ describe('the "Sending for" card', () => {
     const form = source('app/account/request/private-request-intake.tsx');
     expect(form).toContain('<Intake');
     expect(source('app/plan/plan-progress.tsx')).toContain('plan-progress-line');
+  });
+});
+
+describe('the unavailable branches', () => {
+  const stranger = '33333333-3333-4333-8333-333333333333';
+
+  it('on, a closed gate and an unconfirmed business are drawn in the customer frame with the same words', async () => {
+    process.env.CORRIDRA_CUSTOMER_REQUESTS_ENABLED = 'false';
+    const closed = await open();
+    expect(closed).toContain('data-title="Private sample request"');
+    expect(closed).toContain('Private sample requests are unavailable.');
+    expect(closed).toContain('<a class="text-link" href="/account">Return to your account</a>');
+    process.env.CORRIDRA_CUSTOMER_REQUESTS_ENABLED = 'true';
+    const unconfirmed = await open(stranger);
+    expect(unconfirmed).toContain('data-title="Private sample request"');
+    expect(unconfirmed).toContain(
+      'Private request access for this workspace could not be confirmed.',
+    );
+    expect(unconfirmed).not.toContain('data-intake');
+  });
+
+  it('off, the same branches keep the older workspace frame (no customer frame title)', async () => {
+    process.env.CORRIDRA_UX_ACCOUNT_V18 = 'false';
+    process.env.CORRIDRA_CUSTOMER_REQUESTS_ENABLED = 'false';
+    const closed = await open();
+    expect(closed).not.toContain('data-title');
+    expect(closed).toContain('Private sample requests are unavailable.');
+    process.env.CORRIDRA_CUSTOMER_REQUESTS_ENABLED = 'true';
+    expect(await open(stranger)).not.toContain('data-title');
+  });
+
+  it('the page source draws the customer frame only behind the v18 switch', () => {
+    const page = source('app/account/request/[workspaceId]/page.tsx');
+    expect(page).toMatch(
+      /if \(uxSwitchOn\('CORRIDRA_UX_ACCOUNT_V18'\)\)\s+return \(\s+<CustomerShell tab="work" eyebrow="REQUESTS" title=\{title\}>/,
+    );
+    expect(page).toContain('<WorkspaceShell eyebrow="YOUR ACCOUNT" title={title} compact>');
   });
 });
 

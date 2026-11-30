@@ -24,16 +24,26 @@ function unavailable(
     : 'Private sample requests are unavailable.',
   back = { href: '/account', label: 'Return to your account' },
 ) {
-  return (
-    <WorkspaceShell
-      eyebrow="YOUR ACCOUNT"
-      title={realCustomerInput() ? 'Private request' : 'Private sample request'}
-      compact
-    >
+  const title = realCustomerInput() ? 'Private request' : 'Private sample request';
+  const body = (
+    <>
       <p role="status">{message}</p>
       <a className="text-link" href={back.href}>
         {back.label}
       </a>
+    </>
+  );
+  // Customer account v18: the closed and failed branches sit in the same customer frame as the form (sidebar, phone bar and
+  // header), never the older workspace header. With the switch at "false" they are exactly as before.
+  if (uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18'))
+    return (
+      <CustomerShell tab="work" eyebrow="REQUESTS" title={title}>
+        {body}
+      </CustomerShell>
+    );
+  return (
+    <WorkspaceShell eyebrow="YOUR ACCOUNT" title={title} compact>
+      {body}
     </WorkspaceShell>
   );
 }
