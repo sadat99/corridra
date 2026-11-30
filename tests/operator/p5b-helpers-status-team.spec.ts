@@ -350,12 +350,13 @@ test('Helpers, switch on, paused: the state word and the paused note both show',
   const note = panel.getByRole('complementary', { name: 'Network readiness' });
   await expect(note).toBeVisible();
   await expect(note.getByRole('heading')).toHaveText(/^Helpers are paused in /);
-  // The workspace picker is in the menu; the page has no second control for it.
+  // There is no workspace picker anywhere (operator v3, OV3-02), so the page has no control for it.
   await expect(panel.getByRole('button', { name: 'Choose Workspace' })).toHaveCount(0);
   await expect(panel).not.toContainText(/Network (is )?(enabled|paused)/);
-  // Off, the words and the control are the ones the desk has today.
+  // Off, the words are the ones the desk has today; the Choose Workspace control went with the workspace select
+  // (OV3-02, owner decision V2: every staff member has one workspace).
   await open(page, '/operator/network', { v41: false, enabled: false });
-  await expect(panel.getByRole('button', { name: 'Choose Workspace' })).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Choose Workspace' })).toHaveCount(0);
   await expect(panel.getByRole('heading', { name: /^Network is paused in / })).toBeVisible();
 });
 

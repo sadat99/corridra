@@ -962,9 +962,10 @@ test.describe('Design audit of 24 Nov 2026 (switch on)', () => {
       expect(Math.abs(moves.y - facts.y)).toBeLessThanOrEqual(2);
       expect(moves.x).toBeGreaterThanOrEqual(facts.x + facts.width - 1);
     }
-    // Two reports with the filter fit the screen: the list ends above the bottom of a 900 px window.
+    // Two reports with the filter fit the screen: the list ends above the bottom of a 900 px window, plus the one
+    // family row (44 px, OV3-03 and owner decision V6: the place row above the queue row) that the page now carries.
     const last = (await rows.last().boundingBox())!;
-    expect(last.y + last.height).toBeLessThanOrEqual(900);
+    expect(last.y + last.height).toBeLessThanOrEqual(900 + 44);
     // On a phone the facts stack at their own width (a badge is not stretched) and the page is two screens at most.
     for (const width of [320, 390]) {
       await open(page, '/operator/inbox', { v41: true, width, height: 844 });
