@@ -38,6 +38,18 @@
 .work18-pills .ux-segment + .ux-segment {
   border-inline-start: 0;
 }
+/* Below 30rem the segments share the row and may wrap, so the track keeps a card corner instead of a pill that a
+   second line would break. */
+@media (max-width: 29.99rem) {
+  .work18-pills .ux-segments-row {
+    border-radius: var(--radius-lg);
+  }
+  .work18-pills .ux-segment {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding-inline: var(--space-3);
+  }
+}
 .work18-pills .ux-segment:has(input:checked),
 .ux-subtabs-segmented.work18-pills .ux-subtabs-tab[aria-selected='true'] {
   background: var(--surface-1);

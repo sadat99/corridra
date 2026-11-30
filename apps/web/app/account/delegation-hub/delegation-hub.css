@@ -1,4 +1,4 @@
-/* The Delegations hub in customer account v18 (canvas artboard 6; owner, 29 Nov 2026: pill filters and buttons). Tokens
+/* The Delegations hub in customer account v18 (canvas artboard 6; owner, 29 and 30 Nov 2026: pill filters and buttons). Tokens
    only. Three cards in a row from 64rem of content width and one column below it, then the list in one card. */
 .deleg18 {
   container: deleg18 / inline-size;
@@ -47,21 +47,22 @@
 .deleg18-card .deleg18-btn {
   margin-block-start: auto;
 }
-/* Buttons and filter segments on this route use 8px corners: the UX guard (tests/ux/ux-gate.spec.ts, ux-baseline.json
-   pillControls 0) counts any pill shaped control here. Owner to decide, hub pills vs ux-baseline pillControls 0. The
-   other v18 screens keep their pills, so the filter overrides below are scoped to .deleg18 and My Work, Home and the
-   rest are unchanged. Status capsules are not controls and stay capsules. */
+/* Pills: owner, 30 Nov 2026. Buttons and filter segments on this route are pills like the rest of the v18 screens; the
+   filter itself is drawn by My Work's rules. Status capsules are not controls and stay capsules. The label wraps and
+   centres so "Request Assistance" cannot overflow at 200% text at 320. */
 .deleg18-btn {
   min-height: 44px;
   padding-block: var(--space-2);
-  border-radius: var(--radius-sm);
-  white-space: nowrap;
+  padding-inline: var(--space-6);
+  border-radius: 999px;
+  white-space: normal;
+  text-align: center;
 }
-.deleg18 .work18-pills .ux-segments-row {
-  border-radius: var(--radius-sm);
-}
-.deleg18 .work18-pills .ux-segment {
-  border-radius: var(--radius-sm);
+@media (forced-colors: active) {
+  .deleg18 .work18-pills .ux-segment:has(input:checked) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
 }
 .deleg18-card .deleg18-soon {
   margin-block-start: auto;

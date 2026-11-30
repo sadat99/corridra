@@ -314,17 +314,14 @@ describe('the hub page', () => {
     expect(css).toContain('grid-template-columns: repeat(3, minmax(0, 1fr));');
   });
 
-  it('draws its buttons and filter at 8px (UX guard pillControls 0) while the other v18 screens keep their pills', () => {
+  it('keeps its buttons and filter as pills (owner, 30 Nov 2026) with no radius override, and the other v18 CSS is unchanged', () => {
     const hub = source('app/account/delegation-hub/delegation-hub.css');
-    expect(hub).not.toMatch(/999px|radius-full|radius-pill/);
-    expect(hub).toMatch(/\.deleg18-btn \{[^}]*border-radius: var\(--radius-sm\);/);
-    // The shared pill filter rules are overridden only below the hub root, so no other screen changes.
-    expect(hub).toMatch(
-      /\.deleg18 \.work18-pills \.ux-segments-row \{\s*border-radius: var\(--radius-sm\);/,
-    );
-    expect(hub).toMatch(
-      /\.deleg18 \.work18-pills \.ux-segment \{\s*border-radius: var\(--radius-sm\);/,
-    );
+    expect(hub).toMatch(/\.deleg18-btn \{[^}]*border-radius: 999px;/);
+    expect(hub).not.toMatch(/radius-sm|radius-full|radius-pill/);
+    expect(hub).not.toContain('Owner to decide');
+    expect(hub).toContain('Pills: owner, 30 Nov 2026');
+    // The filter is drawn by My Work's rules alone: the hub no longer restyles it.
+    expect(hub).not.toMatch(/\.deleg18 \.work18-pills \.ux-segments?(-row)? \{/);
     for (const file of [
       'app/account/my-work-v18.css',
       'app/account/move/move-v18.css',
@@ -335,10 +332,72 @@ describe('the hub page', () => {
     ]) {
       expect(source(file), file).toContain('border-radius: 999px;');
     }
-    // The shared pill filter is still drawn by My Work's rules, which the hub only overrides under .deleg18.
     expect(source('app/account/my-work-v18.css')).toMatch(
       /\.work18-pills \.ux-segment,[^{]*\{\s*border-radius: 999px;/,
     );
+  });
+
+  it('wraps and centres the button label so Request Assistance cannot overflow at 200% text at 320', () => {
+    const hub = source('app/account/delegation-hub/delegation-hub.css');
+    const btn = hub.match(/\.deleg18-btn \{[^}]*\}/)?.[0] ?? '';
+    expect(btn).toContain('min-height: 44px;');
+    expect(btn).toContain('padding-inline: var(--space-6);');
+    expect(btn).toContain('white-space: normal;');
+    expect(btn).toContain('text-align: center;');
+    expect(btn).not.toContain('nowrap');
+    // Below 30rem the shared pill filter lets its segments share and wrap a row.
+    expect(source('app/account/my-work-v18.css')).toMatch(
+      /@media \(max-width: 29\.99rem\) \{\s*\.work18-pills \.ux-segments-row \{\s*border-radius: var\(--radius-lg\);[\s\S]*?\.work18-pills \.ux-segment \{\s*flex: 1 1 auto;/,
+    );
+  });
+
+  it('shows the selected filter segment in forced colours with a system colour outline of at least 2px', () => {
+    const hub = source('app/account/delegation-hub/delegation-hub.css');
+    expect(hub).toMatch(
+      /@media \(forced-colors: active\) \{\s*\.deleg18 \.work18-pills \.ux-segment:has\(input:checked\) \{\s*outline: 2px solid Highlight;/,
+    );
+  });
+
+  it('marks the English-only filter lang="en" and labels the list by the hidden Your delegations heading', async () => {
+    const { DelegationList } = await load('app/account/delegation-hub/delegation-list');
+    const html = render(DelegationList, {
+      rows: [
+        {
+          key: 'k1',
+          role: 'organise',
+          href: '/account/delegations/d1',
+          title: 'Trade mission',
+          titleLang: 'en',
+          line: 'Acme',
+        },
+      ],
+      organisePartial: false,
+      participatePartial: false,
+      unread: false,
+    });
+    expect(html).toMatch(/<div class="work18-pills" lang="en">/);
+    expect(html).toContain(
+      '<h2 id="deleg18-list-title" class="sr-only" lang="en">Your delegations</h2>',
+    );
+    expect(html).toContain('<ul class="deleg18-rows" aria-labelledby="deleg18-list-title">');
+  });
+
+  it('leaves the other v18 route entries in the UX baseline as they were', () => {
+    const baseline = JSON.parse(source('../../tests/ux/ux-baseline.json')) as Record<
+      string,
+      Record<string, number>
+    >;
+    for (const route of [
+      '/account/companies',
+      '/account/delegations',
+      '/account/delegations/organise',
+      '/account/delegations/assist',
+      '/account/profile',
+      '/account/service-requests',
+    ]) {
+      expect(baseline[route], route).toEqual({});
+    }
+    expect(baseline['/account/businesses']).toEqual({ pillControls: 12, 'redirectsTo:/signin': 1 });
   });
 });
 

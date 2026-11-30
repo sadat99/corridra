@@ -95,7 +95,7 @@ export function DelegationList({
         )
       ) : (
         <>
-          <div className="work18-pills">
+          <div className="work18-pills" lang="en">
             <SegmentedFilter
               label="Show"
               value={choice}
@@ -115,7 +115,7 @@ export function DelegationList({
               </button>
             </p>
           ) : (
-            <ul className="deleg18-rows">
+            <ul className="deleg18-rows" aria-labelledby="deleg18-list-title">
               {shown.map((row) => (
                 <Row key={row.key} row={row} />
               ))}
