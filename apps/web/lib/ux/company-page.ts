@@ -31,7 +31,7 @@ export type CompanyPage = {
 export const companyIdPattern = /^[a-f0-9]{64}$/;
 /** A loaded scope is kept for at most this long (or until the read's own expiry, if that is earlier). */
 export const companyScopeWindowMs = 60000;
-/** The company page walks at most this many pages (of five reports each) of the read to find its company. */
+/** The company page walks at most this many pages (of five reports each) of the read; more pages than this is a failed read. */
 export const companyWalkPageCap = 20;
 
 const uuid = (s: unknown): s is string =>

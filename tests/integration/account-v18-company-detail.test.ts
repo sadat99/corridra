@@ -238,14 +238,22 @@ describe('what the server sends', () => {
 });
 
 describe('the company page code', () => {
-  it('walks at most 20 pages, from one named constant', async () => {
+  it('walks every page, at most 20, from one named constant, and shows the company only after the walk', async () => {
     const { companyWalkPageCap, companyIdPattern } = await load('lib/ux/company-page.ts');
     expect(companyWalkPageCap).toBe(20);
     expect(companyIdPattern.test('0'.repeat(64))).toBe(true);
     expect(companyIdPattern.test('0'.repeat(63))).toBe(false);
     const detail = source('app/account/companies/company-detail.tsx');
     expect(detail).toContain('walked < companyWalkPageCap');
-    expect(detail.match(/\b20\b/g)).toBeNull();
+    expect(detail).toContain('joinCompanyPages(');
+    expect(detail).toContain('if (more !== null) throw Error(');
+    expect(detail.indexOf('if (more !== null) throw Error(')).toBeLessThan(
+      detail.indexOf('setCompany({ id, contexts })'),
+    );
+    expect(detail.indexOf("setStatus('ready')")).toBeGreaterThan(
+      detail.indexOf('if (more !== null) throw Error('),
+    );
+    expect(detail.replace(/\/\/.*$/gm, '').match(/\b20\b/g)).toBeNull();
   });
 
   it("says only the list's own words, with Try Again, and no dash, Archived or sentence about existence", () => {

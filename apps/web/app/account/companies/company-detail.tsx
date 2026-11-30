@@ -2,7 +2,9 @@
 // One approved company, read-only (customer account v18, the company page). Nothing about the company is in the page
 // the server sends: like the Companies list, it is read here, held only while the page is shown, cleared when the
 // page is hidden and gone at the earlier of the read's expiry and 60 seconds (company-scope.ts). The read has no
-// company-by-id route, so the pages of the list's read are walked, a bounded number, until this company is found.
+// company-by-id route, so every page of the list's read is walked (at most companyWalkPageCap) and the company's contexts
+// are joined; it is shown only once the walk is complete. A by-id read needs ADR-096 or ADR-097 server work. Until then the
+// worst case is companyWalkPageCap (20) requests of the route's per-client hourly budget for one visit.
 import { realCustomerInput } from '@corridra/domain/customer-input-mode';
 import { useCallback, useState } from 'react';
 import { Place } from '../../../components/ux/flag';
@@ -11,6 +13,7 @@ import {
   companyReadOutcome,
   companyWalkPageCap,
   fetchCompanyPage,
+  joinCompanyPages,
   type Company,
 } from '../../../lib/ux/company-page';
 import { companyRoles, companyRoleText, companyTrustLabel } from '../../../lib/ux/company-roles';
@@ -109,6 +112,8 @@ function ScopedDetail({ id, subject, issuer, serviceRequestsEnabled = false }: P
     const task = scope.begin();
     try {
       let after: string | undefined;
+      let merged: Company[] = [];
+      let more: string | null = null;
       for (let walked = 0; walked < companyWalkPageCap; walked++) {
         const response = await fetchCompanyPage(subject, issuer, after, task.signal);
         if (!scope.live(task)) return;
@@ -122,27 +127,32 @@ function ScopedDetail({ id, subject, issuer, serviceRequestsEnabled = false }: P
         const data: unknown = await response.json();
         if (!scope.live(task)) return;
         if (!acceptableCompanyPage(data, after, scope.cursors)) throw Error('Invalid company page');
+        // The clock runs from the first page: a later page can only shorten it.
         scope.arm(data.expiresAt, walked > 0, () => {
           clear();
           setStatus('expired');
           setBusy(false);
         });
         if (data.nextAfter) scope.cursors.add(data.nextAfter);
-        // A context that has expired is not shown; a company left with none is not found.
-        const contexts = data.companies
-          .find((c) => c.id === id)
-          ?.contexts.filter((c) => Date.parse(c.expiresAt) > Date.now());
-        if (contexts?.length) {
-          setCompany({ id, contexts });
-          setStatus('ready');
-          return;
-        }
-        if (data.nextAfter === null) break;
-        after = data.nextAfter;
+        // The company's contexts from every page, joined as the list's Load more joins them.
+        merged = joinCompanyPages(
+          merged,
+          data.companies.filter((c) => c.id === id),
+        );
+        more = data.nextAfter;
+        if (more === null) break;
+        after = more;
       }
-      // Not found, or not found within the walk: the same words as any failed read, so the page says nothing about
-      // which companies exist.
-      throw Error('Company absent from the read');
+      // Shown only after the whole read: partial contexts would pass for the company's full record.
+      if (more !== null) throw Error('The read has more pages than the page walks');
+      // A context that has expired is not shown; a company left with none is not found.
+      const contexts = merged[0]?.contexts.filter((c) => Date.parse(c.expiresAt) > Date.now());
+      // Not found, too many pages and any failed read all say the same words, so the page says nothing about which
+      // companies exist.
+      if (!contexts?.length) throw Error('Company absent from the read');
+      if (!scope.live(task)) return;
+      setCompany({ id, contexts });
+      setStatus('ready');
     } catch {
       if (scope.live(task)) {
         clear();

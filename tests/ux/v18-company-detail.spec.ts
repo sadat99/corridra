@@ -47,14 +47,13 @@ const onePerPage =
 const main = (page: Page) => page.locator('main');
 
 test.describe('a company that is found', () => {
-  test('is drawn with its name as the one h1, from a page after the first two', async ({
-    page,
-  }) => {
+  test('is drawn with its name as the one h1, after every page has been read', async ({ page }) => {
     const asked = await serve(page, onePerPage(5));
     await open(page, companyId(3));
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sample Company 3');
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-    expect(asked).toEqual([null, cursor(1), cursor(2)]);
+    // The company is on the third page, and the walk goes on to the end: one fetch per page walked.
+    expect(asked).toEqual([null, cursor(1), cursor(2), cursor(3), cursor(4)]);
     await expect(page.locator('.ctx18')).toContainText('Companies · Sample Company 3');
     const backLink = page.locator('.ctx18 a');
     await expect(backLink).toHaveAttribute('href', '/account/companies');
@@ -85,6 +84,40 @@ test.describe('a company that is found', () => {
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze();
     expect(axe.violations.map((v) => v.id)).toEqual([]);
+  });
+
+  test('a company on pages 1 and 3 shows every context once the walk is complete, and not before', async ({
+    page,
+  }) => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const asked: (string | null)[] = [];
+    await page.route('**/api/customer-companies*', async (route) => {
+      const after = new URL(route.request().url()).searchParams.get('after');
+      asked.push(after);
+      const index = after === null ? 0 : Number(after.slice(-8));
+      if (index === 3) await gate;
+      const contexts = index === 0 ? [context(1)] : index === 2 ? [context(7)] : [];
+      const companies = contexts.length ? [company(1, contexts)] : [company(10 + index)];
+      await route.fulfill({ json: companyPage(companies, index < 4 ? cursor(index + 1) : null) });
+    });
+    await page.route('**' + fixturePath + '*', (route) =>
+      route.fulfill({ contentType: 'text/html', body: html }),
+    );
+    await open(page, companyId(1));
+    // The company was already seen on page 1, and still nothing of it is drawn while pages are left.
+    await expect(page.getByRole('status')).toHaveText('Checking approved companies…');
+    await expect(page.locator('body')).not.toContainText('Sample Company 1');
+    release();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sample Company 1');
+    await expect(page.locator('.co18-sources li')).toHaveText([
+      'Sample mission 1',
+      'Sample mission 7',
+    ]);
+    await expect(page.locator('.co18-fact', { hasText: 'Approved Reports' })).toContainText(
+      '2 approved report contexts',
+    );
+    expect(asked).toHaveLength(5);
   });
 
   test('says Not stated for a role and a trust word the record does not give, and lists each source once', async ({
@@ -138,8 +171,8 @@ test.describe('a company that is not shown', () => {
       }),
     ],
     [
-      'a company beyond the page cap',
-      companyId(99),
+      'a company that is listed but has more pages than the cap',
+      companyId(1),
       (after) => ({
         body: companyPage([company(1)], cursor(after === null ? 1 : Number(after.slice(-8)) + 1)),
       }),
@@ -165,11 +198,15 @@ test.describe('a company that is not shown', () => {
     expect(new Set(texts).size).toBe(1);
   });
 
-  test('the page cap bounds the reads: at most 20 pages, then the same state', async ({ page }) => {
+  test('the page cap bounds the reads: at most 20 pages, then the same state and no partial company', async ({
+    page,
+  }) => {
     const asked = await serve(page, cases[3]![2]);
-    await open(page, companyId(99));
+    await open(page, companyId(1));
     await expect(page.getByRole('alert')).toHaveText(same);
     expect(asked).toHaveLength(20);
+    await expect(page.locator('body')).not.toContainText('Sample Company 1');
+    await expect(page.locator('.co18-card')).toHaveCount(0);
   });
 
   test("a read that the person may not make says so in the list's words, with a way back to the account", async ({
