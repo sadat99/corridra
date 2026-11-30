@@ -59,3 +59,16 @@ describe('section labels beat the customer card heading rule', () => {
       expect(css(file)).toContain(`${plain},\n${raised} {`);
     });
 });
+describe('the Coming soon capsule, the My Work tab row and the assistance cards', () => {
+  it('the not yet available row is a wrapping line and its capsule keeps its own width', () => {
+    const biz = css('app/account/businesses/businesses-v18.css');
+    expect(biz).toMatch(/\.biz18-soon \.ux-row-link \{\s*display: flex;\s*flex-wrap: wrap;/);
+    expect(biz).toMatch(/\.biz18-soon \.ux-row-cell \{\s*flex: 1 1 14rem;/);
+    expect(biz).toMatch(
+      /\.biz18-soon \.ux-badge,[^{]*\{\s*flex: 0 0 auto;\s*border-radius: 999px;/,
+    );
+    expect(css('app/account/businesses/page.tsx')).toContain(
+      'className="ux-rows guide-area biz18-soon"',
+    );
+  });
+});

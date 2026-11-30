@@ -59,3 +59,19 @@ test('section labels on Request Assistance and My Businesses are the label style
   await page.goto('/account/businesses');
   await expectLabelStyle(page, '.biz18-intro h2');
 });
+
+test('the Coming soon capsule on My Businesses is a small capsule beside its words', async ({
+  page,
+}) => {
+  await page.goto('/account/businesses');
+  const badge = page.locator('.biz18-soon .ux-badge');
+  await expect(badge).toBeVisible();
+  const box = (await badge.boundingBox())!;
+  const row = (await page.locator('.biz18-soon .ux-row-link').boundingBox())!;
+  expect(box.width).toBeLessThan(row.width / 2);
+  expect(box.height).toBeLessThanOrEqual(32);
+  expect(await badge.evaluate((el) => getComputedStyle(el).borderRadius)).toBe('999px');
+  // At the end of the words' line while the row has the room for it (from 64rem), under them on a phone.
+  const title = (await page.locator('.biz18-soon .ux-row-title').boundingBox())!;
+  if (row.width > 800) expect(Math.abs(box.y - title.y)).toBeLessThan(title.height + 8);
+});

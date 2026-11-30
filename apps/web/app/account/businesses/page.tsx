@@ -139,7 +139,7 @@ export default async function Page({
           <BusinessRequests subject={data.user.id} issuer={issuer} />
         </Suspense>
       )}
-      <AccountSection k={WORDS['soon']} className="ux-rows guide-area">
+      <AccountSection k={WORDS['soon']} className="ux-rows guide-area biz18-soon">
         <ul>
           <li className="ux-row">
             <div className="ux-row-link" aria-disabled="true">

@@ -139,6 +139,22 @@
   gap: var(--space-2) var(--space-3);
   width: 100%;
 }
+/* The not yet available rows: the words and the small "Coming soon" capsule share a line and wrap on a narrow screen. The
+   capsule keeps its own width; as a grid item of the row it would stretch to the full width. */
+.biz18-soon .ux-row-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.biz18-soon .ux-row-cell {
+  flex: 1 1 14rem;
+}
+.biz18-soon .ux-badge,
+.biz18-card .ux-row-link .ux-badge {
+  flex: 0 0 auto;
+  border-radius: 999px;
+}
 .biz18-btn {
   min-height: 44px;
   padding-block: var(--space-2);
