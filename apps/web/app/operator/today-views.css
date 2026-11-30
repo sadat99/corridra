@@ -1,33 +1,77 @@
 /* Operator v3, Today (lane B1): the view pills and the Business Overview money block. Tokens only; no motion.
-   The pills reuse the segment links look of components/ux/sub-tabs.css; this file only adds what Today needs
-   outside the team desk frame. */
-
-/* A narrow screen keeps the pills in one row that scrolls sideways inside the row; the view in use is brought
-   into view by the component. Every pill is at least 44 px high (the shared segment rule). */
-/* The row may be narrower than its words: the page grid and the heading row let it shrink to the window, so the
-   pills scroll inside it instead of widening the page. */
+   The pills are the Today views' own list of links (they are not the page's place strip), drawn in the same quiet
+   track with a raised current pill as the team segments: 44 px high, the current one told by weight, a raised
+   surface and aria-current (not colour alone), a row that scrolls sideways when it is narrower than its words. */
 .ux-operator-home .ux-today {
   grid-template-columns: minmax(0, 1fr);
 }
-.ux-operator-home .operator-today-heading .ux-today-views-nav {
+.ux-operator-home .ux-today-views {
   min-width: 0;
   max-width: 100%;
 }
+.ux-operator-home .ux-today-views ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  width: fit-content;
+  max-width: 100%;
+  margin: 0;
+  padding: var(--space-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  list-style: none;
+}
+.ux-operator-home .ux-today-views li {
+  display: flex;
+  flex: none;
+  margin: 0;
+  padding: 0;
+}
+.ux-operator-home .ux-today-views-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border-radius: calc(var(--radius-sm) - 2px);
+  color: var(--text-2);
+  font: 500 var(--text-base) var(--font-ui);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.ux-operator-home .ux-today-views-link:hover {
+  background: color-mix(in srgb, var(--surface-1) 60%, transparent);
+  color: var(--ink);
+}
+.ux-operator-home .ux-today-views-link[aria-current='page'] {
+  background: var(--surface-1);
+  box-shadow:
+    var(--shadow-1),
+    inset 0 -2px 0 var(--selected);
+  color: var(--ink);
+  font-weight: 600;
+}
+.ux-operator-home .ux-today-views-link:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+@media (max-width: 39.99rem) {
+  .ux-operator-home .ux-today-views-link {
+    padding-inline: var(--space-3);
+  }
+}
 @media (max-width: 29.99rem) {
-  .ux-today-views-nav ul {
-    display: flex;
+  .ux-operator-home .ux-today-views ul {
     flex-wrap: nowrap;
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: thin;
   }
-  .ux-today-views-nav li {
-    flex: none;
-  }
-  .ux-today-views-nav a {
-    max-width: none;
-    overflow-wrap: normal;
-    white-space: nowrap;
+}
+@media (forced-colors: active) {
+  .ux-operator-home .ux-today-views-link[aria-current='page'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
   }
 }
 
@@ -104,10 +148,4 @@
   color: var(--text-2);
   font-size: var(--text-sm);
   line-height: 1.4;
-}
-
-/* A pill is as high as its link (44 px): the list items carry no margin of the page's list rule. */
-.ux-operator-home .ux-today-views-nav li {
-  display: flex;
-  margin: 0;
 }

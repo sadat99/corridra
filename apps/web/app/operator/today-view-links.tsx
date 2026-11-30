@@ -2,12 +2,11 @@
 // The Today view pills (operator v3, OV3-09): links, not radios. Each pill is a real link to this page with
 // `?view=` named, so a reload, a copied address and "open in a new tab" all keep the view. A plain click switches
 // the view without a page load and adds a history entry (Back returns to the view before); a modified or middle
-// click is left to the browser. It reuses the segment links markup and classes of the team shell
-// (components/ux/sub-tabs.tsx, not edited here) and draws nothing the caller did not name. Navigation only: a
+// click is left to the browser. It uses its own classes (today-views.css), not the page place strip of
+// the team shell, and draws nothing the caller did not name. Navigation only: a
 // view grants nothing, each view still checks the role on the server.
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import type { TodayView } from '@corridra/auth/team-today-items';
-import '../../components/ux/sub-tabs.css';
 import './today-views.css';
 
 export const VIEW_PARAM = 'view';
@@ -91,11 +90,12 @@ export function TodayViewLinks({
     onSelect(view);
   };
   return (
-    <nav className="ux-desk-segments ux-today-views-nav" aria-label={label} lang="en">
+    <nav className="ux-today-views" aria-label={label} lang="en">
       <ul ref={row}>
         {views.map((item) => (
           <li key={item.view}>
             <a
+              className="ux-today-views-link"
               href={place ? todayViewHref(place, item.view) : `?${VIEW_PARAM}=${item.view}`}
               aria-current={item.view === current ? 'page' : undefined}
               onClick={(event) => press(event, item.view)}
