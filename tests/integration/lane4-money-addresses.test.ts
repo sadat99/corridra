@@ -71,6 +71,10 @@ describe('the billing addresses follow the hub to Money', () => {
     expect(hub).not.toMatch(/<details[^>]*\bopen\b/);
     const inside = hub.slice(hub.indexOf('<details'), hub.indexOf('</details>'));
     expect(inside).toContain('<h3>Plans, Invoices and Payments</h3>');
+    // The accessible name of the hub region is the visible heading, word for word.
+    expect(inside).toContain(
+      '<section aria-label="Plans, Invoices and Payments" className="billing-hub">',
+    );
     for (const block of blocks) expect(inside).toContain(`<div id="${block}" tabIndex={-1}>`);
   });
 });

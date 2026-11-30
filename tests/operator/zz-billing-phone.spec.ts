@@ -393,7 +393,7 @@ async function openMoney(page: Page, address: string, width: number) {
   await expect(
     page
       .locator('#workspace-commercial')
-      .getByRole('region', { name: 'Plans, invoices and payments' }),
+      .getByRole('region', { name: 'Plans, Invoices and Payments' }),
   ).toBeVisible();
   await expect(page.locator('#billing-plans > section.detail-card')).toBeVisible();
 }

@@ -37,7 +37,7 @@ export function chooseOwnerTenant(tenants: OwnerTenant[], requested?: string) {
  * workspace, and only while CORRIDRA_INVOICE_ISSUER is exactly "true": an admin is never shown a link to a screen that
  * would refuse them, and with the switch off the screen does not exist, so its address is not shown either.
  */
-export const ownerIssuerLinkLabel = 'Invoice issuer details';
+export const ownerIssuerLinkLabel = 'Invoice Issuer Details';
 export function ownerIssuerLink(
   tenant: Pick<OwnerTenant, 'id' | 'role'>,
   env: NodeJS.ProcessEnv = process.env,

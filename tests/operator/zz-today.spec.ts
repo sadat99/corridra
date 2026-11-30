@@ -281,7 +281,7 @@ test('W3-6 as an owner, the paid-service requests tile opens the Money section a
   ).toHaveCount(1);
   // The billing hub sits in one fold on Money; the address names a block inside it, so the fold is open.
   await expect(billingFold(page)).toHaveAttribute('open', '');
-  await expect(money.getByRole('region', { name: 'Plans, invoices and payments' })).toBeVisible();
+  await expect(money.getByRole('region', { name: 'Plans, Invoices and Payments' })).toBeVisible();
   await expect(unavailableAlert(page)).toHaveCount(0);
   await expect(page).toHaveURL(/#billing-services$/);
   await expect(page.getByRole('heading', { name: 'Start with a mission.' })).toHaveCount(0);

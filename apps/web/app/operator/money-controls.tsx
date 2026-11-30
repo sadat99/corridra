@@ -26,7 +26,7 @@ export function MoneyControls({ tenant, role }: { tenant: string; role: string }
       <summary>
         <h3>Plans, Invoices and Payments</h3>
       </summary>
-      <section aria-label="Plans, invoices and payments" className="billing-hub">
+      <section aria-label="Plans, Invoices and Payments" className="billing-hub">
         {issuerLink ? (
           <div className="money-controls-head">
             <a className="text-link" href={issuerLink} lang="en">

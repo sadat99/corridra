@@ -410,7 +410,7 @@ async function reset(page: Page) {
   await page.goto('about:blank');
 }
 const money = (page: Page) => page.locator('#workspace-commercial');
-const hub = (page: Page) => page.getByRole('region', { name: 'Plans, invoices and payments' });
+const hub = (page: Page) => page.getByRole('region', { name: 'Plans, Invoices and Payments' });
 // The hub sits in one closed fold on Money (page budget); its summary line is the heading.
 const fold = (page: Page) => money(page).locator('details.money-billing-fold');
 const foldSummary = (page: Page) =>
@@ -429,7 +429,7 @@ const blockIds = [
   'billing-payments',
 ];
 
-test('owner and admin find Plans, invoices and payments on Money, with the five blocks in their order', async ({
+test('owner and admin find Plans, Invoices and Payments on Money, with the five blocks in their order', async ({
   page,
 }) => {
   for (const role of ['owner', 'admin']) {
@@ -446,7 +446,7 @@ test('owner and admin find Plans, invoices and payments on Money, with the five 
     for (const id of blockIds) await expect(fold(page).locator('#' + id), role).toHaveCount(1);
     await openHub(page);
     await expect(
-      money(page).getByRole('region', { name: 'Plans, invoices and payments' }),
+      money(page).getByRole('region', { name: 'Plans, Invoices and Payments' }),
     ).toBeVisible();
     expect(
       await hub(page)
@@ -480,7 +480,7 @@ test('Money for operator, reviewer and viewer shows Commercial progress and no b
     await expect(foldSummary(page), role).toHaveCount(0);
     await expect(page.locator('details.money-billing-fold, .billing-hub'), role).toHaveCount(0);
     for (const id of blockIds) await expect(page.locator('#' + id), role).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Invoice issuer details' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Invoice Issuer Details' })).toHaveCount(0);
     expect(billingReads(seen), role).toEqual([]);
     await reset(page);
   }
@@ -515,12 +515,12 @@ test('an old billing address opens Money and lands on its block', async ({ page 
   }
 });
 
-test('Invoice issuer details sits beside the billing heading for the owner while the issuer screen is on, and never for an admin or with it off', async ({
+test('Invoice Issuer Details sits beside the billing heading for the owner while the issuer screen is on, and never for an admin or with it off', async ({
   page,
 }) => {
   await open(page, '/operator/commercial', { role: 'owner', issuer: true });
   await openHub(page);
-  const link = hub(page).getByRole('link', { name: 'Invoice issuer details' });
+  const link = hub(page).getByRole('link', { name: 'Invoice Issuer Details' });
   await expect(link).toBeVisible();
   await expect(link).toHaveAttribute('href', `/operator/invoice-issuer?workspace=${tenant}`);
   await expect(link).toHaveAttribute('lang', 'en');
@@ -540,7 +540,7 @@ test('Invoice issuer details sits beside the billing heading for the owner while
     await open(page, '/operator/commercial', { role, issuer });
     await openHub(page);
     await expect(hub(page)).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Invoice issuer details' }), role).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Invoice Issuer Details' }), role).toHaveCount(0);
     await expect(page.locator('a[href^="/operator/invoice-issuer"]'), role).toHaveCount(0);
     await reset(page);
   }
@@ -869,7 +869,7 @@ test('Money pictures for review (only when LANE4_SHOTS is set)', async ({ page }
     await open(page, '/operator/commercial', { width, role: 'admin', issuer: true });
     await openHub(page);
     await expect(hub(page).getByRole('heading', { name: 'Customer invoices' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Invoice issuer details' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Invoice Issuer Details' })).toHaveCount(0);
     await page.evaluate(() => document.fonts.ready);
     await hub(page).evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
     await page.screenshot({ path: `${folder}/money-billing-admin-${width}.png` });
