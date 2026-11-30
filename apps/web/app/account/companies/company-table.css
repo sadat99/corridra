@@ -145,3 +145,21 @@ section[aria-label='Your approved company portfolio'] > label.field {
   min-height: 44px;
   padding-block: 0;
 }
+
+/* The report disclosures are controls: each summary is at least 44 px high and wide. The padding makes the height and
+   keeps the disclosure marker, which a flex summary would lose. A long name or report title with no space in it breaks
+   inside its cell, and the help link wraps, so the table keeps every column at 768 px. */
+.ux-co-table-v18 details > summary {
+  min-width: 44px;
+  min-height: 44px;
+  padding-block: var(--space-3);
+  overflow-wrap: anywhere;
+}
+.ux-co-table-v18 tbody th a {
+  overflow-wrap: anywhere;
+}
+.ux-co-table-v18 .ux-co-actions {
+  /* Wide enough for the link's words on two lines at 768 px, and no wider than the screen allows at a large text size. */
+  min-width: min(6rem, 12vw);
+  white-space: normal;
+}
