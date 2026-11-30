@@ -2,7 +2,7 @@
    The pills are the Today views' own list of links (they are not the page's place strip), drawn in the same quiet
    track with a raised current pill as the team segments: 44 px high, the current one told by weight, a raised
    surface and aria-current (not colour alone), a row that scrolls sideways when it is narrower than its words. */
-.ux-operator-home .ux-today {
+.ux-operator-home .ux-today41 {
   grid-template-columns: minmax(0, 1fr);
 }
 .ux-operator-home .ux-today-views {

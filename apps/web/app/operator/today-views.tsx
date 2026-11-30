@@ -24,14 +24,16 @@ import { TodayViewLinks } from './today-view-links';
 import {
   corridraKinds,
   moneyLines,
+  pickTodayMoney,
   tradeKinds,
   type MoneyLine,
   type TodayMoney,
 } from './today-money';
+import './money-figures.css';
 import './today-views.css';
 
-/** The Today answer as the route gives it: the count answer, and for an owner or admin the money of the same dashboard read. */
-export type TodayAnswer = TeamTodayAnswer & { money?: TodayMoney };
+/** The Today answer as /api/team-today gives it. The money is not part of it (see BusinessMoney). */
+export type TodayAnswer = TeamTodayAnswer;
 
 const fill = (key: Lane2Key, parts: Record<string, string | number>) =>
   w(key).replace(/\{(\w+)\}/g, (_, name: string) => String(parts[name] ?? ''));
@@ -402,6 +404,73 @@ function MoneyBlock({ money }: { money: TodayMoney }) {
   );
 }
 
+/**
+ * The money of the Business Overview. It is read here, in the browser, from the dashboard route the Operations page
+ * already uses (GET /api/workspace/operations-dashboard), and only for an owner or admin: nobody else's browser asks.
+ * The server still decides: the read answers finance only for those roles. A read that fails is said with its reason,
+ * never as zero; no record at all is said as "no records", never as 0.
+ */
+type MoneyState =
+  | { kind: 'loading' }
+  | { kind: 'ok'; money: TodayMoney | null }
+  | { kind: 'unavailable'; reason: UnavailableReason };
+
+function BusinessMoney({ tenant, revision }: { tenant: string; revision: number }) {
+  const [state, setState] = useState<MoneyState>({ kind: 'loading' });
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    const down = (reason: UnavailableReason) => setState({ kind: 'unavailable', reason });
+    fetch(`/api/workspace/operations-dashboard?tenant=${encodeURIComponent(tenant)}`, {
+      signal: controller.signal,
+      cache: 'no-store',
+    })
+      .then(async (r) => {
+        const body = (await r.json().catch(() => null)) as Record<string, unknown> | null;
+        if (!r.ok) return down(r.status === 403 ? 'role' : 'failed');
+        // The read itself says whether this role may see finance; anything but yes is "your role cannot".
+        if (body?.financeAvailable !== true) return down('role');
+        setState({ kind: 'ok', money: pickTodayMoney(body) });
+      })
+      .catch((error: unknown) => {
+        if (!(error instanceof DOMException && error.name === 'AbortError')) down('failed');
+      });
+    return () => controller.abort();
+  }, [tenant, revision, attempt]);
+  if (state.kind === 'loading')
+    return (
+      <p role="status" aria-live="polite" className="ux-today-note">
+        {w('ws2.today.loading')}
+      </p>
+    );
+  if (state.kind === 'unavailable')
+    return (
+      <p>
+        <StatusChip status={{ label: w('ws2.today.unavailable'), tone: 'neutral' }} />{' '}
+        {reasonWords(state.reason)}{' '}
+        {state.reason === 'failed' && (
+          <button
+            type="button"
+            className="text-link ux-desk-toggle"
+            onClick={() => {
+              setState({ kind: 'loading' });
+              setAttempt((n) => n + 1);
+            }}
+          >
+            {w('ws2.today.retry')}
+          </button>
+        )}
+      </p>
+    );
+  if (state.money) return <MoneyBlock money={state.money} />;
+  return (
+    <div className="ux-today-money" lang="en">
+      <h4>Money, by currency</h4>
+      <p>No money records yet. A missing record means unknown, not zero.</p>
+    </div>
+  );
+}
+
 export function TodayViewBody({
   tenant,
   view,
@@ -530,8 +599,8 @@ export function TodayViewBody({
       )}
       {view === 'team' && (
         <p className="ux-today-note" lang="en">
-          Unassigned work is counted apart from overdue work. Missions on the intake owner are also
-          unassigned.
+          Unassigned work is counted apart from overdue work. Unassigned counts missions with no
+          current owner. Missions on the intake owner are counted in Intake owner, never assigned.
         </p>
       )}
       {view === 'team' && <AssignmentExceptions tenant={tenant} answer={answer} groups={groups} />}
@@ -555,13 +624,13 @@ export function TodayViewBody({
                   </li>
                 ))}
               </ul>
-              <p>{w('ws2.today.business.note')}</p>
+              <p lang="en">These counts come from the operations dashboard as recorded.</p>
             </>
           ) : null}
-          {/* Money: only the amounts the dashboard read gives, only for a role the read lets see finance. */}
+          {/* Money: only the amounts the dashboard read gives, only for an owner or admin (nothing is asked for others). */}
           {answer.role === 'owner' || answer.role === 'admin' ? (
-            answer.money ? (
-              <MoneyBlock money={answer.money} />
+            answer.sources.operations.state === 'ok' ? (
+              <BusinessMoney tenant={tenant} revision={revision} />
             ) : null
           ) : (
             <p className="ux-today-note" lang="en">

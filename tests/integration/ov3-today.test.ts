@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import {
   buildTeamToday,
   type BuildInput,
@@ -241,69 +241,55 @@ describe('OV3-10 (keep) flags are independent and unassigned is its own count', 
     const sql = source('packages/db/operator-assignment-migrations/0001_operator_assignment.sql');
     expect(sql).toContain('m.owner_id IS NOT DISTINCT FROM');
     expect(viewWords).toContain('Unassigned work is counted apart from overdue work.');
-    expect(viewWords).toContain('Missions on the intake owner are also unassigned.');
+    // The line is true for the numbers shown: the Unassigned tile is the server's no-current-owner count, and the
+    // intake owner missions are the separate tile.
+    expect(viewWords).toContain('Unassigned counts missions with no current owner.');
+    expect(viewWords).toContain(
+      'Missions on the intake owner are counted in Intake owner, never assigned.',
+    );
+    expect(viewWords).not.toContain('Missions on the intake owner are also unassigned.');
     // No expression on the page adds two counts.
     expect(views).not.toMatch(/\.n\s*\+|\+\s*\w+\.n\b/);
   });
 });
 
-// The route: the money is the dashboard read the route already makes, passed through for owner and admin only.
-const state: { s: unknown } = { s: null };
-vi.mock('../../apps/web/lib/foundations', () => ({ foundations: () => state.s }));
-const { GET } = await import('../../apps/web/app/api/team-today/route');
-const spy = <T>(value: T) => vi.fn(async () => value);
-function services(role: string, dash: unknown) {
-  return {
-    ready: Promise.resolve(),
-    provider: { getSession: async () => ({ token: 'session-token' }) },
-    access: {
-      tenants: spy([{ id: tenant, name: 'Sample', role }]),
-      today: spy({
-        acceptedQuotesNotStarted: 0,
-        serviceRequestsToQuote: 0,
-        repliesToReview: 1,
-        meetingsNextSevenDays: 0,
-        unavailable: [],
-      }),
-    },
-    missions: {
-      queue: spy({ role, missions: [], total: 0, owners: [] }),
-      counts: spy({ role, actorId: 'a', open: 0, overdue: 0, held: 0, unassigned: 0 }),
-    },
-    meetings: { workspace: spy({ meetings: [], next: null, followups: [], followupsNext: null }) },
-    operations: { dashboard: spy(dash) },
-    assignment: { todayCounts: spy(null), flags: spy(null) },
-  };
-}
-const ask = () =>
-  GET(new Request(`http://corridra.test/api/team-today?tenant=${tenant}&view=business`));
+// OV3-11, no API change (the owner pack says UI only): the money is read in the browser from the dashboard route the
+// Operations page already uses, and only for an owner or admin. /api/team-today is exactly as it was.
+describe('OV3-11 the Business Overview money is read from the existing dashboard route, for owner and admin only', () => {
+  const route = source('apps/web/app/api/team-today/route.ts');
+  test('OV3-11 the team-today route carries no money and imports nothing about it', () => {
+    expect(route).not.toMatch(/money|today-money|pickTodayMoney/i);
+  });
+  test('OV3-11 the browser asks the existing operations-dashboard route, only from the owner and admin branch', () => {
+    expect(viewWords).toContain('/api/workspace/operations-dashboard?tenant=');
+    const at = viewWords.indexOf("answer.role === 'owner' || answer.role === 'admin'");
+    expect(at).toBeGreaterThan(0);
+    // The component that asks is mounted only inside that branch; no other place mounts it.
+    expect(viewWords.match(/<BusinessMoney/g)).toHaveLength(1);
+    expect(viewWords.indexOf('<BusinessMoney')).toBeGreaterThan(at);
+    expect(viewWords.indexOf('Money figures are shown to owners and admins.')).toBeGreaterThan(
+      viewWords.indexOf('<BusinessMoney'),
+    );
+    // The read must say finance is available, else the answer is "your role cannot see this", never an amount.
+    expect(viewWords).toContain('body?.financeAvailable !== true');
+  });
+  test('OV3-11 the old note that sends money elsewhere is not drawn above the money block', () => {
+    expect(views).not.toContain("w('ws2.today.business.note')");
+    expect(viewWords).toContain('These counts come from the operations dashboard as recorded.');
+  });
+  test('OV3-11 a dashboard read with no money rows picks nothing, so the view says there are no records', () => {
+    expect(pickTodayMoney(dashboard({ corridraMoney: [], customerTrade: [] }))).toBeNull();
+    expect(viewWords).toContain('No money records yet. A missing record means unknown, not zero.');
+  });
+  test('OV3-11 the money grid does not depend on another page: money-figures.css is imported by the view', () => {
+    expect(views).toContain("import './money-figures.css'");
+  });
+});
 
-describe('OV3-11 the Today route passes the dashboard money through', () => {
-  beforeEach(() => {
-    state.s = null;
-  });
-  test('OV3-11 an owner and an admin get the money per currency from the same dashboard read, one read only', async () => {
-    for (const role of ['owner', 'admin']) {
-      state.s = services(role, dashboard());
-      const body = await (await ask()).json();
-      expect(body.money.corridra).toContainEqual({
-        kind: 'SERVICE_FEE',
-        currency: 'USD',
-        minor: '150050',
-      });
-      expect(body.business).toMatchObject({ submitted: 3 });
-      const dash = (state.s as ReturnType<typeof services>).operations.dashboard;
-      expect(dash).toHaveBeenCalledTimes(1);
-    }
-  });
-  test('OV3-11 an operator, whose dashboard read does not allow finance, gets no money key at all', async () => {
-    state.s = services('operator', dashboard({ financeAvailable: false }));
-    const text = await (await ask()).text();
-    expect(text).not.toMatch(/money|SERVICE_FEE|150050/);
-    expect(JSON.parse(text).business).toMatchObject({ submitted: 3 });
-  });
-  test('OV3-11 a dashboard with no money rows adds no money key', async () => {
-    state.s = services('owner', dashboard({ corridraMoney: [], customerTrade: [] }));
-    expect(await (await ask()).json()).not.toHaveProperty('money');
+describe('OV3-14 the Today stylesheet does not reach the legacy Today', () => {
+  test('OV3-14 the page grid rule is scoped to the desk Today (ux-today41), not every ux-today', () => {
+    const css = source('apps/web/app/operator/today-views.css');
+    expect(css).toContain('.ux-operator-home .ux-today41 {');
+    expect(css).not.toMatch(/\.ux-operator-home \.ux-today \{/);
   });
 });

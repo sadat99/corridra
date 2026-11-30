@@ -431,7 +431,9 @@ test('Business Overview passes the dashboard through; a role without it sees the
     'Not available',
   );
   await expect(page.locator('.ux-today')).not.toContainText(/\$|€|£/);
-  await expect(page.getByText('Money stays in Money, in its original currencies.')).toBeVisible();
+  await expect(
+    page.getByText('These counts come from the operations dashboard as recorded.'),
+  ).toBeVisible();
   await page.unrouteAll();
   await open(
     page,

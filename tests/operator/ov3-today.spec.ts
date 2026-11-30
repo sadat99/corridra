@@ -18,18 +18,27 @@ test.afterAll(async () => {
 });
 
 const ok = { state: 'ok' };
-const money = {
-  corridra: [
-    { kind: 'SERVICE_FEE', currency: 'USD', minor: '150050' },
-    { kind: 'CORRIDRA_INVOICE', currency: 'USD', minor: '90000' },
-    { kind: 'SERVICE_FEE', currency: 'EUR', minor: '70000' },
+// The existing dashboard route (GET /api/workspace/operations-dashboard) as the Today view reads it for an owner or
+// admin. Several rows of one currency and kind are added; the delivery cost row is not drawn.
+const dashboard = (patch: Record<string, unknown> = {}) => ({
+  financeAvailable: true,
+  summary: { submitted: 12 },
+  corridraMoney: [
+    { kind: 'SERVICE_FEE', currency: 'USD', observed_minor: '120050' },
+    { kind: 'SERVICE_FEE', currency: 'USD', observed_minor: '30000' },
+    { kind: 'CORRIDRA_INVOICE', currency: 'USD', observed_minor: '90000' },
+    { kind: 'SERVICE_FEE', currency: 'EUR', observed_minor: '70000' },
+    { kind: 'DELIVERY_COST', currency: 'USD', observed_minor: '5000' },
   ],
   customerTrade: [
-    { kind: 'PROPOSAL', currency: 'USD', minor: '500000' },
-    { kind: 'CASH_RECEIPT', currency: 'USD', minor: '250000' },
-    { kind: 'CONTRACT', currency: 'BDT', minor: '1234567' },
+    { kind: 'PROPOSAL', currency: 'USD', observed_minor: '500000' },
+    { kind: 'CASH_RECEIPT', currency: 'USD', observed_minor: '250000' },
+    { kind: 'CONTRACT', currency: 'BDT', observed_minor: '1234567' },
   ],
-};
+  ...patch,
+});
+type Dash = (call: number) => { status?: number; json: unknown };
+const dashAsked: string[] = [];
 const answer = (view: string, patch: Record<string, unknown> = {}) => ({
   view,
   role: 'owner',
@@ -60,8 +69,10 @@ async function open(
   respond: (url: URL) => unknown,
   query = '/?v41=on&view=business',
   role = 'owner',
+  dash: Dash = () => ({ json: dashboard() }),
 ) {
   const reads: string[] = [];
+  dashAsked.length = 0;
   await page.route('**/api/**', (route) =>
     route.fulfill({ status: 404, json: { error: 'Not part of this fixture' } }),
   );
@@ -95,6 +106,11 @@ async function open(
       json: { acceptedQuotesNotStarted: 0, serviceRequestsToQuote: 0, repliesToReview: 0 },
     }),
   );
+  await page.route('**/api/workspace/operations-dashboard?*', (route) => {
+    dashAsked.push(route.request().url());
+    const { status = 200, json } = dash(dashAsked.length);
+    return route.fulfill({ status, json });
+  });
   await page.route('**/api/team-today?*', (route) => {
     const url = new URL(route.request().url());
     reads.push(url.searchParams.get('view') ?? '');
@@ -204,7 +220,7 @@ test.describe('OV3-11 the Business Overview money', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await open(page, business({ money }));
+    await open(page, business());
     const block = moneyBlock(page);
     await expect(block.getByRole('heading', { name: 'Money, by currency' })).toBeVisible();
     const fees = block.getByRole('group', { name: 'Corridra fees' });
@@ -239,10 +255,14 @@ test.describe('OV3-11 the Business Overview money', () => {
     );
     // Words that would claim more than the record says are absent.
     await expect(block).not.toContainText(/Received|Total:|converted/i);
+    // The delivery cost row of the dashboard is not drawn, and nothing says money lives elsewhere above the block.
+    await expect(block).not.toContainText('50.00');
+    await expect(page.getByText('Money stays in Money')).toHaveCount(0);
+    expect(dashAsked).toHaveLength(1);
     // The block follows the count tiles and the note, and comes before Decisions.
     const [tiles, note, blockBox, decisions] = await Promise.all([
       page.getByRole('list', { name: 'Business Overview' }).boundingBox(),
-      page.getByText('Money stays in Money, in its original currencies.').boundingBox(),
+      page.getByText('These counts come from the operations dashboard as recorded.').boundingBox(),
       block.boundingBox(),
       page.getByRole('list', { name: 'Decisions' }).boundingBox(),
     ]);
@@ -256,11 +276,14 @@ test.describe('OV3-11 the Business Overview money', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await open(page, business({ role: 'admin', money }), '/?v41=on&view=business', 'admin');
+    await open(page, business({ role: 'admin' }), '/?v41=on&view=business', 'admin');
     await expect(moneyBlock(page)).toBeVisible();
+    expect(dashAsked).toHaveLength(1);
     for (const role of ['operator', 'reviewer', 'viewer']) {
       await page.unrouteAll();
       await open(page, business({ role }), '/?v41=on&view=business', role);
+      // Nothing money-like is asked for, or drawn, for any role but owner and admin.
+      expect(dashAsked, `${role} never asks for the dashboard money`).toHaveLength(0);
       await expect(page.getByText('Money figures are shown to owners and admins.')).toBeVisible();
       await expect(moneyBlock(page)).toHaveCount(0);
       await expect(page.getByRole('heading', { name: 'Money, by currency' })).toHaveCount(0);
@@ -272,15 +295,21 @@ test.describe('OV3-11 the Business Overview money', () => {
     await expect(page.getByText('Money figures are shown to owners and admins.')).toHaveCount(0);
   });
 
-  test('OV3-11 when the dashboard read carries no money rows the block is not drawn and the counts remain', async ({
+  test('OV3-11 when the dashboard read carries no money rows an owner is told there are no records, never a zero, and the counts remain', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await open(page, business());
+    await open(page, business(), '/?v41=on&view=business', 'owner', () => ({
+      json: dashboard({ corridraMoney: [], customerTrade: [] }),
+    }));
     await expect(page.getByRole('list', { name: 'Business Overview' })).toContainText(
       '12Submitted',
     );
-    await expect(moneyBlock(page)).toHaveCount(0);
+    await expect(moneyBlock(page)).toContainText(
+      'No money records yet. A missing record means unknown, not zero.',
+    );
+    await expect(moneyBlock(page).locator('dl')).toHaveCount(0);
+    await expect(moneyBlock(page)).not.toContainText(/\b0\b/);
     await expect(page.getByText('Money figures are shown to owners and admins.')).toHaveCount(0);
     await expect(page.getByRole('list', { name: 'Decisions' })).toBeVisible();
   });
@@ -289,15 +318,50 @@ test.describe('OV3-11 the Business Overview money', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await open(page, business({ money: { corridra: money.corridra, customerTrade: [] } }));
+    await open(page, business(), '/?v41=on&view=business', 'owner', () => ({
+      json: dashboard({ customerTrade: [] }),
+    }));
     await expect(moneyBlock(page)).toContainText(
       'No customer trade records yet. A missing record means unknown, not zero.',
     );
     await page.unrouteAll();
-    await open(page, business({ money: { corridra: [], customerTrade: money.customerTrade } }));
+    await open(page, business(), '/?v41=on&view=business', 'owner', () => ({
+      json: dashboard({ corridraMoney: [] }),
+    }));
     await expect(moneyBlock(page)).toContainText(
       'No Corridra fee records yet. A missing record means unknown, not zero.',
     );
+  });
+
+  test('OV3-11 a dashboard read that is refused or fails says why with the existing words, never a zero; Try Again reads it again', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, business(), '/?v41=on&view=business', 'owner', () => ({
+      status: 403,
+      json: { error: 'Operations access denied' },
+    }));
+    const note = page.locator('.ux-today-view');
+    await expect(note).toContainText('Not available');
+    await expect(note).toContainText('Your role cannot see this.');
+    await expect(moneyBlock(page)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Try Again' })).toHaveCount(0);
+    await page.unrouteAll();
+    await open(page, business(), '/?v41=on&view=business', 'owner', (call) =>
+      call === 1 ? { status: 503, json: { error: 'Sample' } } : { json: dashboard() },
+    );
+    await expect(note).toContainText('It could not be read just now.');
+    await expect(moneyBlock(page)).toHaveCount(0);
+    await page.getByRole('button', { name: 'Try Again' }).click();
+    await expect(moneyBlock(page).getByRole('group', { name: 'Corridra fees' })).toBeVisible();
+    expect(dashAsked).toHaveLength(2);
+    // A read that does not say finance is available is the role's refusal, never an amount.
+    await page.unrouteAll();
+    await open(page, business(), '/?v41=on&view=business', 'owner', () => ({
+      json: dashboard({ financeAvailable: false }),
+    }));
+    await expect(note).toContainText('Your role cannot see this.');
+    await expect(moneyBlock(page)).toHaveCount(0);
   });
 });
 
@@ -305,17 +369,32 @@ test('OV3-10 (keep) Unassigned, Overdue and the intake owner are three separate 
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await open(page, same, '/?v41=on&sections=on&view=team');
+  const counts = {
+    openMissions: { n: 20 },
+    overdueMissions: { n: 4 },
+    heldMissions: { n: 1 },
+    unassignedMissions: { n: 5 },
+    placeholderMissions: { n: 3 },
+    meetingsNextSevenDays: { n: 0 },
+  };
+  await open(page, () => answer('team', { counts }), '/?v41=on&sections=on&view=team');
   const tiles = page.getByRole('list', { name: 'Team counts' });
   const tile = (name: string) => tiles.getByRole('listitem').filter({ hasText: name });
-  await expect(tile('Unassigned')).toContainText('2');
-  await expect(tile('Overdue')).toContainText('3');
-  await expect(tile('Intake owner, never assigned')).toContainText('1');
+  await expect(tile('Unassigned')).toContainText('5');
+  await expect(tile('Overdue')).toContainText('4');
+  await expect(tile('Intake owner, never assigned')).toContainText('3');
   await expect(tiles.getByText('No eligible owner')).toHaveCount(0);
   // No tile holds a sum of two of them.
-  for (const sum of ['5', '6', '4'])
+  for (const sum of ['7', '8', '9', '12'])
     await expect(tiles.locator('strong', { hasText: new RegExp(`^${sum}$`) })).toHaveCount(0);
-  await expect(page.getByText('Unassigned work is counted apart from overdue work.')).toBeVisible();
+  // The one line is true for the numbers shown: 5 is missions with no current owner, 3 the intake owner missions.
+  const line = page.locator('.ux-today-note');
+  await expect(line).toContainText('Unassigned work is counted apart from overdue work.');
+  await expect(line).toContainText('Unassigned counts missions with no current owner.');
+  await expect(line).toContainText(
+    'Missions on the intake owner are counted in Intake owner, never assigned.',
+  );
+  await expect(page.getByText('Missions on the intake owner are also unassigned.')).toHaveCount(0);
   // The addresses the tiles open on the Missions page are unchanged (cross-lane contract with the list).
   await expect(tile('Overdue').getByRole('link')).toHaveAttribute(
     'href',
@@ -338,11 +417,7 @@ test('OV3-32 every Today view at 390 and 1440: targets of 44 px, no sideways scr
   test.setTimeout(120000);
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    await open(
-      page,
-      (url) => answer(url.searchParams.get('view') ?? 'team', { money }),
-      '/?v41=on&view=my',
-    );
+    await open(page, (url) => answer(url.searchParams.get('view') ?? 'team'), '/?v41=on&view=my');
     for (const name of ['My Work', 'Team Operations', 'Business Overview']) {
       await pill(page, name).click();
       if (name === 'My Work')

@@ -1,7 +1,7 @@
 // Business Overview money (operator v3, OV3-11): the amounts the existing operations dashboard read already gives,
 // one line per currency. Nothing is read here and nothing is converted: rows of one currency and one kind are
 // added (they are parts of the same filtered set), and no amount of one currency is ever added to another.
-// Pure: the route (server) picks the rows, the Today view (client) words them.
+// Pure: the Today view reads the existing dashboard route in the browser (owner and admin only) and uses these.
 
 export type MoneyCell = { kind: string; currency: string; minor: string };
 export type TodayMoney = { corridra: MoneyCell[]; customerTrade: MoneyCell[] };
@@ -45,8 +45,8 @@ function sum(rows: unknown, kinds: readonly (readonly [string, string])[]): Mone
 
 /**
  * The money of the operations dashboard read, only when that read says the person may see finance (owner or admin).
- * Any other role gets null, so the amounts never leave the server for them. Null as well when the read holds no
- * money row at all: the Today view then draws no block, and a missing record is never shown as zero.
+ * Null for any other read, and null when the read holds no money row at all: the Today view then says there are no
+ * records, and a missing record is never shown as zero.
  */
 export function pickTodayMoney(dashboard: unknown): TodayMoney | null {
   const read = (dashboard ?? {}) as Row;
