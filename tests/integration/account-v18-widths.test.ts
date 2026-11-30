@@ -25,6 +25,7 @@ const billing = source('app/account/billing/billing-v18.css');
 const join = source('app/account/delegations/join-v18.css');
 const organise = source('app/account/delegations/organise-v18.css');
 const table = source('app/account/companies/company-table.css');
+const hub = source('app/account/delegation-hub/delegation-hub.css');
 const acting = source('components/ux/acting-for.css');
 const bar = source('components/ux/customer-bar.css');
 
@@ -200,6 +201,20 @@ describe('the frame at a large text size', () => {
   it('on a phone the tools may be narrower than their widest control, so they wrap instead of running past the screen', () => {
     expect(bar).toMatch(
       /@media \(max-width: 700px\) \{[^@]*\.ux-bar-tools \{\s*gap: 0;[^}]*min-width: 0;/,
+    );
+  });
+});
+
+describe('the Delegations hub rows name the areas that My Work puts the words and the date in', () => {
+  it('the row grid names words and date, and the date takes its own area, so the inherited grid-area makes no implicit column', () => {
+    expect(work).toMatch(/\.work18-words \{\s*grid-area: words;/);
+    expect(rule(hub, '.deleg18-row')).toContain("grid-template-areas: 'words date'");
+    expect(rule(hub, '.deleg18-date')).toContain('grid-area: date');
+  });
+
+  it('below 40rem the words and the date take a line each', () => {
+    expect(hub).toMatch(
+      /@media \(max-width: 40rem\) \{\s*\.deleg18-row \{\s*grid-template-columns: minmax\(0, 1fr\);\s*grid-template-areas: 'words' 'date';/,
     );
   });
 });

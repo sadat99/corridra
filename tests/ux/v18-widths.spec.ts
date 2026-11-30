@@ -248,6 +248,38 @@ test.describe('the Companies list', () => {
   });
 });
 
+test.describe('the Delegations hub rows', () => {
+  for (const width of widths) {
+    test(`at ${width}px each row reads title and second line first, the date after, and the date keeps its width`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: height(width) });
+      await open(page, 'hub');
+      const rows = page.locator('.deleg18-row');
+      expect(await rows.count()).toBe(2);
+      for (const row of await rows.all()) {
+        const title = (await row.locator('.work18-title').boundingBox())!;
+        const line = (await row.locator('.work18-line').boundingBox())!;
+        const date = (await row.locator('.deleg18-date').boundingBox())!;
+        const rowBox = (await row.boundingBox())!;
+        // The title starts at the row's left edge and its second line sits under it.
+        expect(title.x).toBeLessThan(rowBox.x + rowBox.width / 4);
+        expect(line.y).toBeGreaterThanOrEqual(title.y + title.height - 1);
+        // The date is beside the title and to its right, or on a line below the words; never squeezed.
+        const beside = date.x >= title.x + title.width - 1;
+        const below = date.y >= line.y + line.height - 1;
+        expect(beside || below).toBe(true);
+        expect(date.x + date.width).toBeLessThanOrEqual(rowBox.x + rowBox.width + 1);
+        const rem = await page.evaluate(() =>
+          parseFloat(getComputedStyle(document.documentElement).fontSize),
+        );
+        expect(date.width).toBeGreaterThanOrEqual(6 * rem);
+        expect(date.height).toBeLessThan(3 * rem);
+      }
+    });
+  }
+});
+
 test.describe('the Room tab row', () => {
   for (const width of [320, 390, 768]) {
     test(`at ${width}px the tabs wrap, each a 44 px target, and none is past the edge`, async ({

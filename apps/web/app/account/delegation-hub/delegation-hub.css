@@ -85,6 +85,9 @@
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
+  /* Named, because My Work's rules put the words in an area called "words": without a name for it here that area made
+     implicit columns, the date lost its width and the title sat at the far right. */
+  grid-template-areas: 'words date';
   align-items: center;
   gap: var(--space-3) var(--space-4);
   padding: var(--space-4);
@@ -100,6 +103,7 @@
   outline-offset: -3px;
 }
 .deleg18-date {
+  grid-area: date;
   margin: 0;
   color: var(--text-2);
   font-size: var(--text-sm);
@@ -108,6 +112,7 @@
 @media (max-width: 40rem) {
   .deleg18-row {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'words' 'date';
   }
   .deleg18-date {
     text-align: start;
