@@ -1,11 +1,17 @@
 'use client';
 import { realCustomerInput } from '@corridra/domain/customer-input-mode';
-
-import { customerProvenanceAllowed } from '@corridra/domain/customer-input-mode';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { EmptyState } from '../../../components/ux/empty-state';
 import { Place } from '../../../components/ux/flag';
 import { SegmentedFilter } from '../../../components/ux/segmented-filter';
+import {
+  acceptableCompanyPage,
+  companyReadOutcome,
+  fetchCompanyPage,
+  joinCompanyPages,
+  type Company,
+  type Context,
+} from '../../../lib/ux/company-page';
 import {
   companyFilterOrder,
   companyFilterWords,
@@ -17,31 +23,9 @@ import {
 import { v18Count } from '../../../lib/ux/account-v18-words';
 import { StatusPill } from '../move/status-pill';
 import { placeName } from '../request-words';
+import { useCompanyScope, useScopeEvents } from './company-scope';
 import './company-table.css';
 import '../my-work-v18.css';
-export type Context = {
-  resourceId: string;
-  targetId: string;
-  missionTitle: string;
-  objective: string;
-  company: string;
-  country: string;
-  fit: string;
-  rationale: string;
-  uncertainty: string;
-  gaps: string;
-  verification: string;
-  expiresAt: string;
-};
-export type Company = { id: string; contexts: Context[] };
-type Page = {
-  companies: Company[];
-  nextAfter: string | null;
-  scopesRead: number;
-  unavailableScopes: number;
-  expiresAt: string | null;
-  synthetic: boolean;
-};
 type Props = {
   subject: string;
   issuer: string;
@@ -51,76 +35,6 @@ type Props = {
   /** CORRIDRA_UX_ACCOUNT_V18 (live by default): the Fit and Evidence columns. False is the earlier table and words. */
   v18?: boolean;
 };
-const uuid = (s: unknown): s is string =>
-  typeof s === 'string' &&
-  /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(s);
-const date = (s: unknown): s is string => typeof s === 'string' && Number.isFinite(Date.parse(s));
-function validPage(value: unknown): value is Page {
-  if (!value || typeof value !== 'object') return false;
-  const p = value as Page;
-  if (
-    !customerProvenanceAllowed(p.synthetic) ||
-    !Array.isArray(p.companies) ||
-    p.companies.length > 150 ||
-    !(p.nextAfter === null || uuid(p.nextAfter)) ||
-    !Number.isInteger(p.scopesRead) ||
-    p.scopesRead < 0 ||
-    p.scopesRead > 5 ||
-    !Number.isInteger(p.unavailableScopes) ||
-    p.unavailableScopes < 0 ||
-    p.unavailableScopes > p.scopesRead ||
-    !(p.expiresAt === null || date(p.expiresAt))
-  )
-    return false;
-  let contexts = 0;
-  const ids = new Set<string>();
-  for (const company of p.companies) {
-    if (
-      !company ||
-      typeof company.id !== 'string' ||
-      !/^[a-f0-9]{64}$/.test(company.id) ||
-      ids.has(company.id) ||
-      !Array.isArray(company.contexts) ||
-      !company.contexts.length ||
-      company.contexts.length > 150
-    )
-      return false;
-    ids.add(company.id);
-    const scopes = new Set<string>();
-    for (const c of company.contexts) {
-      if (
-        !c ||
-        !uuid(c.resourceId) ||
-        !uuid(c.targetId) ||
-        !date(c.expiresAt) ||
-        Date.parse(c.expiresAt) <= Date.now() ||
-        (p.expiresAt !== null && Date.parse(p.expiresAt) > Date.parse(c.expiresAt)) ||
-        ![
-          'missionTitle',
-          'objective',
-          'company',
-          'country',
-          'fit',
-          'rationale',
-          'uncertainty',
-          'gaps',
-          'verification',
-        ].every(
-          (k) =>
-            typeof c[k as keyof Context] === 'string' &&
-            (c[k as keyof Context] as string).length >= 1 &&
-            (c[k as keyof Context] as string).length <= 2000,
-        )
-      )
-        return false;
-      const key = c.resourceId + ':' + c.targetId;
-      if (scopes.has(key)) return false;
-      scopes.add(key);
-      contexts++;
-    }
-  }
-  return contexts <= 150 && (p.companies.length === 0 || p.expiresAt !== null);
-}
 /** One approved report context of a company, as a disclosure (the same on every design). */
 function ContextDetails({ context }: { context: Context }) {
   return (
@@ -145,7 +59,7 @@ function ContextDetails({ context }: { context: Context }) {
 }
 
 /** The approved reports cell: how many, then one disclosure per context. */
-function ReportsCell({ company }: { company: Company }) {
+export function ReportsCell({ company }: { company: Company }) {
   return (
     <>
       <p>
@@ -159,15 +73,22 @@ function ReportsCell({ company }: { company: Company }) {
   );
 }
 
+/** The one request for help about a company, as the list and the company page both draw it. */
+export function CompanyHelpLink({ company }: { company: Company }) {
+  return (
+    <a
+      className="text-link"
+      href={'/account/service-requests/new?kind=company&ref=' + encodeURIComponent(company.id)}
+    >
+      Request help with this company
+    </a>
+  );
+}
+
 function HelpCell({ company }: { company: Company }) {
   return (
     <td className="ux-co-actions">
-      <a
-        className="text-link"
-        href={'/account/service-requests/new?kind=company&ref=' + encodeURIComponent(company.id)}
-      >
-        Request help with this company
-      </a>
+      <CompanyHelpLink company={company} />
     </td>
   );
 }
@@ -293,141 +214,64 @@ function ScopedPortfolio({
   const [status, setStatus] = useState<
       'loading' | 'ready' | 'failed' | 'denied' | 'unavailable' | 'expired'
     >('loading'),
-    [visible, setVisible] = useState(true),
     [busy, setBusy] = useState(false);
-  const active = useRef(false),
-    controller = useRef<AbortController | null>(null),
-    expiry = useRef<ReturnType<typeof setTimeout> | null>(null),
-    deadline = useRef<number | null>(null),
-    cursors = useRef(new Set<string>());
+  const scope = useCompanyScope();
   const clear = useCallback(() => {
     setRows([]);
     setNext(null);
     setScopes(0);
     setUnavailable(0);
     setQuery('');
-    deadline.current = null;
-    cursors.current.clear();
-    if (expiry.current) clearTimeout(expiry.current);
-  }, []);
+    scope.forget();
+  }, [scope]);
   const load = useCallback(
     async (after?: string) => {
-      controller.current?.abort();
-      const task = new AbortController();
-      controller.current = task;
+      const task = scope.begin();
       try {
-        const response = await fetch(
-          '/api/customer-companies' + (after ? '?after=' + encodeURIComponent(after) : ''),
-          {
-            credentials: 'same-origin',
-            cache: 'no-store',
-            headers: {
-              'x-corridra-customer-subject': subject,
-              'x-corridra-customer-issuer': issuer,
-            },
-            signal: task.signal,
-          },
-        );
-        if (!active.current || task.signal.aborted) return;
-        if ([401, 403, 409].includes(response.status)) {
+        const response = await fetchCompanyPage(subject, issuer, after, task.signal);
+        if (!scope.live(task)) return;
+        const outcome = companyReadOutcome(response);
+        if (outcome === 'denied') {
           clear();
           setStatus('denied');
           return;
         }
-        if (response.status === 503) {
+        if (outcome === 'unavailable') {
           clear();
           setStatus('unavailable');
           return;
         }
-        if (!response.ok) throw Error('Companies unavailable');
+        if (outcome === 'failed') throw Error('Companies unavailable');
         const data: unknown = await response.json();
-        if (!active.current || task.signal.aborted) return;
-        if (
-          !validPage(data) ||
-          (data.expiresAt !== null && Date.parse(data.expiresAt) <= Date.now()) ||
-          (data.nextAfter !== null &&
-            (data.nextAfter === after || cursors.current.has(data.nextAfter)))
-        )
-          throw Error('Invalid company page');
-        const d =
-          data.expiresAt === null
-            ? Date.now() + 60000
-            : Math.min(Date.parse(data.expiresAt), Date.now() + 60000);
-        deadline.current = after && deadline.current !== null ? Math.min(deadline.current, d) : d;
-        if (deadline.current <= Date.now()) throw Error('Loaded scope expired');
-        if (expiry.current) clearTimeout(expiry.current);
-        expiry.current = setTimeout(() => {
-          controller.current?.abort();
+        if (!scope.live(task)) return;
+        if (!acceptableCompanyPage(data, after, scope.cursors)) throw Error('Invalid company page');
+        scope.arm(data.expiresAt, Boolean(after), () => {
           clear();
           setStatus('expired');
           setBusy(false);
-        }, deadline.current - Date.now());
-        if (data.nextAfter) cursors.current.add(data.nextAfter);
-        setRows((old) => {
-          if (!after) return data.companies;
-          const joined = new Map(old.map((c) => [c.id, c]));
-          for (const company of data.companies) {
-            const prior = joined.get(company.id);
-            const contexts = prior
-              ? [
-                  ...prior.contexts,
-                  ...company.contexts.filter(
-                    (c) =>
-                      !prior.contexts.some(
-                        (p) => p.resourceId === c.resourceId && p.targetId === c.targetId,
-                      ),
-                  ),
-                ]
-              : company.contexts;
-            joined.set(company.id, { id: company.id, contexts });
-          }
-          return [...joined.values()];
         });
+        if (data.nextAfter) scope.cursors.add(data.nextAfter);
+        setRows((old) => (after ? joinCompanyPages(old, data.companies) : data.companies));
         setNext(data.nextAfter);
         setScopes((n) => (after ? n + data.scopesRead : data.scopesRead));
         setUnavailable((n) => (after ? n + data.unavailableScopes : data.unavailableScopes));
         setStatus('ready');
       } catch {
-        if (active.current && !task.signal.aborted) {
+        if (scope.live(task)) {
           clear();
           setStatus('failed');
         }
       } finally {
-        if (active.current && !task.signal.aborted) setBusy(false);
+        if (scope.live(task)) setBusy(false);
       }
     },
-    [subject, issuer, clear],
+    [subject, issuer, clear, scope],
   );
-  useEffect(() => {
-    active.current = true;
-    void Promise.resolve().then(() => {
-      if (active.current) void load();
-    });
-    const hide = () => {
-      controller.current?.abort();
-      clear();
-      setVisible(false);
-    };
-    const show = () => {
-      clear();
-      setVisible(true);
-      setBusy(false);
-      setStatus('loading');
-      void load();
-    };
-    const visibility = () => (document.visibilityState === 'hidden' ? hide() : show());
-    window.addEventListener('pagehide', hide);
-    window.addEventListener('pageshow', show);
-    document.addEventListener('visibilitychange', visibility);
-    return () => {
-      active.current = false;
-      controller.current?.abort();
-      if (expiry.current) clearTimeout(expiry.current);
-      window.removeEventListener('pagehide', hide);
-      window.removeEventListener('pageshow', show);
-      document.removeEventListener('visibilitychange', visibility);
-    };
-  }, [clear, load]);
+  const reset = useCallback(() => {
+    setBusy(false);
+    setStatus('loading');
+  }, []);
+  const visible = useScopeEvents(scope, { load, clear, reset });
   if (!visible)
     return <p role="status">Company details are hidden. Access will be checked when you return.</p>;
   const search = query.trim().toLocaleLowerCase();
