@@ -5,7 +5,7 @@ import { MissionsView } from './missions-view';
 import { RouteKinds } from './route-kinds';
 import { SourcesView } from './sources-view';
 
-/** The hub body: one line of intro with the way to Do Not Contact, then the three sections. The page and the layout fixture share it. */
+/** The hub body: one line of intro, then the three sections and Do Not Contact as the fourth entry of the tab row. The page and the layout fixture share it. */
 export function SupplyHub({
   tenant,
   role,
@@ -19,7 +19,7 @@ export function SupplyHub({
   const doNotContact = (
     <Link
       prefetch={false}
-      className="text-link"
+      className="text-link supply-tablink"
       href={withWorkspace(`${supplyBase}/do-not-contact`, tenant)}
     >
       Do Not Contact
@@ -35,24 +35,21 @@ export function SupplyHub({
       ]}
     />
   );
-  // Team desk v4.1: the link sits at the end of the tab row's own line, so the page has one row under its title.
-  // It follows the tabs in the page's order and the grid in supply.css places it on the row's line.
-  if (desk)
-    return (
+  // The link follows the tabs in the page's order and the grid in supply.css places it on the tab row's own line, so
+  // Do Not Contact reads as the fourth entry of one row. Team desk v4.1 says the intro line under the page title already.
+  return (
+    <>
+      {desk ? null : (
+        <div className="supply-head">
+          <p className="supply-quiet">
+            Where candidate companies come from, and the rules each source follows.
+          </p>
+        </div>
+      )}
       <div className="supply-hub-desk">
         {tabs}
         <p className="supply-hub-link">{doNotContact}</p>
       </div>
-    );
-  return (
-    <>
-      <div className="supply-head">
-        <p className="supply-quiet">
-          Where candidate companies come from, and the rules each source follows.
-        </p>
-        <p className="supply-head-end">{doNotContact}</p>
-      </div>
-      {tabs}
     </>
   );
 }

@@ -357,3 +357,43 @@
   font-size: var(--text-xs);
   line-height: 1.5;
 }
+/* OV3-26: Do Not Contact is the fourth entry of the Supply tab row. On the hub it is a link at the end of the row's line;
+   on its own page the row is four links with the page in view marked. Tokens only, every target 44 px. */
+.supply-tabrow > ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--line);
+}
+.supply-tabrow > ul > li {
+  display: flex;
+  min-inline-size: 0;
+}
+.supply-tablink {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  padding: 0 var(--space-4);
+  border-bottom: 3px solid transparent;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  color: var(--ink);
+  font: 600 var(--text-md) var(--font-ui);
+  text-decoration: none;
+}
+.supply-tablink:hover {
+  background: var(--surface-2);
+}
+.supply-tablink[aria-current='page'] {
+  border-bottom-color: var(--selected);
+  background: var(--selected-surface);
+  color: var(--brand-deep);
+}
+.supply-tablink:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}

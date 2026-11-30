@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useRef, useState, type FormEvent } from 'react';
 import { EmptyState } from '../../../components/ux/empty-state';
 import { ActionFeedback, useActionFeedback } from '../../../components/ux/feedback';
@@ -11,8 +12,10 @@ import {
   firstRows,
   listLimitWords,
   refusalWords,
+  supplyBase,
   supplyGet,
   supplyPost,
+  withWorkspace,
 } from '../../../lib/supply-screens';
 import { CountryOptions } from '../country-options';
 import { useOperatorFlags } from '../operator-flags';
@@ -264,6 +267,45 @@ function BlockForm({ tenant, onDone }: { tenant: string; onDone: (text: string) 
   );
 }
 
+/**
+ * The Supply tab row as seen from Do Not Contact (OV3-26): Sources, Missions and Route Kinds open the hub on that tab, and Do
+ * Not Contact, the fourth entry, is the page in view. Each address is drawn once.
+ */
+function SupplyTabRow({ tenant }: { tenant: string }) {
+  const hub = (tab: string) => withWorkspace(`${supplyBase}?tab=${tab}`, tenant);
+  return (
+    <nav className="supply-tabrow" aria-label="Supply sections">
+      <ul>
+        <li>
+          <Link prefetch={false} className="supply-tablink" href={hub('sources')}>
+            Sources
+          </Link>
+        </li>
+        <li>
+          <Link prefetch={false} className="supply-tablink" href={hub('missions')}>
+            Missions
+          </Link>
+        </li>
+        <li>
+          <Link prefetch={false} className="supply-tablink" href={hub('route-kinds')}>
+            Route Kinds
+          </Link>
+        </li>
+        <li>
+          <Link
+            prefetch={false}
+            className="supply-tablink"
+            aria-current="page"
+            href={withWorkspace(`${supplyBase}/do-not-contact`, tenant)}
+          >
+            Do Not Contact
+          </Link>
+        </li>
+      </ul>
+    </nav>
+  );
+}
+
 export function DncPanel({ tenant, role }: { tenant: string; role: string }) {
   const blocks = useLoad<{ blocks: Block[] }>(() => supplyGet(tenant, 'blocks'), tenant);
   const screen = useScreenState(tenant);
@@ -276,6 +318,7 @@ export function DncPanel({ tenant, role }: { tenant: string; role: string }) {
   const current = rows.filter((row) => row.current);
   return (
     <section className="supply-flow" aria-labelledby="dnc-heading">
+      <SupplyTabRow tenant={tenant} />
       <h2 id="dnc-heading" className="sr-only">
         Blocked companies
       </h2>
