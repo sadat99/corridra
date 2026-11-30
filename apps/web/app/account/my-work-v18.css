@@ -79,7 +79,7 @@
   display: grid;
   gap: var(--space-3);
 }
-.work18-h2,
+.work18 .work18-h2,
 .ux-customer :is(section, article, aside):not(.guide-band) .work18-h2 {
   margin: 0;
   color: var(--text-2);
@@ -284,12 +284,22 @@
 }
 
 /* Twelve meetings or more: an open Upcoming block, then Done under a closed disclosure. Both carry their count. */
+.work18.work18-many {
+  gap: var(--space-3);
+}
 .work18-block {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-2);
   min-width: 0;
 }
-.work18-done {
+.work18-block > .work18-rows {
+  gap: var(--space-2);
+}
+/* The last row sits flush on the card's edge: the page's list item margin is not wanted under it. */
+:is(.work18-block, .work18-done) .work18-row:last-child {
+  margin-block-end: 0;
+}
+.work18 > .work18-done {
   margin-block: 0;
 }
 .work18-done > summary {

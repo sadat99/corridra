@@ -513,6 +513,16 @@ describe('v18 My Work, Meetings, many meetings', () => {
     expect(list).toContain('<div className="work18-pills" lang="en">');
   });
 
+  it('keeps the many-meetings block compact: its heading is the small label, not the page h2, and the long page adds its modifier', async () => {
+    const css = source('app/account/my-work-v18.css');
+    // The page's own `.operator-page h2` rule (margin 20px, 24px serif) would win over a lone class.
+    expect(css).toMatch(/\.work18 \.work18-h2,/);
+    expect(css).toMatch(/\.work18 > \.work18-done \{\s*margin-block: 0;/);
+    expect(css).toMatch(/\.work18\.work18-many \{\s*gap: var\(--space-3\);/);
+    expect(await renderMany(many(9, 3))).toContain('class="work18 work18-many"');
+    expect(await renderMany(many(8, 3))).not.toContain('work18-many');
+  });
+
   it('has no forbidden word, no em dash and no text-transform in what it adds', async () => {
     const html = await renderMany(many(9, 3));
     expectNoForbidden(

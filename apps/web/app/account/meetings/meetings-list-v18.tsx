@@ -40,7 +40,7 @@ export const meetingInFilter = (show: Show, group: MeetingGroupKey) =>
 export const meetingsFoldAt = 12;
 /**
  * The rows a long list shows open before its button. Set by measurement against the hard page-length budget
- * (tests/operator/w8-meetings.spec.ts, twelve long Chinese meetings): 3 and 2 are over at 390 or 1440, 1 fits.
+ * (tests/operator/w8-meetings.spec.ts, twelve long Chinese meetings): 3 is over at 390 and 2 over at 1440, 1 fits.
  */
 export const meetingsOpenRows = 1;
 
@@ -144,7 +144,7 @@ export function MeetingsListV18({
   // Twelve or more: Upcoming is its own open block with a count, and Done meetings sit under a closed disclosure.
   const long = rows.length >= meetingsFoldAt;
   return (
-    <div className="work18">
+    <div className={long ? 'work18 work18-many' : 'work18'}>
       <div className="work18-pills" lang="en">
         <SegmentedFilter
           label="Show"
