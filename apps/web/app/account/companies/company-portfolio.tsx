@@ -118,7 +118,7 @@ export function CompanyRoleBar({
       partial,
     );
   return (
-    <div className="work18-pills ux-co-pills">
+    <div className="work18-pills ux-co-pills" lang="en">
       <SegmentedFilter
         label="Show companies"
         value={value}

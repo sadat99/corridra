@@ -211,7 +211,7 @@ export function WorkListV18({
       )}
       {(state === 'list' || state === 'filtered-empty') && (
         <>
-          <div className="work18-pills">
+          <div className="work18-pills" lang="en">
             <WorkFilterBar filter={filter} options={options} />
           </div>
           <noscript>
