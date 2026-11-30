@@ -561,10 +561,11 @@ describe('v18 My Work, the saved requests follow the business Acting for (review
 
   it('draws the same "Showing <business>. Show All Businesses" note, and none with no business chosen', async () => {
     const { CustomerRequests } = await load('app/account/customer-requests');
+    const { BusinessNote } = await load('components/ux/acting-for-menu');
     const props = { subject: 's', issuer: 'i', statuses: ['OPEN'] };
     const on = render(CustomerRequests, {
       ...props,
-      business: { id: acme, name: 'Acme Textiles' },
+      business: { id: acme, note: createElement(BusinessNote, { name: 'Acme Textiles' }) },
     });
     expect(on).toContain('Showing <b dir="auto">Acme Textiles</b>.');
     expect(on).toContain('Show All Businesses');
@@ -576,7 +577,7 @@ describe('v18 My Work, the saved requests follow the business Acting for (review
 
   it('the page hands the chosen business to the saved requests only with v18 on, and Restore and Withdraw are kept', () => {
     const page = source('app/account/page.tsx');
-    expect(page).toContain('business={workBusiness}');
+    expect(page).toContain('note: <BusinessNote name={workBusiness.name} />');
     // The off-state block (the earlier layout) does not pass it.
     const off = page.slice(page.indexOf('saved={'));
     expect(off.slice(0, off.indexOf('/>'))).not.toContain('business=');

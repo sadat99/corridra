@@ -1,6 +1,6 @@
 'use client';
 import { customerProvenanceAllowed } from '@corridra/domain/customer-input-mode';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { RefreshButton } from './refresh-button';
 import { StatusChip } from '../../components/ux/status-chip';
 import { customerStatusLabel } from '../../lib/ux/customer-road';
@@ -8,7 +8,6 @@ import { formatDateTime } from '../../lib/ux/format';
 import { Dialog } from '../../components/ux/dialog';
 import { SegmentedFilter } from '../../components/ux/segmented-filter';
 import { limitWords, notReachedWords } from '../../lib/account-limit';
-import { BusinessNote } from '../../components/ux/acting-for-menu';
 import { emptySavedWords, scopeSavedRequests } from './saved-requests-scope';
 
 type RequestRow = {
@@ -129,8 +128,12 @@ function time(value: string) {
   return formatDateTime(value);
 }
 
-/** Customer account v18: the business Acting for, when one is chosen. The saved requests of that business are shown. */
-type ShownBusiness = { id: string; name: string } | null;
+/**
+ * Customer account v18: the business Acting for, when one is chosen. Its saved requests are shown, with the page's
+ * note ("Showing <business>. Show All Businesses") under the intro. The note arrives as an element so this file
+ * imports nothing from the header (the component runs in a bare fixture page as well).
+ */
+type ShownBusiness = { id: string; note: ReactNode } | null;
 
 export function CustomerRequests(props: {
   subject: string;
@@ -385,7 +388,7 @@ function PrivateRequests({
         Only requests saved privately to this account appear here. Team membership does not share
         private requests.
       </p>
-      {business ? <BusinessNote name={business.name} /> : null}
+      {business?.note}
       {status === 'loading' && <p role="status">Loading your saved requests…</p>}
       {status === 'denied' && (
         <div role="alert">
