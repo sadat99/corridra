@@ -5,6 +5,7 @@ import { TeamSecondLevel } from '../../components/ux/team-second-level';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { customerMovesEnabled } from '@corridra/auth/customer-moves';
+import { invoiceIssuerEnabled } from '@corridra/auth/customer-invoicing-real-issuer';
 import { foundations } from '../../lib/foundations';
 import { ownerCapable, ownerPageEnabled } from '../../lib/owner-access';
 import { problemReportsOffered } from '../../lib/problem-reports-offered';
@@ -116,6 +117,7 @@ export async function OperatorEntry({
         supplySources={uxSwitchOn('CORRIDRA_SUPPLY_SOURCES')}
         teamDeskV41={shellsV2 && uxSwitchOn('CORRIDRA_UX_TEAM_DESK_V41')}
         sectionAddresses={shellsV2 && uxSwitchOn('CORRIDRA_UX_OPERATOR_URLS')}
+        invoiceIssuer={invoiceIssuerEnabled()}
       >
         <Workspace
           tenants={tenants}

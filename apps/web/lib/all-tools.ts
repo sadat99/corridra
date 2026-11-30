@@ -185,12 +185,20 @@ export const excludedPages: readonly ExcludedPage[] = [
     why: 'It is the Delegations destination of the account navigation (account v18), so a second link here would repeat the menu. It is a page of the navigation, not a tool behind one.',
   },
   {
+    route: '/account/delegations/assist',
+    why: 'It opens from the Ask Corridra to Run One row of the Delegations page (account v18), so a second link here would repeat that page.',
+  },
+  {
     route: '/account/businesses',
     why: 'It opens from the Acting for switcher in the account bar (account v18), which lists the businesses a person can act for. Without the switcher there is nothing to open.',
   },
   {
     route: '/account/meetings',
     why: 'It opens from the Meetings tab of the customer navigation. The page exists only with the shells switch, so a link here would lead nowhere without it.',
+  },
+  {
+    route: '/account/companies/[companyId]',
+    why: 'Needs one company. It opens from a company in the Companies list (account v18).',
   },
   {
     route: '/account/request/[workspaceId]',

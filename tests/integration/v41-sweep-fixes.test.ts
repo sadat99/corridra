@@ -84,7 +84,20 @@ describe('team desk v4.1 sweep', () => {
   it('opens a Today link at its section address when the desk and section addresses are on', () => {
     const today = read('apps/web/app/operator/today.tsx');
     expect(today).toContain('const real = teamDeskV41 && sectionAddresses;');
-    expect(today).toContain("sectionLink('workspace-delivery', '#billing-services')");
+    expect(today).toContain("sectionLink('workspace-commercial', '#billing-services')");
+    // The Team and Business views carry the same tile; both sites must reach the request list on Money, not Reports.
+    const views = read('apps/web/app/operator/today-views.tsx');
+    const tileSites = (section: string) =>
+      views.match(
+        new RegExp(
+          `tile\\(\\s*'serviceRequestsToQuote',\\s*sectionLink\\('${section}'[^)]*\\),?\\s*\\)`,
+          'g',
+        ),
+      ) ?? [];
+    expect(tileSites('workspace-commercial')).toHaveLength(2);
+    for (const site of tileSites('workspace-commercial'))
+      expect(site).toContain("'#billing-services'");
+    expect(tileSites('workspace-delivery')).toHaveLength(0);
     // The v4.1 queue tiles take the helper; the desk list without v4.1 (ThisWeek, DeskAlsoWaiting) keeps its `#` addresses.
     expect(today).toContain("sectionLink('workspace-meetings')");
     expect(today).toContain('href="#workspace-meetings"\n            link="Open Meetings"');

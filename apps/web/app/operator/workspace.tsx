@@ -30,6 +30,7 @@ import { Missions } from './missions';
 import { TodayPanel } from './today';
 import { DeskFold } from './today-desk-parts';
 import { CommercialProgress } from './opportunities';
+import { MoneyControls } from './money-controls';
 import { ControlledAccess } from './access';
 import { GovernedAssistance } from './intelligence';
 import { ExecutionNetwork } from './network';
@@ -828,6 +829,7 @@ function TenantWorkspace({
                 tenant={tenant}
                 revision={missionRevision}
               />
+              <MoneyControls key={`money-${tenant}`} tenant={tenant} role={data.role} />
               <BackToSections />
             </div>
           )}

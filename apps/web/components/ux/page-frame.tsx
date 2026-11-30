@@ -12,6 +12,8 @@ export type PageFrameProps = {
   back?: { label: string; href: string };
   /** Status words above the title. The words carry the meaning; the tone only supports them. */
   chips?: { label: string; tone: ChipTone }[];
+  /** Customer account v18: a context line with a way back, as the Room has (owner, 29 Nov 2026). Above the title. */
+  context?: ReactNode;
   /** One short line under the title. Plain words; a link may sit inside it. */
   helper?: ReactNode;
   /** The one primary action of the view (cobalt). Never more than one. */
@@ -21,10 +23,15 @@ export type PageFrameProps = {
 };
 
 /** Back link and status chips: the header content that sits above the h1. */
-export function PageFrameAbove({ back, chips }: Pick<PageFrameProps, 'back' | 'chips'>) {
-  if (!back && !chips?.length) return null;
+export function PageFrameAbove({
+  back,
+  chips,
+  context,
+}: Pick<PageFrameProps, 'back' | 'chips' | 'context'>) {
+  if (!back && !chips?.length && !context) return null;
   return (
     <div className="ux-frame-above">
+      {context}
       {back ? (
         <a className="text-link ux-back" href={back.href}>
           {back.label}
@@ -62,7 +69,7 @@ export function pageFrameSlots(frame: PageFrameProps | undefined): {
 } {
   if (!frame) return { above: null, lead: null, tabs: null };
   return {
-    above: <PageFrameAbove back={frame.back} chips={frame.chips} />,
+    above: <PageFrameAbove back={frame.back} chips={frame.chips} context={frame.context} />,
     lead: <PageFrameLead helper={frame.helper} primary={frame.primary} />,
     tabs: frame.tabs ?? null,
   };

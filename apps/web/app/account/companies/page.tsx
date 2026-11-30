@@ -12,6 +12,7 @@ import { companyProfilesTitle } from '../../../lib/workspace-choice';
 import { CompanyPortfolio } from './company-portfolio';
 import { uxSwitchOn } from '../../../lib/ux-switches';
 import { CompaniesShared } from '../../../components/ux/journey-note';
+import { companiesHelper, companiesTitle } from '../frame-copy';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 export const metadata = {
@@ -42,13 +43,16 @@ export default async function Page() {
     );
   if (!session.data?.user) redirect(`/signin?next=${encodeURIComponent('/account/companies')}`);
   if (session.data.user.emailVerified !== true) redirect('/verify-email');
+  const v18 = uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18');
   return (
     <CustomerShell
       tab="companies"
       eyebrow="YOUR COMMERCIAL WORKSPACE"
-      title="Your approved companies"
+      title={v18 ? companiesTitle : 'Your approved companies'}
       frame={{
-        helper: customerOrganisationProfilesEnabled() ? (
+        helper: v18 ? (
+          companiesHelper
+        ) : customerOrganisationProfilesEnabled() ? (
           <Link className="text-link" prefetch={false} href="/account/profile">
             Manage your {companyProfilesTitle(customerOrganisationLinksEnabled()).toLowerCase()}
           </Link>

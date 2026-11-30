@@ -77,6 +77,9 @@ export type CustomerNavigationInput = {
 /** Where New Request goes: a person with a workspace goes to where requests are made, otherwise to the plan page. */
 export const newRequestHref = (hasWorkspace: boolean) =>
   hasWorkspace ? '/account?view=work#customer-workspaces' : '/plan';
+/** New Request in one window: with exactly one active workspace it opens that workspace's request page at once. */
+export const newRequestFor = (active: readonly { id: string }[]) =>
+  active.length === 1 ? `/account/request/${active[0]!.id}` : newRequestHref(active.length > 0);
 export const manageWorkspacesHref = '/account?view=work#customer-workspaces';
 
 /**
@@ -252,6 +255,48 @@ export function customerGroupLinks({
         ]
       : []),
   ];
+}
+
+/**
+ * Customer account v18 (canvas artboard 1): the Business group under the five destinations, My Businesses where the
+ * workspaces module is on and Plan and Invoices where customer billing is on. A group with no row is not drawn.
+ */
+export function customerBusinessLinks({
+  businesses,
+  billing,
+}: {
+  businesses: boolean;
+  billing: boolean;
+}): CustomerSideLink[] {
+  return [
+    ...(businesses
+      ? [
+          {
+            key: 'businesses',
+            label: 'My Businesses',
+            href: '/account/businesses',
+            icon: 'company',
+          },
+        ]
+      : []),
+    ...(billing
+      ? [{ key: 'billing', label: 'Plan and Invoices', href: '/account/billing', icon: 'document' }]
+      : []),
+  ];
+}
+
+/**
+ * Customer account v18: the sidebar row a path belongs to when it is not one of the five destinations' own pages. My
+ * Businesses and Plan and Invoices mark their own row; Organise, Participate, a programme room and Request assistance
+ * belong to Delegations.
+ */
+export function customerV18Here(pathname: string): string | null {
+  if (pathname === '/account/businesses' || pathname.startsWith('/account/businesses/'))
+    return 'businesses';
+  if (pathname === '/account/billing' || pathname.startsWith('/account/billing/')) return 'billing';
+  if (pathname === '/account/delegations' || pathname.startsWith('/account/delegations/'))
+    return 'delegations';
+  return null;
 }
 
 /** A programme room, /account/delegations/<workspace id>, and anything under it belongs to Programmes. */

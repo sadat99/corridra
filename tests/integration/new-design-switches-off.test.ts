@@ -42,6 +42,8 @@ vi.doMock(web.resolve('next/navigation'), () => ({
 vi.mock('../../packages/config/src/index.ts', () => ({
   readNeonAuthConfig: () => ({ NEON_AUTH_BASE_URL: 'https://auth.example' }),
 }));
+// My Businesses reads the business acted for through a server-only module; the off page never reaches that read.
+vi.mock('server-only', () => ({}));
 vi.mock('../../apps/web/lib/foundations', () => ({ foundations: () => ({}) }));
 vi.mock('../../apps/web/lib/neon-auth', () => ({
   neonAuth: () => ({ getSession: async () => ({ data: { user: { id: 'user-1' } } }) }),
@@ -133,12 +135,84 @@ describe('customer account v18 switch', () => {
     expect(() => hub()).toThrow('notFound');
     await expect(businesses()).rejects.toThrow('notFound');
     delete process.env.CORRIDRA_UX_ACCOUNT_V18;
-    expect(render(hub())).toContain('data-title="Delegations"');
+    // The canvas title (customer account v18 Delegations, gap spec 8.1) has its full stop.
+    expect(render(hub())).toContain('data-title="Delegations."');
+  });
+  it('Request assistance explains the three steps and says plainly that sending is not available yet', async () => {
+    const { default: assist } = await load('app/account/delegations/assist/page.tsx');
+    const html = render(assist());
+    // The frame title is the canvas sentence (customer account v18 Request assistance, gap spec 11.1).
+    expect(html).toContain('data-title="Ask Corridra to run a delegation."');
+    for (const step of ['You describe it', 'The team proposes', 'You accept'])
+      expect(html).toContain(step);
+    expect(html).toContain('is not available yet');
+    expect(html).not.toContain('<button');
+    const { default: hub } = await load('app/account/delegation-hub/page.tsx');
+    expect(render(hub())).toContain('href="/account/delegations/assist"');
+  });
+  it('the request page has the seven tabs of the canvas', () => {
+    const source = read('apps/web/app/account/rooms/[requestId]/room-view.tsx');
+    for (const word of ['Files', 'Messages', 'Details and changes', 'Suppliers'])
+      expect(source).toContain(`'${word}'`);
+  });
+  it('off, Request assistance does not exist; unset, it does', async () => {
+    const { default: assist } = await load('app/account/delegations/assist/page.tsx');
+    process.env.CORRIDRA_UX_ACCOUNT_V18 = 'false';
+    expect(() => assist()).toThrow('notFound');
+    delete process.env.CORRIDRA_UX_ACCOUNT_V18;
+    expect(render(assist())).toContain('data-title="Ask Corridra to run a delegation."');
+  });
+  it('off, the company page does not exist: a 404 before any session or read; unset, it is drawn', async () => {
+    const { default: detail } = await load('app/account/companies/[companyId]/page.tsx');
+    const params = Promise.resolve({ companyId: 'a'.repeat(64) });
+    process.env.CORRIDRA_UX_ACCOUNT_V18 = 'false';
+    await expect(detail({ params })).rejects.toThrow('notFound');
+    delete process.env.CORRIDRA_UX_ACCOUNT_V18;
+    // Unset, the switch no longer stops it: the page answers (here the module is off, so with its unavailable words).
+    expect(render(await detail({ params }))).toContain('Approved companies are unavailable.');
+  });
+  it('off, the request page has its earlier views, Compare Quotes and no Withdraw request', () => {
+    const view = read('apps/web/app/account/rooms/[requestId]/room-view.tsx');
+    expect(view).toContain("...(accountV18 ? (['files', 'messages', 'details'] as Lens[]) : [])");
+    expect(view).toContain("source && item === 'compare' && !accountV18");
+    expect(view).toContain("? 'Compare Quotes'");
+    // The v18 header carries Withdraw Request (an outlined pill button); the earlier header, drawn off, has none.
+    const earlier = view.slice(view.indexOf('<header className="room-head">'));
+    expect(view).toMatch(/<header className="room18-head">[\s\S]*?<RoomWithdraw [^>]*outlined/);
+    expect(earlier.slice(0, earlier.indexOf('</header>'))).not.toContain('RoomWithdraw');
+    expect(read('apps/web/app/account/rooms/[requestId]/page.tsx')).toContain(
+      "accountV18={uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18')}",
+    );
+    // The phone wrap of the extra views applies only where they are drawn.
+    expect(view).toContain("data-account={accountV18 ? 'v18' : undefined}");
+    const css = read('apps/web/app/account/rooms/[requestId]/room-frame.css');
+    expect(css).toContain(".room[data-room='request'][data-account='v18'] .room-lenses {");
+    expect(css).not.toMatch(/\.room\[data-room='request'\] \.room-lenses \{\s*flex-wrap: wrap/);
+  });
+  it('off, Home and Participate keep their earlier words', () => {
+    expect(read('apps/web/app/account/move/page.tsx')).toContain(
+      "accountV18={uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18')}",
+    );
+    // Join or continue (customer account v18, gap spec 10.1): the title, tab and helper are the earlier ones when off.
+    const participate = read('apps/web/app/account/delegations/page.tsx');
+    expect(participate).toContain("const v18 = uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18');");
+    expect(participate).toContain("title={v18 ? joinTitle : 'Delegation registrations'}");
+    expect(participate).toContain(': { helper: registrationsHelper() }');
+  });
+  it('off, New Request keeps its earlier address; unset, one workspace opens at once', () => {
+    const rail = read('apps/web/components/ux/customer-rail.tsx');
+    expect(rail).toContain(
+      'href={v18 ? newRequestFor(active) : newRequestHref(active.length > 0)}',
+    );
+    expect(rail).toContain('readCustomerAccountV18');
   });
   it('off, the company list keeps its earlier words and columns', () => {
     const source = read('apps/web/app/account/companies/company-portfolio.tsx');
     expect(source).toContain("${v18 ? '' : 'Your submitted information. '}");
-    expect(source).toContain('{v18 && <th scope="col">Fit</th>}');
+    // Fit and Evidence are no longer columns on v18 either (they became Role, Came from and How far checked, with Fit
+    // inside each report disclosure); off, the table is the earlier three columns.
+    expect(source).toContain('{shown.length > 0 && !v18 && (');
+    expect(source).toContain('const filterDrawn = v18 && anyCompanyRole(rows);');
     expect(read('apps/web/app/account/companies/page.tsx')).toContain(
       "v18={uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18')}",
     );
@@ -226,5 +300,17 @@ describe('start page switch', () => {
     expect(read('apps/web/components/account-access.tsx')).toContain(
       "href={uxSwitchOn('CORRIDRA_UX_START_V13') ? '/start' : '/plan'}",
     );
+  });
+});
+
+describe('request page withdrawal', () => {
+  it('offers Withdraw request only through the withdrawal command, with a reason of 10 to 500 characters', () => {
+    const source = read('apps/web/app/account/rooms/[requestId]/room-withdraw.tsx');
+    expect(source).toContain('/api/customer-request-withdrawals');
+    expect(source).toContain("action: 'withdraw'");
+    expect(source).toContain('if (!open) return null');
+    expect(source).toContain('minReason = 10');
+    expect(source).toContain('maxReason = 500');
+    expect(read('apps/web/app/account/rooms/[requestId]/room-view.tsx')).toContain('<RoomWithdraw');
   });
 });

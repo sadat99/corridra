@@ -13,8 +13,15 @@ import {
   type Invoice,
   type InvoicingOverview,
 } from './billing-client';
+import { InvoiceSummary, invoiceDocumentId } from './invoice-summary-v18';
 
-type Props = { subject: string; issuer: string; workspaceId: string };
+type Props = {
+  subject: string;
+  issuer: string;
+  workspaceId: string;
+  /** Customer account v18: a table of the invoices above the documents. Left out, the section is as it was. */
+  v18?: boolean;
+};
 
 export function InvoicesSection(props: Props) {
   return (
@@ -41,7 +48,7 @@ function StatusBadges({ i }: { i: Invoice }) {
   );
 }
 
-function ScopedInvoices({ subject, issuer, workspaceId }: Props) {
+function ScopedInvoices({ subject, issuer, workspaceId, v18 = false }: Props) {
   const id = useId();
   const [data, setData] = useState<InvoicingOverview | null>(null),
     [state, setState] = useState<'loading' | 'ready' | 'error' | 'denied' | 'off' | 'gone'>(
@@ -174,9 +181,10 @@ function ScopedInvoices({ subject, issuer, workspaceId }: Props) {
               </tbody>
             </table>
           </div>
+          {v18 && <InvoiceSummary invoices={data.invoices} kind="sample" />}
           <ul className="billing-rows">
             {data.invoices.map((i) => (
-              <li key={i.id}>
+              <li key={i.id} id={v18 ? invoiceDocumentId('sample', i.id) : undefined}>
                 <h3>
                   {i.number} · {i.planTitle}
                 </h3>

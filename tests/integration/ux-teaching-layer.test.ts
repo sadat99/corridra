@@ -390,10 +390,15 @@ describe('the stylesheets of the teaching layer', () => {
     const mounts = [
       'app/account/move/move-view.tsx',
       'app/account/move/journey-card.tsx',
+      // Customer account v18: Home's In progress rows and My Work's Requests rows draw the compact stage bar.
+      'app/account/move/move-v18.tsx',
+      'app/account/work-list-v18.tsx',
       'app/account/home-work.tsx',
       'app/account/rooms/[requestId]/room-view.tsx',
       'app/plan/intake.tsx',
       'app/account/delegations/programme-room.tsx',
+      // Customer account v18: the Programme Room's horizontal stage bar reads the request Room's row look.
+      'app/account/delegations/programme-stage-v18.tsx',
       'app/account/delegations/programme-room-styles.tsx',
       'app/operator/view-as/[role]/sample-screens.tsx',
       'app/about/page.tsx',

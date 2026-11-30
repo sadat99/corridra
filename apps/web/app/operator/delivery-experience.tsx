@@ -3,13 +3,7 @@ import { DateTimeField } from '../../components/ux/date-time-input';
 import { CustomerMissionDelivery } from './customer-mission-delivery';
 import { DecisionDisclosures } from './decision-disclosures';
 import { SpecificationRequests } from './specification-requests';
-import { StepUpReads } from '../../components/ux/step-up-reads';
 import { isStepUpResponse, sendWithStepUp, stepUpKeptMessage } from '../../lib/ux/step-up';
-import { CustomerServiceRequests } from './customer-service-requests';
-import { CustomerBilling } from './customer-billing';
-import { CustomerInvoicing } from './customer-invoicing';
-import { CustomerRealInvoicing } from './customer-real-invoicing';
-import { CustomerSimulatedPayments } from './customer-simulated-payments';
 import { OperatorWorkbench } from '../../components/operator-workbench';
 import { ReplyReview } from './reply-review';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -615,35 +609,6 @@ export function DeliveryExperience(props: Props) {
         )}
       {['owner', 'admin'].includes(props.role) && mission && (
         <CustomerMissionDelivery tenant={tenant} mission={mission} />
-      )}
-      {['owner', 'admin'].includes(props.role) && (
-        <section aria-label="Plans, invoices and payments" className="billing-hub">
-          <h3>Plans, invoices and payments</h3>
-          <nav aria-label="Jump to a billing section" className="billing-jump">
-            <a href="#billing-services">Services</a>
-            <a href="#billing-plans">Plans</a>
-            <a href="#billing-sample-invoices">Sample invoices</a>
-            <a href="#billing-invoices">Invoices</a>
-            <a href="#billing-payments">Payments</a>
-          </nav>
-          <StepUpReads what="plans, invoices and payments">
-            <div id="billing-services" tabIndex={-1}>
-              <CustomerServiceRequests tenant={tenant} />
-            </div>
-            <div id="billing-plans" tabIndex={-1}>
-              <CustomerBilling tenant={tenant} />
-            </div>
-            <div id="billing-sample-invoices" tabIndex={-1}>
-              <CustomerInvoicing tenant={tenant} />
-            </div>
-            <div id="billing-invoices" tabIndex={-1}>
-              <CustomerRealInvoicing tenant={tenant} />
-            </div>
-            <div id="billing-payments" tabIndex={-1}>
-              <CustomerSimulatedPayments tenant={tenant} />
-            </div>
-          </StepUpReads>
-        </section>
       )}
       <h3>Counterparty declarations awaiting review</h3>
       {data.responses.length ? (

@@ -236,6 +236,25 @@
       "notes": ""
     },
     {
+      "route": "/account/companies/[companyId]",
+      "file": "apps/web/app/account/companies/[companyId]/page.tsx",
+      "wave": "B",
+      "decisions": {
+        "L1": "not_assessed",
+        "L2": "not_assessed",
+        "L3": "not_assessed",
+        "L4": "n/a",
+        "L5": "n/a",
+        "L6": "n/a",
+        "L7": "n/a",
+        "L8": "n/a",
+        "L9": "n/a",
+        "L10": "not_assessed"
+      },
+      "evidence": [],
+      "notes": ""
+    },
+    {
       "route": "/account/delegation-hub",
       "file": "apps/web/app/account/delegation-hub/page.tsx",
       "wave": "B",
@@ -276,6 +295,25 @@
     {
       "route": "/account/delegations/[workspaceId]",
       "file": "apps/web/app/account/delegations/[workspaceId]/page.tsx",
+      "wave": "B",
+      "decisions": {
+        "L1": "not_assessed",
+        "L2": "not_assessed",
+        "L3": "not_assessed",
+        "L4": "n/a",
+        "L5": "n/a",
+        "L6": "n/a",
+        "L7": "n/a",
+        "L8": "n/a",
+        "L9": "n/a",
+        "L10": "not_assessed"
+      },
+      "evidence": [],
+      "notes": ""
+    },
+    {
+      "route": "/account/delegations/assist",
+      "file": "apps/web/app/account/delegations/assist/page.tsx",
       "wave": "B",
       "decisions": {
         "L1": "not_assessed",

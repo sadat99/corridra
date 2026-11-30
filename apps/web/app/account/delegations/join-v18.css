@@ -1,0 +1,180 @@
+/* Join or continue in customer account v18 (canvas artboard 14; owner, 29 Nov 2026: progress bars with their words, cards
+   in a three column grid). Tokens only. Three cards from 64rem of content width, one column below it; the apply card and
+   the registrations sit side by side from the same width. */
+.join18 {
+  container: join18 / inline-size;
+  display: grid;
+  gap: var(--space-6);
+  min-width: 0;
+}
+.join18-cards,
+.join18-lower {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  min-width: 0;
+}
+@container join18 (min-width: 64rem) {
+  .join18-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .join18-lower:has(> :nth-child(2)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.join18-card,
+.join18-continue {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  box-shadow: var(--shadow-1);
+}
+.join18-continue {
+  align-items: stretch;
+}
+.join18-h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: var(--leading-title);
+}
+.join18-card p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  line-height: var(--leading-reading);
+}
+.join18-now strong {
+  color: var(--ink);
+  font-weight: 600;
+  /* A long business name with no space in it breaks inside the card. */
+  overflow-wrap: anywhere;
+}
+.join18-card .text-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+/* The invitation card holds the existing code form and its preview, so its fields use the card's full width. */
+.join18-card form {
+  width: 100%;
+}
+.join18-card .operator-form {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.join18-card .primary-link,
+.join18-btn {
+  min-height: 44px;
+  border-radius: 999px;
+}
+
+/* The way in: six segments beside the words. The words are the meaning; the segments only draw them. */
+.join18-way {
+  display: grid;
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+}
+.join18-way p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+.join18-bar {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-1);
+  max-width: 20rem;
+}
+.join18-bar i {
+  height: var(--space-1);
+  border-radius: 999px;
+  background: var(--line);
+}
+.join18-bar i[data-state='done'] {
+  background: var(--action);
+}
+.join18-bar i[data-state='now'] {
+  background: var(--brand);
+}
+.join18-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.join18-meta .join18-due {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+.join18-facts {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--text-sm);
+}
+.join18-facts div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+}
+.join18-facts dt {
+  min-width: min(10rem, 100%);
+  color: var(--text-2);
+}
+.join18-facts dd {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.join18-note {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+/* The Continue card holds the existing registration list. The earlier look is scoped to the section's direct children
+   (participant-account.css), so the same sizes are given here for the list inside the card. */
+.join18-continue > h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: var(--leading-title);
+}
+.join18-continue > ul.ux-reg-list {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.join18-continue > ul.ux-reg-list > li + li {
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--line);
+}
+.join18-continue > ul.ux-reg-list > li > h3 {
+  margin-block: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: var(--leading-title);
+  overflow-wrap: anywhere;
+}
+.join18-continue > ul.ux-reg-list > li > :is(details, .operator-form) {
+  margin-block-start: var(--space-3);
+}
+@media (max-width: 47.99rem) {
+  .join18-continue :is(button.text-link, button.primary-link, summary) {
+    min-height: 44px;
+  }
+}
