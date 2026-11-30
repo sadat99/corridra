@@ -223,13 +223,17 @@ function ScopedAccount(
       </button>
     </div>
   );
+  const v18 = props.v18;
+  // The apply card does its own read, so it is drawn whatever state the registrations are in (it was always on this page).
   if (!view.visible)
     return (
-      <p role="status">
-        Your programme details are hidden. Access will be checked when you return.
-      </p>
+      <>
+        <p role="status">
+          Your programme details are hidden. Access will be checked when you return.
+        </p>
+        {v18?.apply ? <div className="join18-lower">{v18.apply}</div> : null}
+      </>
     );
-  const v18 = props.v18;
   const previewWords = v18
     ? realCustomerInput()
       ? 'Find the Programme'
@@ -605,20 +609,22 @@ function ScopedAccount(
       ) : (
         statusLines
       )}
+      {v18 && (v18.apply || (view.status === 'ready' && view.data)) ? (
+        <div className="join18-lower">
+          {v18.apply}
+          {view.status === 'ready' && view.data ? (
+            <section className="join18-continue" aria-label="Continue">
+              {listBody}
+            </section>
+          ) : null}
+        </div>
+      ) : null}
       {view.status === 'ready' &&
         view.data &&
         (v18 ? (
-          <>
-            <div className="join18-lower">
-              {v18.apply}
-              <section className="join18-continue" aria-label="Continue">
-                {listBody}
-              </section>
-            </div>
-            {view.data.registrations.some((r) => r.status === 'REGISTERED') && (
-              <StartRequestCard href={v18.startRequestHref} />
-            )}
-          </>
+          view.data.registrations.some((r) => r.status === 'REGISTERED') && (
+            <StartRequestCard href={v18.startRequestHref} />
+          )
         ) : (
           <>
             {listBody}

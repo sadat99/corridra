@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { expectNoForbidden, findForbidden } from './support/forbidden-words';
 
 // Customer account v18 Delegations (gap spec 8, 10 and 11; canvas artboards 6, 14, 8 and 15; owner, 29 Nov 2026, relayed
@@ -55,21 +55,26 @@ vi.mock('../../apps/web/components/customer-shell', () => ({
 }));
 const participant = vi.hoisted(() => ({
   registrations: [] as Record<string, unknown>[],
+  status: 'ready' as 'loading' | 'ready' | 'denied' | 'unavailable' | 'failed',
+  visible: true,
 }));
 vi.mock('../../apps/web/app/account/delegations/participant-client', () => ({
   useParticipantView: () => ({
-    status: 'ready',
-    visible: true,
+    status: participant.status,
+    visible: participant.visible,
     busy: false,
     pending: null,
     notice: '',
     result: null,
-    data: {
-      registrations: participant.registrations,
-      invitations: [],
-      nextRegistrationAfter: null,
-      nextInvitationAfter: null,
-    },
+    data:
+      participant.status === 'ready'
+        ? {
+            registrations: participant.registrations,
+            invitations: [],
+            nextRegistrationAfter: null,
+            nextInvitationAfter: null,
+          }
+        : null,
     load: () => {},
     send: () => {},
     deny: () => {},
@@ -446,6 +451,76 @@ describe('Join or continue, on', () => {
     expectNoForbidden(html, ['Step ', 'No account is needed'], seen);
     expectNoForbidden(html, ['not signed in'], seenAnyCase);
     expect(html).not.toMatch(/ — | – /);
+  });
+
+  describe('the apply card (review fix F4: it does its own read, so it is drawn in every state of the registrations)', () => {
+    const withApply = {
+      ...props,
+      v18: {
+        acting: null,
+        startRequestHref: '/plan',
+        apply: createElement('div', { 'data-apply': 'card' }, 'Apply card'),
+      },
+    };
+    const { status, visible } = participant;
+    afterEach(() => {
+      participant.status = status;
+      participant.visible = visible;
+      participant.registrations = [];
+    });
+    const registered = {
+      id: regId,
+      programmeId: '33333333-3333-4333-8333-333333333333',
+      status: 'REGISTERED',
+      name: 'Dhaka buyers programme',
+      displayLabel: 'Rahim Textiles',
+      consentedAt: '2026-11-05T09:00:00Z',
+    };
+    it.each([
+      ['loading', []],
+      ['failed', []],
+      ['unavailable', []],
+      ['denied', []],
+      ['ready', []],
+      ['ready', [registered]],
+    ] as const)(
+      'state %s with %j registrations: the apply card is present',
+      async (state, rows) => {
+        const { ParticipantAccount } = await load(
+          'app/account/delegations/participant-account.tsx',
+        );
+        participant.status = state;
+        participant.registrations = [...rows];
+        const html = render(ParticipantAccount, withApply);
+        expect(html).toContain('data-apply="card"');
+        expect(html).toContain('Apply card');
+        // Only a ready read draws the Continue list.
+        expect(html.includes('aria-label="Continue"')).toBe(state === 'ready');
+      },
+    );
+    it('is still present when the programme details are hidden, and draws nothing of the list', async () => {
+      const { ParticipantAccount } = await load('app/account/delegations/participant-account.tsx');
+      participant.visible = false;
+      const html = render(ParticipantAccount, withApply);
+      expect(html).toContain('Your programme details are hidden.');
+      expect(html).toContain('data-apply="card"');
+      expect(html).not.toContain('aria-label="Continue"');
+    });
+    it('mutant: with no apply card handed in, none is drawn (the check can fail)', async () => {
+      const { ParticipantAccount } = await load('app/account/delegations/participant-account.tsx');
+      participant.status = 'failed';
+      const html = render(ParticipantAccount, onProps);
+      expect(html).not.toContain('data-apply="card"');
+      expect(html).not.toContain('join18-lower');
+    });
+    it('off: the earlier page draws no join18 markup in any state', async () => {
+      const { ParticipantAccount } = await load('app/account/delegations/participant-account.tsx');
+      for (const state of ['loading', 'failed', 'ready'] as const) {
+        participant.status = state;
+        const html = render(ParticipantAccount, { subject: 's', issuer: 'i', framed: true });
+        expect(html).not.toContain('join18');
+      }
+    });
   });
 
   it('draws no Acting for card when the person has no business to change', async () => {
