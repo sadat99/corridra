@@ -141,7 +141,7 @@ section[aria-label='Your approved company portfolio'] > label.field {
 .ux-co-table-v18 .ux-co-name {
   display: inline-flex;
   align-items: center;
+  min-width: 44px;
   min-height: 44px;
   padding-block: 0;
-  overflow-wrap: anywhere;
 }

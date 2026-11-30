@@ -162,7 +162,7 @@ describe('the v18 table', () => {
       expect(html.split(`href="/account/companies/${row.id}"`)).toHaveLength(2);
     }
     expect(source('app/account/companies/company-table.css')).toMatch(
-      /\.ux-co-table-v18 \.ux-co-name \{\s*display: inline-flex;\s*align-items: center;\s*min-height: 44px;/,
+      /\.ux-co-table-v18 \.ux-co-name \{\s*display: inline-flex;\s*align-items: center;\s*min-width: 44px;\s*min-height: 44px;/,
     );
   });
 

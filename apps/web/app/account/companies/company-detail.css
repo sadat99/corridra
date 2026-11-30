@@ -56,6 +56,12 @@
 .co18-fact > dd p {
   margin: 0 0 var(--space-1);
 }
+/* The report disclosures are the list's own; here each one opens from a 44 px target. */
+.co18-fact > dd summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
 .co18-sources {
   display: grid;
   gap: var(--space-1);
