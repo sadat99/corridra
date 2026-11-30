@@ -44,3 +44,8 @@
     margin-block-end: calc(var(--space-3) * -1);
   }
 }
+/* Requests and Results hold the tab row in their account group, which has its own top padding; Meetings does not. The row is
+   the first thing in the group, so the group gives up that padding and the row lands at the same height on all three tabs. */
+.ux-customer .ux-account-groups:has(> .ux-my-work-tabs:first-child) {
+  padding-block-start: 0;
+}

@@ -75,3 +75,21 @@ test('the Coming soon capsule on My Businesses is a small capsule beside its wor
   const title = (await page.locator('.biz18-soon .ux-row-title').boundingBox())!;
   if (row.width > 800) expect(Math.abs(box.y - title.y)).toBeLessThan(title.height + 8);
 });
+
+test('the My Work tab row sits the same distance under the helper line on Requests, Meetings and Results', async ({
+  page,
+}) => {
+  const gaps: number[] = [];
+  for (const path of ['/account?view=work', '/account/meetings', '/account?view=results']) {
+    await page.goto(path);
+    await expect(page.locator('.ux-my-work-tabs')).toBeVisible();
+    gaps.push(
+      await page.evaluate(() => {
+        const helper = document.querySelector('.ux-frame-helper')!.getBoundingClientRect();
+        const tabs = document.querySelector('.ux-my-work-tabs')!.getBoundingClientRect();
+        return Math.round(tabs.top - helper.bottom);
+      }),
+    );
+  }
+  expect(new Set(gaps), `gaps ${gaps.join(', ')}`).toHaveProperty('size', 1);
+});

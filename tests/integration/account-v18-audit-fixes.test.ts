@@ -71,4 +71,10 @@ describe('the Coming soon capsule, the My Work tab row and the assistance cards'
       'className="ux-rows guide-area biz18-soon"',
     );
   });
+
+  it('the account group gives up its top padding only when the My Work tab row is its first child', () => {
+    expect(css('components/ux/my-work-tabs.css')).toMatch(
+      /\.ux-customer \.ux-account-groups:has\(> \.ux-my-work-tabs:first-child\) \{\s*padding-block-start: 0;/,
+    );
+  });
 });
