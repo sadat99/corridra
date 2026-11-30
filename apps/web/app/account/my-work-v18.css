@@ -121,7 +121,9 @@
   min-height: 44px;
   padding-block: var(--space-2);
   border-radius: 999px;
-  white-space: nowrap;
+  /* The label wraps and centres, so it stays inside the card at a large text size. */
+  white-space: normal;
+  text-align: center;
 }
 @media (max-width: 40rem) {
   .work18-continue li {
@@ -150,12 +152,10 @@
 }
 .work18-row {
   position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas:
-    'words words'
-    'bar bar'
-    'pill date';
+  /* Below 48rem of content: the words and the bar take a line each, then the status and the date share the next and wrap
+     apart when a large text size leaves no room for both (a grid would give the date all it asked for and the status none). */
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3) var(--space-4);
   padding: var(--space-4);
@@ -173,6 +173,7 @@
 .work18-words {
   grid-area: words;
   display: grid;
+  flex: 1 1 100%;
   gap: var(--space-2);
   min-width: 0;
 }
@@ -211,6 +212,7 @@
 }
 .work18-bar {
   grid-area: bar;
+  flex: 1 1 100%;
   min-width: 0;
 }
 .work18-bar .mr-stage-wrap {
@@ -226,13 +228,14 @@
 .work18-date {
   grid-area: date;
   margin: 0;
+  margin-inline-start: auto;
   color: var(--text-2);
   font-size: var(--text-sm);
   text-align: end;
-  white-space: nowrap;
 }
 @container work18 (min-width: 48rem) {
   .work18-row {
+    display: grid;
     grid-template-columns: minmax(0, 1fr) 9.5rem 10rem 6rem;
     grid-template-areas: 'words bar pill date';
     padding-inline: var(--space-6);
@@ -246,6 +249,7 @@
 /* A meeting row: its time and place sit in the second column, the status capsule in the third. */
 .work18-when {
   grid-area: bar;
+  flex: 1 1 100%;
   margin: 0;
   display: grid;
   gap: var(--space-1);
