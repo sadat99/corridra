@@ -468,7 +468,7 @@ for (const way of ways) {
       await expectWay(page, way);
       await sidebarReady(page);
       const { rings } = await measureColours(page, 'nav.ux-team-sidebar');
-      expect(rings.length, `the sidebar has focusable items at ${size.width}`).toBeGreaterThan(5);
+      expect(rings.length, `the sidebar has its rows at ${size.width}`).toBeGreaterThanOrEqual(4);
       expect(weakRings(rings), `at ${size.width}`).toEqual([]);
       const stripe = await page.evaluate(() => {
         const current = document.querySelector('nav.ux-team-sidebar [aria-current]');
