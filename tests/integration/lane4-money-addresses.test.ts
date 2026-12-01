@@ -67,7 +67,7 @@ describe('the billing addresses follow the hub to Money', () => {
   });
   it('the hub sits in one fold that is closed by default, with every block mounted inside it', () => {
     const hub = read('apps/web/app/operator/money-controls.tsx');
-    expect(hub).toContain('<details className="money-billing-fold">');
+    expect(hub).toContain('<details id="money-billing" className="money-billing-fold">');
     expect(hub).not.toMatch(/<details[^>]*\bopen\b/);
     const inside = hub.slice(hub.indexOf('<details'), hub.indexOf('</details>'));
     expect(inside).toContain('<h3>Plans, Invoices and Payments</h3>');
