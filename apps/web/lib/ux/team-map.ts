@@ -90,15 +90,16 @@ export function teamAccountLinks(
     : places;
 }
 
-// The staff map of Operator OS Option D (docs/revamp/specs/operator-os-option-d/IMPLEMENTATION.md section 3): five
-// destinations (Today, Commercial Work, Delegations, Network, Business) and an All Tools index at the foot. Every
-// row is one link; there is no second level. The same seventeen places keep their address and the role gate each
-// one had: a place that is not a row of its own is a segment of the row that holds it (the page draws the segments
-// under its title) and is listed in All Tools. The Authenticator stays in the account menu. Navigation never grants
-// access: a place is listed only for a role that may open it, and the server still decides.
-export type MenuGroupKey =
-  'today' | 'commercial' | 'delegations' | 'network' | 'business' | 'tools';
-export type MenuItemKey =
+// The staff map of operator v3 (owner pack operator-v3, OV3-01 to OV3-04): five rows (Today, Commercial
+// Work, Delegations, Network and Business) and nothing else in the menu: no group heading, no foot row. Each row holds
+// the pages it leads to. A page is a link of a family row under the page title (Missions, Meetings and Inbox; Companies,
+// Supply and Helpers) or a row of the Business landing (Money, Reports, Routes and Settings, Team and Access, System
+// Status and All Tools). The same seventeen places keep their address and the role gate each one had; a place that is
+// not a page of its own is a segment of the page that holds it (the page draws the segments under its title) and is
+// listed in All Tools. The Authenticator stays in the account menu. Navigation never grants access: a row, a page or a
+// place is listed only for a role that may open it, and the server still decides.
+export type MenuKey = 'today' | 'commercial' | 'delegations' | 'network' | 'business';
+export type MenuPageKey =
   | 'today'
   | 'missions'
   | 'meetings'
@@ -113,35 +114,47 @@ export type MenuItemKey =
   | 'team'
   | 'status'
   | 'allTools';
-export type MenuItem = {
-  key: MenuItemKey;
+export type MenuPage = {
+  key: MenuPageKey;
   label: string;
   icon: string;
-  /** The places reached through this item, in order. The first one the role may open is where the item leads. */
+  /** The places reached through this page, in order. The first one the role may open is where the page leads. */
   places: readonly TeamPlace[];
   /**
-   * An item that is not one of the seventeen places: the Inbox page, the Delegations pages (Programmes), the Supply
+   * A page that is not one of the seventeen places: the Inbox page, the Delegations pages (Programmes), the Supply
    * Sources pages and the All Tools index.
    */
   special?: 'inbox' | 'supply' | 'programmes' | 'allTools';
   /** Shown to owner and admin only, whatever the places inside it allow another role. */
   adminOnly?: true;
 };
-/** `label` is empty for Today and the foot: a heading "Today" over a row "Today" would be read twice. */
-export type MenuGroup = { key: MenuGroupKey; label: string; items: readonly MenuItem[] };
+/** A row of the menu. Its icon is drawn beside the name; the pages are what the role may open under it. */
+export type MenuEntry = {
+  key: MenuKey;
+  label: string;
+  icon: string;
+  pages: readonly MenuPage[];
+};
 
-export const staffMap: readonly MenuGroup[] = [
+export const staffMap: readonly MenuEntry[] = [
   {
     key: 'today',
-    label: '',
-    items: [
-      { key: 'today', label: 'Today', icon: 'home', places: [{ id: 'home', label: 'Today' }] },
+    label: 'Today',
+    icon: 'home',
+    pages: [
+      {
+        key: 'today',
+        label: 'Today',
+        icon: 'home',
+        places: [{ id: 'home', label: 'Today' }],
+      },
     ],
   },
   {
     key: 'commercial',
     label: 'Commercial Work',
-    items: [
+    icon: 'mission',
+    pages: [
       {
         key: 'missions',
         label: 'Missions',
@@ -160,14 +173,16 @@ export const staffMap: readonly MenuGroup[] = [
   {
     key: 'delegations',
     label: 'Delegations',
-    items: [
+    icon: 'trip',
+    pages: [
       { key: 'programmes', label: 'Programmes', icon: 'trip', places: [], special: 'programmes' },
     ],
   },
   {
     key: 'network',
     label: 'Network',
-    items: [
+    icon: 'network',
+    pages: [
       {
         key: 'companies',
         label: 'Companies',
@@ -190,7 +205,8 @@ export const staffMap: readonly MenuGroup[] = [
   {
     key: 'business',
     label: 'Business',
-    items: [
+    icon: 'work',
+    pages: [
       {
         key: 'money',
         label: 'Money',
@@ -205,11 +221,11 @@ export const staffMap: readonly MenuGroup[] = [
       },
       {
         key: 'settings',
-        label: 'Routes & Settings',
+        label: 'Routes and Settings',
         icon: 'settings',
         adminOnly: true,
         places: [
-          { id: 'workspace-settings', label: 'Routes & Settings' },
+          { id: 'workspace-settings', label: 'Routes and Settings' },
           { id: 'workspace-ai', label: 'Assistance' },
           { id: 'ops-center', label: 'Control Center' },
           { id: 'owner', label: 'Owner Controls' },
@@ -217,11 +233,11 @@ export const staffMap: readonly MenuGroup[] = [
       },
       {
         key: 'team',
-        label: 'Team & Access',
+        label: 'Team and Access',
         icon: 'people',
         adminOnly: true,
         places: [
-          { id: 'workspace-controls', label: 'Team & Access' },
+          { id: 'workspace-controls', label: 'Team and Access' },
           { id: 'workspace-audit', label: 'Audit' },
         ],
       },
@@ -236,12 +252,8 @@ export const staffMap: readonly MenuGroup[] = [
           { id: 'ops-gates', label: 'Readiness' },
         ],
       },
+      { key: 'allTools', label: 'All Tools', icon: 'grid', places: [], special: 'allTools' },
     ],
-  },
-  {
-    key: 'tools',
-    label: '',
-    items: [{ key: 'allTools', label: 'All Tools', icon: 'grid', places: [], special: 'allTools' }],
   },
 ];
 
@@ -268,6 +280,7 @@ const inboxFragments = [...inboxElementAddresses, ...inboxTabs] as const;
 export const supplyPath = '/operator/supply';
 export const allToolsPath = '/operator/all-tools';
 export const delegationsPath = '/operator/delegations';
+export const businessPath = '/operator/business';
 
 /**
  * The Settings tab that led the queues before the Inbox had its own page (unit D18): problem reports where that tab
@@ -277,33 +290,38 @@ export function inboxLeadTab(options: MenuOptions = {}): (typeof inboxTabs)[numb
   return options.problemReports ? 'settings-reports' : 'settings-erasure';
 }
 
-/** The places of an item the role may open, in order: its segments. Empty for the special rows. */
-export function menuPlacesFor(item: MenuItem, role: string | null): TeamPlace[] {
-  return item.places.filter((place) => placeAllowedStrict(place.id, role));
+/** The places of a page the role may open, in order: its segments. Empty for the special pages. */
+export function menuPlacesFor(page: MenuPage, role: string | null): TeamPlace[] {
+  return page.places.filter((place) => placeAllowedStrict(place.id, role));
 }
 
-function menuItemShown(item: MenuItem, role: string | null, options: MenuOptions): boolean {
+function menuPageShown(page: MenuPage, role: string | null, options: MenuOptions): boolean {
   const admin = role === 'owner' || role === 'admin';
-  if (item.special === 'allTools') return true;
+  if (page.special === 'allTools') return true;
   // Inbox: the same rule as the queues (canTriage in lib/problem-report-queue.ts; a test holds them equal).
-  if (item.special === 'inbox') return canOpenInbox(role);
+  if (page.special === 'inbox') return canOpenInbox(role);
   // Programmes: shown as before, to owner and admin while the applications list is offered (Guardian G78, option B).
   // It opens the Delegations overview, whose Applications view links to that list.
-  if (item.special === 'programmes') return admin && !!options.programmeApplications;
+  if (page.special === 'programmes') return admin && !!options.programmeApplications;
   // Supply: the page exists only while its switch is on; a signed-in member of the workspace may open it.
-  if (item.special === 'supply') return !!options.supply && role !== null;
-  if (item.adminOnly && !admin) return false;
-  return menuPlacesFor(item, role).length > 0;
+  if (page.special === 'supply') return !!options.supply && role !== null;
+  if (page.adminOnly && !admin) return false;
+  return menuPlacesFor(page, role).length > 0;
 }
 
-/** The groups a role sees, each with the items it may open. A group with no item is not drawn. */
-export function menuGroupsFor(role: string | null, options: MenuOptions = {}): MenuGroup[] {
+/** The pages of a row that a role may open, in order. */
+export function menuPagesFor(entry: MenuEntry, role: string | null, options: MenuOptions = {}) {
+  return entry.pages.filter((page) => menuPageShown(page, role, options));
+}
+
+/**
+ * The rows a role sees, each with the pages it may open. A row with no page is not drawn: it is shown only where the
+ * role may open something in it. Today and Business always have a page (Today, All Tools).
+ */
+export function menuEntriesFor(role: string | null, options: MenuOptions = {}): MenuEntry[] {
   return staffMap
-    .map((group) => ({
-      ...group,
-      items: group.items.filter((item) => menuItemShown(item, role, options)),
-    }))
-    .filter((group) => group.items.length > 0);
+    .map((entry) => ({ ...entry, pages: menuPagesFor(entry, role, options) }))
+    .filter((entry) => entry.pages.length > 0);
 }
 
 /** The address with the Settings sub-tab chosen (?tab=, kept before any # part), so a fresh visit lands on that tab. */
@@ -313,93 +331,250 @@ function withSettingsTab(href: string, tab: string): string {
   return hash === undefined ? joined : joined + '#' + hash;
 }
 
-/** Where a menu item leads for a role: the address every earlier link to that place already used. */
-export function menuItemHref(
-  item: MenuItem,
+/** Where a page leads for a role: the address every earlier link to that place already used. */
+export function menuPageHref(
+  page: MenuPage,
   role: string | null,
   urls: boolean,
   workspace = '',
   options: MenuOptions = {},
 ): string {
   const inboxPage = options.inboxPage !== false;
-  if (item.special === 'inbox')
+  if (page.special === 'inbox')
     return inboxPage
       ? inboxHref(workspace)
       : withSettingsTab(placeHref('workspace-settings', urls, workspace), inboxLeadTab(options));
   // Without the Inbox page the Delegations overview has no Applications link, so the row keeps the Settings tab
   // that holds the list.
-  if (item.special === 'programmes')
+  if (page.special === 'programmes')
     return inboxPage
       ? delegationsPath + workspaceQuery(workspace)
       : withSettingsTab(placeHref('workspace-settings', urls, workspace), 'settings-applications');
-  if (item.special === 'supply') return supplyPath + workspaceQuery(workspace);
-  if (item.special === 'allTools') return allToolsPath + workspaceQuery(workspace);
-  const lead = menuPlacesFor(item, role)[0] ?? item.places[0]!;
+  if (page.special === 'supply') return supplyPath + workspaceQuery(workspace);
+  if (page.special === 'allTools') return allToolsPath + workspaceQuery(workspace);
+  const lead = menuPlacesFor(page, role)[0] ?? page.places[0]!;
   return placeHref(lead.id, urls, workspace);
 }
 
 /**
- * The menu item that is lit for an address. `place` is the section in view (`currentTeamSection`), with the workspace
- * home as `home`. Supply pages light Supply; the Delegations overview and its programme pages light Programmes; the
- * Inbox page lights Inbox, except on its applications tab (or the old applications address) which lights Programmes
- * as before; the Invoice Issuer lights Money; All Tools lights only on its
- * own page; the Authenticator and Problem Reports light nothing. A place inside a row (Control Center, Owner
- * Controls, Audit, Health and the rest) lights the row that holds it, for a role that sees the row.
+ * Where a row leads for a role: Business opens its landing list, every other row opens the first page the role may
+ * open in it (Today, Missions, the Delegations overview, Companies).
  */
-export function menuItemForAddress(
+export function menuEntryHref(
+  entry: MenuEntry,
+  role: string | null,
+  urls: boolean,
+  workspace = '',
+  options: MenuOptions = {},
+): string {
+  if (entry.key === 'business') return businessPath + workspaceQuery(workspace);
+  const lead = menuPagesFor(entry, role, options)[0] ?? entry.pages[0]!;
+  return menuPageHref(lead, role, urls, workspace, options);
+}
+
+/** The row and page that an address belongs to. `page` is null on the Business landing and the Invoice Issuer. */
+export type MenuLocation = { entry: MenuEntry; page: MenuPage | null };
+
+/**
+ * The row (and page) that is lit for an address. `place` is the section in view (`currentTeamSection`), with the
+ * workspace home as `home`. Commercial Work lights on Missions, a mission room, Meetings and the Inbox page (also on
+ * its applications tab and for the old queue addresses); Network on Companies and its Sources and Evidence pages,
+ * Supply pages and Helpers; Delegations on the overview and its programme pages; Business on its landing, every page
+ * under it (Money, Reports, Routes and Settings, Team and Access, System Status, All Tools, the Invoice Issuer and the
+ * owner page). The Authenticator and Problem Reports light nothing. A place inside a page lights the row that holds it,
+ * for a role that sees the page.
+ */
+export function menuLocationForAddress(
   address: { place: TeamPlaceId; pathname: string; search?: string; hash?: string },
   role: string | null,
   options: MenuOptions = {},
-): MenuItemKey | 'none' {
-  const groups = menuGroupsFor(role, options);
-  const has = (key: MenuItemKey) =>
-    groups.some((group) => group.items.some((item) => item.key === key));
+): MenuLocation | null {
+  const entries = menuEntriesFor(role, options);
+  const pageNamed = (key: MenuPageKey): MenuLocation | null => {
+    for (const entry of entries) {
+      const page = entry.pages.find((candidate) => candidate.key === key);
+      if (page) return { entry, page };
+    }
+    return null;
+  };
+  const business = entries.find((entry) => entry.key === 'business') ?? null;
   const first = /^\/operator\/([^/?#]+)/.exec(address.pathname)?.[1] ?? '';
   const tab = new URLSearchParams(address.search ?? '').get('tab') ?? '';
   const fragment = (address.hash ?? '').replace(/^#/, '');
-  const applications =
-    fragment === 'programme-application-queue' ||
-    fragment === 'settings-applications' ||
-    tab === 'applications' ||
-    tab === 'settings-applications';
-  if (first === 'all-tools') return 'allTools';
-  if (first === 'supply') return has('supply') ? 'supply' : 'none';
-  if (first === 'delegations') return has('programmes') ? 'programmes' : 'none';
-  if (first === 'invoice-issuer') return has('money') ? 'money' : 'none';
-  if (first === 'problem-reports') return 'none';
-  if (first === 'inbox') {
-    if (applications && has('programmes')) return 'programmes';
-    return has('inbox') ? 'inbox' : 'none';
-  }
-  if (has('inbox')) {
+  if (first === 'business' || first === 'invoice-issuer')
+    return business && { entry: business, page: null };
+  if (first === 'all-tools') return pageNamed('allTools');
+  if (first === 'supply') return pageNamed('supply');
+  if (first === 'delegations') return pageNamed('programmes');
+  if (first === 'problem-reports') return null;
+  if (first === 'inbox') return pageNamed('inbox');
+  if (pageNamed('inbox')) {
     const inSettings = address.place === 'workspace-settings';
     const old =
       (inboxFragments as readonly string[]).includes(fragment) ||
       (inSettings && (inboxTabs as readonly string[]).includes(tab));
-    if (old) return applications && has('programmes') ? 'programmes' : 'inbox';
+    if (old) return pageNamed('inbox');
   }
-  for (const group of groups)
-    for (const item of group.items)
-      if (item.places.some((place) => place.id === address.place)) return item.key;
-  return 'none';
+  for (const entry of entries)
+    for (const page of entry.pages)
+      if (page.places.some((place) => place.id === address.place)) return { entry, page };
+  return null;
 }
 
-/**
- * Whether the address in view is the row's own page, not a segment, another queue tab or a page inside it. Only then
- * is the row (or the breadcrumb) "page"; otherwise it is the parent of what is open.
- */
-export function menuItemIsOwnPage(
-  item: MenuItem,
+/** The row that is lit for an address, or 'none'. */
+export function menuEntryForAddress(
+  address: { place: TeamPlaceId; pathname: string; search?: string; hash?: string },
+  role: string | null,
+  options: MenuOptions = {},
+): MenuKey | 'none' {
+  return menuLocationForAddress(address, role, options)?.entry.key ?? 'none';
+}
+
+/** Whether the page is the one open: not a segment of it, another queue tab or a page inside it. */
+function menuPageIsOwnPage(
+  page: MenuPage,
   role: string | null,
   place: TeamPlaceId,
   pathname: string,
 ): boolean {
-  if (item.special === 'supply') return pathname === supplyPath;
-  if (item.special === 'allTools') return pathname === allToolsPath;
-  if (item.special === 'inbox') return pathname === inboxPath;
-  // The overview is the row's own page; the Inbox applications tab stays "page" as before.
-  if (item.special === 'programmes') return pathname === delegationsPath || pathname === inboxPath;
-  return menuPlacesFor(item, role)[0]?.id === place && !/^\/operator\/[^/]+\/[^/]+/.test(pathname);
+  if (page.special === 'supply') return pathname === supplyPath;
+  if (page.special === 'allTools') return pathname === allToolsPath;
+  if (page.special === 'inbox') return pathname === inboxPath;
+  if (page.special === 'programmes') return pathname === delegationsPath;
+  return menuPlacesFor(page, role)[0]?.id === place && !/^\/operator\/[^/]+\/[^/]+/.test(pathname);
+}
+
+/**
+ * Whether the address in view is the row's own target: the page the row opens, not another page of the row or one
+ * inside it. Only then is the row "page"; otherwise it is the parent of what is open ("true").
+ */
+export function menuEntryIsOwnPage(
+  entry: MenuEntry,
+  role: string | null,
+  place: TeamPlaceId,
+  pathname: string,
+  options: MenuOptions = {},
+): boolean {
+  if (entry.key === 'business') return pathname === businessPath;
+  const lead = menuPagesFor(entry, role, options)[0];
+  return !!lead && menuPageIsOwnPage(lead, role, place, pathname);
+}
+
+/**
+ * The words of the header breadcrumb for an address: the row, then the page under it ("Commercial Work / Missions",
+ * "Business / Money"), or the row alone where the row is the page (Today, Delegations, Business). `own` is true when the
+ * page named last is the one open, not a page inside it. Null where no row holds the address.
+ */
+export function teamBreadcrumbFor(
+  address: { place: TeamPlaceId; pathname: string; search?: string; hash?: string },
+  role: string | null,
+  options: MenuOptions = {},
+): { parts: string[]; own: boolean } | null {
+  const where = menuLocationForAddress(address, role, options);
+  if (!where) return null;
+  const parts: string[] = [where.entry.label];
+  const first = /^\/operator\/([^/?#]+)/.exec(address.pathname)?.[1] ?? '';
+  const deeper = /^\/operator\/[^/]+\/[^/]+/.test(address.pathname);
+  if (first === 'invoice-issuer') return { parts: [...parts, 'Invoice Issuer'], own: !deeper };
+  if (first === 'business') return { parts, own: true };
+  if (first === 'delegations')
+    return deeper ? { parts: [...parts, 'Programme'], own: true } : { parts, own: true };
+  if (!where.page) return { parts, own: true };
+  if (where.page.label !== where.entry.label) parts.push(where.page.label);
+  return { parts, own: menuPageIsOwnPage(where.page, role, address.place, address.pathname) };
+}
+
+/** One link of a family row. `current` is "page" on the page open and "true" on the page that holds a deeper one open. */
+export type FamilyTab = {
+  id: string;
+  label: string;
+  href: string;
+  current: 'page' | 'true' | undefined;
+};
+
+/** The two rows whose pages are drawn as a row of links under the page title. */
+const familyKeys: readonly MenuKey[] = ['commercial', 'network'];
+
+function pageHoldsPlace(page: MenuPage, place: string): boolean {
+  if (page.special === 'inbox') return place === 'inbox';
+  if (page.special === 'supply') return place === 'supply';
+  return page.places.some((entry) => entry.id === place);
+}
+
+/**
+ * The family row of a page (OV3-03): the pages of its row that the role may open, as links under the page title
+ * ("Commercial Work pages": Missions, Meetings, Inbox; "Network pages": Companies, Supply, Helpers). Nothing for a place
+ * outside those two rows, and nothing when fewer than two pages remain (one link to the page itself says nothing). The
+ * page in view is "page" on its own page and "true" on a page inside it (Sources and Evidence are inside Companies).
+ */
+export function menuFamilyFor(
+  place: string,
+  role: string | null,
+  options: MenuOptions & { urls?: boolean; workspace?: string } = {},
+): { label: string; segments: FamilyTab[] } {
+  const none = { label: '', segments: [] };
+  const entry = staffMap.find(
+    (candidate) =>
+      familyKeys.includes(candidate.key) &&
+      candidate.pages.some((page) => pageHoldsPlace(page, place)),
+  );
+  if (!entry) return none;
+  const pages = menuPagesFor(entry, role, options);
+  if (pages.length < 2 || !pages.some((page) => pageHoldsPlace(page, place))) return none;
+  const urls = options.urls ?? true;
+  const workspace = options.workspace ?? '';
+  return {
+    label: `${entry.label} pages`,
+    segments: pages.map((page) => ({
+      id: page.key,
+      label: page.label,
+      href: menuPageHref(page, role, urls, workspace, options),
+      current: !pageHoldsPlace(page, place)
+        ? undefined
+        : page.places[0]?.id === place || page.special
+          ? 'page'
+          : 'true',
+    })),
+  };
+}
+
+/** One row of the Business landing (/operator/business): a page a role may open, with its address and one plain line. */
+export type BusinessRow = {
+  id: MenuPageKey;
+  label: string;
+  icon: string;
+  line: string;
+  href: string;
+};
+
+const businessLines: Partial<Record<MenuPageKey, string>> = {
+  money: 'Opportunities, follow-ups and results for each mission, in exact amounts.',
+  reports: 'What is prepared, reviewed and delivered to each customer.',
+  settings: 'Routes, assistance, Control Center and Owner Controls.',
+  team: 'Members, invitations and roles, and what each role sees.',
+  status: 'Whether everything is working: operations, dashboard, health and readiness.',
+  allTools: 'The index of every page you can open.',
+};
+
+/**
+ * The rows of the Business landing for a role: the pages of the Business row it may open, in the menu's order. Money,
+ * Reports and All Tools are always there, so a list has at least three rows. A row is convenience only: each page and
+ * the server still decide who may open it.
+ */
+export function businessRowsFor(
+  role: string | null,
+  options: MenuOptions & { urls?: boolean; workspace?: string } = {},
+): BusinessRow[] {
+  const urls = options.urls ?? true;
+  const workspace = options.workspace ?? '';
+  const entry = staffMap.find((candidate) => candidate.key === 'business')!;
+  return menuPagesFor(entry, role, options).map((page) => ({
+    id: page.key,
+    label: page.label,
+    icon: page.icon,
+    line: businessLines[page.key] ?? '',
+    href: menuPageHref(page, role, urls, workspace, options),
+  }));
 }
 
 /** One line of All Tools: a place a role may open, with its address and one plain line about it. */
@@ -411,7 +586,7 @@ export type AllToolsSection = { key: string; label: string; items: AllToolsRow[]
  * the menu is, in the order below. Built from the same gates as the menu, so no place is orphaned and none is
  * offered to a role that may not open it. With the role unknown only what every role may open is listed. A hidden
  * row is convenience only: a direct link still goes to the server. Helper Area is not listed (no entitlement read
- * in the shell).
+ * in the shell). The Business landing is not listed: All Tools is a page inside it.
  */
 export function allToolsFor(
   role: string | null,
@@ -428,10 +603,10 @@ export function allToolsFor(
     line,
     href,
   });
-  const itemRow = (key: MenuItemKey, line: string): AllToolsRow[] => {
-    const item = staffMap.flatMap((group) => group.items).find((entry) => entry.key === key)!;
-    return menuItemShown(item, role, options)
-      ? [page(key, item.label, line, menuItemHref(item, role, urls, workspace, options))]
+  const pageRow = (key: MenuPageKey, line: string): AllToolsRow[] => {
+    const found = staffMap.flatMap((entry) => entry.pages).find((entry) => entry.key === key)!;
+    return menuPageShown(found, role, options)
+      ? [page(key, found.label, line, menuPageHref(found, role, urls, workspace, options))]
       : [];
   };
   const sections: AllToolsSection[] = [
@@ -446,13 +621,13 @@ export function allToolsFor(
       items: [
         ...place('workspace-missions', 'Missions', 'Open, assign and move customer missions.'),
         ...place('workspace-meetings', 'Meetings', 'Plan meetings and record what happened.'),
-        ...itemRow('inbox', 'Problem reports, erasure requests and applications.'),
+        ...pageRow('inbox', 'Problem reports, erasure requests and applications.'),
       ],
     },
     {
       key: 'delegations',
       label: 'Delegations',
-      items: itemRow(
+      items: pageRow(
         'programmes',
         "Programmes Corridra runs and the independent organisers' public programmes, read only.",
       ),
@@ -464,7 +639,7 @@ export function allToolsFor(
         ...place('workspace-research', 'Companies', 'Search companies and their records.'),
         ...place('workspace-sources', 'Sources and Claims', 'Check where company facts came from.'),
         ...place('workspace-evidence', 'Evidence Review', 'Review evidence before it is trusted.'),
-        ...itemRow('supply', 'Supplier sources and candidates.'),
+        ...pageRow('supply', 'Supplier sources and candidates.'),
         ...(options.supply && role !== null
           ? [
               page(
@@ -495,7 +670,11 @@ export function allToolsFor(
             ]
           : []),
         ...place('workspace-delivery', 'Reports', 'Prepare, review and share reports.'),
-        ...place('workspace-settings', 'Routes & Settings', 'Route facts and workspace settings.'),
+        ...place(
+          'workspace-settings',
+          'Routes and Settings',
+          'Route facts and workspace settings.',
+        ),
         ...place('ops-center', 'Control Center', 'Route readiness and release checks.'),
         ...(admin && options.ownerPage
           ? [
@@ -508,7 +687,7 @@ export function allToolsFor(
             ]
           : []),
         ...place('workspace-ai', 'Assistance', 'Choose how assistance tools may be used.'),
-        ...place('workspace-controls', 'Team & Access', 'Members, invitations and roles.'),
+        ...place('workspace-controls', 'Team and Access', 'Members, invitations and roles.'),
         ...place('workspace-audit', 'Audit', 'See who did what and when.'),
         ...place('workspace-operations', 'Operations', 'Check sent messages and retry failures.'),
         ...place('ops-dashboard', 'Dashboard', 'Operations overview.'),
@@ -538,9 +717,9 @@ export function allToolsFor(
 }
 
 /**
- * Every place the menu reaches for a role, for the search palette: the same rows, words and addresses as the
- * menu, so a search finds a page by the word the menu shows. A place that is the row itself is described by its
- * group; a segment is described by its row. The pages of the account menu come last under "Account".
+ * Every place the menu reaches for a role, for the search palette: the same pages, words and addresses as the rows
+ * and their pages, so a search finds a page by the word the menu shows. A place that is the page itself is described
+ * by its row; a segment is described by its page. The pages of the account menu come last under "Account".
  * Convenience only: a place is listed for a role that may open it.
  */
 export function menuPaletteLinks(
@@ -551,28 +730,27 @@ export function menuPaletteLinks(
 ): { id: string; label: string; detail: string; icon: string; href: string }[] {
   const links: { id: string; label: string; detail: string; icon: string; href: string }[] = [];
   const seen = new Set<string>();
-  for (const group of menuGroupsFor(role, options))
-    for (const item of group.items) {
-      const heading = group.label || item.label;
-      if (item.special) {
-        seen.add(item.special);
+  for (const entry of menuEntriesFor(role, options))
+    for (const page of entry.pages) {
+      if (page.special) {
+        seen.add(page.special);
         links.push({
-          id: item.special,
-          label: item.label,
-          detail: heading,
-          icon: item.icon,
-          href: menuItemHref(item, role, urls, workspace, options),
+          id: page.special,
+          label: page.label,
+          detail: entry.label,
+          icon: page.icon,
+          href: menuPageHref(page, role, urls, workspace, options),
         });
         continue;
       }
-      for (const place of menuPlacesFor(item, role)) {
+      for (const place of menuPlacesFor(page, role)) {
         if ((place.id === 'owner' && !options.ownerPage) || seen.has(place.id)) continue;
         seen.add(place.id);
         links.push({
           id: place.id,
           label: place.label,
-          detail: place.label === item.label ? heading : item.label,
-          icon: item.icon,
+          detail: place.label === page.label ? entry.label : page.label,
+          icon: page.icon,
           href: placeHref(place.id, urls, workspace),
         });
       }

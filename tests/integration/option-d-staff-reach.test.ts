@@ -15,7 +15,8 @@ import { canOpenInbox } from '../../apps/web/lib/ux/team-inbox';
 // links; it may not remove or widen what a role can reach. This file computes, for each role and each
 // combination of the server options, the set of places reachable through the sidebar, the page segments,
 // the All Tools index (once it exists) and the account menu, plus the fixed in-page links of the page
-// bodies (the same before and after). The set was generated once on menu v3 (main 878f889, with
+// bodies (the same before and after). Operator v3 (OV3-07) draws the menu as five rows, so the walk takes each row and
+// every page under it (the family rows and the Business landing list); the set must still equal the frozen one. The set was generated once on menu v3 (main 878f889, with
 // CORRIDRA_UX_SHELLS_V2, CORRIDRA_UX_TEAM_DESK_V41 and CORRIDRA_UX_OPERATOR_URLS on) and is frozen in
 // fixtures/option-d-reach-before.json. The same test runs on the new shell and must equal it.
 //
@@ -73,6 +74,7 @@ function keysOfHref(href: string): string[] {
   if (first === 'invoice-issuer') return ['invoice-issuer'];
   if (first === 'problem-reports') return ['problem-reports'];
   if (first === 'all-tools') return ['all-tools'];
+  if (first === 'business') return ['business'];
   // The Delegations overview (the Programmes row since Guardian G78, option B). The one place on it that menu v3
   // reached is the applications list its Applications view links to; the overview and programme pages themselves are
   // new work (inventory rows S06-01 and S07-01, still counted as missing), so they add no place to this baseline.
@@ -85,13 +87,18 @@ type TeamMapApi = typeof teamMapModule & {
 };
 const api = teamMapModule as TeamMapApi;
 
-/** The addresses the shell offers for one role: the sidebar, then the account menu, then All Tools if it exists. */
+/**
+ * The addresses the shell offers for one role: the five menu rows, the page under each (a tab of a family row or a row
+ * of the Business landing), then the account menu, then All Tools if it exists.
+ */
 function shellHrefs(role: Role, options: Options, urls: boolean): string[] {
-  const menuOptions: Parameters<typeof api.menuGroupsFor>[1] & Options = options;
+  const menuOptions: Parameters<typeof api.menuEntriesFor>[1] & Options = options;
   const hrefs: string[] = [];
-  for (const group of api.menuGroupsFor(role, menuOptions))
-    for (const item of group.items)
-      hrefs.push(api.menuItemHref(item, role, urls, workspace, menuOptions));
+  for (const entry of api.menuEntriesFor(role, menuOptions)) {
+    hrefs.push(api.menuEntryHref(entry, role, urls, workspace, menuOptions));
+    for (const page of entry.pages)
+      hrefs.push(api.menuPageHref(page, role, urls, workspace, menuOptions));
+  }
   for (const link of api.teamAccountLinks(
     role,
     urls,
@@ -152,8 +159,9 @@ function reach(role: Role, options: Options, urls = true): string[] {
         queue.push(key);
       }
   }
-  // The index page is a way in, not a place a role needed before; it is never counted.
+  // The index page and the Business landing are ways in, not places a role needed before; they are never counted.
   found.delete('all-tools');
+  found.delete('business');
   return [...found].sort();
 }
 
@@ -446,6 +454,8 @@ describe('the segment strip is drawn by the shell wherever the page did not draw
       for (const urls of [true, false]) {
         const strip = deskSegmentsFor('workspace-research', role, { urls, ownerPage: true });
         expect(strip.segments.length === 0 || strip.label === 'Companies pages').toBe(true);
+        // Companies is a tab of the family row above, so its own strip leaves it out (no address linked twice).
+        expect(strip.segments.map((segment) => segment.id)).not.toContain('workspace-research');
       }
   });
 });

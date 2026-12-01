@@ -179,7 +179,7 @@ test.describe('Settings (D17)', () => {
     await expect(settings(page).locator('.eyebrow')).toHaveCount(0);
     await expect(page.locator('nav.ux-operator-workbench')).toHaveCount(0);
     await expect(page.locator('h1')).toHaveCount(1);
-    await expect(heading(page).locator('h1')).toHaveText('Routes & Settings');
+    await expect(heading(page).locator('h1')).toHaveText('Routes and Settings');
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
   });
 
@@ -187,9 +187,9 @@ test.describe('Settings (D17)', () => {
     page,
   }) => {
     await openWorkspace(page, '/operator/settings', { v41: true });
-    const nav = page.getByRole('navigation', { name: 'Routes & Settings pages' });
+    const nav = page.getByRole('navigation', { name: 'Routes and Settings pages' });
     await expect(nav.getByRole('link')).toHaveText([
-      'Routes & Settings',
+      'Routes and Settings',
       'Assistance',
       'Control Center',
       'Owner Controls',
@@ -429,7 +429,9 @@ test.describe('Inbox (D18)', () => {
     );
   });
 
-  test('switch on: one page, four lists in one row, the page pattern', async ({ page }) => {
+  test('switch on: one page, the place row then the four queue lists, the page pattern (OV3-03, V6)', async ({
+    page,
+  }) => {
     await open(page, '/operator/inbox', { v41: true });
     const head = heading(page);
     await expect(head.locator('h1')).toHaveText('Inbox');
@@ -450,16 +452,26 @@ test.describe('Inbox (D18)', () => {
       'Programme applications',
       'Helper interest',
     ]);
-    // One row only: one tablist, no segments, no second level.
+    // Two rows, in this order (V6): the place row (Missions, Meetings, Inbox) as links, then the one queue tablist.
     await expect(page.locator('main#main [role="tablist"]')).toHaveCount(1);
-    await expect(page.locator('main#main nav.ux-desk-segments')).toHaveCount(0);
+    await expect(page.locator('main#main nav.ux-desk-segments')).toHaveCount(1);
+    const place = page.getByRole('navigation', { name: 'Commercial Work pages' });
+    await expect(place.getByRole('link')).toHaveText(['Missions', 'Meetings', 'Inbox']);
+    await expect(place.locator('[aria-current="page"]')).toHaveText('Inbox');
+    expect(
+      await page.evaluate(() => {
+        const row = document.querySelector('main#main nav.ux-desk-segments')!;
+        const queues = document.querySelector('main#main [role="tablist"]')!;
+        return !!(row.compareDocumentPosition(queues) & Node.DOCUMENT_POSITION_FOLLOWING);
+      }),
+    ).toBe(true);
     await expect(page.locator('main#main nav.ux-team-second')).toHaveCount(0);
     await expect(tabs.nth(0)).toHaveAttribute('aria-selected', 'true');
-    // The menu (unit D3) leads here and lights Inbox as the page in view, with no number beside it.
+    // The menu lights Commercial Work (the row that holds the Inbox) as the parent of the page in view, with no number.
     const menu = page.locator('#workspace-navigation');
-    const item = menu.getByRole('link', { name: 'Inbox', exact: true });
-    await expect(item).toHaveAttribute('href', `/operator/inbox?workspace=${fixtureTenant}`);
-    await expect(item).toHaveAttribute('aria-current', 'page');
+    const item = menu.getByRole('link', { name: 'Commercial Work', exact: true });
+    await expect(item).toHaveAttribute('href', `/operator/missions?workspace=${fixtureTenant}`);
+    await expect(item).toHaveAttribute('aria-current', 'true');
     await expect(menu.locator('[aria-current]')).toHaveCount(1);
     expect(await menu.innerText()).not.toMatch(/\d/);
     // The list in view is open under its tab, and the page opens at the top.
@@ -963,9 +975,10 @@ test.describe('Design audit of 24 Nov 2026 (switch on)', () => {
       expect(Math.abs(moves.y - facts.y)).toBeLessThanOrEqual(2);
       expect(moves.x).toBeGreaterThanOrEqual(facts.x + facts.width - 1);
     }
-    // Two reports with the filter fit the screen: the list ends above the bottom of a 900 px window.
+    // Two reports with the filter fit the screen: the list ends above the bottom of a 900 px window, plus the one
+    // family row (44 px, OV3-03 and owner decision V6: the place row above the queue row) that the page now carries.
     const last = (await rows.last().boundingBox())!;
-    expect(last.y + last.height).toBeLessThanOrEqual(900);
+    expect(last.y + last.height).toBeLessThanOrEqual(900 + 44);
     // On a phone the facts stack at their own width (a badge is not stretched) and the page is two screens at most.
     for (const width of [320, 390]) {
       await open(page, '/operator/inbox', { v41: true, width, height: 844 });
@@ -1063,7 +1076,7 @@ test.describe('Design audit of 24 Nov 2026 (switch on)', () => {
     await axeClean(page);
     // The segments of a grouped page: one row, the page in view inside it.
     await openWorkspace(page, '/operator/control-center', { v41: true, width: 320, height: 844 });
-    const segments = page.getByRole('navigation', { name: 'Routes & Settings pages' });
+    const segments = page.getByRole('navigation', { name: 'Routes and Settings pages' });
     expect(oneRow(await boxes(page, 'nav.ux-desk-segments li'))).toBe(true);
     // One row of 44 px links with its frame, never two.
     expect((await segments.boundingBox())!.height).toBeLessThan(88);

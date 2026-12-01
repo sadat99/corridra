@@ -132,17 +132,24 @@ describe('the staff sidebar is one list of links, with no expander', () => {
     );
     expect(declared(current, 'outline')).toBe('2px solid Highlight');
   });
-  test('the link helper takes an icon, and the staff menu gate, hrefs and headings are as the map says', () => {
-    expect(sidebar).toContain('icon: string | null;');
-    expect(sidebar).toContain('{icon ? <OperatorIcon name={icon} /> : null}');
+  test('the link helper takes an icon, and the staff menu is five rows with no heading, foot or workspace switch (OV3-01, OV3-02)', () => {
+    expect(sidebar).toContain('icon: string;');
+    expect(sidebar).toContain('<OperatorIcon name={icon} />');
     expect(sidebar).not.toContain("'chevron',");
     expect(sidebar).toContain('id="workspace-navigation"');
-    expect(sidebar).toContain('menuGroupsFor(role, options)');
-    expect(sidebar).toContain('className="ux-team-menu-heading"');
+    expect(sidebar).toContain('menuEntriesFor(role, options)');
+    expect(sidebar).not.toContain('ux-team-menu-heading');
+    expect(sidebar).not.toContain('ux-team-menu-foot');
+    expect(sidebar).not.toContain('ux-team-menu-workspace');
+    expect(sidebar).not.toContain('All Workspaces');
+    expect(sidebar).not.toContain('role="status"');
     expect(sidebar).not.toContain('ux-team-caption');
     expect(sidebar).not.toContain('<details');
     expect(sidebar).not.toContain('scrollIntoView');
     expect(sidebar).not.toContain('onToggle');
+  });
+  test('the stylesheet keeps no rule for a heading, a foot or a workspace switch', () => {
+    expect(teamNav).not.toMatch(/ux-team-menu-(heading|foot|group|workspace|switch)/);
   });
 });
 

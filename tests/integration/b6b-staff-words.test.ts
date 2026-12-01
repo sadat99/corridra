@@ -119,7 +119,7 @@ describe('D-033 staff words follow the glossary', () => {
     );
     expect(item?.label).toBe('Routes and settings');
     const map = read('apps/web/lib/ux/team-map.ts');
-    expect(map).toContain("{ id: 'workspace-settings', label: 'Routes & Settings' }");
+    expect(map).toContain("{ id: 'workspace-settings', label: 'Routes and Settings' }");
     const page = operator('[section]/[missionId]/mission-page.tsx');
     expect(page).toContain('An owner adds one under Routes and settings, then it shows');
     for (const source of [read('apps/web/lib/workspace-navigation.ts'), map, page])

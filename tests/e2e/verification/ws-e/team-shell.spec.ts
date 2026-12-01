@@ -32,21 +32,12 @@ test('V-06 and D14: the Team shell has the sidebar, renders one section at a tim
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   }
   await expect(sidebar).toBeVisible();
-  // Option D: Today, the headed groups and All Tools are plain links; the owner also sees Routes & Settings,
-  // Team & Access and System Status.
-  for (const name of [
-    'Today',
-    'Missions',
-    'Meetings',
-    'Companies',
-    'Money',
-    'Reports',
-    'Routes & Settings',
-    'Team & Access',
-    'System Status',
-    'All Tools',
-  ])
+  // Operator v3 (OV3-01): five plain rows at most (Delegations only while programme applications are offered). The
+  // pages under Business are on its landing, not in the menu.
+  for (const name of ['Today', 'Commercial Work', 'Network', 'Business'])
     await expect(sidebar.getByRole('link', { name, exact: true })).toBeVisible();
+  for (const name of ['Missions', 'Routes and Settings', 'Team and Access', 'All Tools'])
+    await expect(sidebar.getByRole('link', { name, exact: true })).toHaveCount(0);
   await expect(sidebar.locator('summary')).toHaveCount(0);
   // Every sidebar target is at least 44 pixels tall.
   for (const box of await sidebar
@@ -72,7 +63,7 @@ test('V-06 and D14: the Team shell has the sidebar, renders one section at a tim
   );
   await evidence(page, `V-06-today-${info.project.name}`);
 
-  // Tab order from Today: Missions, then Meetings, then Inbox (owner), plain links with no expander.
+  // Tab order from Today: Commercial Work next, plain links with no expander.
   const focusedText = () =>
     page.evaluate(
       () =>
@@ -82,11 +73,9 @@ test('V-06 and D14: the Team shell has the sidebar, renders one section at a tim
     );
   await sidebar.getByRole('link', { name: 'Today', exact: true }).focus();
   const order: string[] = [];
-  for (let step = 0; step < 3; step++) {
-    await page.keyboard.press('Tab');
-    order.push(await focusedText());
-  }
-  expect(order).toEqual(['Missions', 'Meetings', 'Inbox']);
+  await page.keyboard.press('Tab');
+  order.push(await focusedText());
+  expect(order).toEqual(['Commercial Work']);
   // The header names the bell Notifications.
   await expect(header.getByRole('button', { name: 'Notifications', exact: true })).toBeVisible();
 
@@ -133,8 +122,8 @@ test('V-06 and D14: the Team shell has the sidebar, renders one section at a tim
   await expect(page.locator('h1')).toHaveText('Today');
   if (phone) await openDrawer();
 
-  // Missions opens at its own address, with the row of places under the header.
-  await sidebar.getByRole('link', { name: 'Missions', exact: true }).click();
+  // Commercial Work opens Missions at its own address, with the family row of places under the header.
+  await sidebar.getByRole('link', { name: 'Commercial Work', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/operator/missions\\?workspace=${seed.tenantId}$`));
   await expect(page).toHaveTitle('Missions | Corridra');
   await expect(page.locator('h1')).toHaveText('Missions');
@@ -143,21 +132,27 @@ test('V-06 and D14: the Team shell has the sidebar, renders one section at a tim
   for (const other of ['#workspace-research', '#workspace-meetings', '#workspace-delivery'])
     await expect(page.locator(other)).toHaveCount(0);
   await expect(page.locator('.ux-overview')).toHaveCount(0);
-  // Missions is in no group, so no strip is drawn under its title.
+  // The Navigation v1 second level is gone; the family row of Commercial Work is the one strip under the title.
   await expect(page.locator('nav.ux-team-second')).toHaveCount(0);
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Commercial Work pages' })
+      .getByRole('link', { name: 'Missions', exact: true }),
+  ).toHaveAttribute('aria-current', 'page');
   // On a phone the drawer closes itself after a navigation; wait until it has closed, then open it
   // again, so the check never races the closing drawer (main CI 74b3681, run 42018219952).
   if (phone) {
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await openDrawer();
   }
-  await expect(sidebar.getByRole('link', { name: 'Missions', exact: true })).toHaveAttribute(
+  await expect(sidebar.getByRole('link', { name: 'Commercial Work', exact: true })).toHaveAttribute(
     'aria-current',
     'page',
   );
 
-  // Companies holds Sources and Claims in its strip; Routes & Settings holds Owner Controls; Team & Access holds Audit.
-  await sidebar.getByRole('link', { name: 'Companies', exact: true }).click();
+  // Network opens Companies, which holds Sources and Claims in its strip; Business opens its landing, whose rows lead to
+  // Routes and Settings (Owner Controls in its strip) and Team and Access (Audit in its strip), each with a back link.
+  await sidebar.getByRole('link', { name: 'Network', exact: true }).click();
   await expect(page).toHaveURL(/\/operator\/research/);
   await page
     .getByRole('navigation', { name: 'Companies pages' })
@@ -165,17 +160,22 @@ test('V-06 and D14: the Team shell has the sidebar, renders one section at a tim
     .click();
   await expect(page).toHaveURL(/\/operator\/sources/);
   await openDrawer();
-  await sidebar.getByRole('link', { name: 'Routes & Settings', exact: true }).click();
+  await sidebar.getByRole('link', { name: 'Business', exact: true }).click();
+  await expect(page).toHaveURL(/\/operator\/business/);
+  const landing = page.getByRole('list', { name: 'Business pages' });
+  await landing.getByRole('link', { name: 'Routes and Settings', exact: true }).click();
   await expect(page).toHaveURL(/\/operator\/settings/);
   await expect(
     page
-      .getByRole('navigation', { name: 'Routes & Settings pages' })
+      .getByRole('navigation', { name: 'Routes and Settings pages' })
       .getByRole('link', { name: 'Owner Controls', exact: true }),
   ).toHaveAttribute('href', '/operator/owner');
-  await openDrawer();
-  await sidebar.getByRole('link', { name: 'Team & Access', exact: true }).click();
+  await expect(page.locator('main a.ux-back')).toHaveText('Back to Business');
+  await page.locator('main a.ux-back').click();
+  await expect(page).toHaveURL(/\/operator\/business/);
+  await landing.getByRole('link', { name: 'Team and Access', exact: true }).click();
   await page
-    .getByRole('navigation', { name: 'Team & Access pages' })
+    .getByRole('navigation', { name: 'Team and Access pages' })
     .getByRole('link', { name: 'Audit', exact: true })
     .click();
   await expect(page).toHaveURL(/\/operator\/audit/);

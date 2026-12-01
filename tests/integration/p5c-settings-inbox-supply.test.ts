@@ -40,6 +40,7 @@ describe('the Inbox and the Supply pages in the page pattern', () => {
   test('each has a title and one plain purpose line, and is in no group', () => {
     expect(ownPages).toEqual([
       'inbox',
+      'business',
       'all-tools',
       'supply',
       'supply-dnc',
@@ -54,7 +55,8 @@ describe('the Inbox and the Supply pages in the page pattern', () => {
       expect(group).toBeNull();
       expect(deskGroupOf(place)).toBeNull();
       expect(title.length).toBeGreaterThan(0);
-      expect(purpose).toMatch(/^[A-Z][^.!?\n]{10,90}\.$/);
+      // One plain line; the Business lead (owner pack, OV3-04) is two short sentences.
+      expect(purpose).toMatch(/^[A-Z][^!?\n]{10,90}\.$/);
       expect(title + purpose).not.toMatch(/[–—]/);
       expect(deskTabTitle(place)).toBe(title);
       // No segments: a page of its own shows one row at most, its own tabs.

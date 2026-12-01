@@ -723,9 +723,9 @@ test('all 18 operator destinations render with scoped audit, working policy jump
   await page.getByLabel('Six-digit code', { exact: true }).fill(totp(secret));
   await page.getByRole('button', { name: 'Verify and Open Workspace' }).click();
   await expect(page.getByRole('heading', { name: 'Your workspace.', exact: true })).toBeVisible();
-  const workspace = page.getByRole('combobox', { name: 'Workspace', exact: true });
-  if ((await workspace.inputValue()) !== seed.tenantId) await workspace.selectOption(seed.tenantId);
-  await expect(workspace).toHaveValue(seed.tenantId);
+  // No workspace select (operator v3, OV3-02): the seeded workspace is opened by its address.
+  await page.goto('/operator?workspace=' + seed.tenantId);
+  await expect(page.getByRole('heading', { name: 'Your workspace.', exact: true })).toBeVisible();
   await expect(page).toHaveTitle('Operator workspace | Corridra');
   await mkdir('.cache/ux06/after/operator-subtabs', { recursive: true });
   for (const section of workspaceSections) {
@@ -3315,7 +3315,9 @@ test('UX-01 scoped mission read preserves source truth, keyboard navigation and 
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.getByLabel('Six-digit code', { exact: true }).fill(totp(secret));
   await page.getByRole('button', { name: 'Verify and Open Workspace' }).click();
-  await page.getByRole('combobox', { name: 'Workspace', exact: true }).selectOption(seed.tenantId);
+  // No workspace select (operator v3, OV3-02): the seeded workspace is opened by its address, once sign-in has returned.
+  await page.waitForURL((url) => url.pathname === '/operator');
+  await page.goto('/operator?workspace=' + seed.tenantId + '#workspace-missions');
   await expect(page.locator('#workspace-missions')).toBeFocused();
   // OV3-12: All is the Show pill chosen on arrival; the read below asks for every mission itself.
   await expect(page.getByRole('radio', { name: 'All', exact: true })).toBeChecked();
@@ -3447,7 +3449,7 @@ test('UX-01 scoped mission read preserves source truth, keyboard navigation and 
   await expect(page.locator('.mission-card')).toHaveCount(0);
 });
 
-test('UX-01 tenant switch isolates delayed reads, preserves navigation drafts and respects viewer authority', async ({
+test('UX-01 opening another workspace by its address preserves navigation drafts and respects viewer authority (OV3-02: no workspace switch)', async ({
   page,
 }) => {
   test.setTimeout(120000);
@@ -3504,13 +3506,9 @@ test('UX-01 tenant switch isolates delayed reads, preserves navigation drafts an
   await expect(page.getByLabel('Source description', { exact: true })).toHaveValue(
     'Unsaved synthetic source draft',
   );
-  page.once('dialog', (dialog) => dialog.dismiss());
-  await page.getByRole('combobox', { name: 'Workspace', exact: true }).selectOption(other);
-  await expect(page.getByRole('combobox', { name: 'Workspace', exact: true })).toHaveValue(
-    seed.tenantId,
-  );
-  page.once('dialog', (dialog) => dialog.accept());
-  await page.getByRole('combobox', { name: 'Workspace', exact: true }).selectOption(other);
+  // There is no workspace select any more (operator v3, OV3-02, owner decision V2), so the guarded switch and its
+  // question went with it; the other workspace is opened by its address, as every link names it.
+  await page.goto('/operator?workspace=' + other);
   await expect(page).toHaveURL(new RegExp('workspace=' + other));
   await openSection(page, 'main');
   await expect(page.getByRole('region', { name: 'Workspace overview' })).toContainText('viewer');
@@ -3534,30 +3532,6 @@ test('UX-01 tenant switch isolates delayed reads, preserves navigation drafts an
   await openSection(page, 'workspace-missions');
   await expect(page.getByText('No mission requests yet.', { exact: true })).toBeVisible();
   await openSection(page, 'main');
-  let release!: () => void;
-  let reached!: () => void;
-  const held = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  const received = new Promise<void>((resolve) => {
-    reached = resolve;
-  });
-  await page.route(`**/api/workspace/workspace?tenant=${seed.tenantId}`, async (route) => {
-    const response = await route.fetch();
-    reached();
-    await held;
-    try {
-      await route.fulfill({ response });
-    } catch {
-      /* Aborting an obsolete read is expected. */
-    }
-  });
-  await page.getByRole('combobox', { name: 'Workspace', exact: true }).selectOption(seed.tenantId);
-  await received;
-  await page.getByRole('combobox', { name: 'Workspace', exact: true }).selectOption(other);
-  await expect(page.getByRole('region', { name: 'Workspace overview' })).toContainText('viewer');
-  release();
-  await page.unroute(`**/api/workspace/workspace?tenant=${seed.tenantId}`);
   await expect(page.getByRole('region', { name: 'Workspace overview' })).toContainText('viewer');
   await expect(page.locator('.mission-card')).toHaveCount(0);
   await expect(page.getByLabel('Source description', { exact: true })).toHaveCount(0);

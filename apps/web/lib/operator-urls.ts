@@ -43,6 +43,8 @@ export const reservedOperatorSegments = [
   'all-tools',
   // The Delegations overview and its programme pages.
   'delegations',
+  // The Business landing list (operator v3, OV3-04).
+  'business',
 ] as const;
 
 /** The section id for an address word, or null. Exact match on a closed list; nothing is parsed. */

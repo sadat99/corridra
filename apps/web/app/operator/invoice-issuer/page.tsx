@@ -1,10 +1,11 @@
-import Link from 'next/link';
 import { headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { invoiceIssuerEnabled } from '@corridra/auth/customer-invoicing-real-issuer';
 import { AccessState } from '../../../components/access-state';
+import { TeamBackLink } from '../../../components/ux/team-back-link';
 import { WorkspaceShell } from '../../../components/workspace-shell';
 import { foundations } from '../../../lib/foundations';
+import { allToolsBack } from '../../../lib/ux/team-parent';
 import { InvoiceIssuerForm } from './invoice-issuer-form';
 import { chooseIssuerTenant } from './issuer-access';
 
@@ -17,15 +18,16 @@ export function generateMetadata() {
   };
 }
 
-function Denied({ children }: { children: string }) {
+function Denied({ children, workspace }: { children: string; workspace?: string }) {
   return (
-    <WorkspaceShell eyebrow="OWNER ONLY" title="Invoice issuer">
+    <WorkspaceShell
+      eyebrow="OWNER ONLY"
+      title="Invoice issuer"
+      above={<TeamBackLink back={allToolsBack(workspace)} />}
+    >
       <AccessState kind="denied">
         <p>{children}</p>
       </AccessState>
-      <Link prefetch={false} className="text-link" href="/operator">
-        Back to Your Workspace
-      </Link>
     </WorkspaceShell>
   );
 }
@@ -40,19 +42,22 @@ export default async function Page({
   searchParams: Promise<{ workspace?: string }>;
 }) {
   if (!invoiceIssuerEnabled()) notFound();
+  const requested = (await searchParams).workspace;
   const s = foundations();
-  if (!s) return <Denied>The protected workspace is not configured in this environment.</Denied>;
+  if (!s)
+    return (
+      <Denied workspace={requested}>
+        The protected workspace is not configured in this environment.
+      </Denied>
+    );
   await s.ready;
   const identity = await s.provider.getSession(await headers());
   if (!identity)
     redirect('/operator/signin?next=' + encodeURIComponent('/operator/invoice-issuer'));
-  const tenant = chooseIssuerTenant(
-    await s.access.tenants(identity.token),
-    (await searchParams).workspace,
-  );
+  const tenant = chooseIssuerTenant(await s.access.tenants(identity.token), requested);
   if (!tenant)
     return (
-      <Denied>
+      <Denied workspace={requested}>
         This page is for the workspace owner. Ask the owner to enter the issuer details.
       </Denied>
     );
@@ -60,6 +65,7 @@ export default async function Page({
     <WorkspaceShell
       eyebrow="OWNER ONLY"
       title="Invoice issuer"
+      above={<TeamBackLink back={allToolsBack(tenant.id)} />}
       className="ux-invoice-issuer"
       lead={
         <p>
@@ -69,9 +75,6 @@ export default async function Page({
       }
     >
       <InvoiceIssuerForm tenant={tenant.id} />
-      <Link prefetch={false} className="text-link" href="/operator">
-        Back to Your Workspace
-      </Link>
     </WorkspaceShell>
   );
 }

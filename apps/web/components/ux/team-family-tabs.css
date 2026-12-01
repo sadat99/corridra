@@ -1,0 +1,29 @@
+/* The family row of a staff page: the lit tab of a page that holds the open page ("true") looks like the open page, as
+   the segment strip draws it (sub-tabs.css). The row keeps the strip's 44 px tabs and its sideways scroll below
+   30 rem. Tokens only. */
+/* A flex container, so the strip takes its own height and no line box adds room under it (page length). */
+.ux-team-family {
+  display: flex;
+}
+.ux-team-family a[aria-current='true'] {
+  background: var(--surface-1);
+  box-shadow:
+    var(--shadow-1),
+    inset 0 -2px 0 var(--selected);
+  color: var(--ink);
+  font-weight: 600;
+}
+/* The family row sits 12 px above and 12 px below (page length: the row adds about 80 px to a page, not 100). Under it a
+   page's own strip (Companies pages, System Status pages) or its content follows at the same 12 px. */
+.ux-workspace.ux-desk-frame > .ux-team-family.ux-desk-segments {
+  margin-block-end: var(--space-3);
+}
+.ux-team-family:has(+ .ux-desk-segments) {
+  margin-block-end: var(--space-3);
+}
+@media (forced-colors: active) {
+  .ux-team-family a[aria-current='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

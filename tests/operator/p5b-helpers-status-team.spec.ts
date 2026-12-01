@@ -210,7 +210,9 @@ async function open(page: Page, path: string, options: Options) {
   await expect(page.getByText('Loading workspace…')).toHaveCount(0);
 }
 
-const segments = (page: Page) => page.locator('main#main nav.ux-desk-segments');
+// The strip of the page's own group (operator v3 adds the family row above it, nav.ux-team-family).
+const segments = (page: Page) =>
+  page.locator('main#main nav.ux-desk-segments:not(.ux-team-family)');
 /** A heading kept for screen readers only: in the outline, one pixel on the page. */
 async function expectReadersOnly(page: Page, name: string) {
   const heading = page.getByRole('heading', { name, exact: true });
@@ -348,12 +350,13 @@ test('Helpers, switch on, paused: the state word and the paused note both show',
   const note = panel.getByRole('complementary', { name: 'Network readiness' });
   await expect(note).toBeVisible();
   await expect(note.getByRole('heading')).toHaveText(/^Helpers are paused in /);
-  // The workspace picker is in the menu; the page has no second control for it.
+  // There is no workspace picker anywhere (operator v3, OV3-02), so the page has no control for it.
   await expect(panel.getByRole('button', { name: 'Choose Workspace' })).toHaveCount(0);
   await expect(panel).not.toContainText(/Network (is )?(enabled|paused)/);
-  // Off, the words and the control are the ones the desk has today.
+  // Off, the words are the ones the desk has today; the Choose Workspace control went with the workspace select
+  // (OV3-02, owner decision V2: every staff member has one workspace).
   await open(page, '/operator/network', { v41: false, enabled: false });
-  await expect(panel.getByRole('button', { name: 'Choose Workspace' })).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Choose Workspace' })).toHaveCount(0);
   await expect(panel.getByRole('heading', { name: /^Network is paused in / })).toBeVisible();
 });
 
@@ -970,8 +973,8 @@ test('Team and access, switch on: Audit has one title and its one action on the 
 }) => {
   await open(page, '/operator/audit', { v41: true });
   await expect(page.locator('h1')).toHaveCount(1);
-  await expect(page.locator('h1')).toHaveText('Team & Access');
-  await expect(segments(page).getByRole('link')).toHaveText(['Team & Access', 'Audit']);
+  await expect(page.locator('h1')).toHaveText('Team and Access');
+  await expect(segments(page).getByRole('link')).toHaveText(['Team and Access', 'Audit']);
   await expect(segments(page).locator('[aria-current="page"]')).toHaveText('Audit');
   const audit = page.locator('#workspace-audit');
   await expect(audit.locator('.ux-panel-heading')).toHaveCount(0);
@@ -1028,8 +1031,8 @@ test('Team and access, switch on: People and access has one title; member and ro
   await expect(page.getByRole('tab', { name: 'Invite a team member' })).toBeVisible();
   await expect(page.locator('#workspace-members-heading')).not.toHaveClass(/sr-only/);
   await open(page, '/operator/controls', { v41: true });
-  await expect(page.locator('h1')).toHaveText('Team & Access');
-  await expect(segments(page).locator('[aria-current="page"]')).toHaveText('Team & Access');
+  await expect(page.locator('h1')).toHaveText('Team and Access');
+  await expect(segments(page).locator('[aria-current="page"]')).toHaveText('Team and Access');
   await expectReadersOnly(page, 'Workspace controls');
   const controls = page.locator('#workspace-controls');
   await expect(controls.getByText('Workspace settings', { exact: true })).toHaveCount(0);
@@ -1076,7 +1079,7 @@ test('Team and access, switch on: an admin sees Audit alone, with no segments an
   page,
 }) => {
   await open(page, '/operator/audit', { v41: true, role: 'admin' });
-  await expect(page.locator('h1')).toHaveText('Team & Access');
+  await expect(page.locator('h1')).toHaveText('Team and Access');
   await expect(segments(page)).toHaveCount(0);
   await expect(page.locator('#workspace-audit')).toBeVisible();
   await expect(page.locator('#workspace-controls')).toHaveCount(0);

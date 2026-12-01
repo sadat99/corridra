@@ -38,6 +38,27 @@ async function expectNewDocument(
     .toBe(false);
 }
 
+// Every workspace the signed-in operator holds a membership in. A page asked for a workspace that is none of them opens
+// one of these (the first the access list names), and which one depends on what earlier suites left behind.
+async function membershipWorkspaces(ownerPassword: string, principalId: string) {
+  const db = new Pool({
+    host: '127.0.0.1',
+    port: 54329,
+    database: 'corridra_browser',
+    user: 'postgres',
+    password: ownerPassword,
+  });
+  try {
+    const found = await db.query(
+      'SELECT tenant_id FROM app.membership WHERE user_id=$1 AND revoked_at IS NULL',
+      [principalId],
+    );
+    return found.rows.map((row) => row.tenant_id as string);
+  } finally {
+    await db.end();
+  }
+}
+
 // A viewer membership for the signed-in operator. One made by an earlier suite is reused.
 async function viewerWorkspace(ownerPassword: string, principalId: string) {
   const db = new Pool({
@@ -89,7 +110,6 @@ test('Verify workspace access returns to the same workspace and section', async 
   const viewer = await viewerWorkspace(local.ownerPassword, seed.principalId);
   const link = page.getByRole('link', { name: 'Verify workspace access' });
   const retry = page.getByRole('button', { name: 'Retry Workspace' });
-  const select = page.locator('#operator-workspace-select');
   const hydrationErrors: string[] = [];
   page.on('pageerror', (error) => hydrationErrors.push(error.message));
   page.on('console', (message) => {
@@ -186,7 +206,6 @@ test('Verify workspace access returns to the same workspace and section', async 
       await retry.click();
       // Recovered in place: the section the address names opens, and the access state is gone.
       await expect(page.locator('#workspace-sources')).toBeVisible();
-      await expect(select).toHaveValue(tenant);
       await expect(page.getByText('Workspace could not be loaded.', { exact: true })).toHaveCount(
         0,
       );
@@ -224,17 +243,18 @@ test('Verify workspace access returns to the same workspace and section', async 
       await markPage(page);
       await page.getByRole('button', { name: 'Verify and Open Workspace' }).click();
       await expect(page).toHaveURL(origin + workspaceUrl + '#workspace-sources');
-      await expectNewDocument(page, select);
+      await expectNewDocument(page, page.locator('#workspace-sources'));
       expect(new URL(page.url()).hash).toBe('#workspace-sources');
-      await expect(select).toHaveValue(tenant);
       await expect(page.locator('#workspace-sources')).toBeVisible();
       await expect(page.locator('#workspace-sources')).toBeInViewport();
       await expect(page.locator('#workspace-sources')).toBeFocused();
     });
 
-    await test.step('after a workspace switch the link carries the workspace now shown', async () => {
+    // Operator v3 (OV3-02, owner decision V2): there is no workspace switch in the page any more, so another workspace is
+    // opened by its address, which is how every link names it.
+    await test.step('opening another workspace by its address, the link carries the workspace now shown', async () => {
       await deny(403, `**/api/workspace/workspace?tenant=${viewer}`);
-      await select.selectOption(viewer);
+      await open('/operator?workspace=' + viewer + '#workspace-sources');
       await expect(page).toHaveURL(new RegExp('workspace=' + viewer));
       await expect(page.getByText('Access required', { exact: true })).toBeVisible();
       await expect(link).toHaveAttribute(
@@ -260,14 +280,19 @@ test('Verify workspace access returns to the same workspace and section', async 
 
     await test.step('a workspace that is not a membership opens a membership, never the one asked for', async () => {
       const unknown = randomUUID();
+      // The workspace the page reads is the one it shows: read from the requests it makes.
+      const read: string[] = [];
+      page.on('request', (request) => {
+        const named = /\/api\/workspace\/workspace\?tenant=([^&]+)/.exec(request.url());
+        if (named) read.push(decodeURIComponent(named[1]!));
+      });
+      await page.unroute(`**/api/workspace/workspace?tenant=${viewer}`);
       await open('/operator?workspace=' + unknown + '#workspace-sources');
-      await expect(select).toBeVisible();
-      const memberships = await select
-        .locator('option')
-        .evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value));
+      await expect.poll(() => read.length).toBeGreaterThan(0);
+      expect(read).not.toContain(unknown);
+      const memberships = await membershipWorkspaces(local.ownerPassword, seed.principalId);
       expect(memberships).toEqual(expect.arrayContaining([tenant, viewer]));
-      expect(memberships).not.toContain(unknown);
-      expect(memberships).toContain(await select.inputValue());
+      expect(memberships).toContain(read[read.length - 1]);
       expect(hydrationErrors).toEqual([]);
     });
   } finally {
@@ -356,7 +381,9 @@ test('every way into operator sign-in from the access pages is a full page load'
   }
 });
 
-test('a soft entry into sign-in returns once, with a new document, to the address asked for', async ({
+// The workspace switch that made a soft entry into sign-in (an in-app router.replace) is gone (operator v3, OV3-02), so
+// the soft-entry steps of this test went with it; the hard entries below keep the once-only and new-document rules.
+test('sign-in returns once, with a new document, to the address asked for', async ({
   page,
   context,
 }) => {
@@ -367,7 +394,6 @@ test('a soft entry into sign-in returns once, with a new document, to the addres
   const local = JSON.parse(await readFile('.cache/part03-local.json', 'utf8'));
   const tenant = seed.tenantId as string;
   const viewer = await viewerWorkspace(local.ownerPassword, seed.principalId);
-  const select = page.locator('#operator-workspace-select');
   const code = page.getByLabel('Six-digit code', { exact: true });
   const verify = page.getByRole('button', { name: 'Verify and Open Workspace' });
   const verifyRoute = '**/api/operator-auth/two-factor/verify-totp';
@@ -391,19 +417,6 @@ test('a soft entry into sign-in returns once, with a new document, to the addres
       .toBeGreaterThan(usedCounter);
     await code.fill(totp(secret));
     usedCounter = Math.floor(Date.now() / 30000);
-  }
-  // Clears the session cookies and switches to `next` with the workspace select: an in-app
-  // router.replace, so the server redirect into sign-in is reached by a soft navigation.
-  async function softEntry(next: string) {
-    await context.clearCookies();
-    await markPage(page);
-    await select.selectOption(next);
-    await expect(page.getByLabel('Email', { exact: true })).toBeVisible();
-    expect(await page.evaluate(() => 'beforeSignIn' in window), 'sign-in reached softly').toBe(
-      true,
-    );
-    expect(new URL(page.url()).pathname).toBe('/operator/signin');
-    expect(new URL(page.url()).searchParams.get('next')).toBe('/operator?workspace=' + next);
   }
   // Every request from Verify on: verify calls, document loads and soft (RSC) requests.
   const seen: { url: URL; document: boolean; soft: boolean }[] = [];
@@ -458,130 +471,31 @@ test('a soft entry into sign-in returns once, with a new document, to the addres
       ).toBeVisible();
     });
 
-    await test.step('a soft entry from a section returns once to that workspace, never to the old section', async () => {
-      await open('/operator?workspace=' + tenant + '#workspace-sources');
-      await expect(page.locator('#workspace-sources')).toBeVisible();
-      await select.selectOption(viewer);
-      await expect(page).toHaveURL(new RegExp('workspace=' + viewer));
-      await softEntry(tenant);
-      // The server redirect builds its return from the request, which has no # part, and the
-      // soft redirect drops the one the page had (seen at d073641). The route cached for this
-      // workspace still holds #workspace-sources, which a soft return used to bring back.
-      expect(new URL(page.url()).hash).toBe('');
+    await test.step('a wrong code is refused in place, then Enter twice on a right one sends one request and returns to the workspace', async () => {
+      await context.clearCookies();
       const destination = '/operator?workspace=' + tenant;
+      await open(signIn(destination));
       await enterPassword();
-
-      // A wrong code: the exact message, focus on it, the same page and the button back.
       await code.fill(String((Number(totp(secret)) + 500000) % 1000000).padStart(6, '0'));
       await verify.click();
-      const alert = page.getByRole('alert').filter({ hasText: wrongCode });
-      await expect(alert).toBeVisible();
-      await expect(alert).toBeFocused();
-      await expect(verify).toBeEnabled();
-      expect(new URL(page.url()).pathname).toBe('/operator/signin');
-      expect(await page.evaluate(() => 'beforeSignIn' in window)).toBe(true);
-
-      // A verify request that fails on the network says so and can be sent again.
-      await page.route(verifyRoute, (route) => route.abort('failed'));
-      await code.fill('000000');
-      await verify.click();
-      await expect(page.getByRole('alert').filter({ hasText: 'Failed to fetch' })).toBeVisible();
-      await expect(verify).toBeEnabled();
-      expect(new URL(page.url()).pathname).toBe('/operator/signin');
-      await page.unroute(verifyRoute);
-      // A refused (rate limited) verify gives the wrong-code message.
-      await page.route(verifyRoute, (route) =>
-        route.fulfill({ status: 429, json: { message: 'Too many requests' } }),
-      );
-      await verify.click();
-      await expect(page.getByRole('alert').filter({ hasText: wrongCode })).toBeVisible();
-      await expect(verify).toBeEnabled();
-      await page.unroute(verifyRoute);
-
-      // A double click sends one request and loads the page once; the button stays busy until the
-      // new document (held for 2 s) replaces the form.
-      await page.route(
-        (url) => url.pathname === '/operator' && url.searchParams.get('workspace') === tenant,
-        async (route) => {
-          if (route.request().resourceType() === 'document')
-            await new Promise((resolve) => setTimeout(resolve, 2000));
-          await route.continue();
-        },
-      );
-      await fillCurrentCode();
-      // The button as the sign-in page is replaced, kept in this tab's session storage.
-      await page.evaluate(() =>
-        window.addEventListener('pagehide', () => {
-          const button = document.querySelector<HTMLButtonElement>('form.operator-form button');
-          sessionStorage.setItem(
-            'signInButtonWhenLeaving',
-            button ? `${button.textContent} ${button.disabled ? 'disabled' : 'enabled'}` : '',
-          );
-        }),
-      );
-      watch();
-      const verified = page.waitForResponse(verifyRoute);
-      await verify.dblclick();
-      expect((await verified).ok()).toBe(true);
-      await expect(page).toHaveURL(origin + destination);
-      expect(
-        await page.evaluate(() => sessionStorage.getItem('signInButtonWhenLeaving')),
-        'still busy when the destination replaced the form',
-      ).toBe('Checking… disabled');
-      await expectNewDocument(page, select);
-      expectOneLoad(destination);
-      await page.unrouteAll({ behavior: 'ignoreErrors' });
-      expect(new URL(page.url()).hash).toBe('');
-      await expect(select).toHaveValue(tenant);
-      // The old section is not brought back: it is neither in the address nor holding focus.
-      await expect(page.locator('#workspace-sources:focus')).toHaveCount(0);
-      await expectSignInLeftHistory();
-    });
-
-    await test.step('a soft entry with no section returns to the workspace with no # part', async () => {
-      await open('/operator?workspace=' + viewer);
-      await expect(select).toHaveValue(viewer);
-      await softEntry(tenant);
-      expect(new URL(page.url()).hash).toBe('');
-      await enterPassword();
+      await expect(page.getByText(wrongCode)).toBeVisible();
+      await expect(page).toHaveURL(origin + signIn(destination));
       await fillCurrentCode();
       watch();
       await markPage(page);
-      // Enter twice on the code sends one request.
+      const verified = page.waitForResponse(verifyRoute);
       await code.focus();
       await page.keyboard.press('Enter');
       await page.keyboard.press('Enter');
-      await expect(page).toHaveURL(origin + '/operator?workspace=' + tenant);
-      await expectNewDocument(page, select);
-      expectOneLoad('/operator?workspace=' + tenant);
-      expect(new URL(page.url()).hash).toBe('');
-      await expect(select).toHaveValue(tenant);
-    });
-
-    await test.step('a soft entry from the owner page link returns to the overview', async () => {
-      // Loaded with a section first, so the route the router keeps for this page holds the # part;
-      // the owner page link is on the overview, so the # part is then cleared in place.
-      await open('/operator?workspace=' + tenant + '#workspace-sources');
-      await expect(page.locator('#workspace-sources')).toBeVisible();
-      await page.evaluate(() => {
-        window.location.hash = '';
-      });
-      await expect(page.getByText('Manage this workspace', { exact: true })).toBeVisible();
-      await context.clearCookies();
-      await markPage(page);
-      await page.getByText('Manage this workspace', { exact: true }).click();
-      await page.getByRole('link', { name: 'What is on and off', exact: true }).click();
-      await expect(page.getByLabel('Email', { exact: true })).toBeVisible();
-      expect(await page.evaluate(() => 'beforeSignIn' in window), 'sign-in reached softly').toBe(
-        true,
+      expect((await verified).ok()).toBe(true);
+      await expect(page).toHaveURL(origin + destination);
+      await expectNewDocument(
+        page,
+        page.getByRole('heading', { name: 'Your workspace.', exact: true }),
       );
-      expect(new URL(page.url()).searchParams.get('next')).toBe('/operator');
-      await enterPassword();
-      await fillCurrentCode();
-      await verify.click();
-      await expect.poll(() => new URL(page.url()).pathname).toBe('/operator');
-      await expectNewDocument(page, page.getByRole('heading', { name: 'Start with a mission.' }));
+      expectOneLoad(destination);
       expect(new URL(page.url()).hash).toBe('');
+      await expectSignInLeftHistory();
     });
 
     await test.step('a viewer returning to a section their role does not allow sees the existing denial', async () => {

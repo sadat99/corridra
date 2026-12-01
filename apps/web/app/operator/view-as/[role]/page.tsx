@@ -6,9 +6,11 @@ import { randomUUID } from 'node:crypto';
 import { DomainError } from '@corridra/domain';
 import { viewAsAvailable, viewAsEnabled, viewAsRole } from '@corridra/auth/view-as';
 import { AccessState } from '../../../../components/access-state';
+import { TeamBackLink } from '../../../../components/ux/team-back-link';
 import { WorkspaceShell } from '../../../../components/workspace-shell';
 import { foundations } from '../../../../lib/foundations';
 import { chooseOwnerTenant } from '../../../../lib/owner-access';
+import { teamAccessBack } from '../../../../lib/ux/team-parent';
 import { uxSwitchOn } from '../../../../lib/ux-switches';
 import { SampleScreens } from './sample-screens';
 
@@ -64,18 +66,17 @@ export default async function Page({
     if (error instanceof DomainError && error.status === 401) verify = true;
     else notFound();
   }
+  const urls = uxSwitchOn('CORRIDRA_UX_OPERATOR_URLS');
+  const back = <TeamBackLink back={teamAccessBack(urls, tenant.id)} />;
   if (verify)
     return (
-      <WorkspaceShell eyebrow="PREVIEW" title="Verify your authenticator again.">
+      <WorkspaceShell eyebrow="PREVIEW" title="Verify your authenticator again." above={back}>
         <AccessState kind="denied">
           <p>
             Opening a preview needs a recent authenticator check. Verify it from your workspace,
             then open the preview again.
           </p>
         </AccessState>
-        <Link prefetch={false} className="text-link" href="/operator">
-          Back to your workspace
-        </Link>
       </WorkspaceShell>
     );
   return (
@@ -91,6 +92,7 @@ export default async function Page({
       </div>
       <main id="main" lang="en" dir="ltr" tabIndex={-1} className="operator-page ux-workspace">
         <header className="ux-page-heading">
+          {back}
           <p className="label">PREVIEW</p>
           <h1>What a customer sees.</h1>
         </header>
@@ -111,7 +113,7 @@ export default async function Page({
               <h2>Sample messages</h2>
               <p>No messages yet. Replies from the Corridra team appear here.</p>
             </section>
-            {uxSwitchOn('CORRIDRA_UX_OPERATOR_URLS') && <SampleScreens />}
+            {urls && <SampleScreens />}
           </div>
         </div>
       </main>

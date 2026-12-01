@@ -35,12 +35,15 @@ describe('team sidebar sections while the role is unknown', () => {
   test('lists only what every role may open, and none of the restricted sections', async () => {
     const TeamSidebar = await load();
     const html = renderToStaticMarkup(createElement(TeamSidebar, { urls: true, ownerPage: true }));
-    for (const word of ['missions', 'research', 'meetings', 'commercial'])
+    // Four rows: Today, Commercial Work (Missions), Network (Companies) and Business (its landing).
+    for (const word of ['missions', 'research', 'business'])
       expect(link(html, word), word).toBe(true);
     expect(html).not.toContain('Admin');
     // The Authenticator is in the avatar menu for every role, the unknown one included.
     expect(teamAccountLinks(null, true).map((l) => l.id)).toContain('workspace-authenticator');
     for (const word of [
+      'meetings',
+      'commercial',
       'controls',
       'audit',
       'settings',
@@ -104,7 +107,11 @@ describe('team pages that do not mount the workspace publish the role from the s
   // publisher effect -> context store -> sidebar. Effects do not run in a static render, so the
   // publisher's effect is run at once.
   const secondPath = '../../apps/web/components/ux/team-second-level';
-  const withPublisher = async (role: string | null, place = '/operator') => {
+  const withPublisher = async (
+    role: string | null,
+    place = '/operator',
+    sidebar: Record<string, boolean> = {},
+  ) => {
     vi.resetModules();
     at.path = place;
     // The web app resolves its own copy of next, so the mock names that copy.
@@ -129,28 +136,31 @@ describe('team pages that do not mount the workspace publish the role from the s
     const { TeamSecondLevel } = await import(/* @vite-ignore */ secondPath);
     // The sidebar and the row under the page title are what a person sees on a page.
     return (
-      renderToStaticMarkup(createElement(TeamSidebar, { urls: true, ownerPage: true })) +
-      renderToStaticMarkup(createElement(TeamSecondLevel, { urls: true, ownerPage: true }))
+      renderToStaticMarkup(
+        createElement(TeamSidebar, { urls: true, ownerPage: true, ...sidebar }),
+      ) + renderToStaticMarkup(createElement(TeamSecondLevel, { urls: true, ownerPage: true }))
     );
   };
-  test('an owner or admin sees the Routes & Settings, Team & Access and System Status rows once the publisher ran', async () => {
-    // Each row leads to the first place the role may open: Team & Access to Controls for an owner, to Audit for an admin.
-    const owner = await withPublisher('owner');
+  test('every role sees the Business row once the publisher ran; Delegations only for an owner or admin', async () => {
+    for (const role of ['owner', 'admin', 'operator', 'reviewer', 'viewer'])
+      expect(link(await withPublisher(role), 'business'), role).toBe(true);
+    const offered = { programmeApplications: true };
+    expect(link(await withPublisher('owner', '/operator', offered), 'delegations')).toBe(true);
+    expect(link(await withPublisher('admin', '/operator', offered), 'delegations')).toBe(true);
+    expect(link(await withPublisher('operator', '/operator', offered), 'delegations')).toBe(false);
+    // The pages under Business are not menu rows: they are on the landing, not in the sidebar.
     for (const word of ['controls', 'settings', 'operations'])
-      expect(link(owner, word), word).toBe(true);
-    const admin = await withPublisher('admin');
-    expect(link(admin, 'settings')).toBe(true);
-    expect(link(admin, 'audit')).toBe(true);
-    expect(link(admin, 'controls')).toBe(false);
+      expect(link(await withPublisher('owner'), word), word).toBe(false);
   });
   test('an owner or admin reaches the Owner page, controls and network once the publisher ran', async () => {
-    // Rendered checks: the Owner page is in the Settings row, Network in the Missions row.
+    // Rendered checks: the Owner page is in the Settings strip, Helpers in the Network family row, Team and Access in
+    // the Team strip (an admin's strip holds Audit alone, so it has no row).
     expect(await withPublisher('owner', '/operator/settings')).toContain('href="/operator/owner"');
     expect(await withPublisher('admin', '/operator/settings')).toContain('href="/operator/owner"');
-    expect(link(await withPublisher('owner', '/operator/missions'), 'network')).toBe(true);
-    expect(link(await withPublisher('admin', '/operator/missions'), 'network')).toBe(true);
-    expect(link(await withPublisher('owner'), 'controls')).toBe(true);
-    expect(link(await withPublisher('admin'), 'controls')).toBe(false);
+    expect(link(await withPublisher('owner', '/operator/research'), 'network')).toBe(true);
+    expect(link(await withPublisher('admin', '/operator/research'), 'network')).toBe(true);
+    expect(link(await withPublisher('owner', '/operator/audit'), 'controls')).toBe(true);
+    expect(link(await withPublisher('admin', '/operator/audit'), 'controls')).toBe(false);
   });
   test('a viewer gets nothing more than the unknown role does', async () => {
     const viewer =

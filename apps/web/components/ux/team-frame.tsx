@@ -1,6 +1,6 @@
 'use client';
-// The Team shell frame (D14): the shared left navigation (components/ux/left-nav.tsx) holding the Option D
-// staff sidebar. On wide screens the bar sits beside the page; on phones it is a drawer opened from the "Menu"
+// The Team shell frame (D14): the shared left navigation (components/ux/left-nav.tsx) holding the staff sidebar
+// (operator v3: five rows). On wide screens the bar sits beside the page; on phones it is a drawer opened from the "Menu"
 // button in the header. Sign-in and recovery pages under /operator keep the plain
 // public frame. Owner: WS-E.
 import './shells.css';
@@ -10,7 +10,7 @@ import { useLanguage } from '../language-provider';
 import { localeMeta } from '../../lib/i18n/locales';
 import { subscribeToHash } from '../../lib/address-store';
 import { teamSidebarShown } from '../../lib/ux/shells';
-import { TeamDeskV41Context, type TeamWorkspace } from '../../lib/ux/team-desk-v41';
+import { TeamDeskV41Context } from '../../lib/ux/team-desk-v41';
 import { publishTeamFlags } from '../../lib/ux/team-flags';
 import { publishTeamNavOptions } from '../../lib/ux/team-nav-options';
 import { LeftNavFrame } from './left-nav';
@@ -30,7 +30,6 @@ export function TeamFrame({
   inboxPage = true,
   programmeApplications = false,
   invoiceIssuer = false,
-  workspaces = [],
 }: {
   children: ReactNode;
   urls: boolean;
@@ -49,8 +48,6 @@ export function TeamFrame({
   programmeApplications?: boolean;
   /** The invoice issuer page exists (the All Tools index and the breadcrumb read it). */
   invoiceIssuer?: boolean;
-  /** The workspaces this person belongs to, for the switch on a page that does not mount the workspace. */
-  workspaces?: readonly TeamWorkspace[];
 }) {
   const pathname = usePathname();
   const { locale, t } = useLanguage();
@@ -58,7 +55,8 @@ export function TeamFrame({
   const shown = teamSidebarShown(pathname);
   // The header's account menu builds its addresses the way the sidebar does.
   useEffect(() => publishTeamFlags({ urls, problemReports }), [urls, problemReports]);
-  // The header breadcrumb names the row that is lit, so it reads the same options as the sidebar.
+  // The header breadcrumb names the row that is lit and the family row lists its pages, so both read the same options
+  // as the sidebar.
   useEffect(
     () =>
       publishTeamNavOptions({
@@ -68,17 +66,8 @@ export function TeamFrame({
         programmeApplications,
         ownerPage,
         invoiceIssuer,
-        workspaces,
       }),
-    [
-      supply,
-      problemReports,
-      inboxPage,
-      programmeApplications,
-      ownerPage,
-      invoiceIssuer,
-      workspaces,
-    ],
+    [supply, problemReports, inboxPage, programmeApplications, ownerPage, invoiceIssuer],
   );
   // A new page closes the drawer. An old "Back to workspace sections" link (#workspace-navigation)
   // opens it (on a wide screen the bar is already beside the page).
@@ -115,7 +104,6 @@ export function TeamFrame({
             inboxPage={inboxPage}
             programmeApplications={programmeApplications}
             invoiceIssuer={invoiceIssuer}
-            workspaces={workspaces}
           />
         }
       >

@@ -1,0 +1,39 @@
+/* The Business landing (operator v3, OV3-04): one column at every width, capped at 40 rem. Each row is a link of at
+   least 56 px with its plain line under it and a hairline between rows; no card per row. Tokens only. */
+.ux-business-list {
+  --ux-business-icon: 1.25rem;
+  display: grid;
+  max-inline-size: 40rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ux-business-list li {
+  display: grid;
+  min-inline-size: 0;
+  padding-block: var(--space-2);
+}
+.ux-business-list li + li {
+  border-block-start: 1px solid var(--line);
+}
+.ux-business-list a {
+  display: grid;
+  grid-template-columns: var(--ux-business-icon) minmax(0, 1fr) var(--ux-business-icon);
+  align-items: center;
+  column-gap: var(--space-3);
+  min-block-size: 56px;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  text-decoration: none;
+}
+.ux-business-list a:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+.ux-business-list li > p {
+  margin: 0;
+  padding-block-end: var(--space-2);
+  padding-inline-start: calc(var(--ux-business-icon) + var(--space-3));
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}

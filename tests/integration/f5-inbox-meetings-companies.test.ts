@@ -18,7 +18,7 @@ describe('the place a problem report was filed from', () => {
     expect(reportedPlaceWords('/operator/audit')).toBe('Audit');
     expect(reportedPlaceWords('/operator/health')).toBe('Health');
     expect(reportedPlaceWords('/operator/readiness')).toBe('Readiness');
-    expect(reportedPlaceWords('/operator/controls')).toBe('Team & Access');
+    expect(reportedPlaceWords('/operator/controls')).toBe('Team and Access');
     expect(reportedPlaceWords('/operator/owner')).toBe('Owner Controls');
     expect(reportedPlaceWords('/operator/supply')).toBe('Supply');
     expect(reportedPlaceWords('/operator/inbox')).toBe('Inbox');

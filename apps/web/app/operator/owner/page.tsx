@@ -15,6 +15,7 @@ import { FrontDoor } from '../../../components/front-door';
 import { ShowMoreList } from '../../../components/ux/show-more';
 import { SubTabs } from '../../../components/ux/sub-tabs';
 import { DeskSections } from '../desk-sections';
+import { TeamBackLink } from '../../../components/ux/team-back-link';
 import { TeamContextPublisher } from '../../../components/ux/team-context-publisher';
 import { TeamSecondLevel } from '../../../components/ux/team-second-level';
 import { deskFrame, deskFrameClass } from '../../../components/ux/desk-frame';
@@ -32,6 +33,7 @@ import {
 import { gapSignal, ownerGaps } from '../../../lib/owner-gaps';
 import { describeSwitches, installOnlyModules } from '../../../lib/owner-switches';
 import { waitingOnTeam } from '../../../lib/owner-waiting';
+import { businessBack } from '../../../lib/ux/team-parent';
 import { uxSwitchOn } from '../../../lib/ux-switches';
 
 export const dynamic = 'force-dynamic';
@@ -42,40 +44,32 @@ export const metadata = {
 
 function Denied({
   children,
-  signedIn = false,
   notConfigured = false,
 }: {
   children: string;
-  signedIn?: boolean;
   /** The protected workspace is not set up here: no one is refused a role, and there is nothing to open. */
   notConfigured?: boolean;
 }) {
-  // Team desk v4.1: no label above the title and, for a signed-in person, no link back (the menu is the way
-  // around). The words say why and what to do. Off, the page is as it was.
+  // Operator v3: a refused page keeps its words and the one back link to Business (the menu is the other way around).
+  // Team desk v4.1: no label above the title. Off, the page is as it was.
+  const back = <TeamBackLink back={businessBack()} />;
   if (deskOn())
     return (
       <WorkspaceShell
         title={notConfigured ? 'Owner page unavailable' : 'Not available for your role'}
+        above={back}
         className={'ux-owner ' + deskFrameClass}
       >
         <p role="alert" className="owner-denied">
           {children}
         </p>
-        {signedIn || notConfigured ? null : (
-          <Link prefetch={false} className="text-link" href="/operator">
-            Open Today
-          </Link>
-        )}
       </WorkspaceShell>
     );
   return (
-    <WorkspaceShell eyebrow="OWNER PAGE" title="Workspace access is unavailable.">
+    <WorkspaceShell eyebrow="OWNER PAGE" title="Workspace access is unavailable." above={back}>
       <AccessState kind="denied">
         <p>{children}</p>
       </AccessState>
-      <Link prefetch={false} className="text-link" href="/operator">
-        Back to your workspace
-      </Link>
     </WorkspaceShell>
   );
 }
@@ -112,7 +106,7 @@ export default async function Page({
   if (access === 'sign-in') redirect('/operator/signin?next=' + encodeURIComponent('/operator'));
   if (access !== 'allowed' || !identity)
     return (
-      <Denied signedIn>
+      <Denied>
         This page is for workspace owners and admins. Ask your workspace owner to review your role.
       </Denied>
     );
@@ -144,6 +138,7 @@ export default async function Page({
     <WorkspaceShell
       eyebrow={frame ? undefined : 'OWNER PAGE'}
       title={frame?.title ?? 'What is on and off.'}
+      above={<TeamBackLink back={businessBack(tenant.id)} />}
       lead={frame?.lead}
       className={frame ? 'ux-owner ' + frame.className : 'ux-owner'}
     >
@@ -403,11 +398,6 @@ export default async function Page({
           },
         ]}
       />
-      {frame ? null : (
-        <Link prefetch={false} className="text-link" href="/operator">
-          Back to your workspace
-        </Link>
-      )}
     </WorkspaceShell>
   );
 }

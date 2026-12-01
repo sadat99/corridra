@@ -71,8 +71,8 @@ describe('every place has one title and one purpose line', () => {
     expect(deskPattern('workspace-delivery').title).toBe('Reports');
     expect(deskPattern('workspace-sources').title).toBe('Companies');
     expect(deskPattern('ops-gates').title).toBe('System Status');
-    expect(deskPattern('workspace-controls').title).toBe('Team & Access');
-    expect(deskPattern('owner').title).toBe('Routes & Settings');
+    expect(deskPattern('workspace-controls').title).toBe('Team and Access');
+    expect(deskPattern('owner').title).toBe('Routes and Settings');
   });
 });
 
@@ -94,10 +94,10 @@ describe('where the seventeen places go', () => {
     ]);
     expect(labels('status')).toEqual(['Operations', 'Dashboard', 'Health', 'Readiness']);
     expect(ids('team')).toEqual(['workspace-controls', 'workspace-audit']);
-    expect(labels('team')).toEqual(['Team & Access', 'Audit']);
+    expect(labels('team')).toEqual(['Team and Access', 'Audit']);
     expect(ids('settings')).toEqual(['workspace-settings', 'workspace-ai', 'ops-center', 'owner']);
     expect(labels('settings')).toEqual([
-      'Routes & Settings',
+      'Routes and Settings',
       'Assistance',
       'Control Center',
       'Owner Controls',
@@ -152,8 +152,8 @@ describe('every address stays', () => {
       workspace,
     });
     expect(label).toBe('Companies pages');
+    // Companies is a tab of the family row above (OV3-03), so the strip leaves it out: no address is linked twice.
     expect(segments.map((s) => s.href)).toEqual([
-      '/operator/research?workspace=' + workspace,
       '/operator/sources?workspace=' + workspace,
       '/operator/evidence?workspace=' + workspace,
     ]);
@@ -176,7 +176,10 @@ describe('a segment never shows a place the role may not open', () => {
         // Segments are shown only on a page that is one of them, and never as a single link.
         if (segments.length) {
           expect(segments.length).toBeGreaterThan(1);
-          expect(segments.filter((s) => s.current)).toHaveLength(1);
+          // The Companies page itself is the family row's tab, so none of its strip's segments is current there.
+          expect(segments.filter((s) => s.current)).toHaveLength(
+            place === 'workspace-research' ? 0 : 1,
+          );
         }
       }
     });
@@ -193,7 +196,7 @@ describe('a segment never shows a place the role may not open', () => {
       deskSegmentsFor('workspace-research', null, { urls: true, ownerPage: true }).segments.map(
         (s) => s.id,
       ),
-    ).toEqual(['workspace-research', 'workspace-sources', 'workspace-evidence']);
+    ).toEqual(['workspace-sources', 'workspace-evidence']);
     for (const place of ['workspace-operations', 'workspace-audit', 'workspace-settings'] as const)
       expect(deskSegmentsFor(place, null, { urls: true, ownerPage: true }).segments).toEqual([]);
   });
@@ -233,9 +236,9 @@ describe('the browser tab title with the pattern on', () => {
     expect(deskTabTitle('workspace-research')).toBe('Companies');
     expect(deskTabTitle('workspace-sources')).toBe('Sources and Claims \u00b7 Companies');
     expect(deskTabTitle('ops-gates')).toBe('Readiness \u00b7 System Status');
-    expect(deskTabTitle('workspace-controls')).toBe('Team & Access');
-    expect(deskTabTitle('workspace-settings')).toBe('Routes & Settings');
-    expect(deskTabTitle('owner')).toBe('Owner Controls \u00b7 Routes & Settings');
+    expect(deskTabTitle('workspace-controls')).toBe('Team and Access');
+    expect(deskTabTitle('workspace-settings')).toBe('Routes and Settings');
+    expect(deskTabTitle('owner')).toBe('Owner Controls \u00b7 Routes and Settings');
     for (const place of everyPlace) expect(deskTabTitle(place).length).toBeGreaterThan(0);
   });
   test('the section page reads it only with the switch on', () => {

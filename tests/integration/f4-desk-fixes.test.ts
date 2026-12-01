@@ -115,9 +115,10 @@ describe('words and structure behind the switch', () => {
     );
     expect(source('supply/supply-switcher.tsx')).toContain('publishTeamSwitcher(');
   });
-  it('the owner page has no link back and no second list of menu places with the switch on', () => {
+  it('the owner page has the one back link to Business (OV3-06) and no second list of menu places with the switch on', () => {
     const owner = source('owner/page.tsx');
-    expect(owner).toMatch(/\{frame \? null : \(\s*<Link[^>]*>\s*Back to your workspace/);
+    expect(owner).not.toMatch(/Back to your workspace/);
+    expect(owner).toContain('above={<TeamBackLink back={businessBack(tenant.id)} />}');
     expect(owner).toContain("uxSwitchOn('CORRIDRA_UX_FRONT_DOORS') && !frame");
     expect(owner).toContain('const Parts = frame ? DeskSections : SubTabs;');
   });

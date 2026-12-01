@@ -2,9 +2,9 @@ import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { fixtureTenant, startTodayFixture } from './team-today-fixture';
 
-// The staff shell (Operator OS Option D; the file keeps the name of the Navigation v1 spec it replaced): the real
+// The staff shell (operator v3: five rows; the file keeps the name of the Navigation v1 spec it replaced): the real
 // sidebar and the segment strip, bundled with the real stylesheets (the Today fixture), at 320, 390, 768, 1024, 1280
-// and 1440, for an owner and for an operator (no Routes & Settings, the Authenticator in the account menu). Guards:
+// and 1440, for an owner and for an operator (no Routes and Settings, the Authenticator in the account menu). Guards:
 // icon and text contrast on the navy bar in every state and in the collapsed rail, the strip wrapping at 320 with
 // 44 px targets and no sideways scroll, no Navigation v1 sidebar, second level or pins, and the account menu.
 let fixture: Awaited<ReturnType<typeof startTodayFixture>>;
@@ -82,7 +82,7 @@ test('the navy bar keeps white text and icons in every state, and in the collaps
   for (const width of [1024, 1280, 1440]) {
     const sidebar = await open(page, 'owner', '#workspace-missions', width);
     await expect(
-      sidebar.getByRole('link', { name: 'Missions', exact: true }).first(),
+      sidebar.getByRole('link', { name: 'Commercial Work', exact: true }),
     ).toHaveAttribute('aria-current', 'page');
     // Current item, a plain item, a hovered item, an Admin summary: at least 3:1 for icons, 4.5:1 for text.
     const selectors = [
@@ -91,32 +91,7 @@ test('the navy bar keeps white text and icons in every state, and in the collaps
     ];
     for (const selector of selectors)
       expect(await contrast(page, selector), `${width} ${selector}`).toBeGreaterThanOrEqual(4.5);
-    // The group headings are mixed colours (color-mix), so they are read through a canvas.
-    const headingRatio = await page.evaluate(() => {
-      const heading = document.querySelector('#workspace-navigation .ux-team-menu-heading')!;
-      const read = (css: string) => {
-        const canvas = document.createElement('canvas');
-        canvas.width = canvas.height = 1;
-        const context = canvas.getContext('2d')!;
-        context.fillStyle = css;
-        context.fillRect(0, 0, 1, 1);
-        return Array.from(context.getImageData(0, 0, 1, 1).data.slice(0, 3));
-      };
-      const channel = (c: number) => {
-        const v = c / 255;
-        return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-      };
-      const lum = ([r = 0, g = 0, b = 0]: number[]) =>
-        0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
-      const nav = document.querySelector('#workspace-navigation')!;
-      const [a, b] = [
-        lum(read(getComputedStyle(heading).color)),
-        lum(read(getComputedStyle(nav).backgroundColor)),
-      ];
-      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-    });
-    expect(headingRatio, `${width} group headings`).toBeGreaterThanOrEqual(4.5);
-    await sidebar.getByRole('link', { name: 'Companies', exact: true }).hover();
+    await sidebar.getByRole('link', { name: 'Network', exact: true }).hover();
     expect(
       await contrast(page, '#workspace-navigation a:hover'),
       `${width} hover`,
@@ -146,12 +121,16 @@ test('the segment strip wraps, keeps 44 px targets and never scrolls sideways (3
     await open(page, 'owner', '#workspace-research', width);
     // Close the drawer on a phone so the strip is in view.
     if (width < 1024) await page.keyboard.press('Escape');
+    // The family row (Companies, Supply, Helpers) and the strip of the page's own group, which omits Companies.
     const row = page.getByRole('navigation', { name: 'Companies pages' });
     await expect(row).toBeVisible();
-    for (const name of ['Companies', 'Sources and Claims', 'Evidence Review'])
+    for (const name of ['Sources and Claims', 'Evidence Review'])
       await expect(row.getByRole('link', { name, exact: true })).toBeVisible();
-    const boxes = await row
-      .locator('a')
+    await expect(row.getByRole('link', { name: 'Companies', exact: true })).toHaveCount(0);
+    const family = page.getByRole('navigation', { name: 'Network pages' });
+    await expect(family.getByRole('link', { name: 'Companies', exact: true })).toBeVisible();
+    const boxes = await page
+      .locator('.ux-desk-segments a')
       .evaluateAll((els) => els.map((el) => el.getBoundingClientRect()));
     for (const box of boxes) {
       expect(box.height).toBeGreaterThanOrEqual(44);
@@ -166,7 +145,7 @@ test('the segment strip wraps, keeps 44 px targets and never scrolls sideways (3
   }
 });
 
-test('there is no Navigation v1 sidebar, second level or pinned queue, and an owner has the Business rows; axe is clean', async ({
+test('there is no Navigation v1 sidebar, second level or pinned queue, and an owner has the Business row; axe is clean', async ({
   page,
 }) => {
   const sidebar = await open(page, 'owner', '#workspace-settings');
@@ -174,11 +153,12 @@ test('there is no Navigation v1 sidebar, second level or pinned queue, and an ow
   await expect(
     page.locator('details.ux-team-group, nav.ux-team-second, .ux-team-pins'),
   ).toHaveCount(0);
-  for (const name of ['Routes & Settings', 'Team & Access', 'System Status', 'All Tools'])
-    await expect(sidebar.getByRole('link', { name, exact: true })).toBeVisible();
-  // The places inside Routes & Settings are the segments under the page title.
-  const row = page.getByRole('navigation', { name: 'Routes & Settings pages' });
-  for (const name of ['Routes & Settings', 'Control Center', 'Owner Controls'])
+  await expect(sidebar.getByRole('link', { name: 'Business', exact: true })).toBeVisible();
+  for (const name of ['Routes and Settings', 'Team and Access', 'System Status', 'All Tools'])
+    await expect(sidebar.getByRole('link', { name, exact: true })).toHaveCount(0);
+  // The places inside Routes and Settings are the segments under the page title.
+  const row = page.getByRole('navigation', { name: 'Routes and Settings pages' });
+  for (const name of ['Routes and Settings', 'Control Center', 'Owner Controls'])
     await expect(row.getByRole('link', { name, exact: true })).toBeVisible();
   const axe = await new AxeBuilder({ page })
     .include('#workspace-navigation')
@@ -192,16 +172,20 @@ test('there is no Navigation v1 sidebar, second level or pinned queue, and an ow
   expect(axeRow.violations.map((v) => v.id)).toEqual([]);
 });
 
-test('an operator has no Routes & Settings, finds only the Authenticator in the account menu, and keeps the daily items', async ({
+test('an operator has no Routes and Settings, finds only the Authenticator in the account menu, and keeps the daily items', async ({
   page,
 }) => {
   // Health and Readiness are for owner and admin only (owner ruling, 25 Nov 2026; KI-40 superseded).
   const sidebar = await open(page, 'operator', '#workspace-authenticator');
-  await expect(sidebar.getByRole('link', { name: 'Routes & Settings', exact: true })).toHaveCount(
+  await expect(sidebar.getByRole('link', { name: 'Routes and Settings', exact: true })).toHaveCount(
     0,
   );
-  for (const name of ['Today', 'Missions', 'Companies', 'Meetings', 'Money', 'All Tools'])
-    await expect(sidebar.getByRole('link', { name, exact: true })).toBeVisible();
+  expect(await sidebar.getByRole('link').allInnerTexts()).toEqual([
+    'Today',
+    'Commercial Work',
+    'Network',
+    'Business',
+  ]);
   // No sidebar item claims the Authenticator page; the account menu carries it.
   await expect(sidebar.locator('[aria-current]')).toHaveCount(0);
   const menu = page.locator('header.ux-app-header').getByRole('button', { name: 'Account menu' });
@@ -213,7 +197,7 @@ test('an operator has no Routes & Settings, finds only the Authenticator in the 
     'page',
   );
   // Nothing an operator may not open is offered, Health and Readiness included.
-  for (const name of ['Health', 'Readiness', 'Audit', 'Team & Access', 'Settings'])
+  for (const name of ['Health', 'Readiness', 'Audit', 'Team and Access', 'Settings'])
     await expect(page.getByRole('menuitem', { name, exact: true })).toHaveCount(0);
   await page.keyboard.press('Escape');
   const axe = await new AxeBuilder({ page })
@@ -321,9 +305,12 @@ test('an owner moves from Health in System Status to the Authenticator in the Ac
 }) => {
   // Two places, one workspace: Health is a segment of System Status (owner and admin only), the Authenticator is in
   // the account menu. Each `#` address must switch the section in view and leave the one before it off the screen.
-  const sidebar = await open(page, 'owner', '#workspace-missions', 1280, true, false);
+  await open(page, 'owner', '#workspace-missions', 1280, true, false);
   await expect(page.locator('#workspace-missions')).toBeVisible();
-  await sidebar.getByRole('link', { name: 'System Status', exact: true }).click();
+  // System Status is a row of the Business landing (a page of its own), so the address is opened by its # part.
+  await page.evaluate(() => {
+    window.location.hash = '#workspace-operations';
+  });
   await expect(page.locator('#workspace-operations')).toBeVisible();
   await page
     .getByRole('navigation', { name: 'System Status pages' })

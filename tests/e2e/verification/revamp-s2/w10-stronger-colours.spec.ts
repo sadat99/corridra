@@ -440,20 +440,15 @@ const underlineOf = (page: Page, selector: string) =>
   );
 
 /**
- * The Team sidebar lists what the person's role allows, and the role arrives with the workspace read, after the page
- * has drawn. Until then it lists only the places every member sees (eight links: All Workspaces, Today, Missions,
- * Meetings, Companies, Money, Reports, All Tools), with no Routes & Settings or Team & Access rows. A signed-in owner's
- * sidebar is ready when the Routes & Settings row is in the page (at 800 wide the sidebar is a closed drawer, so it is
- * waited for as attached, not visible); counting before that read the half-built sidebar (a flake on main, CI run
- * 42951732751, attempt 1). The bound on the half-built list is now 8 (it was 5 with the old six-item menu: the
- * rows a viewer sees grew with the Option D menu); the count after the role arrives must exceed it.
+ * The Team sidebar is five rows at most (operator v3: Today, Commercial Work, Delegations, Network, Business); an owner
+ * and a viewer see the same four unless programme applications are offered, so the role arriving no longer changes
+ * the rows in this environment. The sidebar is ready when its Business row is in the page (at 800 wide the sidebar is
+ * a closed drawer, so the row is waited for as attached, not visible).
  */
 const sidebarReady = (page: Page) =>
   expect(
-    // The owner's rows that a viewer never sees (Routes & Settings and Team & Access); they arrive with the role. At 800 wide
-    // the sidebar is a closed drawer, so the row is waited for as attached, not visible (a role query would skip it).
-    page.locator('nav.ux-team-sidebar a[title="Routes & Settings"]'),
-    'the sidebar has its owner items',
+    page.locator('nav.ux-team-sidebar a[title="Business"]'),
+    'the sidebar has its rows',
   ).toBeAttached({ timeout: 30_000 });
 
 for (const way of ways) {
@@ -473,7 +468,7 @@ for (const way of ways) {
       await expectWay(page, way);
       await sidebarReady(page);
       const { rings } = await measureColours(page, 'nav.ux-team-sidebar');
-      expect(rings.length, `the sidebar has focusable items at ${size.width}`).toBeGreaterThan(5);
+      expect(rings.length, `the sidebar has its rows at ${size.width}`).toBeGreaterThanOrEqual(4);
       expect(weakRings(rings), `at ${size.width}`).toEqual([]);
       const stripe = await page.evaluate(() => {
         const current = document.querySelector('nav.ux-team-sidebar [aria-current]');
@@ -502,15 +497,17 @@ test('with the workspace read held back the sidebar is half built at first, and 
   await page.goto('/operator');
   await expect(page.locator('nav.ux-team-sidebar')).toBeVisible();
   const early = await measureColours(page, 'nav.ux-team-sidebar');
-  // Before the role arrives only the rows every member sees are drawn (All Workspaces, Today, Missions, Meetings,
-  // Companies, Money, Reports, All Tools): eight links, against the owner's thirteen.
+  // The menu is the same four rows before and after the role arrives (Delegations may join them for an owner or admin,
+  // which makes five): never more than five, and never fewer than four.
   expect(
     early.rings.length,
-    'before the role arrives the sidebar has few links',
-  ).toBeLessThanOrEqual(8);
+    'before the role arrives the sidebar has its rows',
+  ).toBeGreaterThanOrEqual(4);
+  expect(early.rings.length).toBeLessThanOrEqual(5);
   await sidebarReady(page);
   const { rings } = await measureColours(page, 'nav.ux-team-sidebar');
-  expect(rings.length, 'once the role is known the sidebar has its links').toBeGreaterThan(8);
+  expect(rings.length, 'once the role is known the sidebar has its rows').toBeGreaterThanOrEqual(4);
+  expect(rings.length).toBeLessThanOrEqual(5);
   await page.waitForTimeout(61_000);
 });
 

@@ -312,7 +312,8 @@ describe('every switch-off path', () => {
   });
   it('the view-as samples show only with the switch on, and are inside the inert stage', () => {
     const page = read('apps/web/app/operator/view-as/[role]/page.tsx');
-    expect(page).toContain("{uxSwitchOn('CORRIDRA_UX_OPERATOR_URLS') && <SampleScreens />}");
+    expect(page).toContain("const urls = uxSwitchOn('CORRIDRA_UX_OPERATOR_URLS');");
+    expect(page).toContain('{urls && <SampleScreens />}');
     expect(page.indexOf('<SampleScreens />')).toBeGreaterThan(
       page.indexOf('className="view-as-content" inert'),
     );

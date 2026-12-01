@@ -3,10 +3,13 @@ import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 
-// The team frame bundled from the source with the real stylesheets, for the Option D staff menu: the team
-// header, the team left bar with the switches the address asks for, and a page body tall enough to scroll. No
-// workspace is mounted and nothing is read: the role comes from the address, as the server would publish it.
-//   ?v41=on      CORRIDRA_UX_TEAM_DESK_V41 on: the page bodies publish their switcher and draw their own segments, and the
+// The team frame bundled from the source with the real stylesheets, for the operator v3 staff menu (five rows): the
+// team header, the team left bar with the switches the address asks for, and a page body tall enough to scroll. No
+// workspace is mounted and nothing is read: the role comes from the address, as the server would publish it. The page
+// body draws what the real pages do: the back link above the title on a page under Business (as operator-entry.tsx
+// does), the family row and strip under it (TeamSecondLevel), the Business landing list and the All Tools list.
+//   ?v41=on      CORRIDRA_UX_TEAM_DESK_V41 on: the page bodies draw their own segments (TeamPageSegments, as
+//                operatorHeader does with section addresses on; the Inbox page names its own place), and the
 //                Inbox page exists. It no longer chooses the menu: the same menu is drawn either way.
 //   ?inbox=off   the Inbox page does not exist: Inbox and Programmes open their Settings tabs (inboxPage false)
 //   ?supply=on   CORRIDRA_SUPPLY_SOURCES on
@@ -17,13 +20,10 @@ import { basename, resolve } from 'node:path';
 //   ?role=owner  the person's role in the workspace (default owner); ?role=none leaves it unknown
 //   ?urls=off    section addresses off (`#` links)
 //   ?tall=on     a page body three screens tall
-//   ?list=none   the server read no workspace for this person ("Workspace access is unavailable"); otherwise the
-//                layout's list holds the two fixture workspaces, as it does for a signed-in member
-//   ?mount=on    the real workspace is mounted with two workspaces (its reads are answered by the caller with
-//                page.route), with the second tab bar line the team pages have, so the toolbar and that bar can be seen
+//   ?mount=on    the real workspace is mounted (its reads are answered by the caller with page.route), with the
+//                second tab bar line the team pages have, so the toolbar and that bar can be seen
 // The pathname is the browser's own, so /operator/settings?tab=settings-erasure is that address.
 export const fixtureTenant = '00000000-0000-4000-8000-0000000000a1';
-export const secondTenant = '00000000-0000-4000-8000-0000000000a2';
 
 const faces = [
   ['--font-newsreader', 'newsreader-latin-variable.woff2', '200 800'],
@@ -50,8 +50,12 @@ export async function startMenuFixture(root = resolve('.')) {
       import{TeamContextPublisher}from ${source('apps/web/components/ux/team-context-publisher.tsx')};
       import{WorkspaceShell}from ${source('apps/web/components/workspace-shell.tsx')};
       import{TeamSecondLevel}from ${source('apps/web/components/ux/team-second-level.tsx')};
+      import{TeamPageSegments}from ${source('apps/web/components/ux/desk-segments.tsx')};
       import{AllToolsList}from ${source('apps/web/components/ux/all-tools-list.tsx')};
-      import{allToolsFor}from ${source('apps/web/lib/ux/team-map.ts')};
+      import{TeamBackLink,TeamSectionBack}from ${source('apps/web/components/ux/team-back-link.tsx')};
+      import{BusinessList}from ${source('apps/web/app/operator/business/business-list.tsx')};
+      import{allToolsFor,businessRowsFor}from ${source('apps/web/lib/ux/team-map.ts')};
+      import{businessBack}from ${source('apps/web/lib/ux/team-parent.ts')};
       import{OperatorFlags}from ${source('apps/web/app/operator/operator-flags.tsx')};
       import{Workspace}from ${source('apps/web/app/operator/workspace.tsx')};
       import{SiteFooterPlace}from ${source('apps/web/components/site-footer-place.tsx')};
@@ -65,20 +69,26 @@ export async function startMenuFixture(root = resolve('.')) {
             <AppHeader kind="team" live={false} notifications brandMark={<BrandLockup/>}/>
             <TeamFrame urls={query.get('urls') !== 'off'} ownerPage={on('owner')} problemReports={on('reports')}
               deskV41={on('v41')} supply={on('supply')} inboxPage={query.get('inbox') !== 'off'}
-              programmeApplications={on('programmes')} invoiceIssuer={on('issuer')}
-              workspaces={query.get('list') === 'none' || !on('v41') ? [] : [{id:${JSON.stringify(fixtureTenant)},name:'Synthetic request operations'},{id:${JSON.stringify(secondTenant)},name:'Second workspace'}]}>
-              <WorkspaceShell eyebrow="TEAM WORKSPACE" title="Today" className="ux-operator-home">
+              programmeApplications={on('programmes')} invoiceIssuer={on('issuer')}>
+              <WorkspaceShell eyebrow="TEAM WORKSPACE" title={location.pathname === '/operator/business' ? 'Business' : 'Today'} className="ux-operator-home"
+                above={location.pathname === '/operator/all-tools' ? <TeamBackLink back={businessBack(${JSON.stringify(fixtureTenant)})}/> : <TeamSectionBack/>}>
                 {on('mount') ? (
                   <>
                     <TeamSecondLevel urls={query.get('urls') !== 'off'} ownerPage={false}/>
                     <OperatorFlags replyReview={false}>
-                      <Workspace tenants={[{id:${JSON.stringify(fixtureTenant)},name:'Synthetic request operations',role:role},{id:${JSON.stringify(secondTenant)},name:'Second workspace',role:role}]}
+                      <Workspace tenants={[{id:${JSON.stringify(fixtureTenant)},name:'Synthetic request operations',role:role}]}
                         initialTenant=${JSON.stringify(fixtureTenant)} shellsV2/>
                     </OperatorFlags>
                   </>
-                ) : role === 'none' ? null : (<><TeamContextPublisher tenant=${JSON.stringify(fixtureTenant)} role={role}/><TeamSecondLevel urls={query.get('urls') !== 'off'} ownerPage={on('owner')}/></>)}
+                ) : role === 'none' ? null : (<><TeamContextPublisher tenant=${JSON.stringify(fixtureTenant)} role={role}/><TeamSecondLevel urls={query.get('urls') !== 'off'} ownerPage={on('owner')}/>{on('v41') && query.get('urls') !== 'off' ? <TeamPageSegments place={location.pathname === '/operator/inbox' ? 'inbox' : 'home'} urls ownerPage={on('owner')}/> : null}</>)}
                 {location.pathname === '/operator/all-tools' ? (
                   <AllToolsList sections={allToolsFor(role === 'none' ? null : role, {
+                    urls: query.get('urls') !== 'off', workspace: ${JSON.stringify(fixtureTenant)},
+                    supply: on('supply'), problemReports: on('reports'), ownerPage: on('owner'),
+                    programmeApplications: on('programmes'), invoiceIssuer: on('issuer'), inboxPage: query.get('inbox') !== 'off' })} />
+                ) : null}
+                {location.pathname === '/operator/business' ? (
+                  <BusinessList rows={businessRowsFor(role === 'none' ? null : role, {
                     urls: query.get('urls') !== 'off', workspace: ${JSON.stringify(fixtureTenant)},
                     supply: on('supply'), problemReports: on('reports'), ownerPage: on('owner'),
                     programmeApplications: on('programmes'), invoiceIssuer: on('issuer'), inboxPage: query.get('inbox') !== 'off' })} />

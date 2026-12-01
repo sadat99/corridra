@@ -648,24 +648,11 @@ body:has(.ux-team-header) .corner-dock:not(.header-help) {
 /* Operator desk (CORRIDRA_UX_OPERATOR_DESK): five groups at 48 px rows and a second labelled list of pinned queues at
    44 px rows, under a quiet rule. Presentation only; every link keeps its address. */
 
-/* Menu v3 (team desk v4.1, CORRIDRA_UX_TEAM_DESK_V41): four labelled groups of links on one navy bar. AC tokens
-   only; every target is at least 44 px; focus is the white ring of the navy panel above. Nothing here applies
-   unless the menu carries data-menu="staff", so with the switch off the sidebar is styled as it was. */
+/* The staff menu (operator v3): five rows on one navy bar, no heading, no foot, no switch. AC tokens only; every
+   target is at least 44 px; focus is the white ring of the navy panel above. Nothing here applies unless the menu
+   carries data-menu="staff". */
 nav.ux-team-sidebar[data-menu='staff'] {
-  gap: var(--space-4);
   align-content: start;
-}
-nav.ux-team-sidebar[data-menu='staff'] .ux-team-menu-group {
-  display: grid;
-  gap: var(--space-1);
-}
-nav.ux-team-sidebar[data-menu='staff'] .ux-team-menu-heading {
-  margin: 0;
-  padding-inline: var(--space-3);
-  color: color-mix(in srgb, var(--ac-paper) 76%, var(--ac-navy));
-  font-size: var(--text-sm);
-  font-weight: 500;
-  line-height: 1.3;
 }
 nav.ux-team-sidebar[data-menu='staff'] a {
   min-height: 44px;
@@ -674,11 +661,6 @@ nav.ux-team-sidebar[data-menu='staff'] a {
 }
 nav.ux-team-sidebar[data-menu='staff'] a:hover {
   background: var(--ac-surface-navy-hover);
-}
-/* Today and the foot carry no heading; the foot (All Tools) sits behind a rule. */
-nav.ux-team-sidebar[data-menu='staff'] .ux-team-menu-foot {
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--ac-surface-navy-hover);
 }
 nav.ux-team-sidebar[data-menu='staff'] ul {
   display: grid;
@@ -696,44 +678,6 @@ nav.ux-team-sidebar[data-menu='staff'] a[aria-current] {
 }
 [dir='rtl'] nav.ux-team-sidebar[data-menu='staff'] a[aria-current] {
   box-shadow: inset -3px 0 0 var(--ac-paper);
-}
-/* The workspace switch: the first row of the menu, set apart from the groups by a line. */
-nav.ux-team-sidebar[data-menu='staff'] .ux-team-menu-workspace {
-  display: grid;
-  gap: var(--space-1);
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--ac-surface-navy-hover);
-}
-nav.ux-team-sidebar[data-menu='staff'] .ux-team-menu-switch {
-  display: grid;
-  gap: var(--space-1);
-  padding-inline: var(--space-3);
-  color: color-mix(in srgb, var(--ac-paper) 76%, var(--ac-navy));
-  font-size: var(--text-xs);
-  font-weight: 600;
-  line-height: 1.6;
-}
-nav.ux-team-sidebar[data-menu='staff'] .ux-team-menu-switch select {
-  width: 100%;
-  min-width: 0;
-  min-height: 44px;
-  margin: 0;
-  padding-inline: var(--space-3) var(--space-2);
-  border: 1px solid var(--ac-border-strong);
-  border-radius: var(--radius-sm);
-  background-color: var(--ac-paper);
-  color: var(--ac-ink);
-  font-family: inherit;
-  font-size: var(--text-base);
-  font-weight: 600;
-}
-/* The room of the label line, the gap and the 44 px control, kept while the workspace list is on its way. */
-nav.ux-team-sidebar[data-menu='staff'] .ux-team-menu-switch[data-pending='true'] {
-  min-height: calc(var(--text-xs) * 1.6 + var(--space-1) + 44px);
-}
-nav.ux-team-sidebar[data-menu='staff'] .ux-team-menu-switch select:focus-visible {
-  outline: 3px solid var(--ac-paper);
-  outline-offset: 2px;
 }
 @media (forced-colors: active) {
   nav.ux-team-sidebar[data-menu='staff'] a[aria-current] {
@@ -812,33 +756,6 @@ nav.ux-team-sidebar[data-menu='staff'] .ux-team-menu-switch select:focus-visible
   }
   .ux-leftnav-panel:has(nav[data-menu='staff']) .ux-leftnav-collapse:focus-visible {
     outline-color: var(--ac-paper);
-  }
-  /* Icons only: the select needs its words, so the rail keeps the link to every workspace and hides the select. */
-  .ux-leftnav-frame[data-collapsed='true']
-    nav.ux-team-sidebar[data-menu='staff']
-    .ux-team-menu-switch {
-    display: none;
-  }
-  /* Icons only: a group's name is kept for screen readers and a line marks where each group starts. */
-  .ux-leftnav-frame[data-collapsed='true']
-    nav.ux-team-sidebar[data-menu='staff']
-    .ux-team-menu-heading {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  .ux-leftnav-frame[data-collapsed='true']
-    nav.ux-team-sidebar[data-menu='staff']
-    .ux-team-menu-group
-    + .ux-team-menu-group {
-    border-top: 1px solid var(--ac-surface-navy-hover);
-    padding-top: var(--space-3);
-  }
-  .ux-leftnav-frame[data-collapsed='true'] nav.ux-team-sidebar[data-menu='staff'] {
-    gap: var(--space-3);
   }
 }
 /* After the navy corner rules above, so it wins: in forced colours the brand takes the system text colour. */
@@ -924,35 +841,9 @@ nav.ux-team-sidebar[data-menu='staff'] .ux-team-menu-switch select:focus-visible
   }
 }
 
-/* Menu v3 on a short desktop window (a 1440 x 900 laptop): the gaps between groups and rows close up so the whole
-   menu, down to Status and "Collapse menu", is on the first screen. Every row keeps its 44 px target and its
-   words; only the space between them changes. A taller window keeps the roomier spacing above. */
-@media (min-width: 1024px) and (max-height: 60rem) {
-  nav.ux-team-sidebar[data-menu='staff'] {
-    gap: var(--space-1);
-  }
-  nav.ux-team-sidebar[data-menu='staff'] .ux-team-menu-group,
-  nav.ux-team-sidebar[data-menu='staff'] .ux-team-menu-group > ul,
-  nav.ux-team-sidebar[data-menu='staff'] .ux-team-menu-workspace {
-    gap: 0;
-  }
-  nav.ux-team-sidebar[data-menu='staff'] .ux-team-menu-workspace {
-    padding-bottom: var(--space-1);
-  }
-  nav.ux-team-sidebar[data-menu='staff'] .ux-team-menu-heading {
-    line-height: 1.15;
-  }
-  nav.ux-team-sidebar[data-menu='staff'] .ux-team-menu-switch {
-    line-height: 1.3;
-    gap: 0;
-  }
-  nav.ux-team-sidebar[data-menu='staff'] .ux-team-menu-switch[data-pending='true'] {
-    min-height: calc(var(--text-xs) * 1.3 + 44px);
-  }
-  nav.ux-team-sidebar[data-menu='staff'] .ux-team-menu-foot {
-    padding-top: var(--space-1);
-  }
-  .ux-leftnav-panel:has(nav[data-menu='staff']) .ux-leftnav-collapse {
-    margin-top: 0;
+/* Between 1024 and 1439 px the group (the first part) drops, so the slash that follows it goes too. */
+@media (min-width: 1024px) and (max-width: 1439.98px) {
+  .ux-team-header .ux-team-breadcrumb li[data-part='group'] + li::before {
+    content: none;
   }
 }
