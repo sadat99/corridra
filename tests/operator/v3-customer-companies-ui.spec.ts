@@ -97,7 +97,8 @@ test.afterAll(async () => {
 const resource = '00000000-0000-4000-8000-000000000001',
   secondResource = '00000000-0000-4000-8000-000000000002',
   target = '00000000-0000-4000-8000-000000000003';
-const expires = '2026-12-01T00:00:00Z';
+// Far enough ahead that the fixture never expires against the real clock (a past date hides the table).
+const expires = '2099-12-01T00:00:00Z';
 const context = {
   resourceId: resource,
   targetId: target,
