@@ -22,7 +22,7 @@ export function MoneyControls({ tenant, role }: { tenant: string; role: string }
   if (!['owner', 'admin'].includes(role)) return null;
   const issuerLink = issuerLinkFor({ id: tenant, role }, invoiceIssuer);
   return (
-    <details className="money-billing-fold">
+    <details id="money-billing" className="money-billing-fold">
       <summary>
         <h3>Plans, Invoices and Payments</h3>
       </summary>

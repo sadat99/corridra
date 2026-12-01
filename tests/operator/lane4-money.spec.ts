@@ -461,6 +461,65 @@ test('owner and admin find Plans, Invoices and Payments on Money, with the five 
   }
 });
 
+// Money jump chips (operator v3, OV3-28, owner pick of 30 Nov 2026): owner and admin get a last chip that opens the closed
+// billing fold and lands on its summary; every other role sees the four record chips only.
+const chips = (page: Page) =>
+  money(page).getByRole('navigation', { name: 'Commercial record sections' });
+test('owner and admin get a Plans, Invoices and Payments chip that opens the billing hub; other roles do not', async ({
+  page,
+}) => {
+  for (const role of ['owner', 'admin']) {
+    await open(page, '/operator/commercial', { role });
+    const chip = chips(page).getByRole('button', {
+      name: 'Plans, Invoices and Payments',
+      exact: true,
+    });
+    await expect(chip, role).toHaveCount(1);
+    expect(await chips(page).locator('button.text-link').allTextContents(), role).toEqual([
+      'Mission yield',
+      'Overdue actions',
+      'Opportunity records',
+      'Retained events',
+      'Plans, Invoices and Payments',
+    ]);
+    await expect(fold(page), role).not.toHaveAttribute('open');
+    await chip.click();
+    await expect(fold(page), role).toHaveAttribute('open', '');
+    await expect(foldSummary(page), role).toBeFocused();
+    await expect(hub(page), role).toBeVisible();
+    await reset(page);
+  }
+  for (const role of ['operator', 'reviewer', 'viewer']) {
+    await open(page, '/operator/commercial', { role });
+    await expect(chips(page).locator('button.text-link').first(), role).toBeVisible();
+    await expect(
+      chips(page).getByRole('button', { name: 'Plans, Invoices and Payments' }),
+      role,
+    ).toHaveCount(0);
+    await reset(page);
+  }
+});
+
+test('the billing chip is a 44 px target on a phone and works from the keyboard', async ({
+  page,
+}) => {
+  await open(page, '/operator/commercial', { role: 'owner', width: 390 });
+  await chips(page)
+    .getByRole('button', { name: /Show Jump Links/ })
+    .click();
+  const chip = chips(page).getByRole('button', {
+    name: 'Plans, Invoices and Payments',
+    exact: true,
+  });
+  const box = await chip.boundingBox();
+  expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+  expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+  await chip.focus();
+  await page.keyboard.press('Enter');
+  await expect(fold(page)).toHaveAttribute('open', '');
+  await expect(foldSummary(page)).toBeFocused();
+});
+
 test('Money for operator, reviewer and viewer shows Commercial progress and no billing section, and sends no billing request', async ({
   page,
 }) => {

@@ -7,7 +7,8 @@ export function OperatorWorkbench({
   sections,
 }: {
   label: string;
-  sections: { label: string; heading: string }[];
+  /** `targetId` names a block outside this section's own root (Money's closed billing fold): the chip opens it and lands on its summary. */
+  sections: { label: string; heading: string; targetId?: string }[];
 }) {
   const nav = useRef<HTMLElement>(null);
   const [notice, setNotice] = useState('');
@@ -17,6 +18,21 @@ export function OperatorWorkbench({
   const listId = useId();
   // Team desk v4.1: a page opens at the top with its segments under the title, and the jump links are gone.
   const { teamDeskV41: deskV41 } = useOperatorFlags();
+  function openById(id: string) {
+    const block = document.getElementById(id);
+    if (!block) {
+      setNotice('That section is not available in your current view.');
+      return;
+    }
+    if (block instanceof HTMLDetailsElement) block.open = true;
+    for (let parent = block.parentElement; parent; parent = parent.parentElement)
+      if (parent instanceof HTMLDetailsElement) parent.open = true;
+    const target = block.querySelector<HTMLElement>(':scope > summary') ?? block;
+    if (!target.matches('summary,a,button,input,select,textarea,[tabindex]')) target.tabIndex = -1;
+    target.scrollIntoView({ block: 'start', behavior: 'instant' });
+    target.focus({ preventScroll: true });
+    setNotice('');
+  }
   function open(heading: string) {
     const root = nav.current?.closest('[data-operator-workbench]');
     const target = Array.from(root?.querySelectorAll<HTMLElement>('h2,h3,h4,summary') ?? []).find(
@@ -59,7 +75,12 @@ export function OperatorWorkbench({
       </button>
       <div id={listId} data-shown={shown ? 'true' : 'false'}>
         {sections.map((s) => (
-          <button className="text-link" type="button" key={s.label} onClick={() => open(s.heading)}>
+          <button
+            className="text-link"
+            type="button"
+            key={s.label}
+            onClick={() => (s.targetId ? openById(s.targetId) : open(s.heading))}
+          >
             {s.label}
           </button>
         ))}
