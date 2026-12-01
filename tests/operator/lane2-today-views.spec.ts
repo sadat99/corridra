@@ -137,11 +137,14 @@ async function open(
     return route.fulfill({ status, json });
   });
   await page.goto(`${origin}${query}&role=${role}`);
-  await expect(page.getByRole('group', { name: 'Today views' })).toBeVisible();
+  await expect(views(page)).toBeVisible();
   return calls;
 }
-const views = (page: Page) => page.getByRole('group', { name: 'Today views' });
-const radio = (page: Page, name: string) => views(page).getByRole('radio', { name });
+// The view pills are links in a navigation named Today views (operator v3, OV3-09), the one in use has aria-current.
+const views = (page: Page) => page.getByRole('navigation', { name: 'Today views' });
+const radio = (page: Page, name: string) => views(page).getByRole('link', { name });
+const inUse = (page: Page, name: string) =>
+  expect(radio(page, name)).toHaveAttribute('aria-current', 'page');
 const same = (url: URL) => ({ json: answer(url.searchParams.get('view') ?? 'my') });
 const pageLength = (page: Page) =>
   page.evaluate(
@@ -166,18 +169,18 @@ test.describe('the view a role opens on', () => {
     }) => {
       await page.setViewportSize({ width: 1440, height: 900 });
       const calls = await open(page, same, '/?v41=on', role);
-      await expect(radio(page, opens)).toBeChecked();
+      await inUse(page, opens);
       if (opens === 'Team Operations')
         await expect(page.getByRole('list', { name: 'Team counts' })).toBeVisible();
       // The address overrides the role's view, and the other way round.
       const other = opens === 'My Work' ? 'Team Operations' : 'My Work';
-      await radio(page, other).check();
+      await radio(page, other).click();
       await expect(page).toHaveURL(opens === 'My Work' ? /view=team/ : /view=my/);
       await page.reload();
-      await expect(radio(page, other)).toBeChecked();
-      // Choosing the role's own view again leaves nothing in the address.
-      await radio(page, opens).check();
-      await expect.poll(() => new URL(page.url()).searchParams.get('view')).toBeNull();
+      await inUse(page, other);
+      // Every pill names its view, so choosing the role's own view again is kept in the address too.
+      await radio(page, opens).click();
+      await expect.poll(() => new URL(page.url()).searchParams.get('view')).not.toBeNull();
       expect(calls.length).toBeGreaterThan(0);
     });
   }
@@ -210,9 +213,9 @@ test.describe('the view a role opens on', () => {
 test('three views; the choice survives a reload', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const calls = await open(page, same, '/?v41=on&view=my', 'operator');
-  await expect(views(page).getByRole('radio')).toHaveCount(3);
-  await expect(radio(page, 'My Work')).toBeChecked();
-  await radio(page, 'Team Operations').check();
+  await expect(views(page).getByRole('link')).toHaveCount(3);
+  await inUse(page, 'My Work');
+  await radio(page, 'Team Operations').click();
   await expect(page).toHaveURL(/[?&]view=team/);
   await expect.poll(() => calls.some((c) => c.startsWith('team:'))).toBe(true);
 });
@@ -391,7 +394,7 @@ test('Team Operations: exact counts, an unavailable one with its reason, and the
   const held = counts.getByRole('listitem').filter({ hasText: 'Held' });
   await expect(held).toContainText('Not available');
   await expect(held).toContainText('It could not be read just now.');
-  await expect(counts.getByRole('listitem').filter({ hasText: 'No eligible owner' })).toContainText(
+  await expect(counts.getByRole('listitem').filter({ hasText: 'Unassigned' })).toContainText(
     'Your role cannot see this.',
   );
   // The lists are in one closed row; opening it shows them.
@@ -428,7 +431,9 @@ test('Business Overview passes the dashboard through; a role without it sees the
     'Not available',
   );
   await expect(page.locator('.ux-today')).not.toContainText(/\$|€|£/);
-  await expect(page.getByText('Money stays in Money, in its original currencies.')).toBeVisible();
+  await expect(
+    page.getByText('These counts come from the operations dashboard as recorded.'),
+  ).toBeVisible();
   await page.unrouteAll();
   await open(
     page,
@@ -482,7 +487,7 @@ test('every view at 320, 390, 768, 1024, 1440 and 1920: no sideways scroll, 44 p
       ['team', 'Team Operations'],
       ['business', 'Business Overview'],
     ] as const) {
-      await radio(page, name).check();
+      await radio(page, name).click();
       if (label === 'my') await page.getByRole('button', { name: 'Show Assigned Work' }).click();
       if (label === 'team') await page.getByRole('button', { name: 'Show Team lists' }).click();
       await expect(page.locator('.ux-today-view')).toBeVisible();
