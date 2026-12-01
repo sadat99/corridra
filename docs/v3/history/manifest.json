@@ -715,6 +715,14 @@
       "bytes": 10292,
       "sha256": "ac2c4b48ead0615eb59a7191b285f0cce06145c33c5989c857e4f16d08d91b18",
       "meaning": "Exact active ledger at main 878f889e (last commit that changed it; main daa0b391 at the time), before the 30 Nov 2026 records for PR 721 brought the Resume line to current state and shortened the Option D, branch-cleanup and route pack detail to keep the always-read guides within 36 KiB. Historical evidence and recovery references remain preserved; not current acceptance."
+    },
+    {
+      "sourcePath": "docs/V3_LEDGER.md",
+      "sourceCommit": "a7805b16",
+      "archive": "docs/v3/history/ledger-before-ov3-records-2026-12-01.md",
+      "bytes": 10251,
+      "sha256": "3b67b35766b5bfe2d42bce89c6e081725d0f4afa3017ceb644284e74e2c2c1b3",
+      "meaning": "Exact active ledger at main a7805b16 (last commit that changed it), before the 1 Dec 2026 records for the operator account v3 build replaced the stale Resume block (main daa0b391, 717, 721 and 722 as open drafts) with the merged state at main 0ed16ef1. Historical evidence and recovery references remain preserved; not current acceptance."
     }
   ],
   "productVision": "docs/product/corridra-product-vision-v2.1.md",

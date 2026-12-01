@@ -97,7 +97,7 @@ Status: Proposed with this record. It changes two lines of the Decision above an
 
 ### Owner page link
 
-- The Owner page shows a link "Invoice issuer details" to `/operator/invoice-issuer` at the top of "What is on and off", only to the owner of the chosen workspace and only while `CORRIDRA_INVOICE_ISSUER` is exactly `true`. An admin sees no link.
+- The Owner page shows a link "Invoice Issuer Details" to `/operator/invoice-issuer` at the top of "What is on and off", only to the owner of the chosen workspace and only while `CORRIDRA_INVOICE_ISSUER` is exactly `true`. An admin sees no link.
 
 ### Tests
 
