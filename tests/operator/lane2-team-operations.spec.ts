@@ -434,21 +434,24 @@ test.describe('the mission room with team assignment', () => {
     );
     await expect(page.getByTestId('mission-commitment')).toBeVisible();
     await page.getByText('More Actions').click();
-    await page.getByRole('button', { name: 'Set Commitment' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Set Commitment' });
-    await dialog.getByLabel('Reason').fill('Customer moved the fair date');
+    await page.getByRole('button', { name: 'Change Owner and Next Action' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Change Owner and Next Action' });
+    await dialog.getByText('Commitment', { exact: true }).click();
+    await dialog.getByLabel('Reason for change').fill('Customer moved the fair date');
     await dialog
       .getByLabel(/Commitment time/)
       .fill(new Date(Date.now() + 18 * 86400000).toISOString().slice(0, 16));
-    await dialog.getByRole('button', { name: 'Set Commitment' }).click();
+    await dialog.getByRole('button', { name: 'Save Changes' }).click();
     await expect(dialog.getByRole('alert')).toContainText(
       'The commitment changed while you were editing.',
     );
-    await expect(dialog.getByLabel('Reason')).toHaveValue('Customer moved the fair date');
+    await expect(dialog.getByLabel('Reason for change')).toHaveValue(
+      'Customer moved the fair date',
+    );
     await page.screenshot({ path: `${shots}/room-commitment-stale-1440.png` });
-    await dialog.getByRole('button', { name: 'Set Commitment' }).click();
+    await dialog.getByRole('button', { name: 'Save Changes' }).click();
     await expect(dialog).toBeHidden();
-    await expect(page.getByText('Commitment saved.')).toBeVisible();
+    await expect(page.getByText('Owner and Next Action saved.')).toBeVisible();
     expect(sent.map((s) => s.body.expectedTargetVersion)).toEqual([1, 2]);
     expect(sent[0]!.body.commandId).not.toBe(sent[1]!.body.commandId);
   });
@@ -465,13 +468,13 @@ test.describe('the mission room with team assignment', () => {
       },
     }));
     await page.getByText('More Actions').click();
-    await page.getByRole('button', { name: 'Change Next Action' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Change Next Action' });
+    await page.getByRole('button', { name: 'Change Owner and Next Action' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Change Owner and Next Action' });
     await dialog.getByLabel('Next action', { exact: true }).fill('Send the machine list');
-    await dialog.getByLabel('Reason').fill('After the call');
-    await dialog.getByRole('button', { name: 'Save' }).click();
+    await dialog.getByLabel('Reason for change').fill('After the call');
+    await dialog.getByRole('button', { name: 'Save Changes' }).click();
     await expect(dialog.getByRole('alert')).toHaveText(
-      'The due date is after the commitment. Ask an owner or admin to change the commitment.',
+      'Next action not saved: The due date is after the commitment. Ask an owner or admin to change the commitment.',
     );
     await expect(dialog.getByLabel('Next action', { exact: true })).toHaveValue(
       'Send the machine list',
@@ -492,14 +495,14 @@ test.describe('the mission room with team assignment', () => {
       json: { state: 'saved', replayed: false, version: 5 },
     }));
     await page.getByText('More Actions').click();
-    await page.getByRole('button', { name: 'Change Next Action' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Change Next Action' });
+    await page.getByRole('button', { name: 'Change Owner and Next Action' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Change Owner and Next Action' });
     const words = dialog.getByLabel('Next action', { exact: true });
     await expect(dialog.getByText('3 to 300 characters.', { exact: true })).toBeVisible();
     await expect(words).toHaveAccessibleDescription('3 to 300 characters.');
     await words.fill('');
-    await dialog.getByLabel('Reason').fill('After the call');
-    await dialog.getByRole('button', { name: 'Save' }).click();
+    await dialog.getByLabel('Reason for change').fill('After the call');
+    await dialog.getByRole('button', { name: 'Save Changes' }).click();
     await expect(dialog.getByRole('alert')).toHaveText(
       'Write the next action in 3 to 300 characters.',
     );
@@ -510,14 +513,14 @@ test.describe('the mission room with team assignment', () => {
     );
     await words.fill('Send the machine list');
     await expect(words).not.toHaveAttribute('aria-invalid', 'true');
-    await dialog.getByLabel('Reason').fill('ok');
-    await dialog.getByRole('button', { name: 'Save' }).click();
+    await dialog.getByLabel('Reason for change').fill('ok');
+    await dialog.getByRole('button', { name: 'Save Changes' }).click();
     await expect(dialog.getByRole('alert')).toHaveText('Write a reason of at least 3 characters.');
-    await expect(dialog.getByLabel('Reason')).toHaveAttribute('aria-invalid', 'true');
+    await expect(dialog.getByLabel('Reason for change')).toHaveAttribute('aria-invalid', 'true');
     await expect(words).toHaveValue('Send the machine list');
     expect(sent).toHaveLength(0);
-    await dialog.getByLabel('Reason').fill('After the call');
-    await dialog.getByRole('button', { name: 'Save' }).click();
+    await dialog.getByLabel('Reason for change').fill('After the call');
+    await dialog.getByRole('button', { name: 'Save Changes' }).click();
     await expect(dialog).toBeHidden();
     expect(sent).toHaveLength(1);
   });
