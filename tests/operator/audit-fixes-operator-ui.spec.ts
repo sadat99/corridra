@@ -423,12 +423,13 @@ test('fix run: the Missions list is one readable stacked row for each mission on
     expect(box.height, `name target at ${width}`).toBeGreaterThanOrEqual(44);
     // Every value is still a cell of a real table for a screen reader, and on a phone names its column.
     await expect(page.getByRole('table', { name: 'Missions' })).toBeVisible();
-    await expect(row.getByRole('cell')).toHaveCount(5);
+    // OV3-15: the owner and the next action share one cell, so a row has four cells beside the name.
+    await expect(row.getByRole('cell')).toHaveCount(4);
     if (width < 700) {
       const label = await row
-        .locator('td[data-label="Owner"]')
+        .locator('td[data-label="Owner and Next Action"]')
         .evaluate((node) => getComputedStyle(node, '::before').content);
-      expect(label).toBe('"Owner"');
+      expect(label).toBe('"Owner and Next Action"');
       // The row is short: one mission is not most of a screen.
       expect((await row.boundingBox())!.height, `row at ${width}`).toBeLessThanOrEqual(360);
     }

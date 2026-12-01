@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
   type FormEvent,
+  type MouseEvent,
   type ReactNode,
   type RefObject,
 } from 'react';
@@ -45,6 +46,7 @@ import {
   nextSteps,
   plainCode,
   restingLine,
+  roomRecords,
   readOnlyReason,
   stageChip,
   stepStatement,
@@ -57,8 +59,7 @@ import { RouteState, RouteWords } from './route-words';
 import { placeName } from '../../../account/request-words';
 import {
   AssignmentHistoryList,
-  CommitmentForm,
-  NextActionForm,
+  OwnerNextActionForm,
   useAssignmentHistory,
 } from '../../team-assignment';
 import { w } from '../../../../lib/i18n/ws/ws-lane2';
@@ -77,14 +78,14 @@ const tabs = [
   ['history', 'History'],
 ] as const;
 type Tab = (typeof tabs)[number][0];
-type Panel = 'action' | 'route' | 'reply' | 'move' | 'offer' | 'commitment' | 'nextAction' | null;
+type Panel = 'action' | 'route' | 'reply' | 'move' | 'offer' | 'owner' | null;
+/** The dialog titles of the panels that are not one mission command (operator v3: one dialog for owner and next action). */
 const panelTitles: Record<Exclude<Panel, 'action' | null>, string> = {
   route: 'Assign Route',
   reply: 'Reply to the Customer',
   move: "Set the Customer's Next Move",
   offer: 'Record or Revise a Supplier Offer',
-  commitment: w('ws2.room.setCommitment'),
-  nextAction: w('ws2.room.changeNextAction'),
+  owner: 'Change Owner and Next Action',
 };
 
 /**
@@ -159,6 +160,9 @@ export function MissionPage({
   // ADR-094: commitments, next-action versions and assignments, with what this person may change, read by the server.
   const assignment = useAssignmentHistory(tenant, missionId, revision);
   const can = assignment.kind === 'ok' ? assignment.value.can : null;
+  // Operator v3 (OV3-18): Compare lights only when a reviewed report that was not withdrawn exists for this mission.
+  // The delivery list is the one the Delivery tab shows; the room reads it only where the stage bar is drawn.
+  const delivery = useDelivery(tenant, desk);
   const wide = useWide(root, data !== null);
   useMissionTitle(desk ? (data?.missions[0]?.brief.company ?? null) : null);
   useScrollCue(tabRow, desk && data !== null, tab);
@@ -201,6 +205,17 @@ export function MissionPage({
   function closePanel() {
     setPanel(null);
     trigger.current?.focus();
+  }
+  /**
+   * An item of More Actions opens its dialog. The menu folds first and focus rests on its summary, so when the dialog
+   * closes focus comes back to the control that holds the menu, never to an item that is no longer shown.
+   */
+  function openFromMore(event: MouseEvent<HTMLButtonElement>, next: Panel, action?: string) {
+    const details = event.currentTarget.closest('details');
+    if (details) details.open = false;
+    details?.querySelector('summary')?.focus();
+    if (action) setStepAction(action);
+    openPanel(next, event.currentTarget);
   }
   async function act(action: string, body: unknown, done: string) {
     // One change at a time (unit D2): a second submit while the first is still out, or while the
@@ -299,16 +314,23 @@ export function MissionPage({
           <WithdrawalNote tenant={tenant} missionId={m.id} role={data.role} />
         </header>
         {desk && (
-          <div className="mission-desk">
-            <StageBar status={m.status} name={`Stage of ${m.brief.company}`} variant="room" />
+          // One header on all eight tabs: the stage bar and the Next step card. Overview adds the lead sentence and
+          // what the customer sees; the other tabs keep the bar and one row with the button and More Actions.
+          <div className="mission-desk" data-compact={tab === 'overview' ? undefined : 'yes'}>
+            <StageBar
+              status={m.status}
+              name={`Stage of ${m.brief.company}`}
+              variant="room"
+              records={roomRecords(delivery.value?.publications, m.id)}
+            />
             <section className="mission-next" aria-labelledby="mission-next-heading">
               <h3 id="mission-next-heading" tabIndex={-1}>
                 Next step
               </h3>
-              <p>{step && open ? step.lead : restingLine(m.status)}</p>
+              {tab === 'overview' && <p>{step && open ? step.lead : restingLine(m.status)}</p>}
               {!panel && tab === 'overview' && feedback}
               {manage ? (
-                <>
+                <div className="mission-next-actions">
                   {step && open && (
                     <button
                       type="button"
@@ -327,43 +349,31 @@ export function MissionPage({
                       <CorridraIcon name="chevron" size={16} className="mission-more-chevron" />
                     </summary>
                     <div className="mission-actions" aria-label="More mission actions">
+                      {(open || can?.changeNextAction || can?.setTarget) && (
+                        <button
+                          type="button"
+                          className="secondary-link"
+                          onClick={(e) => openFromMore(e, 'owner')}
+                        >
+                          Change Owner and Next Action
+                        </button>
+                      )}
                       {open &&
-                        ['assign', ...alternatives.map((a) => a.action)].map((action) => (
+                        alternatives.map((a) => (
                           <button
-                            key={action}
+                            key={a.action}
                             type="button"
                             className="secondary-link"
-                            onClick={(e) => {
-                              setStepAction(action);
-                              openPanel('action', e.currentTarget);
-                            }}
+                            onClick={(e) => openFromMore(e, 'action', a.action)}
                           >
-                            {actionTitle(action)}
+                            {actionTitle(a.action)}
                           </button>
                         ))}
-                      {can?.setTarget && (
-                        <button
-                          type="button"
-                          className="secondary-link"
-                          onClick={(e) => openPanel('commitment', e.currentTarget)}
-                        >
-                          {w('ws2.room.setCommitment')}
-                        </button>
-                      )}
-                      {can?.changeNextAction && (
-                        <button
-                          type="button"
-                          className="secondary-link"
-                          onClick={(e) => openPanel('nextAction', e.currentTarget)}
-                        >
-                          {w('ws2.room.changeNextAction')}
-                        </button>
-                      )}
                       {data.role === 'owner' && (
                         <button
                           type="button"
                           className="secondary-link"
-                          onClick={(e) => openPanel('route', e.currentTarget)}
+                          onClick={(e) => openFromMore(e, 'route')}
                         >
                           Assign Route
                         </button>
@@ -371,7 +381,7 @@ export function MissionPage({
                       <button
                         type="button"
                         className="secondary-link"
-                        onClick={(e) => openPanel('reply', e.currentTarget)}
+                        onClick={(e) => openFromMore(e, 'reply')}
                       >
                         Reply to the Customer
                       </button>
@@ -379,14 +389,14 @@ export function MissionPage({
                         <button
                           type="button"
                           className="secondary-link"
-                          onClick={(e) => openPanel('move', e.currentTarget)}
+                          onClick={(e) => openFromMore(e, 'move')}
                         >
                           Set the Customer&apos;s Next Move
                         </button>
                       )}
                     </div>
                   </details>
-                </>
+                </div>
               ) : (
                 <p className="guide-hint" id="mission-next-reason">
                   {step && open ? `${step.label} is the next step. ` : ''}
@@ -394,15 +404,17 @@ export function MissionPage({
                 </p>
               )}
             </section>
-            <CustomerSees
-              tenant={tenant}
-              missionId={m.id}
-              status={m.status}
-              replies={data.replies}
-              moveRecords={moveRecords}
-              revision={revision}
-              wide={wide}
-            />
+            {tab === 'overview' && (
+              <CustomerSees
+                tenant={tenant}
+                missionId={m.id}
+                status={m.status}
+                replies={data.replies}
+                moveRecords={moveRecords}
+                revision={revision}
+                wide={wide}
+              />
+            )}
           </div>
         )}
         {desk && (
@@ -416,6 +428,7 @@ export function MissionPage({
             title={panel === 'action' ? actionTitle(stepAction) : panelTitles[panel ?? 'route']}
             locked={busy}
             returnFocusTo={() =>
+              document.querySelector<HTMLElement>('.mission-more > summary') ??
               document.getElementById('mission-next-heading') ??
               document.getElementById(`mission-tab-${tab}`)
             }
@@ -442,16 +455,22 @@ export function MissionPage({
                 }}
               />
             )}
-            {panel === 'commitment' && assignment.kind === 'ok' && (
-              <CommitmentForm
+            {panel === 'owner' && (
+              <OwnerNextActionForm
                 tenant={tenant}
-                missionId={m.id}
-                current={assignment.value.target}
+                mission={m}
+                owners={data.owners}
+                can={can}
+                target={assignment.kind === 'ok' ? assignment.value.target : null}
+                canAssign={open}
+                assign={(body) => missionRequest(tenant, 'mission', body)}
+                onBusy={setBusy}
+                onProgress={async () => {
+                  setRevision((v) => v + 1);
+                  setData(await load());
+                }}
                 onSaved={(text) => void saved(text)}
               />
-            )}
-            {panel === 'nextAction' && (
-              <NextActionForm tenant={tenant} mission={m} onSaved={(text) => void saved(text)} />
             )}
             {panel === 'route' && (
               <>
@@ -666,6 +685,11 @@ export function MissionPage({
                 missionId={m.id}
                 replies={data.replies}
                 canReply={manage}
+                moves={
+                  manage && moveRecords ? (
+                    <MissionMoves tenant={tenant} missionId={m.id} quiet />
+                  ) : null
+                }
                 busy={busy}
                 onSend={(body, replyId) =>
                   act('mission-reply', { id: m.id, body, replyId }, 'Reply posted.')
@@ -928,10 +952,12 @@ function CustomerMoves({
   );
 }
 
-function useRead<T>(url: string, revision = 0) {
+/** Reads one answer; with no address (a part the page does not show) nothing is asked. */
+function useRead<T>(url: string | null, revision = 0) {
   const [value, setValue] = useState<T | null>(null),
     [error, setError] = useState('');
   useEffect(() => {
+    if (url === null) return;
     let active = true;
     read<T>(url)
       .then((v) => active && setValue(v))
@@ -1304,8 +1330,10 @@ type DeliverySnapshot = {
   owners: { user_id: string; name: string }[];
 };
 
-function useDelivery(tenant: string) {
-  return useRead<DeliverySnapshot>(`/api/workspace/delivery?tenant=${encodeURIComponent(tenant)}`);
+function useDelivery(tenant: string, enabled = true) {
+  return useRead<DeliverySnapshot>(
+    enabled ? `/api/workspace/delivery?tenant=${encodeURIComponent(tenant)}` : null,
+  );
 }
 
 function Delivery({ tenant, missionId }: { tenant: string; missionId: string }) {

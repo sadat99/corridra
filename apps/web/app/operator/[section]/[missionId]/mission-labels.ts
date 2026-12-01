@@ -1,6 +1,7 @@
 // Plain labels for stored mission codes (CQ-32, D15). The stored values never change; only what a person reads does.
 import { missionTransitions } from '@corridra/domain/missions';
 import type { ChipTone } from '../../../../lib/ux/customer-road';
+import type { RoadRecords } from '../../../../components/mr/road-status';
 
 const stages: Record<string, string> = {
   DRAFT: 'Received, waiting for review',
@@ -245,6 +246,22 @@ const pausable = [
   'COMMERCIAL_PIPELINE',
 ];
 export const canPause = (status: string) => pausable.includes(status);
+
+/**
+ * The records the room's stage bar reads for Compare and Decide (operator v3, OV3-18). Compare is lit only when a
+ * reviewed report that was not withdrawn exists for this mission, read from the delivery list the Delivery tab uses.
+ * Decide is never lit here: no decision record is readable by staff yet, so it reads "Not tracked yet" (owner, 30 Nov
+ * 2026). The bar itself is the one the customer's Road uses, so the same status and records light the same steps.
+ */
+export function roomRecords(
+  publications: { mission_id: string; revoked: boolean }[] | null | undefined,
+  missionId: string,
+): RoadRecords {
+  return {
+    compare: !!publications?.some((p) => p.mission_id === missionId && !p.revoked),
+    decide: false,
+  };
+}
 
 const actionTitles: Record<string, string> = {
   assign: 'Update Mission Details',
