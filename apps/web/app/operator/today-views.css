@@ -110,17 +110,12 @@
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
-.ux-operator-home .ux-today-money .ux-money-figures dd[data-state='unrecorded'] {
-  color: var(--text-2);
-  font-weight: 400;
-  font-size: var(--text-base);
-}
 @media (min-width: 40rem) {
-  .ux-operator-home .ux-today-money .ux-money-figures dd:not([data-state='unrecorded']) {
+  .ux-operator-home .ux-today-money .ux-money-figures dd {
     font-size: var(--text-2xl);
   }
 }
-/* Corridra fees are three figures: three across from 40rem, never a row of five with two empty cells. */
+/* Corridra fees are at most three figures: three across from 40rem, never a row of five with empty cells. */
 @media (min-width: 40rem) {
   .ux-operator-home .ux-today-money-group[data-group='corridra'] .ux-money-figures > dl {
     grid-template-columns: repeat(3, minmax(0, 1fr));
