@@ -66,11 +66,7 @@ export function OperatorWorkbench({
     const links = sections.filter((s) => s.targetId);
     if (!links.length) return null;
     return (
-      <nav
-        ref={nav}
-        className="ux-operator-workbench ux-operator-workbench-links"
-        aria-label={label}
-      >
+      <nav ref={nav} className="ux-operator-workbench" aria-label="Billing">
         <div data-shown="true">
           {links.map((s) => (
             <button

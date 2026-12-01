@@ -466,10 +466,10 @@ test('owner and admin find Plans, Invoices and Payments on Money, with the five 
 // Money jump chips (operator v3, OV3-28, owner pick of 30 Nov 2026): owner and admin get a chip that opens the closed
 // billing fold and lands on its summary; every other role does not. Team desk v4.1 (live) draws only that one chip; the
 // older layout (v4.1 off) draws it last among the four record chips.
-const chips = (page: Page) =>
-  money(page).getByRole('navigation', { name: 'Commercial record sections' });
-const billingChip = (page: Page) =>
-  chips(page).getByRole('button', { name: 'Plans, Invoices and Payments', exact: true });
+const chips = (page: Page, desk = false) =>
+  money(page).getByRole('navigation', { name: desk ? 'Billing' : 'Commercial record sections' });
+const billingChip = (page: Page, desk: boolean) =>
+  chips(page, desk).getByRole('button', { name: 'Plans, Invoices and Payments', exact: true });
 for (const desk of [true, false]) {
   const layout = desk ? 'team desk v4.1' : 'older layout';
   test(`${layout}: owner and admin get a Plans, Invoices and Payments chip that opens the billing hub; other roles do not`, async ({
@@ -477,8 +477,8 @@ for (const desk of [true, false]) {
   }) => {
     for (const role of ['owner', 'admin']) {
       await open(page, '/operator/commercial', { role, desk });
-      await expect(billingChip(page), role).toHaveCount(1);
-      expect(await chips(page).locator('button.text-link').allTextContents(), role).toEqual(
+      await expect(billingChip(page, desk), role).toHaveCount(1);
+      expect(await chips(page, desk).locator('button.text-link').allTextContents(), role).toEqual(
         desk
           ? ['Plans, Invoices and Payments']
           : [
@@ -490,7 +490,7 @@ for (const desk of [true, false]) {
             ],
       );
       await expect(fold(page), role).not.toHaveAttribute('open');
-      await billingChip(page).click();
+      await billingChip(page, desk).click();
       await expect(fold(page), role).toHaveAttribute('open', '');
       await expect(foldSummary(page), role).toBeFocused();
       await expect(hub(page), role).toBeVisible();
@@ -499,10 +499,10 @@ for (const desk of [true, false]) {
     for (const role of ['operator', 'reviewer', 'viewer']) {
       await open(page, '/operator/commercial', { role, desk });
       await expect(
-        page.getByRole('tab', { name: 'Mission yield' }).or(chips(page)).first(),
+        page.getByRole('tab', { name: 'Mission yield' }).or(chips(page, desk)).first(),
         role,
       ).toBeVisible();
-      await expect(billingChip(page), role).toHaveCount(0);
+      await expect(billingChip(page, desk), role).toHaveCount(0);
       await reset(page);
     }
   });
@@ -512,13 +512,13 @@ for (const desk of [true, false]) {
   }) => {
     await open(page, '/operator/commercial', { role: 'owner', width: 390, desk });
     if (!desk)
-      await chips(page)
+      await chips(page, desk)
         .getByRole('button', { name: /Show Jump Links/ })
         .click();
-    const box = await billingChip(page).boundingBox();
+    const box = await billingChip(page, desk).boundingBox();
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
     expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
-    await billingChip(page).focus();
+    await billingChip(page, desk).focus();
     await page.keyboard.press('Enter');
     await expect(fold(page)).toHaveAttribute('open', '');
     await expect(foldSummary(page)).toBeFocused();
