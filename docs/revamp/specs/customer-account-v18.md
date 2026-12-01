@@ -1,6 +1,6 @@
 # Customer account v18 (canvas Home_V18_Account, 28 Nov 2026)
 
-Document status: PARTLY BUILT. Built in PR 721 (draft, branch claude/customer-v18, head d5a93770 when this was written; not merged) behind `CORRIDRA_UX_ACCOUNT_V18`; the items under "Open owner items" and "Needs server work first" are not built. Evidence for the work, not a source of requirements: the rules are in docs/agents/ui-direction.md, the server contracts are ADR-096 (Proposed).
+Document status: PARTLY BUILT. Built in PR 721 (merged to main 1 Dec 2026 as a7805b16) behind `CORRIDRA_UX_ACCOUNT_V18`; the items under "Open owner items" and "Needs server work first" are not built. Evidence for the work, not a source of requirements: the rules are in docs/agents/ui-direction.md, the server contracts are ADR-096 (Proposed).
 
 Live by default; set `CORRIDRA_UX_ACCOUNT_V18` to exactly `"false"` and the earlier account comes back: the earlier navigation, sidebar and pages, with no Delegations, My Businesses or Request assistance page, the request page's earlier views and no Withdraw Request in its header (rule of 28 Nov 2026 in docs/agents/ui-direction.md: new designs ship live and keep an off switch). Presentation over existing pages; no new server command, migration or permission.
 
