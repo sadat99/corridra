@@ -56,21 +56,29 @@ export function pickTodayMoney(dashboard: unknown): TodayMoney | null {
   return corridra.length || customerTrade.length ? { corridra, customerTrade } : null;
 }
 
-export type MoneyFigure = { kind: string; label: string; minor: string | null };
-export type MoneyLine = { currency: string; figures: MoneyFigure[] };
+export type MoneyFigure = { kind: string; label: string; minor: string };
+export type MoneyLine = {
+  currency: string;
+  /** Only the kinds that have a recorded amount (an amount that nets to 0 after reversals is still recorded). */
+  figures: MoneyFigure[];
+  /** The labels of the kinds with no record for this currency: said in words, never drawn as a zero. */
+  missing: string[];
+};
 
-/** One line per currency, currencies sorted by code, every kind of the group present (null when not recorded). */
+/** One line per currency, currencies sorted by code: the recorded figures, and the names of the kinds not recorded. */
 export function moneyLines(
   cells: readonly MoneyCell[],
   kinds: readonly (readonly [string, string])[],
 ): MoneyLine[] {
   const currencies = [...new Set(cells.map((cell) => cell.currency))].sort();
-  return currencies.map((currency) => ({
-    currency,
-    figures: kinds.map(([kind, label]) => ({
-      kind,
-      label,
-      minor: cells.find((cell) => cell.currency === currency && cell.kind === kind)?.minor ?? null,
-    })),
-  }));
+  return currencies.map((currency) => {
+    const figures: MoneyFigure[] = [];
+    const missing: string[] = [];
+    for (const [kind, label] of kinds) {
+      const cell = cells.find((c) => c.currency === currency && c.kind === kind);
+      if (cell) figures.push({ kind, label, minor: cell.minor });
+      else missing.push(label);
+    }
+    return { currency, figures, missing };
+  });
 }

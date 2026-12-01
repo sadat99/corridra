@@ -89,7 +89,7 @@ describe('OV3-11 the money of the Business Overview comes from the dashboard rea
     expect(odd).toBeNull();
   });
 
-  test('OV3-11 one line per currency, sorted by code; a kind with no record is null, not 0', () => {
+  test('OV3-11 one line per currency, sorted by code; only recorded kinds are figures, the rest are named, never 0', () => {
     const money = pickTodayMoney(dashboard())!;
     const lines = moneyLines(money.corridra, corridraKinds);
     expect(lines.map((line) => line.currency)).toEqual(['EUR', 'USD']);
@@ -97,19 +97,55 @@ describe('OV3-11 the money of the Business Overview comes from the dashboard rea
     expect(usd.figures.map((figure) => [figure.label, figure.minor])).toEqual([
       ['Earned fee', '150050'],
       ['Invoiced fee', '90000'],
-      ['Collected fee', null],
     ]);
+    expect(usd.missing).toEqual(['Collected fee']);
+    // One recorded kind for a currency: one figure, the other two named as not recorded.
+    const eur = lines.find((line) => line.currency === 'EUR')!;
+    expect(eur.figures.map((figure) => figure.label)).toEqual(['Earned fee']);
+    expect(eur.missing).toEqual(['Invoiced fee', 'Collected fee']);
     const trade = moneyLines(money.customerTrade, tradeKinds);
     expect(trade.map((line) => line.currency)).toEqual(['BDT', 'USD']);
     expect(trade[1]!.figures.map((figure) => figure.label)).toEqual([
       'Proposals',
-      'Commitments',
-      'Recorded contracts',
-      'Invoiced',
       'Reported receipts',
     ]);
+    expect(trade[1]!.missing).toEqual(['Commitments', 'Recorded contracts', 'Invoiced']);
     // A customer's receipt is a report: the figure is never called confirmed cash or received.
     expect(JSON.stringify(trade)).not.toMatch(/Confirmed cash|Received/);
+  });
+});
+
+describe('OV3-11 the compact money lines', () => {
+  const all = [
+    ...corridraKinds.map(([kind]) => ({ kind, currency: 'USD', observed_minor: '100' })),
+  ];
+  test('OV3-11 a currency with every kind recorded has every figure and nothing "not recorded"', () => {
+    const money = pickTodayMoney(
+      dashboard({
+        corridraMoney: all,
+        customerTrade: tradeKinds.map(([kind]) => ({ kind, currency: 'USD', observed_minor: '7' })),
+      }),
+    )!;
+    const [fees] = moneyLines(money.corridra, corridraKinds);
+    const [trade] = moneyLines(money.customerTrade, tradeKinds);
+    expect(fees!.figures).toHaveLength(3);
+    expect(fees!.missing).toEqual([]);
+    expect(trade!.figures).toHaveLength(5);
+    expect(trade!.missing).toEqual([]);
+  });
+  test('OV3-11 a kind recorded that nets to 0 after reversals is still an amount, not a missing kind', () => {
+    const money = pickTodayMoney(
+      dashboard({
+        corridraMoney: [
+          { kind: 'SERVICE_FEE', currency: 'USD', observed_minor: '500' },
+          { kind: 'SERVICE_FEE', currency: 'USD', observed_minor: '-500' },
+        ],
+        customerTrade: [],
+      }),
+    )!;
+    const [fees] = moneyLines(money.corridra, corridraKinds);
+    expect(fees!.figures).toEqual([{ kind: 'SERVICE_FEE', label: 'Earned fee', minor: '0' }]);
+    expect(fees!.missing).toEqual(['Invoiced fee', 'Collected fee']);
   });
 });
 

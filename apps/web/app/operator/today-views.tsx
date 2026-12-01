@@ -2,7 +2,7 @@
 // The three Today views (Option D, S01): My Work, Team Operations and Business Overview. They read one route,
 // /api/team-today, which composes the reads the workspace already has. Nothing here decides access or counts
 // anything itself: a source that could not be read is shown as "Not available" with its reason, never as 0.
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useState, type ReactNode } from 'react';
 import type {
   Count,
   SourceName,
@@ -353,20 +353,27 @@ function MoneyGroup({
         {lines.length === 0 ? (
           <p>{empty}</p>
         ) : (
-          lines.map((line) => (
-            <dl key={line.currency} aria-label={`${line.currency} amounts`}>
-              {line.figures.map((figure) => (
-                <div key={figure.kind}>
-                  <dt>{figure.label}</dt>
-                  {figure.minor === null ? (
-                    <dd data-state="unrecorded">Not recorded</dd>
-                  ) : (
-                    <dd>{figureText(figure.minor, line.currency)}</dd>
-                  )}
-                </div>
-              ))}
-            </dl>
-          ))
+          lines.map((line) => {
+            const note = `${group}-${line.currency}-missing`;
+            return (
+              <Fragment key={line.currency}>
+                <dl
+                  aria-label={`${line.currency} amounts`}
+                  aria-describedby={line.missing.length ? note : undefined}
+                >
+                  {line.figures.map((figure) => (
+                    <div key={figure.kind}>
+                      <dt>{figure.label}</dt>
+                      <dd>{figureText(figure.minor, line.currency)}</dd>
+                    </div>
+                  ))}
+                </dl>
+                {line.missing.length > 0 && (
+                  <p id={note}>Not recorded: {line.missing.join(', ')}.</p>
+                )}
+              </Fragment>
+            );
+          })
         )}
       </div>
       {children}
