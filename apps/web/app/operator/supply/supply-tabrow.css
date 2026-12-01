@@ -1,0 +1,72 @@
+/* OV3-26, team desk v4.1 only: Do Not Contact is the fourth entry of the Supply tab row. Loaded by the two components that draw
+   the row, and every rule is reached only through classes that exist on the desk path (supply-hub-tabs, supply-tabrow,
+   supply-tablink), so the page with the switch off is untouched. Tokens only, every target 44 px.
+   Hub: the tab row and the link share the first grid line, the link directly after the last tab, one rule under the whole
+   line. Below 40 rem the tabs wrap in their own column and the link takes the line under them. */
+.supply-hub-desk.supply-hub-tabs {
+  grid-template-columns: minmax(0, max-content) max-content minmax(0, 1fr);
+  column-gap: var(--space-1);
+}
+.supply-hub-desk.supply-hub-tabs::before {
+  content: '';
+  grid-area: 1 / 1 / 2 / -1;
+  border-bottom: 1px solid var(--line);
+}
+.supply-hub-desk.supply-hub-tabs > .ux-subtabs > .ux-subtabs-list {
+  margin: 0;
+  border-bottom: 0;
+}
+.supply-hub-desk.supply-hub-tabs > .ux-subtabs > .ux-subtabs-panel {
+  margin-block-start: var(--space-3);
+}
+@media (max-width: 39.99rem) {
+  .supply-hub-desk.supply-hub-tabs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .supply-hub-desk.supply-hub-tabs::before {
+    grid-area: 1 / 1 / 3 / -1;
+  }
+  .supply-hub-desk.supply-hub-tabs > .supply-hub-link {
+    grid-area: 2 / 1;
+    justify-self: start;
+  }
+}
+/* Do Not Contact page: the same four entries as links, the page in view marked. */
+.supply-tabrow > ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--line);
+}
+.supply-tabrow > ul > li {
+  display: flex;
+  min-inline-size: 0;
+}
+.supply-tablink {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  padding: 0 var(--space-4);
+  border-bottom: 3px solid transparent;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  color: var(--ink);
+  font: 600 var(--text-md) var(--font-ui);
+  text-decoration: none;
+}
+.supply-tablink:hover {
+  background: var(--surface-2);
+}
+.supply-tablink[aria-current='page'] {
+  border-bottom-color: var(--selected);
+  background: var(--selected-surface);
+  color: var(--brand-deep);
+}
+.supply-tablink:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
