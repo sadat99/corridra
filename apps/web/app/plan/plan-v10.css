@@ -201,6 +201,35 @@
 .pv-step-line[data-done] {
   background: var(--cv-brand);
 }
+.pv-segments {
+  display: flex;
+  gap: var(--space-2);
+  /* The form grid already puts a gap above, so the bar sits one space-4 below the steps row. */
+  margin-block-start: calc(var(--space-4) - var(--space-3));
+}
+.pv-segments i {
+  flex: 1;
+  block-size: 0.375rem;
+  background: var(--cv-line);
+  border-radius: 0.1875rem;
+  /* An inset ring keeps the empty segment visible on white without changing its height. */
+  box-shadow: inset 0 0 0 1px var(--cv-rail);
+}
+.pv-segments i[data-filled] {
+  background: var(--cv-brand);
+  box-shadow: none;
+}
+@media (forced-colors: active) {
+  .pv-segments i {
+    forced-color-adjust: none;
+    background: Canvas;
+    box-shadow: inset 0 0 0 1px GrayText;
+  }
+  .pv-segments i[data-filled] {
+    background: Highlight;
+    box-shadow: none;
+  }
+}
 /* Choices as cards and pills. */
 .pv-main .guide-options {
   display: grid;

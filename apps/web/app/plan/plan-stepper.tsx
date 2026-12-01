@@ -35,3 +35,16 @@ export function PlanStepper({
     </div>
   );
 }
+
+// One segment per real step, filled up to and including the current one (owner canvas "Start a request" bar, drawn
+// with five segments because the flow has five steps). It is the picture of the progress words and the progress
+// element beside it, so it is hidden from screen readers and nothing is announced twice.
+export function PlanSegments({ count, current }: { count: number; current: number }) {
+  return (
+    <div className="pv-segments" aria-hidden="true" data-testid="plan-segments">
+      {Array.from({ length: count }, (_, index) => (
+        <i key={index} data-filled={index <= current ? '' : undefined} />
+      ))}
+    </div>
+  );
+}

@@ -88,6 +88,32 @@ test('on a phone the left pane is one heading, the map and the answers wait, and
   await expect(page.locator('.pv-step[data-state="now"]')).toHaveCount(1);
 });
 
+// The five-segment bar is the picture of "Step N of 5": one segment per real step, filled up to the current one, hidden from
+// screen readers (the progress element and the step list beside it carry the value), and it does not move the page.
+test('the progress bar has five segments that fill as the person advances and is not read twice', async ({
+  page,
+}) => {
+  await page.setViewportSize(sizes.phone);
+  await page.goto('/plan');
+  const bar = page.getByTestId('plan-segments');
+  await expect(bar).toHaveAttribute('aria-hidden', 'true');
+  await expect(bar.locator('i')).toHaveCount(5);
+  await expect(bar.locator('i[data-filled]')).toHaveCount(1);
+  const before = (await bar.boundingBox())!;
+  expect(before.height).toBeGreaterThan(5);
+  expect(before.height).toBeLessThan(8);
+  await expect(page.locator('form.intake-form progress')).toHaveAttribute('max', '5');
+  await expect(page.locator('form.intake-form progress')).toHaveAttribute('value', '1');
+  await expect(page.locator('.plan-progress-line')).toContainText('Step 1 of 5');
+  await page.locator('form.intake-form input[type="radio"]').first().check({ force: true });
+  await page.getByRole('button', { name: /^Continue/ }).click();
+  await expect(page.locator('.plan-progress-line')).toContainText('Step 2 of 5');
+  await expect(bar.locator('i[data-filled]')).toHaveCount(2);
+  await expect(page.locator('form.intake-form progress')).toHaveAttribute('value', '2');
+  const after = (await bar.boundingBox())!;
+  expect(Math.abs(after.y - before.y)).toBeLessThan(2);
+});
+
 test('with the switch unset the request form says that nothing here is an offer, a quote or a promise', async ({
   page,
 }) => {
