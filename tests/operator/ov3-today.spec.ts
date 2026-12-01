@@ -234,12 +234,20 @@ test.describe('OV3-11 the Business Overview money', () => {
     await expect(usd.locator('div').filter({ hasText: 'Invoiced fee' })).toContainText(
       'USD 900.00',
     );
-    // A fee kind with no record is said so, never drawn as zero.
-    await expect(usd.locator('div').filter({ hasText: 'Collected fee' })).toContainText(
-      'Not recorded',
-    );
-    await expect(fees.locator('dl[aria-label="EUR amounts"]')).toContainText('EUR 700.00');
+    // Only recorded kinds are drawn as figures; the others are named in one quiet line, never drawn as zero.
+    await expect(usd.locator('div')).toHaveCount(2);
+    await expect(usd.locator('div').filter({ hasText: 'Collected fee' })).toHaveCount(0);
+    await expect(fees.getByText('Not recorded: Collected fee.', { exact: true })).toBeVisible();
+    // One recorded kind for a currency: one figure and one line naming the two that are not recorded.
+    const eur = fees.locator('dl[aria-label="EUR amounts"]');
+    await expect(eur.locator('div')).toHaveCount(1);
+    await expect(eur).toContainText('EUR 700.00');
+    await expect(
+      fees.getByText('Not recorded: Invoiced fee, Collected fee.', { exact: true }),
+    ).toBeVisible();
+    await expect(block.getByText('Not recorded', { exact: false })).toHaveCount(4);
     await expect(trade.locator('dl')).toHaveCount(2);
+    await expect(trade.locator('dl[aria-label="BDT amounts"] div')).toHaveCount(1);
     await expect(
       trade.locator('dl[aria-label="USD amounts"] div').filter({ hasText: 'Reported receipts' }),
     ).toContainText('USD 2500.00');
@@ -331,6 +339,60 @@ test.describe('OV3-11 the Business Overview money', () => {
     await expect(moneyBlock(page)).toContainText(
       'No Corridra fee records yet. A missing record means unknown, not zero.',
     );
+  });
+
+  test('OV3-11 a currency with every kind recorded draws every figure and no "Not recorded" line', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const kinds = (list: string[], minor: string) =>
+      list.map((kind) => ({ kind, currency: 'USD', observed_minor: minor }));
+    await open(page, business(), '/?v41=on&view=business', 'owner', () => ({
+      json: dashboard({
+        corridraMoney: kinds(['SERVICE_FEE', 'CORRIDRA_INVOICE', 'CORRIDRA_RECEIPT'], '100'),
+        customerTrade: kinds(
+          ['PROPOSAL', 'COMMITMENT', 'CONTRACT', 'INVOICE', 'CASH_RECEIPT'],
+          '700',
+        ),
+      }),
+    }));
+    await expect(moneyBlock(page).locator('dl')).toHaveCount(2);
+    await expect(
+      moneyBlock(page).locator('dl[aria-label="USD amounts"]').nth(0).locator('div'),
+    ).toHaveCount(3);
+    await expect(
+      moneyBlock(page).locator('dl[aria-label="USD amounts"]').nth(1).locator('div'),
+    ).toHaveCount(5);
+    await expect(moneyBlock(page).getByText('Not recorded')).toHaveCount(0);
+  });
+
+  test('OV3-11 the Business Overview with two currencies stays within the page-length record (desktop 2.5, phone 4 screens)', async ({
+    page,
+  }) => {
+    const lengths: Record<string, number> = {};
+    for (const [width, height] of [
+      [1440, 900],
+      [320, 700],
+      [390, 844],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await open(page, business());
+      await expect(moneyBlock(page).getByRole('group', { name: 'Corridra fees' })).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      lengths[`${width}x${height}`] =
+        Math.round(
+          (await page.evaluate(
+            () =>
+              (document.querySelector('footer')!.getBoundingClientRect().bottom + window.scrollY) /
+              window.innerHeight,
+          )) * 100,
+        ) / 100;
+      await page.unrouteAll();
+    }
+    console.log(`Business Overview page length in screens: ${JSON.stringify(lengths)}`);
+    expect(lengths['1440x900']).toBeLessThanOrEqual(2.5);
+    expect(lengths['320x700']).toBeLessThanOrEqual(4);
+    expect(lengths['390x844']).toBeLessThanOrEqual(4);
   });
 
   test('OV3-11 a dashboard read that is refused or fails says why with the existing words, never a zero; Try Again reads it again', async ({
