@@ -594,6 +594,15 @@ export function CommercialProgress({ tenant, revision }: { tenant: string; revis
           { label: 'Overdue actions', heading: 'Overdue follow-up' },
           { label: 'Opportunity records', heading: 'Evidence and accounting history' },
           { label: 'Retained events', heading: 'Rebuild commercial reports' },
+          ...(['owner', 'admin'].includes(data.role)
+            ? [
+                {
+                  label: 'Plans, Invoices and Payments',
+                  heading: 'Plans, Invoices and Payments',
+                  targetId: 'money-billing',
+                },
+              ]
+            : []),
         ]}
       />
       <p>

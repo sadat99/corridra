@@ -370,6 +370,16 @@ describe('switch off, the header is the one it was, plus the ux-titled class', (
   test('the client flag is off by default, so a screen outside the team shell keeps its jump links', () => {
     expect(read('app/operator/operator-flags.tsx')).toContain('teamDeskV41: false');
     expect(read('app/operator/operator-flags.tsx')).toContain('teamDeskV41 = false');
-    expect(read('components/operator-workbench.tsx')).toContain('if (deskV41) return null;');
+    const workbench = read('components/operator-workbench.tsx');
+    // Under v4.1 the heading jump links are not drawn: only a section that names a target outside the page draws, and
+    // with none the nav returns null.
+    expect(workbench).toContain('if (deskV41) {');
+    expect(workbench).toContain('const links = sections.filter((s) => s.targetId);');
+    expect(workbench).toContain('if (!links.length) return null;');
+    // With v4.1 off the nav is the one it was: the JUMP TO label, the toggle and every heading chip.
+    expect(workbench).toContain(
+      '<nav ref={nav} className="ux-operator-workbench" aria-label={label}>',
+    );
+    expect(workbench).toContain('<p className="label">JUMP TO</p>');
   });
 });
