@@ -47,18 +47,19 @@ async function bundle(real: boolean) {
       const query = new URLSearchParams(location.search);
       const role = query.get('role') ?? 'owner';
       const issuer = query.get('issuer') === 'on';
+      const desk = query.get('desk') === 'v41';
       const [, , word = ''] = location.pathname.split('/');
       const section = sectionForSlug(word) ?? undefined;
       // The same header operator-entry.tsx draws, so the page frame and its phone rules are the site's.
-      const header = operatorHeader({ shellsV2: true, urls: true, teamDeskV41: false, section, ownerPage: false });
+      const header = operatorHeader({ shellsV2: true, urls: true, teamDeskV41: desk, section, ownerPage: false });
       const body = location.pathname === '/experience'
         ? <main id="main" className="operator-page ux-workspace"><h1>Mission experience</h1>
             <DeliveryExperience role={role} tenant=${JSON.stringify(tenant)} programme="" mission=${JSON.stringify(missionId)}
               participants={[]} publications={[]} owners={[]}/></main>
-        : <TeamFrame urls ownerPage={false} problemReports={false} deskV41={false}>
+        : <TeamFrame urls ownerPage={false} problemReports={false} deskV41={desk}>
             <WorkspaceShell eyebrow={header.eyebrow} title={header.title} lead={header.lead} className={header.className}>
               {header.segments}
-              <OperatorFlags replyReview={false} invoiceIssuer={issuer}>
+              <OperatorFlags replyReview={false} invoiceIssuer={issuer} teamDeskV41={desk}>
                 <Workspace tenants={[{id:${JSON.stringify(tenant)},name:'Synthetic request operations',role}]}
                   initialTenant=${JSON.stringify(tenant)} initialSection={section} shellsV2 ownerPage={false}/>
               </OperatorFlags>
@@ -237,9 +238,10 @@ async function open(
     issuer?: boolean;
     kind?: 'real' | 'sample';
     width?: number;
+    desk?: boolean;
   } & Billing = {},
 ) {
-  const { role = 'owner', issuer = false, kind = 'real', width = 1440 } = options;
+  const { role = 'owner', issuer = false, kind = 'real', width = 1440, desk = false } = options;
   const seen: Seen[] = [];
   let state = { rows: options.rows ?? [invoice()] };
   await page.setViewportSize({ width, height: 900 });
@@ -390,7 +392,7 @@ async function open(
   await page.route('**/api/operator-auth/two-factor/verify-totp', (route) =>
     route.fulfill({ json: { token: 'fixture-session', user: { id: 'fixture-user' } } }),
   );
-  const query = `role=${role}${issuer ? '&issuer=on' : ''}`;
+  const query = `role=${role}${issuer ? '&issuer=on' : ''}${desk ? '&desk=v41' : ''}`;
   const [address, hash = ''] = path.split('#');
   await page.goto(
     `${origins[kind]}${address}${address!.includes('?') ? '&' : '?'}${query}${hash ? '#' + hash : ''}`,
@@ -461,64 +463,67 @@ test('owner and admin find Plans, Invoices and Payments on Money, with the five 
   }
 });
 
-// Money jump chips (operator v3, OV3-28, owner pick of 30 Nov 2026): owner and admin get a last chip that opens the closed
-// billing fold and lands on its summary; every other role sees the four record chips only.
+// Money jump chips (operator v3, OV3-28, owner pick of 30 Nov 2026): owner and admin get a chip that opens the closed
+// billing fold and lands on its summary; every other role does not. Team desk v4.1 (live) draws only that one chip; the
+// older layout (v4.1 off) draws it last among the four record chips.
 const chips = (page: Page) =>
   money(page).getByRole('navigation', { name: 'Commercial record sections' });
-test('owner and admin get a Plans, Invoices and Payments chip that opens the billing hub; other roles do not', async ({
-  page,
-}) => {
-  for (const role of ['owner', 'admin']) {
-    await open(page, '/operator/commercial', { role });
-    const chip = chips(page).getByRole('button', {
-      name: 'Plans, Invoices and Payments',
-      exact: true,
-    });
-    await expect(chip, role).toHaveCount(1);
-    expect(await chips(page).locator('button.text-link').allTextContents(), role).toEqual([
-      'Mission yield',
-      'Overdue actions',
-      'Opportunity records',
-      'Retained events',
-      'Plans, Invoices and Payments',
-    ]);
-    await expect(fold(page), role).not.toHaveAttribute('open');
-    await chip.click();
-    await expect(fold(page), role).toHaveAttribute('open', '');
-    await expect(foldSummary(page), role).toBeFocused();
-    await expect(hub(page), role).toBeVisible();
-    await reset(page);
-  }
-  for (const role of ['operator', 'reviewer', 'viewer']) {
-    await open(page, '/operator/commercial', { role });
-    await expect(chips(page).locator('button.text-link').first(), role).toBeVisible();
-    await expect(
-      chips(page).getByRole('button', { name: 'Plans, Invoices and Payments' }),
-      role,
-    ).toHaveCount(0);
-    await reset(page);
-  }
-});
-
-test('the billing chip is a 44 px target on a phone and works from the keyboard', async ({
-  page,
-}) => {
-  await open(page, '/operator/commercial', { role: 'owner', width: 390 });
-  await chips(page)
-    .getByRole('button', { name: /Show Jump Links/ })
-    .click();
-  const chip = chips(page).getByRole('button', {
-    name: 'Plans, Invoices and Payments',
-    exact: true,
+const billingChip = (page: Page) =>
+  chips(page).getByRole('button', { name: 'Plans, Invoices and Payments', exact: true });
+for (const desk of [true, false]) {
+  const layout = desk ? 'team desk v4.1' : 'older layout';
+  test(`${layout}: owner and admin get a Plans, Invoices and Payments chip that opens the billing hub; other roles do not`, async ({
+    page,
+  }) => {
+    for (const role of ['owner', 'admin']) {
+      await open(page, '/operator/commercial', { role, desk });
+      await expect(billingChip(page), role).toHaveCount(1);
+      expect(await chips(page).locator('button.text-link').allTextContents(), role).toEqual(
+        desk
+          ? ['Plans, Invoices and Payments']
+          : [
+              'Mission yield',
+              'Overdue actions',
+              'Opportunity records',
+              'Retained events',
+              'Plans, Invoices and Payments',
+            ],
+      );
+      await expect(fold(page), role).not.toHaveAttribute('open');
+      await billingChip(page).click();
+      await expect(fold(page), role).toHaveAttribute('open', '');
+      await expect(foldSummary(page), role).toBeFocused();
+      await expect(hub(page), role).toBeVisible();
+      await reset(page);
+    }
+    for (const role of ['operator', 'reviewer', 'viewer']) {
+      await open(page, '/operator/commercial', { role, desk });
+      await expect(
+        page.getByRole('tab', { name: 'Mission yield' }).or(chips(page)).first(),
+        role,
+      ).toBeVisible();
+      await expect(billingChip(page), role).toHaveCount(0);
+      await reset(page);
+    }
   });
-  const box = await chip.boundingBox();
-  expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
-  expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
-  await chip.focus();
-  await page.keyboard.press('Enter');
-  await expect(fold(page)).toHaveAttribute('open', '');
-  await expect(foldSummary(page)).toBeFocused();
-});
+
+  test(`${layout}: the billing chip is a 44 px target on a phone and works from the keyboard`, async ({
+    page,
+  }) => {
+    await open(page, '/operator/commercial', { role: 'owner', width: 390, desk });
+    if (!desk)
+      await chips(page)
+        .getByRole('button', { name: /Show Jump Links/ })
+        .click();
+    const box = await billingChip(page).boundingBox();
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+    expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+    await billingChip(page).focus();
+    await page.keyboard.press('Enter');
+    await expect(fold(page)).toHaveAttribute('open', '');
+    await expect(foldSummary(page)).toBeFocused();
+  });
+}
 
 test('Money for operator, reviewer and viewer shows Commercial progress and no billing section, and sends no billing request', async ({
   page,

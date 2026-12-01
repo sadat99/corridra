@@ -60,7 +60,33 @@ export function OperatorWorkbench({
     }
     setNotice('');
   }
-  if (deskV41) return null;
+  // Team desk v4.1: the segment tabs replace the heading jump links; only a link to a block outside the page's own
+  // root (Money's billing fold) is kept, as one plain row with no toggle.
+  if (deskV41) {
+    const links = sections.filter((s) => s.targetId);
+    if (!links.length) return null;
+    return (
+      <nav
+        ref={nav}
+        className="ux-operator-workbench ux-operator-workbench-links"
+        aria-label={label}
+      >
+        <div data-shown="true">
+          {links.map((s) => (
+            <button
+              className="text-link"
+              type="button"
+              key={s.label}
+              onClick={() => openById(s.targetId!)}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+        {notice && <p aria-live="polite">{notice}</p>}
+      </nav>
+    );
+  }
   return (
     <nav ref={nav} className="ux-operator-workbench" aria-label={label}>
       <p className="label">JUMP TO</p>
