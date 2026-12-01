@@ -170,7 +170,10 @@ test.describe('Inbox tabs five and six', () => {
     page,
   }) => {
     const { requests } = await open(page);
-    await expect(tab(page, 'Paid services')).toBeVisible();
+    // Helper interest gets its tab once its register answers, so until then there are five queues and Paid services
+    // has a tab of its own. Wait for the settled six-queue row (Helper interest and More), not that first row.
+    await expect(tab(page, 'Helper interest')).toBeVisible();
+    await expect(tab(page, 'More')).toBeVisible();
     await page.waitForLoadState('networkidle');
     await tab(page, 'More').click();
     await expect(loadServices(page)).toBeVisible();
