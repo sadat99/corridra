@@ -489,15 +489,14 @@ export function ExecutionNetwork({
             </p>
             {teamDeskV41 ? (
               <p>
-                Choose a workspace where helpers are on with the workspace picker in the menu. If
-                your workspace is not listed, ask its owner to confirm your membership. A customer
-                account does not give team access.
+                Open a workspace where helpers are on. If your workspace is not listed, ask its
+                owner to confirm your membership. A customer account does not give team access.
               </p>
             ) : (
               <p>
-                Choose an enabled workspace using the Workspace selector above. If your workspace is
-                not available, ask its owner to confirm your membership. A customer account does not
-                grant operator access.
+                Open a workspace where Network is enabled. If your workspace is not available, ask
+                its owner to confirm your membership. A customer account does not grant operator
+                access.
               </p>
             )}
           </details>
@@ -538,7 +537,7 @@ export function ExecutionNetwork({
         tabs={[
           {
             id: 'network-work',
-            label: 'Tasks',
+            label: 'Assigned Work',
             panel: (
               <>
                 <p>

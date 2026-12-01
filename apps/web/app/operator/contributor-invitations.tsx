@@ -229,8 +229,8 @@ export function ContributorInvitations({ tenant }: { tenant: string }) {
       {data?.installed && !data.enabled && (
         <p>
           {teamDeskV41
-            ? 'Invitations are paused in this workspace. You can prepare the fields below, but cannot submit until helpers are switched on here. Choose another workspace with the workspace picker in the menu. Existing history and pending cancellation remain available.'
-            : 'Invitations are paused in this workspace. You can prepare the fields below, but cannot submit until Network is enabled here. Choose an enabled workspace using the Workspace selector above. Existing history and pending cancellation remain available.'}
+            ? 'Invitations are paused in this workspace. You can prepare the fields below, but cannot submit until helpers are switched on here. Open another workspace to invite there. Existing history and pending cancellation remain available.'
+            : 'Invitations are paused in this workspace. You can prepare the fields below, but cannot submit until Network is enabled here. Open a workspace where Network is enabled to invite there. Existing history and pending cancellation remain available.'}
         </p>
       )}
       <PhoneFold

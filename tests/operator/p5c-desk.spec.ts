@@ -699,7 +699,7 @@ test.describe('Supply (D19)', () => {
     },
   ];
   for (const entry of pages)
-    test(`switch on: ${entry.title} keeps its title and gets its purpose line`, async ({
+    test(`switch on: ${entry.title} keeps its title and gets its purpose line${entry.title === 'Do Not Contact' ? ' (OV3-26: and gains the Supply tab row)' : ''}`, async ({
       page,
     }) => {
       await open(page, entry.path, { v41: false });
@@ -726,7 +726,20 @@ test.describe('Supply (D19)', () => {
       // Under the header and the head line the page is the one it was, but for three named things: the country
       // code alone becomes its mark and name (UI/UX.v4.1 L1), the source label line takes the column's width, and
       // the first sentence of the Do Not Contact intro is the purpose line.
-      const after = await bodyMarkup(page);
+      let after = await bodyMarkup(page);
+      if (entry.title === 'Do Not Contact') {
+        // OV3-26: the one new thing on this page is the Supply tab row (a nav of four links). It is there once, and with it taken
+        // out the body is the one the switch-off page draws.
+        await expect(page.locator('main#main nav.supply-tabrow')).toHaveCount(1);
+        await expect(
+          page
+            .locator('main#main nav.supply-tabrow[aria-label="Supply sections"]')
+            .getByRole('link'),
+        ).toHaveText(['Sources', 'Missions', 'Route Kinds', 'Do Not Contact']);
+        const row = after.match(/<nav class="supply-tabrow"[\s\S]*?<\/nav>/);
+        expect(row).not.toBeNull();
+        after = after.replace(row![0], '');
+      }
       const first = 'Companies Corridra must not contact. A block stops';
       expect(
         after
@@ -970,21 +983,29 @@ test.describe('Design audit of 24 Nov 2026 (switch on)', () => {
     }
   });
 
-  test('Supply Sources: the one link out sits at the end of the tab row line, and a disclosure shows that it opens', async ({
+  test('Supply Sources: OV3-26 Do Not Contact is the fourth tab directly after Route Kinds, and a disclosure shows that it opens', async ({
     page,
   }) => {
     for (const width of [1440, 390, 320]) {
       await open(page, '/operator/supply', { v41: true, width, height: 844 });
       await expect(page.getByText('Trade register of Spain')).toBeVisible();
       const row = (await page.getByRole('tablist', { name: 'Supply sections' }).boundingBox())!;
+      const last = (await page
+        .getByRole('tab', { name: 'Route Kinds', exact: true })
+        .boundingBox())!;
       const link = (await page.getByRole('link', { name: 'Do Not Contact' }).boundingBox())!;
-      // On the row's own line, after the row, at the end of the content column.
-      const middle = link.y + link.height / 2;
-      expect(middle, `${width} px`).toBeGreaterThan(row.y);
-      expect(middle, `${width} px`).toBeLessThan(row.y + row.height);
-      expect(link.x, `${width} px`).toBeGreaterThanOrEqual(row.x + row.width - 1);
-      const column = (await page.locator('.supply-hub-desk').boundingBox())!;
-      expect(Math.abs(link.x + link.width - (column.x + column.width))).toBeLessThanOrEqual(1);
+      expect(link.height, `${width} px`).toBeGreaterThanOrEqual(44);
+      if (width >= 640) {
+        // OV3-26: on the row's own line, directly after the last tab (one small step, not the column's end).
+        const middle = link.y + link.height / 2;
+        expect(middle, `${width} px`).toBeGreaterThan(row.y);
+        expect(middle, `${width} px`).toBeLessThan(row.y + row.height);
+        expect(link.x, `${width} px`).toBeGreaterThanOrEqual(last.x + last.width - 1);
+        expect(link.x - (last.x + last.width), `${width} px`).toBeLessThanOrEqual(16);
+      } else {
+        // A narrow screen: the tabs wrap in their own column and the fourth entry takes the line under them, in order.
+        expect(link.y, `${width} px`).toBeGreaterThanOrEqual(row.y + row.height - 1);
+      }
       await noSidewaysScroll(page);
     }
     const summary = page.locator('.supply-disclosure > summary').first();
