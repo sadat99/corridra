@@ -511,10 +511,13 @@ test('invited operator enrolls MFA, records provenance, manages flags and signs 
   );
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.reload();
+  // OV3-12: the old Show missions select is gone. show=all still applies from the address, so the cancelled card
+  // stays in the list after it is saved.
+  const everything = new URL(page.url());
+  everything.searchParams.set('show', 'all');
+  await page.goto(everything.toString());
   await openSection(page, 'workspace-missions');
   await expect(card).toHaveCount(1);
-  await page.getByLabel('Show missions').selectOption('all');
   await card.getByLabel('Mission action').selectOption('cancel');
   await card.getByLabel('Reason for change').fill('Synthetic browser cancellation');
   await card.getByRole('button', { name: 'Save Mission Action' }).click();
@@ -1985,19 +1988,16 @@ test('route-aware machinery requirements and evidence-aware supplier comparison 
   await expect(card.getByLabel('Commercial objective', { exact: true })).toHaveValue(
     'Procure a machine against declared requirements',
   );
-  const oldQueueFilter = await page
-    .getByRole('combobox', { name: 'Show missions', exact: true })
-    .inputValue();
+  // OV3-12: the Show pills replace the Show missions select; a refused change leaves the choice as it was.
+  const oldQueuePill = (await page.getByRole('radio', { name: 'All', exact: true }).isChecked())
+    ? 'Overdue'
+    : 'All';
   page.once('dialog', async (dialog) => {
     expect(dialog.type()).toBe('confirm');
     await dialog.dismiss();
   });
-  await page
-    .getByRole('combobox', { name: 'Show missions', exact: true })
-    .selectOption(oldQueueFilter === 'all' ? 'open' : 'all');
-  await expect(page.getByRole('combobox', { name: 'Show missions', exact: true })).toHaveValue(
-    oldQueueFilter,
-  );
+  await page.getByRole('radio', { name: oldQueuePill, exact: true }).click({ force: true });
+  await expect(page.getByRole('radio', { name: 'All', exact: true })).toBeChecked();
   await expect(card.getByLabel('Commercial objective', { exact: true })).toHaveValue(
     'Procure a machine against declared requirements',
   );
@@ -3317,7 +3317,8 @@ test('UX-01 scoped mission read preserves source truth, keyboard navigation and 
   await page.getByRole('button', { name: 'Verify and Open Workspace' }).click();
   await page.getByRole('combobox', { name: 'Workspace', exact: true }).selectOption(seed.tenantId);
   await expect(page.locator('#workspace-missions')).toBeFocused();
-  await page.getByLabel('Show missions').selectOption('all');
+  // OV3-12: All is the Show pill chosen on arrival; the read below asks for every mission itself.
+  await expect(page.getByRole('radio', { name: 'All', exact: true })).toBeChecked();
   const response = await page.request.get(
     `/api/workspace/missions?tenant=${seed.tenantId}&filter=all`,
   );

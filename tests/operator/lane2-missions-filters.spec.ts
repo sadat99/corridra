@@ -1,16 +1,17 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { mkdirSync } from 'node:fs';
-import { startLane2Fixture } from './lane2-fixture';
+import { startOv3Fixture } from './ov3-room-fixture';
 
-// Option D Lane 2, S02: the Missions filters the server supports (whose missions, not updated since, plus the
-// stage, route, type and show filters that were there). The real Missions list is mounted; the read is answered
-// by the test, which records what the page asked for. Filters ride in the address.
-let fixture: Awaited<ReturnType<typeof startLane2Fixture>>;
+// Option D Lane 2, S02, as operator v3 draws it: the Missions filters the server supports. Show pills (My missions,
+// All, Unassigned, Overdue, Closed) plus Type, Stage and Route; the owner, whose missions and not updated since
+// controls are gone, but their old addresses still apply. The real Missions list is mounted; the read is answered by
+// the test, which records what the page asked for. Filters ride in the address. The OV3 cases are in ov3-missions.spec.ts.
+let fixture: Awaited<ReturnType<typeof startOv3Fixture>>;
 const shots = process.env.LANE2_SHOTS ?? '.cache/lane2-missions';
 test.beforeAll(async () => {
   mkdirSync(shots, { recursive: true });
-  fixture = await startLane2Fixture('missions');
+  fixture = await startOv3Fixture('missions');
 });
 test.afterAll(async () => {
   await fixture.close();
@@ -78,56 +79,54 @@ test('My missions asks the server for mine, shows the count of that answer and k
   await page.setViewportSize({ width: 1440, height: 900 });
   const asked = await open(page);
   await expect(page.getByText('3 matching missions')).toBeVisible();
-  await page.getByRole('combobox', { name: 'Whose missions' }).selectOption('mine');
+  await page.getByRole('radio', { name: 'My missions' }).check();
   await expect.poll(() => last(asked).get('mine')).toBe('yes');
   await expect(page.getByText('1 matching missions')).toBeVisible();
   await expect(page).toHaveURL(/[?&]scope=mine/);
   // Reload and back: the address alone restores the filter and the asked list.
   await page.reload();
-  await expect(page.getByRole('combobox', { name: 'Whose missions' })).toHaveValue('mine');
+  await expect(page.getByRole('radio', { name: 'My missions' })).toBeChecked();
   await expect.poll(() => last(asked).get('mine')).toBe('yes');
 });
 
-test('No eligible owner, overdue, a stage and a date combine, and clearing them leaves no filter behind', async ({
+test('Unassigned, Overdue and a stage combine, and clearing them leaves no filter behind', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const asked = await open(page);
-  await page.getByRole('combobox', { name: 'Whose missions' }).selectOption('unassigned');
-  await page.getByRole('combobox', { name: 'Show missions', exact: true }).selectOption('overdue');
-  await page.getByLabel('Filter by stage').selectOption('ACTIVE');
-  await page.getByLabel('Not updated since').fill('2026-11-25');
+  await page.getByRole('radio', { name: 'Unassigned' }).check();
+  await page.getByRole('combobox', { name: 'Stage', exact: true }).selectOption('ACTIVE');
   await expect
     .poll(() => {
       const q = last(asked);
-      return [q.get('unassigned'), q.get('filter'), q.get('stage'), q.get('updatedBefore')].join(
-        '|',
-      );
+      return [q.get('unassigned'), q.get('filter'), q.get('stage')].join('|');
     })
-    .toBe('yes|overdue|ACTIVE|2026-11-25');
+    .toBe('yes|open|ACTIVE');
   await expect(page.getByText('1 matching missions')).toBeVisible();
   await expect(page).toHaveURL(/scope=unassigned/);
+  // Overdue replaces the whose-missions choice: it is one set of pills.
+  await page.getByRole('radio', { name: 'Overdue' }).check();
+  await expect.poll(() => last(asked).get('filter')).toBe('overdue');
+  await expect.poll(() => last(asked).get('unassigned')).toBeNull();
   await expect(page).toHaveURL(/show=overdue/);
-  await expect(page).toHaveURL(/since=2026-11-25/);
   // A shared link opens with all of it applied.
   const link = page.url();
   await page.unrouteAll();
   const again = await open(page, link.slice(link.indexOf('/?')));
-  await expect.poll(() => last(again).get('unassigned')).toBe('yes');
-  await expect(page.getByLabel('Not updated since')).toHaveValue('2026-11-25');
+  await expect.poll(() => last(again).get('filter')).toBe('overdue');
+  await expect(page.getByRole('radio', { name: 'Overdue' })).toBeChecked();
+  await expect(page.getByRole('combobox', { name: 'Stage', exact: true })).toHaveValue('ACTIVE');
   // Back to the defaults: nothing is left in the address.
-  await page.getByRole('combobox', { name: 'Whose missions' }).selectOption('');
-  await page.getByRole('combobox', { name: 'Show missions', exact: true }).selectOption('open');
-  await page.getByLabel('Filter by stage').selectOption('');
-  await page.getByLabel('Not updated since').fill('');
+  await page.getByRole('radio', { name: 'All', exact: true }).check();
+  await page.getByRole('combobox', { name: 'Stage', exact: true }).selectOption('');
   await expect.poll(() => new URL(page.url()).search).toBe('');
 });
 
 test('a malformed address value is ignored rather than sent to the server', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const asked = await open(page, '/?scope=everything&since=yesterday&show=drop');
-  await expect(page.getByRole('combobox', { name: 'Whose missions' })).toHaveValue('');
-  await expect(page.getByLabel('Not updated since')).toHaveValue('');
+  await expect(page.getByRole('radio', { name: 'All', exact: true })).toBeChecked();
+  await expect(page.locator('[data-also-filtered]')).toHaveCount(0);
   expect(last(asked).get('mine')).toBeNull();
   expect(last(asked).get('updatedBefore')).toBeNull();
   expect(last(asked).get('filter')).toBe('open');
@@ -175,7 +174,7 @@ test('the filters at 320, 390, 768, 1024, 1440 and 1920: no sideways scroll, axe
     await open(page);
     await page.evaluate(() => document.fonts.ready);
     if (width < 700) {
-      const fold = page.getByText('Filters', { exact: true });
+      const fold = page.getByText(/^Type, Stage and Route/);
       if (await fold.count()) await fold.first().click();
     }
     expect(
@@ -204,27 +203,4 @@ test('the filters at 320, 390, 768, 1024, 1440 and 1920: no sideways scroll, axe
     }
     await page.unrouteAll();
   }
-});
-
-test('the date box is plain text with a format hint: half a date is not used, one Tab leaves it, a real date is', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  const asked = await open(page);
-  const box = page.getByLabel('Not updated since');
-  await box.fill('2026-11');
-  await expect(page.getByText(/Write a whole date as year, month, day/)).toBeVisible();
-  await expect(box).toHaveAttribute('aria-invalid', 'true');
-  expect(last(asked).get('updatedBefore')).toBeNull();
-  await box.fill('2026-02-31');
-  expect(last(asked).get('updatedBefore')).toBeNull();
-  await box.fill('2026-11-25');
-  await expect.poll(() => last(asked).get('updatedBefore')).toBe('2026-11-25');
-  await expect(
-    page.getByText('Write the date as year, month, day, for example 2026-11-25.'),
-  ).toBeVisible();
-  // One Tab moves to the next control; focus is not kept by the date box.
-  await box.focus();
-  await page.keyboard.press('Tab');
-  await expect(box).not.toBeFocused();
 });

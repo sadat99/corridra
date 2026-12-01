@@ -1,6 +1,7 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { formatDate } from '../../lib/ux/format';
+import { useOperatorFlags } from './operator-flags';
 import { maxMoveObject, maxOpenMoves, moveHolders, moveVerbs } from '@corridra/domain/moves';
 
 // Set a Move (ADR-068): the one thing a person must do next, written by the Corridra team about one
@@ -24,7 +25,19 @@ const holderWords: Record<string, string> = {
 };
 const blank = (): Draft => ({ verb: 'Add', object: '', holder: 'customer', dueOn: '' });
 
-export function MissionMoves({ tenant, missionId }: { tenant: string; missionId: string }) {
+export function MissionMoves({
+  tenant,
+  missionId,
+  quiet = false,
+}: {
+  tenant: string;
+  missionId: string;
+  /** The button is the quiet one, where the page already has its one primary action (the Replies tab). */
+  quiet?: boolean;
+}) {
+  const counter = useId();
+  // The live count of the 80 characters belongs to the team desk (operator v3); with it off the form is as it was.
+  const { teamDeskV41: desk } = useOperatorFlags();
   const [rows, setRows] = useState<Row[] | null>(null);
   // The version of the Moves this person is looking at; every command names it, so a newer change is shown, not replaced.
   const [version, setVersion] = useState<number | null>(null);
@@ -179,6 +192,7 @@ export function MissionMoves({ tenant, missionId }: { tenant: string; missionId:
                 required
                 minLength={3}
                 maxLength={maxMoveObject}
+                aria-describedby={desk ? `${counter}-${index}` : undefined}
                 value={draft.object}
                 onChange={(event) =>
                   setDrafts((all) =>
@@ -187,6 +201,11 @@ export function MissionMoves({ tenant, missionId }: { tenant: string; missionId:
                 }
               />
             </label>
+            {desk && (
+              <p className="guide-hint" id={`${counter}-${index}`}>
+                {draft.object.length} of {maxMoveObject} characters
+              </p>
+            )}
             <label className="field">
               Who holds it
               <select
@@ -229,7 +248,7 @@ export function MissionMoves({ tenant, missionId }: { tenant: string; missionId:
               Add Another Move
             </button>
           )}
-          <button className="primary-link" disabled={busy}>
+          <button className={quiet ? 'secondary-link' : 'primary-link'} disabled={busy}>
             Set These Moves
           </button>
           {open.length > 0 && (

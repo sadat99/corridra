@@ -1112,8 +1112,8 @@ for (const v41 of [false, true])
     page,
   }) => {
     await openWorkspace(page, '/operator/missions', { v41 });
-    // The select sits inside its label, so the label's own words find it.
-    const filter = page.locator('label.field', { hasText: /^Filter by route/ }).locator('select');
+    // OV3-12: the Missions toolbar labels the select Route.
+    const filter = page.getByRole('combobox', { name: 'Route', exact: true });
     await expect(filter.locator('option')).toHaveCount(catalogue.routes.length + 1);
     expect(await filter.locator('option').allTextContents()).toEqual(
       v41

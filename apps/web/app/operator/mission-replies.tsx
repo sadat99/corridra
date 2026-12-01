@@ -1,5 +1,6 @@
 'use client';
 import { EmptyState } from '../../components/ux/empty-state';
+import type { ReactNode } from 'react';
 import { formatDateTime } from '../../lib/ux/format';
 import { ReplyForm } from './missions';
 import './reply-review.css';
@@ -18,6 +19,7 @@ export function MissionReplies({
   missionId,
   replies,
   canReply,
+  moves = null,
   busy,
   onSend,
 }: {
@@ -26,6 +28,8 @@ export function MissionReplies({
   replies: Reply[];
   /** Owner, admin or operator. The server checks again. */
   canReply: boolean;
+  /** Where Move records are on: the Moves form, drawn under the reply box (operator v3, OV3-22). */
+  moves?: ReactNode;
   busy: boolean;
   /** The mission page's save for a receipt reply: same body and reply id as the side panel form sends. */
   onSend: (body: string, replyId: string) => Promise<boolean>;
@@ -74,6 +78,7 @@ export function MissionReplies({
       ) : (
         <p>Only an owner, admin or operator can send a reply to the customer.</p>
       )}
+      {moves}
     </div>
   );
 }

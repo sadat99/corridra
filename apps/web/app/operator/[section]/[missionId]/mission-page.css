@@ -48,7 +48,7 @@
 .mission-queue tbody th {
   min-width: 11rem;
 }
-/* Too narrow for six columns (a phone, or the list beside the menu on a tablet): one stacked row for each mission.
+/* Too narrow for five columns (a phone, or the list beside the menu on a tablet): one stacked row for each mission.
    The name leads, then each value under the name of its column. No sideways scroll and no word is broken. */
 @container (max-width: 44rem) {
   .mission-queue table,
@@ -85,6 +85,14 @@
     color: var(--text-muted);
     font-size: var(--text-xs);
   }
+}
+/* The owner and the next action share one cell: the name first, the next action under it in the quieter colour. */
+.mission-queue .mission-owner-cell > span {
+  display: block;
+}
+.mission-queue .mission-owner-cell > .mission-next-action {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
 }
 .mission-queue tbody th a {
   display: inline-block;
@@ -452,10 +460,66 @@ details[open] > summary .mission-more-chevron {
   display: flex;
 }
 
-/* Narrow page: the stage, the next step and the customer panel belong to Overview. On every other tab the tab's
-   own content starts right under the tab row, so choosing a tab never leaves the reader above it. */
-.mission-page[data-wide='no']:not([data-tab='overview']) > .mission-desk {
+/* One compact header on tabs 2 to 8 (operator v3, OV3-22): the same stage bar, with its Done and Later lines and its
+   folded row hidden so the heading and the six shapes stay, then one row holding the Next step button and More
+   Actions. The lead sentence and what the customer sees belong to Overview alone (the page does not draw them
+   here). The six shapes stay one row at every width; from 40 rem each carries its name and its state in words. */
+.mission-desk[data-compact='yes'] {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+.mission-desk[data-compact='yes'] .mr-stage-wrap[data-variant='room'] .mr-stage-lines,
+.mission-desk[data-compact='yes'] .mr-stage-wrap[data-variant='room'] .mr-stage .mr-stage-fold {
   display: none;
+}
+.mission-desk[data-compact='yes'] .mr-stage-wrap[data-variant='room'] .mr-stage {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-2);
+}
+.mission-desk[data-compact='yes'] .mr-stage-wrap[data-variant='room'] .mr-stage li,
+.mission-desk[data-compact='yes'] .mr-stage-wrap[data-variant='room'] .mr-stage li[data-shape] {
+  position: static;
+  inline-size: auto;
+  block-size: auto;
+  overflow: visible;
+  clip-path: none;
+  order: 0;
+  flex-direction: column;
+  justify-content: flex-start;
+  text-align: center;
+}
+@container (min-width: 40rem) {
+  .mission-desk[data-compact='yes']
+    .mr-stage-wrap[data-variant='room']
+    :is(.mr-stage-name, .mr-stage-state) {
+    display: block;
+    font-size: var(--text-xs);
+    overflow-wrap: anywhere;
+  }
+}
+@media (min-width: 1024px) {
+  @container (min-width: 40rem) {
+    .mission-desk[data-compact='yes'] {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+      align-items: center;
+    }
+  }
+}
+.mission-desk[data-compact='yes'] .mission-next {
+  grid-template-columns: minmax(0, 1fr);
+}
+.mission-next-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2) var(--space-4);
+  width: 100%;
+}
+.mission-next-actions .mission-more {
+  width: auto;
+  flex: 1 1 12rem;
 }
 
 /* Overview facts (team desk v4.1): named groups, a muted label beside its value. */

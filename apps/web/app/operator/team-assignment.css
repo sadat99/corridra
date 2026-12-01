@@ -1,32 +1,30 @@
-/* Team assignment (ADR-094): the mission choices of Assign Missions and the per-mission result. Tokens only. */
-.ux-assign-choices {
-  display: grid;
-  gap: var(--space-1);
+/* Change Owner and Next Action (operator v3, OV3-21): the closed groups of the one dialog, each a 44 px summary. */
+.owner-next-form {
   min-width: 0;
-  margin: 0;
-  padding: var(--space-3);
+}
+.owner-next-group {
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-panel);
+  background: var(--surface-raised);
+  padding: 0 var(--space-4);
 }
-/* "Choose at least one mission": the red edge on the group the message concerns (UI/UX.v4 error banner). */
-.ux-assign-choices[data-invalid] {
-  border-color: var(--critical);
-}
-.ux-assign-choices legend {
-  padding: 0 var(--space-1);
-}
-.ux-assign-choice {
+.owner-next-group > summary {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  min-height: 2.75rem;
-  overflow-wrap: anywhere;
+  min-height: 44px;
+  color: var(--action);
+  font-weight: 600;
+  cursor: pointer;
 }
-.ux-assign-choice input {
-  flex: none;
+.owner-next-group > summary:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
 }
-.ux-assign-result ul {
+.owner-next-group[open] {
   display: grid;
-  gap: var(--space-2);
-  padding-inline-start: var(--space-6);
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+}
+.owner-next-group p {
+  margin: 0;
 }
