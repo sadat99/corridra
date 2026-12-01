@@ -125,7 +125,9 @@ test('an owner can open the customer preview: marked, read only, inert, logged e
     expect(
       await page.locator('main button, main form, main input, main select, main textarea').count(),
     ).toBe(0);
-    expect(await page.locator('main a').count()).toBe(0);
+    // The sample content holds no link. The one link in the page heading is the way back to the workspace (operator v3,
+    // OV3-06), which sits outside the inert content.
+    expect(await page.locator('.view-as-content a').count()).toBe(0);
 
     // Logged: one record for this open, ids and roles only.
     const after = await opens();

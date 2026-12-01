@@ -3315,7 +3315,8 @@ test('UX-01 scoped mission read preserves source truth, keyboard navigation and 
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.getByLabel('Six-digit code', { exact: true }).fill(totp(secret));
   await page.getByRole('button', { name: 'Verify and Open Workspace' }).click();
-  // No workspace select (operator v3, OV3-02): the seeded workspace is opened by its address.
+  // No workspace select (operator v3, OV3-02): the seeded workspace is opened by its address, once sign-in has returned.
+  await page.waitForURL((url) => url.pathname === '/operator');
   await page.goto('/operator?workspace=' + seed.tenantId + '#workspace-missions');
   await expect(page.locator('#workspace-missions')).toBeFocused();
   await page.getByLabel('Show missions').selectOption('all');

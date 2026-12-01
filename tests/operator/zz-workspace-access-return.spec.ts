@@ -38,6 +38,27 @@ async function expectNewDocument(
     .toBe(false);
 }
 
+// Every workspace the signed-in operator holds a membership in. A page asked for a workspace that is none of them opens
+// one of these (the first the access list names), and which one depends on what earlier suites left behind.
+async function membershipWorkspaces(ownerPassword: string, principalId: string) {
+  const db = new Pool({
+    host: '127.0.0.1',
+    port: 54329,
+    database: 'corridra_browser',
+    user: 'postgres',
+    password: ownerPassword,
+  });
+  try {
+    const found = await db.query(
+      'SELECT tenant_id FROM app.membership WHERE user_id=$1 AND revoked_at IS NULL',
+      [principalId],
+    );
+    return found.rows.map((row) => row.tenant_id as string);
+  } finally {
+    await db.end();
+  }
+}
+
 // A viewer membership for the signed-in operator. One made by an earlier suite is reused.
 async function viewerWorkspace(ownerPassword: string, principalId: string) {
   const db = new Pool({
@@ -269,7 +290,9 @@ test('Verify workspace access returns to the same workspace and section', async 
       await open('/operator?workspace=' + unknown + '#workspace-sources');
       await expect.poll(() => read.length).toBeGreaterThan(0);
       expect(read).not.toContain(unknown);
-      expect([tenant, viewer]).toContain(read[read.length - 1]);
+      const memberships = await membershipWorkspaces(local.ownerPassword, seed.principalId);
+      expect(memberships).toEqual(expect.arrayContaining([tenant, viewer]));
+      expect(memberships).toContain(read[read.length - 1]);
       expect(hydrationErrors).toEqual([]);
     });
   } finally {
