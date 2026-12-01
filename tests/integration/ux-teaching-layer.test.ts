@@ -406,6 +406,8 @@ describe('the stylesheets of the teaching layer', () => {
       'app/operator/supply/supply-ui.tsx',
       // Team desk v4.1, unit D6: the mission page draws the stage bar the customer's Road reads.
       'app/operator/[section]/[missionId]/mission-page.tsx',
+      // Operator v3 Lane B2: the mission labels read the Road record types (a type-only import, no stylesheet).
+      'app/operator/[section]/[missionId]/mission-labels.ts',
     ];
     const importers = walk(app)
       .filter((f) => /\.(tsx?|css)$/.test(f))
