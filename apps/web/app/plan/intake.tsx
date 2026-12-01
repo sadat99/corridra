@@ -10,7 +10,7 @@ import { PlanJobFold } from './plan-job-fold';
 import { PlanProgress } from './plan-progress';
 import { PlanReceived } from './plan-received';
 import { PlanSide } from './plan-side';
-import { PlanStepper } from './plan-stepper';
+import { PlanSegments, PlanStepper } from './plan-stepper';
 import { usePlanWords } from './plan-words';
 import './plan-v10.css';
 import { objectiveForJob, selectedPicture, pictures } from '../../lib/first-question';
@@ -1357,6 +1357,7 @@ function IntakeForm({
               {windowDesign && (
                 <PlanStepper names={stepNames} current={step} onGo={(index) => move(index)} />
               )}
+              {windowDesign && <PlanSegments count={stepWords.length} current={step} />}
               <h2 ref={heading} tabIndex={-1} className={step === 0 ? 'sr-only' : undefined}>
                 {say(titles[step])}
               </h2>

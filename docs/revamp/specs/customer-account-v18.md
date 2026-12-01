@@ -53,7 +53,7 @@ Exact words are in the work log entry of 30 Nov 2026 (decisions board). C1 "Meet
 
 These are not built and are not claimed as built.
 
-- New Request four-segment progress bar: not drawn; it is shared with the public `/plan` page (owner C8: wait for the canvas file).
+- New Request progress bar: built with FIVE segments, one per real step (Goal, Where, Details, Results, Contact), grouping option C. The canvas bar is a schematic with no labels and the flow has five steps with the existing words "Step N of 5", so the bar is the picture of that progress and the count stays 5 everywhere. It shows on the shared Intake (`/plan` and the signed-in request page) behind the existing `CORRIDRA_UX_PLAN_V10` switch. Decided by the coordinator for the owner (reversible). The canvas cards "Sending for", "Add files" and "Reuse", and the "If you are not signed in" card, are not built (they need server work).
 - Participant room two-card layout: not built. There is no participant-room page; the fee blocks live inside the registrations page.
 - Hub programme stage bars: the Delegations hub rows carry no stage bar, because the reads that feed the hub do not hold a stage.
 - Organise step 2 has four lines (Who should apply is required, then eligibility, places and apply by), more than the owner's ruling on step 1 covers. Organise stays four steps; the canvas's other step shapes are not drawn.
@@ -61,7 +61,7 @@ These are not built and are not claimed as built.
 - The skipped-stage record: until that server record exists a stage with no record reads "Not tracked yet", never Done, Later or not needed. `StageBar` already takes a `skipped` hook that nothing passes. The record is a separate server change (architect, migration, installer).
 - Language freeze changes: three keys added in Phase 1 (`room.lens.files`, `room.lens.messages`, `room.lens.details`); eight English values changed under the same keys (`home.v44.acct.del.*`) and one English-only key added (`home.v44.acct.del.run.open`). The freeze and untranslated counts were moved by the documented procedure and await the reviewers' ruling. Native review of new words is open.
 - The 320 px, Meetings and company page owner calls are decided (section above): none remain open.
-- New Request four-segment bar is HELD: the canvas file Home_V18_Account and `handoff/g77/v18-owner-rulings.md` are not in this repository, so the grouping is unknown; the shared Intake and the public `/plan` stay untouched.
+- New Request progress bar: built with five segments (see the first item above). The canvas file still holds no grouping, so option C (one segment per real step) was chosen; the owner can ask for four instead.
 - Plan and Invoices keep the word "sample" because the plans and invoices there are samples (ADR-061).
 
 ## Needs server work first (shown as Coming soon, an honest "not available yet" line, or not drawn)
