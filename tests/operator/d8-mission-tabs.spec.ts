@@ -615,6 +615,11 @@ test('D9 on: one timeline the customer can read, oldest first, and one message b
   // No delegation block and no "Choose a programme" line on the mission page; no programme is looked up.
   // The block stays at its Reports address, the same one today's Delivery tab links to.
   expect(reads.filter((path) => path === '/api/workspace/delivery?action')).toEqual([]);
+  // The stage bar reads the plain delivery list (OV3-18): at most once for the room view, and never the scoped read.
+  const plainReads =
+    reads.filter((path) => path === '/api/workspace/delivery').length -
+    reads.filter((path) => path === '/api/workspace/delivery?action').length;
+  expect(plainReads).toBeLessThanOrEqual(1);
   await expect(panel(page)).not.toContainText('Choose a programme');
   await expect(
     page.getByRole('heading', { name: 'Mission and delegation experience' }),

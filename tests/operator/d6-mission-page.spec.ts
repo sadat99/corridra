@@ -217,6 +217,8 @@ async function open(
       return route.fulfill({ status: answer.status, json: answer.json });
     }
     reads.push(url.pathname);
+    // The scoped delegation read is told apart from the plain delivery list, which the stage bar reads (OV3-18).
+    if (url.searchParams.get('action')) reads.push(`${url.pathname}?action`);
     const json =
       url.pathname === '/api/team-work/mission'
         ? queue(shape)
@@ -327,7 +329,7 @@ test('D6 off: the mission page is what it was, with its Overview buttons and sid
 test('D6 on: the stage bar reads the customer marker, one Next step card holds the one primary button, and the customer panel is read-only', async ({
   page,
 }) => {
-  await open(page, true, {
+  const { reads } = await open(page, true, {
     replies: [
       {
         id: '00000000-0000-4000-8000-0000000000f2',
@@ -387,6 +389,12 @@ test('D6 on: the stage bar reads the customer marker, one Next step card holds t
   await expect(page.locator('.mission-desk')).not.toContainText('approved for the customer');
   // Operator v3 (OV3-18): the delivery list is read only so Compare lights when a reviewed report exists. The
   // panel itself still claims nothing about reports.
+  // The plain delivery list is read at most once for the room view, and no scoped delegation read happens.
+  expect(
+    reads.filter((path) => path === '/api/workspace/delivery').length -
+      reads.filter((path) => path === '/api/workspace/delivery?action').length,
+  ).toBeLessThanOrEqual(1);
+  expect(reads).not.toContain('/api/workspace/delivery?action');
   await expect(panel.locator('button, a, input, select, textarea')).toHaveCount(0);
   await expect(panel.locator('[data-customer-moves]')).toHaveCount(0);
   expect(await axe(page)).toEqual([]);
@@ -955,7 +963,9 @@ test('fix run: the tabs are one row that scrolls with an edge cue on a phone, an
   await expect(page.locator('.mission-desk[data-compact="yes"]')).toBeVisible();
   await expect(customer(page)).toHaveCount(0);
   const heading = page.getByRole('tabpanel').getByRole('heading', { name: 'History' });
-  expect((await heading.boundingBox())!.y).toBeLessThan(844);
+  // Measured at 612 px with the compact header on a 390 by 844 phone: the body begins in the lower half of the first
+  // screen, not below the fold. 660 leaves room for a line of wrapping and still fails a body pushed past it.
+  expect((await heading.boundingBox())!.y).toBeLessThan(660);
   await row.getByRole('tab', { name: 'Overview' }).click();
   await expect(next(page)).toBeVisible();
 });
