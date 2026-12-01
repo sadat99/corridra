@@ -1,6 +1,6 @@
 # Operator account v3: decision record and acceptance checks
 
-Document status: CURRENT. Owner pack received 29 Nov 2026. Placed for Guardian G79 (`session_0187kU9s5XVWx9VUpKh77U9h`) by the owner's request on 30 Nov 2026: "we must ensure, everything we decided here gets 100% correctly implemented by guardian 79".
+Document status: PARTLY BUILT. Built and merged by 1 Dec 2026: PR 722 (this pack, 1ac515ce), Lane C (PR 725, Supply Do Not Contact and Helpers Assigned Work tabs), Lane B1 (PRs 726 and 729, Today pills and per-currency money block, recorded figures only), Lane B2 (PR 727, Missions list and mission room, Change Owner and Next Action dialog, BulkAssign component deleted for OV3-14, the API route and the ADR-094 function stay dormant), Lane A (PR 728, five-entry menu, family rows, Business landing, back links) and the Money jump chip (PR 731). No OV3 check is recorded here as individually accepted, and no signed-in journey pass is claimed; the Inbox tabs spec was repaired by PR 732. Owner pack received 29 Nov 2026. Placed for Guardian G79 (`session_0187kU9s5XVWx9VUpKh77U9h`) by the owner's request on 30 Nov 2026: "we must ensure, everything we decided here gets 100% correctly implemented by guardian 79".
 
 ## Files
 
