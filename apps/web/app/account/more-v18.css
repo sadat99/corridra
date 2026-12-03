@@ -95,6 +95,10 @@ li.more18-row {
 /* The language row is a control: the button shows the language's own name where the value would be. */
 .more18-lang {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
   align-items: center;
   gap: var(--space-2);
   min-height: 44px;
@@ -120,6 +124,25 @@ li.more18-row {
 .more18-reading .ux-comfort-page-row.ux-comfort-page-row {
   width: auto;
   padding: 0;
+}
+/* A large text size or a narrow screen: the steps and the label wrap instead of running past the card. */
+.more18-reading .ux-textsize-steps {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.more18-reading .ux-comfort-page-row {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.more18-reading .ux-textsize-text,
+.more18-reading .ux-comfort-page-row > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 40rem) {
+  .more18-rows {
+    padding-inline: var(--space-4);
+  }
 }
 
 /* The unread count on the Notifications row (the bell's figure, moved here with the bell). Absent until it is read. */
