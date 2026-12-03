@@ -37,6 +37,11 @@
   gap: var(--space-1);
   min-width: 0;
 }
+/* A page rule for headings and notes must not set ink on the navy band: the words take the band's own colour. */
+.room18-band-words > :is(small, h2, p),
+.ux-customer .room18-band .room18-band-words > :is(small, h2, p) {
+  color: inherit;
+}
 .room18-band-words > small {
   font-family: var(--font-mono);
   font-size: var(--text-xs);

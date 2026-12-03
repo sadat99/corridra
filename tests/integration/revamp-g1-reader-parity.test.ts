@@ -16,6 +16,13 @@ const classification: Record<string, string> = {
   // ADR-094 D4 (team assignment 0001): the count-only Today read gives the ids of missions whose request is withdrawn right
   // now, never the date or the reason; a revoked request gives no signal, as in app.mission_request_withdrawal.
   'app.operator_today_counts': 'signals withdrawn',
+  // ADR-098 (customer request messages 0001, 0002): the team reads a request's messages and files only while the request is
+  // not revoked. A withdrawal does not hide them: the thread stays readable to the team and the owner, as the delivered
+  // reports do. The reason is shown to the team only on the detail read, and only when the person agreed to share it.
+  'app.mission_customer_messages': 'revoked only',
+  'app.mission_message_file': 'revoked only',
+  'app.mission_request_withdrawal_detail': 'signals withdrawn',
+  'customer_private.request_message_owned': 'revoked only',
   'app.customer_delivery_scope': 'revoked only',
   'app.record_reply_posted': 'revoked only',
   // The staff reach list of an erasure request (account lifecycle 0005; owner decision, 11 Nov 2026: "Staff by hand, tracked

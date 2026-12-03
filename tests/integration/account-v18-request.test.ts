@@ -270,8 +270,10 @@ describe('with CORRIDRA_UX_ACCOUNT_V18 at "false"', () => {
     const html = await open();
     expectNoForbidden(html, ['Sending for', 'signed in', 'On behalf of', 'Change'], seen);
     expect(html).toContain('data-intake="' + business + '"');
-    expect(source('app/account/request/[workspaceId]/page.tsx')).toContain(
-      "{uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18') && <SendingFor",
-    );
+    // The one switch read gates both the card and the wizard, so "false" draws the earlier card-less five-step form.
+    const page = source('app/account/request/[workspaceId]/page.tsx');
+    expect(page).toContain("const v18 = uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18');");
+    expect(page).toContain('{v18 && <SendingFor');
+    expect(page).toContain('{v18 && realMode ? (');
   });
 });
