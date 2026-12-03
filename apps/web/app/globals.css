@@ -9154,3 +9154,18 @@ html[data-type-scale='v1'] {
     --text-display: clamp(1.75rem, 7.6vw, 2rem);
   }
 }
+
+/* Customer account v18 tokens (canvas, owner 3 Dec 2026). Defined once here and read by the v18 stylesheets (the shell
+   and the Home and My Work rows); a component never writes a px value for these. Unused while CORRIDRA_UX_ACCOUNT_V18 is
+   "false", because no stylesheet outside the v18 surfaces reads them. */
+:root {
+  --radius-card-v18: 1.5rem;
+  --radius-row-v18: 1.25rem;
+  --sidebar-w-v18: 15.5rem;
+  --rail-w-v18: 5.75rem;
+  --rail-item-h-v18: 3.75rem;
+  --rail-new-v18: 3.25rem;
+  --nav-row-h-v18: 3rem;
+  --search-max-v18: 32.5rem;
+  --page-max-v18: 72.5rem;
+}

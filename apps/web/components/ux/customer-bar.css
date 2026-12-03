@@ -223,3 +223,31 @@ body:has(.ux-customer-header) .corner-dock:not(.header-help) {
   background: var(--action);
   color: var(--on-action);
 }
+
+/* Customer account v18 header (canvas, owner 3 Dec 2026): Acting for, Search, New and the avatar. The bell, Help and the
+   language are not drawn (customer-header.tsx). Scoped to the header the switch marks, so with the switch at "false" none
+   of this matches. Phones keep the search as an icon (nothing else on a phone opens the site search) and the word
+   "Acting for" gives way to the business name. From 1024 px the search is the pill field, up to 520 px wide; below it the
+   icon button it was. */
+@media (max-width: 639.98px) {
+  .ux-customer-header[data-account='v18'] .acting-for-label {
+    display: none;
+  }
+}
+@media (min-width: 64em) {
+  .ux-customer-header[data-account='v18'] .ux-csearch-trigger {
+    max-width: var(--search-max-v18);
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    background: var(--surface-1);
+  }
+}
+/* The tablet rail carries the round New button, and from 1024 px the sidebar carries the wide one. */
+@media (min-width: 640px) and (max-width: 1023.98px) {
+  .ux-customer-header[data-account='v18'] .ux-bar-new-narrow {
+    display: none;
+  }
+}
+.ux-customer-header[data-account='v18'] .ux-bar-primary {
+  border-radius: 999px;
+}

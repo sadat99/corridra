@@ -1,5 +1,7 @@
-/* The customer phone bar (customer account v18, canvas artboard 12): the five places at the bottom edge below 1024 px,
-   icon above word, 44 px targets or more, the current place filled with the selected tone. Tokens only. Drawn only with
+/* The customer phone bar and tablet rail (customer account v18, canvas artboard 12, owner 3 Dec 2026): the five places at
+   the bottom edge below 640 px, and from 640 to 1023 px the same five as a labelled rail at the start edge (92 px wide, icon
+   above a 12 px word, a round New button on top, no logo); from 1024 px the sidebar. Icon above word, 44 px targets or
+   more, the current place filled with the selected tone. Tokens only. Drawn only with
    the v18 switch on and journey modes off, together with the frame's narrow="tabs" (left-nav.css hides the drawer and the
    sidebar below 1024 px then), so there is one navigation at every width. Every rule that makes room for the bar is
    scoped to a shell that draws the bar (`.site-shell:has(.ux-phone-bar)`): the contributor frame also uses
@@ -98,7 +100,10 @@
     font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
+}
 
+/* Phones only: the bar is at the bottom edge, so the page and the footer end above it, and the Quick button rides above it. */
+@media (max-width: 639.98px) {
   /* The page and the signed-in footer end above the bar, never under it. */
   .site-shell:has(.ux-phone-bar) {
     padding-block-end: calc(var(--phone-bar-h, 3.5rem) + env(safe-area-inset-bottom, 0px));
@@ -111,5 +116,75 @@
   }
   .site-shell:has(.ux-phone-bar) .ux-pocket-panel {
     max-height: calc(100dvh - 9rem - var(--phone-bar-h, 3.5rem));
+  }
+}
+
+.ux-phone-bar-new {
+  display: none;
+}
+
+/* Tablet, 640 to 1023 px (canvas): a labelled rail at the start edge, full height, above the header. Icon over a 12 px word,
+   the round New button on top, no logo. The page and the footer start after it. */
+@media (min-width: 640px) and (max-width: 1023.98px) {
+  .site-shell:has(.ux-phone-bar) {
+    padding-inline-start: var(--rail-w-v18);
+  }
+  .ux-phone-bar {
+    inset-block: 0;
+    inset-inline: 0 auto;
+    z-index: 70;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-2);
+    width: var(--rail-w-v18);
+    padding: var(--space-4) var(--space-2);
+    border-top: 0;
+    border-inline-end: 1px solid var(--line);
+    box-shadow: none;
+    overflow-y: auto;
+  }
+  .ux-phone-bar ul {
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .ux-phone-bar li {
+    flex: none;
+  }
+  .ux-phone-bar a {
+    min-height: var(--rail-item-h-v18);
+    border-radius: var(--radius-md);
+  }
+  .ux-phone-bar a[aria-current='page'] {
+    background: var(--selected-surface);
+    box-shadow: none;
+  }
+  .ux-phone-bar-new {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    align-self: center;
+    width: var(--rail-new-v18);
+    height: var(--rail-new-v18);
+    border-radius: 999px;
+    background: var(--brand);
+    color: var(--on-brand);
+    text-decoration: none;
+  }
+  .ux-phone-bar-new:hover {
+    background: var(--brand-hover);
+  }
+  .ux-phone-bar-new:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+  /* The round button shows its plus only; the name stays for assistive technology. */
+  .ux-phone-bar-new span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }

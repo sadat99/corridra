@@ -144,8 +144,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                   : undefined
               }
               {...(whatsappHref ? { whatsappHref } : {})}
-              {...(uxSwitchOn('CORRIDRA_UX_POCKET') ? { pocket: true } : {})}
+              {...(uxSwitchOn('CORRIDRA_UX_POCKET') && !uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18')
+                ? { pocket: true }
+                : {})}
               {...(uxSwitchOn('CORRIDRA_UX_HOME_V43') ? { homeV43: true } : {})}
+              {...(uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18') ? { accountV18: true } : {})}
             />
             {children}
             <SiteFooter />

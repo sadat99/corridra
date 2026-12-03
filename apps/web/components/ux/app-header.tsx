@@ -86,6 +86,7 @@ export function AppHeader({
   brandMark,
   whatsappHref,
   pocket = false,
+  accountV18 = false,
 }: {
   kind: SignedInShell;
   /** The wordmark drawing, passed in so the brand is drawn in one place (site-header.tsx). */
@@ -98,6 +99,8 @@ export function AppHeader({
   whatsappHref?: string;
   /** CORRIDRA_UX_POCKET: the customer header carries the page title for the short phone header. Off, nothing is added. */
   pocket?: boolean;
+  /** CORRIDRA_UX_ACCOUNT_V18: the customer header is Acting for, Search, New and the avatar only (canvas). Off, nothing changes. */
+  accountV18?: boolean;
 }) {
   const t = useT();
   const { locale } = useLanguage();
@@ -136,6 +139,7 @@ export function AppHeader({
             : 'site-header ux-app-header'
       }
       data-shell={kind}
+      {...(customer && accountV18 ? { 'data-account': 'v18' } : {})}
       lang={meta.html}
       dir={meta.dir}
     >
@@ -161,7 +165,11 @@ export function AppHeader({
         </span>
       ) : null}
       {customer ? (
-        <CustomerBar notifications={notifications} whatsappHref={whatsappHref} />
+        <CustomerBar
+          notifications={notifications}
+          whatsappHref={whatsappHref}
+          accountV18={accountV18}
+        />
       ) : kind === 'team' ? (
         <div className="ux-app-tools ux-team-tools">
           <PaletteTrigger />

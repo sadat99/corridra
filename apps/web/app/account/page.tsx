@@ -575,6 +575,7 @@ export default async function Page({
             <div className="more18-wrap">
               <MoreCards
                 cards={moreCards}
+                whatsappHref={supportWhatsappHref() ?? undefined}
                 businessLinks={
                   journeyModesOn()
                     ? []

@@ -143,12 +143,40 @@ describe('the card grid', () => {
     const { moreCardList } = await load('lib/ux/more-cards.ts');
     const html = render(createElement(MoreCards, { cards: moreCardList(everything) }));
     expect(html).toContain('<nav aria-label="More">');
-    expect(html.match(/<a class="more18-card"/g)).toHaveLength(5);
+    const cardsOnly = html.slice(0, html.indexOf('more18-help'));
+    expect(cardsOnly.match(/<a class="more18-card"/g)).toHaveLength(5);
     expect(html).toContain('href="#account-settings"');
     expect(html).toContain('Language and Reading');
-    // With one language offered there is no language sheet to open: the card says so and holds the text size.
-    expect(html).toContain('Choose the text size.');
+    // With one language offered there is no language sheet to open: the card says so and holds the reading controls.
+    expect(html).toContain('Choose the text size, the colours and the movement.');
     expect(html).toContain('Text Size');
+    expect(html).toContain('Stronger Colours');
+    expect(html).toContain('Less Movement');
+  });
+
+  it('puts what the header Help menu offered under the cards, honest where a row is not available', async () => {
+    const { MoreCards } = await load('app/account/more-cards-v18.tsx');
+    const { moreCardList } = await load('lib/ux/more-cards.ts');
+    const html = render(createElement(MoreCards, { cards: moreCardList(everything) }));
+    const help = html.slice(html.indexOf('more18-help'));
+    expect(help).toContain('aria-label="Get Help"');
+    expect(help).toContain('href="/how-it-works"');
+    expect(help).toContain('href="/trust"');
+    expect(help).toContain('href="/privacy"');
+    // No WhatsApp number is given and the problem report module is not installed here: plain text, not links.
+    expect(help).toMatch(/Chat on WhatsApp<\/strong><span class="more18-line">Coming soon/);
+    expect(help).toMatch(/Report a Problem<\/strong><span class="more18-line">Coming soon/);
+    expect(help).not.toMatch(/href="[^"]*(wa\.me|problem-reports)/);
+    const withNumber = render(
+      createElement(MoreCards, {
+        cards: moreCardList(everything),
+        whatsappHref: 'https://wa.me/15550100',
+      }),
+    );
+    expect(withNumber).toContain('href="https://wa.me/15550100"');
+    expect(withNumber).toContain('target="_blank"');
+    // The unread count is read in the browser, so the server markup carries no number on the Notifications card.
+    expect(html).not.toContain('more18-badge');
   });
 
   it('is one column below 64rem of content width and three from it', () => {

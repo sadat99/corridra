@@ -46,6 +46,8 @@ vi.mock('../../apps/web/components/ux/pocket-button', () => ({
   PocketButton: () => createElement('div', { className: 'ux-pocket' }),
 }));
 vi.mock('../../apps/web/components/ux/customer-rail', () => ({
+  NewRequestLink: ({ className }: { className?: string }) =>
+    createElement('a', { href: '/new-request-stub', className }, 'New Request'),
   CustomerRailTop: () => null,
   CustomerRailFoot: () => null,
   CustomerSideNav: ({ id, label }: { id: string; label: string }) =>
@@ -95,13 +97,17 @@ const anchors = (html: string) =>
       .replace(/\s+/g, ' ')
       .trim(),
   }));
-const nav = (html: string) => html.match(/<nav class="ux-phone-bar"[\s\S]*?<\/nav>/)?.[0] ?? '';
+const navWithNew = (html: string) =>
+  html.match(/<nav class="ux-phone-bar"[\s\S]*?<\/nav>/)?.[0] ?? '';
+// The five places only: the tablet rail's round New button is the nav's first link and is checked on its own.
+const nav = (html: string) =>
+  navWithNew(html).replace(/<a href="\/new-request-stub" class="ux-phone-bar-new">[^<]*<\/a>/, '');
 
 describe('on: v18 with journey modes off', () => {
   it('draws the five places in the canvas order, each a link with icon and word, Home with its count', async () => {
     const html = await shell({});
     const bar = nav(html);
-    expect(bar).toContain('aria-label="Main places"');
+    expect(bar).toContain('aria-label="Main"');
     const links = anchors(bar);
     const words = links.map((l) => l.text);
     // Companies is in the five only where its module is on (it is off in this fixture); the order is fixed either way.
@@ -124,8 +130,10 @@ describe('on: v18 with journey modes off', () => {
     const html = await shell({});
     expect(html).toContain('data-narrow="tabs"');
     expect(html.indexOf('class="ux-leftnav-page"')).toBeLessThan(html.indexOf('ux-phone-bar'));
-    // The sidebar is still in the markup (it is the landmark from 1024 px); the stylesheet hides it below.
-    expect(html).toContain('aria-label="Customer navigation"');
+    // The sidebar is still in the markup (it is the landmark from 1024 px); the stylesheet hides it below. Both are
+    // named "Main" (owner, 3 Dec 2026), so there is one landmark of that name at every width.
+    expect(html.match(/aria-label="Main"/g)).toHaveLength(2);
+    expect(html).not.toContain('aria-label="Customer navigation"');
     const css = source('components/ux/left-nav.css');
     expect(css).toMatch(
       /@media \(max-width: 1023\.98px\) \{\s*\.ux-leftnav-frame\[data-narrow='tabs'\] \.ux-leftnav-rail \{\s*display: none;/,
@@ -257,7 +265,8 @@ describe('the bar keeps its promises in the stylesheet', () => {
   it('makes room only in a shell that draws the bar, never for any narrow="tabs" frame (the contributor frame uses it too)', () => {
     const rules = css.replace(/\/\*[\s\S]*?\*\//g, '');
     // Every selector that moves the page, the footer or the Quick button names the bar; none keys on the frame attribute.
-    expect(rules.match(/\.site-shell:has\(\.ux-phone-bar\)/g)).toHaveLength(4);
+    // Five: the bar's height, the room under the page, the Quick button, its panel and the tablet rail's start padding.
+    expect(rules.match(/\.site-shell:has\(\.ux-phone-bar\)/g)).toHaveLength(5);
     // Mutant: the earlier selector (keyed on the frame attribute) is caught by the same check.
     const keysOnFrame = (text: string) => text.includes("[data-narrow='tabs']");
     expect(keysOnFrame(rules)).toBe(false);
@@ -270,6 +279,50 @@ describe('the bar keeps its promises in the stylesheet', () => {
     expect(css.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(
       /^\s*(?:padding|margin|gap)[\w-]*:\s*[^;]*\b[1-9]\d*px/m,
     );
+  });
+});
+
+describe('the tablet rail (640 to 1023 px, canvas artboard 12, owner 3 Dec 2026)', () => {
+  const css = source('components/ux/customer-phone-bar.css');
+  const rules = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  it('starts the nav with the round New button, which the stylesheet shows only as the rail', async () => {
+    const html = navWithNew(await shell({}));
+    expect(html).toMatch(
+      /^<nav class="ux-phone-bar"[^>]*><a href="\/new-request-stub" class="ux-phone-bar-new">/,
+    );
+    expect(rules).toMatch(/\.ux-phone-bar-new \{\s*display: none;/);
+  });
+  it('is a labelled rail of the token width at the start edge, full height, with no raw px', () => {
+    expect(rules).toContain('@media (min-width: 640px) and (max-width: 1023.98px)');
+    expect(rules).toContain('width: var(--rail-w-v18)');
+    expect(rules).toContain('padding-inline-start: var(--rail-w-v18)');
+    expect(rules).toContain('inset-block: 0');
+    expect(rules).toContain('min-height: var(--rail-item-h-v18)');
+    expect(rules).toContain('width: var(--rail-new-v18)');
+    expect(rules).toContain('border-radius: 999px');
+  });
+  it('lays the bottom bar room out under 640 px only, so the rail has no bottom padding', () => {
+    const phones = rules.slice(rules.indexOf('@media (max-width: 639.98px)'));
+    expect(phones.slice(0, phones.indexOf('.ux-phone-bar-new'))).toContain('padding-block-end');
+    expect(rules.slice(0, rules.indexOf('@media (max-width: 639.98px)'))).not.toContain(
+      'padding-block-end: calc(',
+    );
+  });
+  it('defines the v18 sizes once, as tokens, and the shell reads them', () => {
+    const globals = source('app/globals.css');
+    for (const token of [
+      '--radius-card-v18',
+      '--radius-row-v18',
+      '--sidebar-w-v18',
+      '--rail-w-v18',
+      '--rail-item-h-v18',
+      '--rail-new-v18',
+      '--nav-row-h-v18',
+      '--search-max-v18',
+      '--page-max-v18',
+    ])
+      expect(globals.match(new RegExp(`${token}:`, 'g')), token).toHaveLength(1);
+    expect(source('components/ux/customer-sidebar-v18.css')).toContain('var(--sidebar-w-v18)');
   });
 });
 

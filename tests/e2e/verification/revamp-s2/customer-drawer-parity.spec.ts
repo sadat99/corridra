@@ -15,7 +15,7 @@ test.beforeEach(async ({ context }, info) => {
 });
 
 const model = customerTabs({ companies: false, move: false });
-const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Customer navigation' });
+const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Main', exact: true });
 const destinations = (page: Page) =>
   sidebar(page)
     .locator(':scope > ul')
@@ -29,7 +29,7 @@ const destinations = (page: Page) =>
 
 // Customer account v18 phone bottom bar (owner, 29 Nov 2026, relayed via G77): with v18 on and journey modes off, as on this
 // server, the five places are the bar below 1024 px, so each is reached from the bar by the same name and address.
-const bar = (page: Page) => page.getByRole('navigation', { name: 'Main places' });
+const bar = (page: Page) => page.getByRole('navigation', { name: 'Main', exact: true });
 const barLinks = (page: Page) =>
   bar(page)
     .getByRole('link')
@@ -77,7 +77,8 @@ test('the desktop sidebar lists the same five places, in the same order, as the 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/account');
   await expect(sidebar(page)).toBeVisible();
-  await expect(bar(page)).toHaveCount(0);
+  // From 1024 px the bar is hidden and the sidebar is the one landmark named Main.
+  await expect(page.locator('nav.ux-phone-bar')).toBeHidden();
   const desktop = (await destinations(page)).map((link) => link.href);
   expect(desktop).toEqual(model.map((tab) => tab.href));
   await page.setViewportSize({ width: 390, height: 844 });
