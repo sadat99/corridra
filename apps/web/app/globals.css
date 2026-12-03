@@ -9168,4 +9168,12 @@ html[data-type-scale='v1'] {
   --nav-row-h-v18: 3rem;
   --search-max-v18: 32.5rem;
   --page-max-v18: 72.5rem;
+  /* The New Request dialog (six steps) and the sheets and bars it shares with the request room. */
+  --wizard-w-v18: 62.5rem;
+  --wizard-h-v18: 40rem;
+  --wizard-side-w-v18: 21.25rem;
+  --wizard-side-w-narrow-v18: 17.5rem;
+  --radius-sheet-v18: 1.75rem;
+  --stage-seg-h-v18: 0.375rem;
+  --check-box-v18: 1.625rem;
 }
