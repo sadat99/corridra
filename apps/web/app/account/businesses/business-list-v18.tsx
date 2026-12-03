@@ -1,149 +1,94 @@
 'use client';
-// My Businesses in customer account v18 (canvas artboard 9; owner, 29 Nov 2026): one row per business with its name, a
-// second line, the person's role as a capsule and the existing Actions menu as "Manage". The second line holds only what
-// was read: the profile line from the company profile (a trust label, or "no profile yet"), never a count nobody read.
-// The cards under the list (Invite a colleague, Business profile) use the same reads and commands the page already had.
+// My businesses in customer account v18 (canvas, 3 Dec 2026): one row per business with its logo letter, name, one line
+// about its requests, the Default capsule on the one the person acts for by default, and the existing Actions menu as
+// Manage. The line holds only what was read: a count of active requests, "No requests yet" when the business has none at
+// all, nothing when the list of requests could not be read in full. The team card says Invite a colleague is coming and
+// draws no button: the owner's invitation code stays in Manage, Manage Team.
 import type { ReactNode } from 'react';
+import { v18BusinessWords as words } from '../../../lib/ux/account-v18-words';
+import { requestLine, type RequestCount } from '../../../lib/ux/business-requests';
 import { StatusPill } from '../move/status-pill';
-import { businessProfileWords, type BusinessProfileLine } from '../../../lib/ux/business-profile';
 import './businesses-v18.css';
-
-export type BusinessRole = 'owner' | 'admin' | 'member';
 
 export type BusinessRowView = {
   id: string;
   name: string;
-  role: BusinessRole;
   archived: boolean;
-  /** The profile line, or null while it is unread or could not be read. */
-  profile: BusinessProfileLine | null;
+  /** What was read about the business's requests, or null while unread or when the list could not be read in full. */
+  requests: RequestCount | null;
+  /** The business Acting for opens by default: the one chosen, else the only one. */
+  isDefault: boolean;
   /** The company link status the list already shows, or nothing. */
   link: ReactNode;
   /** The existing Actions menu, labelled Manage; nothing when the person has no action here. */
   menu: ReactNode;
 };
 
-export const businessRoleWords: Record<BusinessRole, string> = {
-  owner: 'Owner',
-  admin: 'Admin',
-  member: 'Member',
+/** The first letter of the name, upper case, as the logo; a name with no letter or digit gets none. */
+export const logoLetter = (name: string): string => {
+  const first = Array.from(name.trim().normalize('NFC')).find((char) => /[\p{L}\p{N}]/u.test(char));
+  return first ? first.toLocaleUpperCase() : '';
 };
-const roleTone = { owner: 'positive', admin: 'info', member: 'unknown' } as const;
 
 export function BusinessRows({ rows }: { rows: readonly BusinessRowView[] }) {
   return (
-    <ul className="biz18-rows" aria-label="Your businesses">
-      {rows.map((row) => (
-        <li key={row.id} className="biz18-row">
-          <div className="biz18-words">
-            <p className="biz18-name">
-              <strong dir="auto">{row.name}</strong>
-              {row.archived ? (
-                <>
-                  {' '}
-                  <span className="ux-badge" lang="en">
-                    Archived
-                  </span>
-                </>
-              ) : null}
-            </p>
-            {row.profile ? (
-              <p className="biz18-line" lang="en">
-                {businessProfileWords(row.profile)}
+    <ul className="biz18-rows" aria-label={words.listLabel}>
+      {rows.map((row) => {
+        const line = requestLine(row.requests);
+        return (
+          <li key={row.id} className="biz18-row">
+            <span className="biz18-logo" aria-hidden="true">
+              {logoLetter(row.name)}
+            </span>
+            <div className="biz18-words">
+              <p className="biz18-name">
+                <strong dir="auto">{row.name}</strong>
+                {row.archived ? (
+                  <>
+                    {' '}
+                    <span className="ux-badge" lang="en">
+                      Archived
+                    </span>
+                  </>
+                ) : null}
               </p>
-            ) : null}
-            {row.link}
-          </div>
-          <StatusPill words={businessRoleWords[row.role]} tone={roleTone[row.role]} />
-          <div className="biz18-manage">{row.menu}</div>
-        </li>
-      ))}
+              {line ? (
+                <p className="biz18-line" lang="en">
+                  {line}
+                </p>
+              ) : null}
+              {row.link}
+            </div>
+            {row.isDefault ? <StatusPill words={words.defaultPill} tone="info" /> : null}
+            <div className="biz18-manage">{row.menu}</div>
+          </li>
+        );
+      })}
     </ul>
   );
 }
 
-/**
- * Invite a colleague. Email invitations need server work and say so; the code is the existing owner-only invitation, made
- * by the same command as before (the team dialog), so nothing about who may create one or how long it lasts is claimed
- * here beyond what that dialog states when the code is shown.
- */
-export function InviteCard({
-  byEmail,
-  target,
-  ownsMany,
-  ownsNone,
-  onCreate,
-}: {
-  /** The "Invite by email, Coming soon" row, drawn by the page from the catalogue. */
-  byEmail: ReactNode;
-  target: { id: string; name: string } | null;
-  ownsMany: boolean;
-  ownsNone: boolean;
-  onCreate: (id: string) => void;
-}) {
+/** Team: Invite a colleague is not available yet, so it is words and a capsule, never a button. */
+export function TeamCard({ note, label }: { note?: ReactNode; label?: ReactNode }) {
   return (
-    <section className="biz18-card" aria-labelledby="biz18-invite-title">
-      <h2 id="biz18-invite-title" lang="en">
-        Invite a colleague
+    <section className="biz18-team" aria-labelledby="biz18-team-title">
+      <h2 id="biz18-team-title" className="biz18-h2" lang="en">
+        {words.teamHeading}
       </h2>
-      {byEmail}
-      <p lang="en">
-        {ownsNone
-          ? 'Only the owner of a business can create an invitation code.'
-          : target
-            ? `Create a code for ${target.name} and share it privately. Your colleague joins with it from Join a Business. You can cancel an invitation from the team list.`
-            : ownsMany
-              ? 'Choose the business you act for at the top of the page to create a code for it, or use Manage on one of your own.'
-              : 'Only the owner of a business can create an invitation code.'}
-      </p>
-      {target ? (
-        <button
-          type="button"
-          className="button biz18-btn"
-          lang="en"
-          onClick={() => onCreate(target.id)}
-        >
-          Create Invitation Code
-        </button>
-      ) : null}
-    </section>
-  );
-}
-
-/** Business profile: the profile's real trust label with a way to the profile page, and nothing more. */
-export function ProfileCard({
-  name,
-  profile,
-  href,
-  canEdit,
-}: {
-  name: string;
-  profile: BusinessProfileLine | null;
-  href: string;
-  canEdit: boolean;
-}) {
-  return (
-    <section className="biz18-card" aria-labelledby="biz18-profile-title">
-      <h2 id="biz18-profile-title" lang="en">
-        Business profile
-      </h2>
-      <p className="biz18-card-name" dir="auto">
-        {name}
-      </p>
-      {profile ? (
-        profile.kind === 'label' ? (
-          <StatusPill words={profile.label} tone="info" />
-        ) : (
-          <p lang="en">No profile has been written yet.</p>
-        )
-      ) : (
-        <p lang="en">The profile could not be read just now.</p>
-      )}
-      <p lang="en">Everything in a company profile is self-reported and unverified.</p>
-      {/* A plain link, as the menu rows of this list are: the workspaces screen leaves by a page load and does not carry the router. */}
-      <a className="button button-secondary biz18-btn" href={href} lang="en">
-        {canEdit ? 'Edit Company Profile' : 'View Company Profile'}
-      </a>
+      <div className="biz18-card">
+        <div className="biz18-card-words">
+          <p className="biz18-card-title" lang="en">
+            {words.inviteTitle}
+          </p>
+          <p lang="en">{words.inviteLine}</p>
+          {note ? <p>{note}</p> : null}
+        </div>
+        <span className="move18-pill biz18-soon-pill" data-tone="unknown" lang="en">
+          <i aria-hidden="true" />
+          {label ? <span className="sr-only">{label}: </span> : null}
+          {words.comingSoon}
+        </span>
+      </div>
     </section>
   );
 }

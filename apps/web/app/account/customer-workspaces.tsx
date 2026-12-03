@@ -14,14 +14,10 @@ import { CorridraIcon } from '../../components/corridra-icon';
 import { Dialog } from '../../components/ux/dialog';
 import { EmptyState } from '../../components/ux/empty-state';
 import { MenuAnchor, MenuButton, OverflowMenu } from '../../components/ux/overflow-menu';
-import {
-  BusinessRows,
-  InviteCard,
-  ProfileCard,
-  type BusinessRowView,
-} from './businesses/business-list-v18';
+import { BusinessRows, TeamCard, type BusinessRowView } from './businesses/business-list-v18';
 import { markedBusinessName } from '../../lib/business-name-mark';
-import { useBusinessProfiles } from './businesses/business-profiles';
+import { v18BusinessWords } from '../../lib/ux/account-v18-words';
+import { countFor, type RequestCount } from '../../lib/ux/business-requests';
 import './workspace-table.css';
 
 type Draft = { version: 1; commandId: string; name: string };
@@ -126,7 +122,9 @@ export function CustomerWorkspaces({
   framed = false,
   v18 = false,
   chosenId = null,
-  inviteByEmail,
+  requestCounts = null,
+  teamNote,
+  teamLabel,
 }: {
   subject: string;
   issuer: string;
@@ -141,14 +139,18 @@ export function CustomerWorkspaces({
   /** The Workspaces tab already names this card, so its heading is for assistive technology only. */
   framed?: boolean;
   /**
-   * Customer account v18 (My Businesses only): the businesses as rows with a role capsule and Manage, the word "business"
-   * for "workspace", and the Invite a colleague and Business profile cards. Left out, the list is exactly what it was.
+   * Customer account v18 (My businesses only): the businesses as rows with a logo letter, a request line, the Default
+   * capsule and Manage, the word "business" for "workspace", and the Team card. Left out, the list is exactly what it was.
    */
   v18?: boolean;
-  /** The business the person acts for (v18), read on the server; it picks the business the two cards are about. */
+  /** The business the person acts for (v18), read on the server; it is the Default one. */
   chosenId?: string | null;
-  /** The "Invite by email, Coming soon" row the v18 Invite a colleague card holds, drawn by the page. */
-  inviteByEmail?: ReactNode;
+  /** v18: the requests of each business read from the work list, or null when it could not be read in full. */
+  requestCounts?: Record<string, RequestCount> | null;
+  /** v18: the quiet line the Team card adds after its own (a catalogue word, drawn by the page). */
+  teamNote?: ReactNode;
+  /** v18: the words the Coming soon capsule is read with by assistive technology (a catalogue word, drawn by the page). */
+  teamLabel?: ReactNode;
 }) {
   // On v18 pages the visible noun is "business". Only fixed words pass through this; names and other words never do.
   const w = (text: string) =>
@@ -468,21 +470,18 @@ export function CustomerWorkspaces({
     ) : null;
     return { archived, menu };
   };
-  const profiles = useBusinessProfiles(
-    v18 && profilesEnabled && status === 'ready',
-    subject,
-    issuer,
-    rows.map((row) => row.id),
-  );
+  // The Default business is the one Acting for opens: the one chosen, else the only one. Never a guess between several.
+  const defaultId =
+    rows.find((row) => row.id === chosenId)?.id ?? (rows.length === 1 ? rows[0]!.id : null);
   const businessViews: BusinessRowView[] = v18
     ? lifecycle.visibleRows.map((row) => {
         const { archived, menu } = rowActions(row);
         return {
           id: row.id,
           name: markedBusinessName(row.name, row.synthetic),
-          role: row.role,
           archived,
-          profile: profiles[row.id] ?? null,
+          requests: countFor(requestCounts, row.id),
+          isDefault: row.id === defaultId,
           link: linksEnabled ? (
             <CompanyLinkLine overview={linkOverview} workspaceId={row.id} />
           ) : null,
@@ -490,15 +489,6 @@ export function CustomerWorkspaces({
         };
       })
     : [];
-  // The two v18 cards are about one business: the one acted for, else the only one. Never a guess between several.
-  const focused =
-    rows.find((row) => row.id === chosenId) ?? (rows.length === 1 ? rows[0] : undefined);
-  const owned = rows.filter(
-    (row) =>
-      row.role === 'owner' && !lifecycle.isArchived(row.id) && !lifecycle.statusUnknown(row.id),
-  );
-  const inviteTarget =
-    owned.find((row) => row.id === chosenId) ?? (owned.length === 1 ? owned[0] : undefined);
   return (
     <section
       className={v18 ? 'ux-account-missions biz18' : 'detail-card ux-account-missions'}
@@ -523,7 +513,7 @@ export function CustomerWorkspaces({
                 className={v18 ? 'button button-secondary biz18-btn' : 'primary-link'}
                 onClick={() => setDialog({ kind: 'create' })}
               >
-                {w('Create a Workspace')}
+                {v18 ? v18BusinessWords.add : w('Create a Workspace')}
               </button>
             )}
             <button
@@ -546,7 +536,7 @@ export function CustomerWorkspaces({
       {status !== 'loading' && status !== 'ready' && (
         <>
           <p role="alert" className="ux-error-summary">
-            {w(messages[status])}
+            {v18 && status === 'error' ? v18BusinessWords.loadError : w(messages[status])}
           </p>
           {status === 'signed-out' ? (
             <a className="text-link" href="/signin">
@@ -575,11 +565,13 @@ export function CustomerWorkspaces({
                   className="primary-link"
                   onClick={() => setDialog({ kind: 'create' })}
                 >
-                  {w('Create a Workspace')}
+                  {v18 ? v18BusinessWords.add : w('Create a Workspace')}
                 </button>
               }
             >
-              {w('No workspaces yet. Create your first one below.')}
+              {v18
+                ? v18BusinessWords.emptyTitle
+                : w('No workspaces yet. Create your first one below.')}
             </EmptyState>
           ) : lifecycle.visibleRows.length === 0 ? (
             <p className="ux-empty">
@@ -632,25 +624,7 @@ export function CustomerWorkspaces({
               </tbody>
             </table>
           )}
-          {v18 && rows.length > 0 && (
-            <div className="biz18-cards">
-              <InviteCard
-                byEmail={inviteByEmail}
-                target={inviteTarget ? { id: inviteTarget.id, name: inviteTarget.name } : null}
-                ownsMany={owned.length > 1}
-                ownsNone={owned.length === 0}
-                onCreate={(id) => setDialog({ kind: 'team', id })}
-              />
-              {profilesEnabled && focused && (
-                <ProfileCard
-                  name={focused.name}
-                  profile={profiles[focused.id] ?? null}
-                  href={'/account/profile/' + focused.id}
-                  canEdit={['owner', 'admin'].includes(focused.role)}
-                />
-              )}
-            </div>
-          )}
+          {v18 && rows.length > 0 && <TeamCard note={teamNote} label={teamLabel} />}
           {rows.map((row) => {
             const here = dialog && 'id' in dialog && dialog.id === row.id ? dialog.kind : null;
             return (

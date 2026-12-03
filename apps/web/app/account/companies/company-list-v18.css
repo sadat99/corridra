@@ -1,0 +1,98 @@
+/* The Companies card in customer account v18 (canvas, 3 Dec 2026). Tokens only: one card, rows with the name and the report
+   it came from on the left, the evidence capsule and a chevron on the right. A row is one link at least 44 px high. */
+.co18-rows {
+  margin: 0;
+  padding: var(--space-1) var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card-v18);
+  background: var(--surface-1);
+  list-style: none;
+}
+.co18-row + .co18-row {
+  border-top: 1px solid var(--line);
+}
+.co18-link {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  min-height: 44px;
+  padding-block: var(--space-4);
+  color: var(--ink);
+  text-decoration: none;
+}
+.co18-link:hover .co18-name {
+  text-decoration: underline;
+}
+.co18-link:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.co18-words {
+  display: grid;
+  flex: 1 1 14rem;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.co18-name {
+  font-size: var(--text-base);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.co18-from {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+.co18-chev {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-inline-start: auto;
+  color: var(--text-2);
+}
+.co18-key {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+.co18-key > summary {
+  min-height: 44px;
+  padding-block: var(--space-3);
+  color: var(--brand);
+  cursor: pointer;
+  font-weight: 600;
+}
+.co18-key > summary:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.co18-key dl {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-4) var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-row-v18);
+  background: var(--surface-subtle);
+}
+.co18-key dt {
+  color: var(--ink);
+  font-weight: 600;
+}
+.co18-key dd {
+  margin: 0;
+}
+.co18-empty {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-5) 0;
+}
+.co18-empty strong {
+  color: var(--ink);
+  font-size: var(--text-lg);
+}
+.co18-empty p {
+  margin: 0;
+  max-width: 40rem;
+  color: var(--text-2);
+}

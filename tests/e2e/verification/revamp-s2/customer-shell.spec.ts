@@ -330,24 +330,23 @@ test('CX-02 Help moved to More: real things are links, the rest is plain text ta
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/account?view=more');
-  const groups = page.locator('main');
-  for (const group of ['Get Help', 'About Corridra'])
-    await expect(groups.getByRole('list', { name: group })).toBeVisible();
-  const link = (name: string) => groups.getByRole('link', { name, exact: true });
+  // Customer account v18 (canvas, owner 3 Dec 2026): the Help card of More, one row for each thing the Help menu offered.
+  const help = page.locator('section[aria-labelledby="more18-help"]');
+  await expect(help.getByRole('heading', { level: 2, name: 'Help' })).toBeVisible();
+  const link = (name: string) => help.getByRole('link', { name, exact: true });
   await expect(link('See How It Works')).toHaveAttribute('href', '/how-it-works');
   await expect(link('How We Label Facts')).toHaveAttribute('href', '/trust');
   await expect(link('Corridra Website')).toHaveAttribute('href', '/');
-  await expect(link('Privacy Notice')).toHaveAttribute('href', '/privacy');
+  await expect(link('Privacy and request notice')).toHaveAttribute('href', '/privacy');
   // This database has no problem report module (only the installer adds it), so Report a Problem is exactly the Coming
-  // soon row, and so is Chat on WhatsApp (no number is set); neither is a link.
-  const help = groups.getByRole('list', { name: 'Get Help' });
-  for (const name of ['Chat on WhatsApp', 'Report a Problem']) {
+  // soon row, and so is Help on WhatsApp (no number is set); neither is a link.
+  for (const name of ['Help on WhatsApp', 'Report a Problem']) {
     const row = help.getByRole('listitem').filter({ hasText: name });
     await expect(row, name).toContainText('Coming soon');
     await expect(row.getByRole('link'), name).toHaveCount(0);
   }
   await expect(page.locator('a[href*="wa.me"]')).toHaveCount(0);
-  await expect(groups.getByRole('link', { name: /Listen/ })).toHaveCount(0);
+  await expect(page.locator('main').getByRole('link', { name: /Listen/ })).toHaveCount(0);
 });
 
 /** The root text size and the two choices on <html>, as the page shows them right now. */
@@ -908,10 +907,7 @@ test('CX-02 every destination the customer menus reached before is still reachab
   // Help moved from the header menu to More (account v18, owner 3 Dec 2026): its rows are links on that page.
   await page.goto('/account?view=more');
   for (const href of await hrefsOf(
-    page
-      .locator('main')
-      .getByRole('list', { name: /Get Help|About Corridra/ })
-      .getByRole('link'),
+    page.locator('section[aria-labelledby="more18-help"]').getByRole('link'),
   ))
     if (href) reached.add(href);
   // Home, My Work, Account, New Request, the website, the privacy notice and Help's How It Works. Results is a tab inside

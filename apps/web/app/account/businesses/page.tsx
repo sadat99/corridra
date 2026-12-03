@@ -17,12 +17,10 @@ import { neonAuth } from '../../../lib/neon-auth';
 import { uxSwitchOn } from '../../../lib/ux-switches';
 import { AccountSection, AccountWord } from '../../../components/ux/account-word';
 import { actingForView } from '../../../lib/ux/acting-for-server';
-import {
-  businessesHelper,
-  businessesTitle,
-  businessIntro,
-  businessIntroTitle,
-} from '../frame-copy';
+import { v18BusinessWords as words } from '../../../lib/ux/account-v18-words';
+import { countRequests } from '../../../lib/ux/business-requests';
+import { loadWorkItems } from '../../../lib/work-items/load';
+import { BackContext } from '../delegations/context-line';
 import './businesses-v18.css';
 import { CustomerWorkspaces } from '../customer-workspaces';
 import { BusinessRequests } from './business-requests';
@@ -46,11 +44,12 @@ export const metadata = {
 };
 
 /**
- * My Businesses (customer account v18): every business the person owns or belongs to, with its team, profile,
- * plan and invoices, drawn by the same workspace list the account has always used. Owners, admins and members
- * keep exactly the rights the server gives them. While customer requests are on, each business the server lists for
- * this person has a Start a Request link, and the request page checks the membership again. Invitations by email and
- * a request list the whole team shares need server work, so they are tagged Coming soon here.
+ * My businesses (customer account v18, canvas 3 Dec 2026): the way back to More, the lead, then every business the person
+ * owns or belongs to as a row (logo letter, name, how many requests are active, Default on the one acted for, Manage),
+ * drawn by the same workspace list the account has always used. Owners, admins and members keep exactly the rights the
+ * server gives them; the company profile, team and plan are in each row's Manage menu. Invitations by email need server
+ * work, so the Team card says Coming soon and has no button. While customer requests are on, each business the server
+ * lists for this person has a Start a Request link under Requests, and the request page checks the membership again.
  */
 export default async function Page({
   searchParams,
@@ -63,22 +62,24 @@ export default async function Page({
   if (!auth) redirect('/signin');
   const { data } = await auth.getSession({ query: { disableCookieCache: true } });
   if (!data?.user) redirect('/signin');
-  // The business acted for picks the business the Invite a colleague and Business profile cards are about.
+  // The business acted for is the Default one.
   const chosen = (await actingForView((await searchParams)?.business)).chosen;
   const issuer = customerWorkspacesEnabled() ? readNeonAuthConfig()?.NEON_AUTH_BASE_URL : undefined;
+  // The requests of each business, from the work list the account already reads. A list that cannot be read in full says
+  // nothing about any business: no count and no "No requests yet" is claimed.
+  const requestCounts = issuer
+    ? await loadWorkItems(data.user.id, issuer).then(countRequests, () => null)
+    : null;
   return (
     <CustomerShell
       tab="more"
       eyebrow="MORE"
-      title={businessesTitle}
-      frame={{ helper: businessesHelper }}
+      title={words.title}
+      frame={{
+        context: <BackContext href="/account?view=more" label={words.crumb} />,
+        helper: words.lead,
+      }}
     >
-      <section className="biz18-intro" aria-labelledby="biz18-intro-title">
-        <h2 id="biz18-intro-title" lang="en">
-          {businessIntroTitle}
-        </h2>
-        <p lang="en">{businessIntro}</p>
-      </section>
       {issuer ? (
         <Suspense
           fallback={
@@ -103,23 +104,9 @@ export default async function Page({
               framed
               v18
               chosenId={chosen?.id ?? null}
-              inviteByEmail={
-                <ul className="ux-rows">
-                  <li className="ux-row">
-                    <div className="ux-row-link" aria-disabled="true">
-                      <span className="ux-row-title">
-                        <AccountWord k={WORDS['biz.invite']} />
-                      </span>
-                      <span className="ux-row-cell">
-                        <AccountWord k={WORDS['biz.invite.note']} />
-                      </span>
-                      <span className="ux-badge">
-                        <AccountWord k={WORDS['soon']} />
-                      </span>
-                    </div>
-                  </li>
-                </ul>
-              }
+              requestCounts={requestCounts}
+              teamNote={<AccountWord k={WORDS['biz.invite.note']} />}
+              teamLabel={<AccountWord k={WORDS['biz.invite']} />}
             />
           </div>
         </Suspense>

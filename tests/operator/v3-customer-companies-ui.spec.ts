@@ -4,13 +4,14 @@ import { createServer, type Server } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
-// Actual component protocol fixtures, not provider or database acceptance.
+// Actual component protocol fixtures, not provider or database acceptance. The earlier table (CORRIDRA_UX_ACCOUNT_V18 at
+// "false") is what these checks were written for, so the fixture draws it; the v18 card of rows is measured in tests/ux.
 const issuer = 'https://ep-ui-fixture.neonauth.c-5.eu-central-1.aws.neon.tech/corridra/auth';
 let server: Server, origin: string;
 test.beforeAll(async () => {
   const result = await build({
     stdin: {
-      contents: `import {createRoot} from 'react-dom/client';import {CompanyPortfolio} from ${JSON.stringify(resolve('apps/web/app/account/companies/company-portfolio.tsx'))};const root=createRoot(document.getElementById('fixture'));const props={subject:'synthetic-alice',issuer:${JSON.stringify(issuer)},emptyAction:<a className="button button-secondary" href="/account/profile">Manage Company Profiles</a>};root.render(<CompanyPortfolio {...props}/>);window.addEventListener('fixture-customer-change',event=>root.render(<CompanyPortfolio {...props} {...event.detail}/>));`,
+      contents: `import {createRoot} from 'react-dom/client';import {CompanyPortfolio} from ${JSON.stringify(resolve('apps/web/app/account/companies/company-portfolio.tsx'))};const root=createRoot(document.getElementById('fixture'));const props={subject:'synthetic-alice',issuer:${JSON.stringify(issuer)},emptyAction:<a className="button button-secondary" href="/account/profile">Manage Company Profiles</a>,v18:false};root.render(<CompanyPortfolio {...props}/>);window.addEventListener('fixture-customer-change',event=>root.render(<CompanyPortfolio {...props} {...event.detail}/>));`,
       loader: 'tsx',
       resolveDir: resolve('apps/web'),
     },

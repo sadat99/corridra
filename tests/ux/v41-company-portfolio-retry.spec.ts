@@ -53,7 +53,7 @@ test('a failed read offers Try Again in place, and Try Again reads again', async
     route.fulfill({ contentType: 'text/html', body: html }),
   );
   await page.goto(fixturePath);
-  await expect(page.getByRole('alert')).toHaveText('Companies could not be loaded.');
+  await expect(page.getByRole('alert')).toHaveText('We could not load your companies. Try again.');
   const retry = page.getByRole('button', { name: 'Try Again', exact: true });
   await expect(retry).toBeVisible();
   // One action for the failure: the refresh button of a loaded list is not drawn beside it.

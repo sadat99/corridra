@@ -4,10 +4,11 @@ import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoForbidden, findForbidden } from './support/forbidden-words';
 
-// Customer account v18 Companies (gap spec 7.1 to 7.5; canvas artboards 5 and 24; owner, 29 Nov 2026): the title and
-// helper, the All, Suppliers and Buyers filter (roles from classifyObjective only), the columns Company, Role, Country,
-// Came from and How far checked (one of the five trust labels, never a new word), the quiet line, and the earlier table
-// when CORRIDRA_UX_ACCOUNT_V18 is "false". The company page (7.5) is read-only, from this same read (account-v18-company-detail.test.ts).
+// Customer account v18 Companies (canvas, owner, 3 Dec 2026, "exactly that"): the title Companies and its one lead, one card
+// of rows (the company's name, "From {report}" and its evidence label, each row opening the read-only company page), the
+// labels explained once behind "What the labels mean", no role filter, no table and no "Manage company profiles" link. A
+// role comes only from `classifyObjective` and a label only from the five fixed fact labels (never a new word). With
+// CORRIDRA_UX_ACCOUNT_V18 at "false" the earlier table and words are drawn.
 const web = createRequire(resolve('apps/web/package.json'));
 const createElement = web('react').createElement as (
   type: unknown,
@@ -102,7 +103,7 @@ describe('role and trust words', () => {
 });
 
 // Words checked on what is read (a company id is 64 hex characters in a link, and is taken out first). The markup checks
-// (`<th scope="col">Fit</th>`, `>Reviewed<`) name a tag no id can spell, so they stay plain.
+// (`<th scope="col">`, `>Reviewed<`) name a tag no id can spell, so they stay plain.
 const earlierColumnsOnly = ['Role', 'Came from', 'How far checked', 'Fit', 'Evidence'];
 
 describe('the forbidden-word checks of this file', () => {
@@ -115,127 +116,108 @@ describe('the forbidden-word checks of this file', () => {
   });
 });
 
-describe('the v18 table', () => {
-  it('has the five canvas columns, the flag, "+N more", the trust capsule and keeps the disclosure and help', async () => {
-    const { CompanyTableV18 } = await load('app/account/companies/company-portfolio.tsx');
-    const html = render(CompanyTableV18, {
-      companies: [supplier, buyer, unclear],
-      serviceRequestsEnabled: true,
-    });
-    for (const head of ['Company', 'Role', 'Country', 'Came from', 'How far checked'])
-      expect(html).toContain(`<th scope="col">${head}</th>`);
-    expect(html).not.toContain('<th scope="col">Fit</th>');
-    expect(html).not.toContain('<th scope="col">Evidence</th>');
-    expect(html).toContain('Source suppliers in China</span><span lang="en"> +1 more</span>');
-    expect(html).toContain('Supplier');
-    expect(html).toContain('>Buyer<');
-    expect(html).toContain('>Not stated<');
-    expect(html).toContain('<img');
-    // One of the five trust labels as a capsule, and "Not stated" where the words are not a trust label.
+describe('the v18 card of rows', () => {
+  it('draws each company as one link: name, "From" the report, "+N more", and the evidence label', async () => {
+    const { CompanyListV18 } = await load('app/account/companies/company-list-v18.tsx');
+    const html = render(CompanyListV18, { companies: [supplier, buyer, unclear] });
+    expect(html).not.toContain('<table');
+    expect(html).toContain('aria-label="Companies"');
+    for (const row of [supplier, buyer, unclear])
+      expect(html.split(`href="/account/companies/${row.id}"`)).toHaveLength(2);
+    expect(html).toContain('Foshan Textile Co.');
+    expect(html).toMatch(/From <\/span><span dir="auto">Source suppliers in China<\/span>/);
+    expect(html).toContain('<span lang="en"> +1 more</span>');
     expect(html).toMatch(
-      /move18-pill[^>]*data-tone="info"[^>]*><i aria-hidden="true"><\/i>Self-declared/,
+      /move18-pill[^>]*data-tone="unknown"[^>]*><i aria-hidden="true"><\/i>Self-declared/,
     );
-    expect(html).toMatch(/move18-pill[^>]*><i aria-hidden="true"><\/i>Verified/);
+    expect(html).toMatch(
+      /move18-pill[^>]*data-tone="positive"[^>]*><i aria-hidden="true"><\/i>Verified/,
+    );
+    // A label that is not one of the five is "Not stated", never a new word.
     expect(html).toMatch(/data-tone="unknown"[^>]*><i aria-hidden="true"><\/i>Not stated/);
     expect(html).not.toMatch(/>(Reviewed|Documents supplied)</);
-    // Fit stays inside the per-context disclosure, and so does the request for help.
-    expect(html).toContain('Fit: strong');
-    expect(html).toContain('2 approved report contexts');
-    expect(html).toContain('Open approved commercial report');
-    expect(html).toContain('/account/service-requests/new?kind=company&amp;ref=');
-    expect(html).toContain('Request help with this company');
+    expectNoForbidden(html, [...earlierColumnsOnly, 'Actions', 'Request help'], { html: true });
     expect(html).not.toMatch(/ — | – /);
   });
 
-  it('on, each company name is the one link to its page, 44 px high; the link is the only one to that address in the row', async () => {
-    const { CompanyTableV18 } = await load('app/account/companies/company-portfolio.tsx');
-    const html = render(CompanyTableV18, {
-      companies: [supplier, buyer],
-      serviceRequestsEnabled: true,
-    });
-    for (const [row, name] of [
-      [supplier, 'Foshan Textile Co.'],
-      [buyer, 'Dubai Retail'],
-    ] as const) {
-      const link = `<a class="text-link ux-co-name" href="/account/companies/${row.id}">${name}</a>`;
-      expect(html).toContain(`<th scope="row">${link}</th>`);
-      expect(html.split(`href="/account/companies/${row.id}"`)).toHaveLength(2);
-    }
-    expect(source('app/account/companies/company-table.css')).toMatch(
-      /\.ux-co-table-v18 \.ux-co-name \{\s*display: inline-flex;\s*align-items: center;\s*min-width: 44px;\s*min-height: 44px;/,
+  it('names the evidence label of a company from its first report, and "Evidence available" is the info tone', async () => {
+    const { EvidencePill } = await load('app/account/companies/company-list-v18.tsx');
+    expect(render(EvidencePill, { verification: 'Evidence available' })).toMatch(
+      /data-tone="info"[^>]*><i aria-hidden="true"><\/i>Evidence available/,
+    );
+    expect(render(EvidencePill, { verification: 'outcome_observed' })).toContain(
+      'Outcome observed',
     );
   });
 
-  it('off, the earlier table has no link to a company page', () => {
-    const portfolio = source('app/account/companies/company-portfolio.tsx');
-    const old = portfolio.slice(portfolio.indexOf('{shown.length > 0 && !v18 && ('));
-    const table = old.slice(0, old.indexOf('</table>'));
-    expect(table).toContain('<th scope="row">{company.contexts[0].company}</th>');
-    expect(table).not.toContain('/account/companies/');
+  it('explains the labels once, with the lines of How We Label Facts, behind "What the labels mean"', async () => {
+    const { LabelKey } = await load('app/account/companies/company-list-v18.tsx');
+    const html = render(LabelKey, {});
+    expect(html).toContain('<details class="co18-key">');
+    expect(html).toContain('>What the labels mean</summary>');
+    for (const [label, line] of [
+      ['Self-declared', 'Stated by the company.'],
+      ['Evidence available', 'Proof was provided.'],
+      ['Verified', 'Checked by a defined process.'],
+    ])
+      expect(html).toContain(`<dt>${label}</dt><dd>${line}</dd>`);
+    expect(html).not.toContain(' open');
   });
 
-  it('draws no help column when service requests are off', async () => {
-    const { CompanyTableV18 } = await load('app/account/companies/company-portfolio.tsx');
-    expectNoForbidden(render(CompanyTableV18, { companies: [buyer] }), ['Actions'], { html: true });
-  });
-});
-
-describe('the role filter', () => {
-  it('shows All, Suppliers and Buyers with counts, and "N+" while more reports are not loaded', async () => {
-    const { CompanyRoleBar } = await load('app/account/companies/company-portfolio.tsx');
-    const props = { companies: [supplier, buyer, unclear], value: 'all', onChange: () => {} };
-    const whole = render(CompanyRoleBar, { ...props, partial: false });
-    expect(whole).toMatch(/All<span class="ux-segment-count"> 3<\/span>/);
-    expect(whole).toMatch(/Suppliers<span class="ux-segment-count"> 1<\/span>/);
-    expect(whole).toMatch(/Buyers<span class="ux-segment-count"> 1<\/span>/);
-    expect(render(CompanyRoleBar, { ...props, partial: true })).toContain(' 3+');
-  });
-
-  it('is not drawn when no company names a role', async () => {
-    const { CompanyRoleBar } = await load('app/account/companies/company-portfolio.tsx');
-    expect(
-      render(CompanyRoleBar, {
-        companies: [unclear],
-        partial: false,
-        value: 'all',
-        onChange: () => {},
-      }),
-    ).toBe('');
+  it('is one card of rows, each row at least 44 px, on tokens only', () => {
+    const css = source('app/account/companies/company-list-v18.css');
+    expect(css).toContain('border-radius: var(--radius-card-v18);');
+    expect(css).toMatch(/\.co18-link \{[^}]*min-height: 44px;/s);
+    expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgb\(|text-transform/);
+    expect(source('app/account/companies/company-table.css')).not.toContain('ux-co-table-v18');
   });
 });
 
 describe('the page', () => {
-  it('on, the title, the one helper line and the quiet line; the earlier link is not drawn', () => {
+  it('on, the canvas title and the one lead; the role filter, the quiet line and the profiles link are gone', () => {
     const page = source('app/account/companies/page.tsx');
-    expect(page).toContain("title={v18 ? companiesTitle : 'Your approved companies'}");
+    expect(page).toContain("title={v18 ? v18CompanyWords.title : 'Your approved companies'}");
     expect(page).toMatch(
-      /helper: v18 \? \(\s*companiesHelper\s*\) : customerOrganisationProfilesEnabled\(\)/,
+      /helper: v18 \? \(\s*v18CompanyWords\.lead\s*\) : customerOrganisationProfilesEnabled\(\)/,
     );
-    const copy = source('app/account/frame-copy.ts');
-    expect(copy).toContain("export const companiesTitle = 'Companies.';");
-    expect(copy).toContain(
-      'Other companies Corridra has found or introduced for your requests: suppliers and buyers. Not your own company; that is under My Businesses.',
+    expect(page).toContain('!v18 && customerOrganisationProfilesEnabled() ? (');
+    const words = source('lib/ux/account-v18-words.ts');
+    expect(words).toContain("title: 'Companies',");
+    expect(words).toContain(
+      "lead: 'Companies from reports the Corridra team delivered. They appear once a report has been reviewed.',",
     );
-    expect(source('app/account/companies/company-portfolio.tsx')).toContain(
-      'A company appears here once a report that names it has been approved.',
+    expect(words).toContain("emptyTitle: 'No companies yet',");
+    expect(words).toContain(
+      "emptyLine: 'Companies appear here once the Corridra team has delivered a report to you.',",
     );
+    expect(words).toContain("loadError: 'We could not load your companies. Try again.',");
+    const portfolio = source('app/account/companies/company-portfolio.tsx');
+    expect(portfolio).not.toContain('CompanyRoleBar');
+    expect(portfolio).not.toContain('anyCompanyRole');
+    expect(portfolio).not.toContain('A company appears here once a report that names it');
   });
 
-  it('off, the earlier table and words: three columns, no role, no filter, no quiet line', () => {
+  it('off, the earlier table and words: three columns, no role, no filter, no card of rows', () => {
     const portfolio = source('app/account/companies/company-portfolio.tsx');
     expect(portfolio).toContain('{shown.length > 0 && v18 && (');
     expect(portfolio).toContain('{shown.length > 0 && !v18 && (');
-    expect(portfolio).toContain('const filterDrawn = v18 && anyCompanyRole(rows);');
-    expect(portfolio).toContain('{v18 && (\n        <p className="ux-co-note"');
+    expect(portfolio).toContain(
+      '{!v18 && (\n        <p>\n          Only approved report information',
+    );
     const old = portfolio.slice(portfolio.indexOf('{shown.length > 0 && !v18 && ('));
     const table = old.slice(0, old.indexOf('</table>'));
     expect(table).toContain('<th scope="col">Company</th>');
     expect(table).toContain('<th scope="col">Country</th>');
     expect(table).toContain('<th scope="col">Approved Reports</th>');
+    expect(table).toContain('<th scope="row">{company.contexts[0].company}</th>');
+    expect(table).not.toContain('/account/companies/');
     expectNoForbidden(table, earlierColumnsOnly);
   });
 
-  it('is drawn by the page as its own words when the switch is "false"', async () => {
+  it('the empty state has its title and its one sentence and no profiles action, and is drawn by the page as its own words when the switch is "false"', async () => {
+    const portfolio = source('app/account/companies/company-portfolio.tsx');
+    expect(portfolio).toContain('<strong>{v18CompanyWords.emptyTitle}</strong>');
+    expect(portfolio).toContain('<p>{v18CompanyWords.emptyLine}</p>');
     const { uxSwitchOn } = await load('lib/ux-switches.ts');
     const before = process.env.CORRIDRA_UX_ACCOUNT_V18;
     process.env.CORRIDRA_UX_ACCOUNT_V18 = 'false';

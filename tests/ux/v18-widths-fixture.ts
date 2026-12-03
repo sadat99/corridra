@@ -47,13 +47,14 @@ import { WorkListV18 } from {{work-list-v18}};
 import { MyWorkTabs } from {{my-work-tabs}};
 import { ReportsTabs } from {{reports-tabs}};
 import { MeetingsListV18 } from {{meetings-list-v18}};
-import { DelegationCards } from {{delegation-cards}};
+import { DelegationTabs } from {{delegation-tabs}};
 import { DelegationList } from {{delegation-list}};
-import { ActingCard, LinkCard, StartRequestCard, WayInLine } from {{join-cards-v18}};
+import { LinkCard, StartRequestCard, WayInLine } from {{join-cards-v18}};
 import { OrganiseSteps, ReviewChecklist } from {{organise-v18}};
-import { BusinessRows, InviteCard, ProfileCard } from {{business-list-v18}};
+import { BusinessRows, TeamCard } from {{business-list-v18}};
 import { InvoiceSummary } from {{invoice-summary-v18}};
 import { MoreCards } from {{more-cards-v18}};
+import { moreGroups } from {{more-cards}};
 import { RoomView } from {{room-view}};
 import { CompanyPortfolio } from {{company-portfolio}};
 import { SubTabs } from {{sub-tabs}};
@@ -187,14 +188,19 @@ const scenesNode = {
   ),
   hub: () => (
     <div className="deleg18">
-      <DelegationCards organiseHref="/account/delegations/organise" participateHref="/account/delegations" />
+      <DelegationTabs tab="taking-part" />
       <DelegationList
-        organisePartial={false}
-        participatePartial={false}
+        tab="taking-part"
+        partial={false}
         unread={false}
+        startHref="/account/request?goal=delegation"
+        joinHref="/account/delegations"
+        stepsOn={false}
+        subject={subject}
+        issuer={issuer}
         rows={[
           { key: 'o1', role: 'organise', title: 'Dhaka Garment Sourcing Trip', line: 'Atelier Rahman Garments', href: '/account/delegations/w1/p1', date: '30 Nov 2026', dateWords: 'Updated' },
-          { key: 'p1', role: 'participate', title: long, line: 'Alice Rahman', href: '/account/delegations/join', date: '28 Nov 2026', dateWords: 'Registered' },
+          { key: 'registration:p1', role: 'participate', title: long, line: 'Alice Rahman', href: '/account/delegations#registration-p1', date: '28 Nov 2026', dateWords: 'Registered' },
         ]}
       />
     </div>
@@ -203,7 +209,6 @@ const scenesNode = {
     <div className="join18">
       <div className="join18-cards">
         <LinkCard />
-        <ActingCard business={long} />
         <StartRequestCard href="/account/request" />
       </div>
       <div className="join18-lower">
@@ -232,13 +237,10 @@ const scenesNode = {
   businesses: () => (
     <div className="biz18">
       <BusinessRows rows={[
-        { id: 'w1', name: long, role: 'owner', archived: false, profile: null, link: null, menu: <details className="ux-menu"><summary className="ux-menu-button">Manage</summary></details> },
-        { id: 'w2', name: 'Dhaka Trading', role: 'member', archived: true, profile: null, link: null, menu: <details className="ux-menu"><summary className="ux-menu-button">Manage</summary></details> },
+        { id: 'w1', name: long, archived: false, requests: { active: 2, total: 3 }, isDefault: true, link: null, menu: <details className="ux-menu"><summary className="ux-menu-button">Manage</summary></details> },
+        { id: 'w2', name: 'Dhaka Trading', archived: true, requests: { active: 0, total: 0 }, isDefault: false, link: null, menu: <details className="ux-menu"><summary className="ux-menu-button">Manage</summary></details> },
       ]} />
-      <div className="biz18-cards">
-        <InviteCard byEmail={null} target={{ id: 'w1', name: 'Atelier Rahman Garments' }} ownsMany ownsNone={false} onCreate={() => {}} />
-        <ProfileCard name={long} profile={null} href="/account/profile" canEdit />
-      </div>
+      <TeamCard />
     </div>
   ),
   billing: () => (
@@ -255,14 +257,7 @@ const scenesNode = {
     </>
   ),
   more: () => (
-    <MoreCards
-      cards={[
-        { id: 'language', title: 'Language and Reading' },
-        { id: 'account', title: 'Account settings', line: 'Your profile and sign-in.', href: '/account/settings' },
-        { id: 'help', title: 'Help', line: 'Ask a question.', href: '/account/help' },
-      ]}
-      businessLinks={[{ key: 'businesses', label: 'My Businesses', href: '/account/businesses' }, { key: 'billing', label: 'Plan and Invoices', href: '/account/billing' }]}
-    />
+    <MoreCards groups={moreGroups({ businesses: true, billing: true, programmes: true, notifications: true, allTools: true })} />
   ),
   room: () => (
     <RoomView requestId={${JSON.stringify(requestId)}} subject={subject} issuer={issuer} link={{ reportAvailable: false, savedResourceId: null }} serviceRequestsEnabled decisionsEnabled={false} lenses trip={false} accountV18 />
@@ -273,7 +268,7 @@ const scenesNode = {
 const quiet = !['companies'].includes(scene);
 createRoot(document.getElementById('app')).render(
   <LanguageProvider offered={[{ code: 'en', draft: false }]}>
-    <Frame title={quiet ? null : 'Companies.'} quiet={quiet ? true : undefined}>{scenesNode[scene]()}</Frame>
+    <Frame title={quiet ? null : 'Companies'} quiet={quiet ? true : undefined}>{scenesNode[scene]()}</Frame>
   </LanguageProvider>,
 );
 `;
@@ -294,13 +289,14 @@ const modules: Record<string, string> = {
   'my-work-tabs': app('components/ux/my-work-tabs.tsx'),
   'reports-tabs': app('app/account/reports-tabs.tsx'),
   'meetings-list-v18': app('app/account/meetings/meetings-list-v18.tsx'),
-  'delegation-cards': app('app/account/delegation-hub/delegation-cards.tsx'),
+  'delegation-tabs': app('app/account/delegation-hub/delegation-tabs.tsx'),
   'delegation-list': app('app/account/delegation-hub/delegation-list.tsx'),
   'join-cards-v18': app('app/account/delegations/join-cards-v18.tsx'),
   'organise-v18': app('app/account/delegations/organise-v18.tsx'),
   'business-list-v18': app('app/account/businesses/business-list-v18.tsx'),
   'invoice-summary-v18': app('app/account/billing/invoice-summary-v18.tsx'),
   'more-cards-v18': app('app/account/more-cards-v18.tsx'),
+  'more-cards': app('lib/ux/more-cards.ts'),
   'room-view': app('app/account/rooms/[requestId]/room-view.tsx'),
   'company-portfolio': app('app/account/companies/company-portfolio.tsx'),
   'sub-tabs': app('components/ux/sub-tabs.tsx'),

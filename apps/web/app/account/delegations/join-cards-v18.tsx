@@ -1,8 +1,7 @@
 'use client';
 // The pieces of Join or continue in customer account v18 (canvas artboard 14) that are not the registration list: the
-// link card, the Acting for card and the way in as words with a six segment bar. They read nothing: the page and the
+// link card and the way in as words with a six segment bar (the second Acting for chooser is gone: the top bar has it). They read nothing: the page and the
 // participant read hand in what they already hold, and no word claims more than that record says.
-import { actingForId } from '../../../components/ux/acting-for-menu';
 import { wayInSteps, type WayIn } from './participant-home-model';
 import './join-v18.css';
 
@@ -36,36 +35,6 @@ export function StartRequestCard({ href }: { href: string }) {
       <a className="button button-secondary join18-btn" href={href} lang="en">
         Start a Request
       </a>
-    </section>
-  );
-}
-
-/** The business the header's Acting for shows. "Change" opens that menu, the one place the businesses are listed. */
-export function ActingCard({ business }: { business: string }) {
-  return (
-    <section className="join18-card" aria-labelledby="join18-acting-title">
-      <h2 id="join18-acting-title" className="join18-h2" lang="en">
-        Acting for
-      </h2>
-      <p lang="en">
-        The business you are working for in this account. You apply and join as yourself.
-      </p>
-      <p className="join18-now" lang="en">
-        Now <strong dir="auto">{business}</strong>{' '}
-        <a
-          className="text-link"
-          href="/account/businesses"
-          onClick={(event) => {
-            const menu = document.getElementById(actingForId);
-            if (!(menu instanceof HTMLDetailsElement)) return;
-            event.preventDefault();
-            menu.open = true;
-            menu.querySelector('summary')?.focus();
-          }}
-        >
-          Change
-        </a>
-      </p>
     </section>
   );
 }

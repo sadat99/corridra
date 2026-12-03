@@ -189,43 +189,34 @@ describe('on: v18 with journey modes off', () => {
     expect(frame).toContain("{narrow === 'tabs' ? bar : null}");
   });
 
-  it('draws My Businesses and Plan and Invoices as two real links under More, and nothing when none is given', async () => {
+  it('draws My businesses and Plan and invoices as two real links in the Business group of More, at every width', async () => {
     const { MoreCards } = await load('app/account/more-cards-v18.tsx');
-    const cards = [
-      {
-        id: 'help',
-        title: 'Help and Support',
-        line: 'See how Corridra works.',
-        href: '/how-it-works',
-      },
-    ];
-    const links = [
-      { key: 'businesses', label: 'My Businesses', href: '/account/businesses' },
-      { key: 'billing', label: 'Plan and Invoices', href: '/account/billing' },
-    ];
-    const withLinks = render(createElement(MoreCards, { cards, businessLinks: links }));
-    expect(anchors(withLinks).map((l) => [l.href, l.text])).toEqual([
-      ['/how-it-works', 'Help and Support See how Corridra works.'],
-      // The Help rows that the header ? menu offered now sit under the cards (slice 2), one link each.
-      ['/how-it-works', 'See How It Works'],
-      ['/trust', 'How We Label Facts'],
-      ['/', 'Corridra Website'],
-      ['/privacy', 'Privacy Notice'],
-      ['/account/businesses', 'My Businesses'],
-      ['/account/billing', 'Plan and Invoices'],
-    ]);
-    expect(withLinks).toContain('class="more18-cards more18-business" aria-label="Business"');
-    expect(render(createElement(MoreCards, { cards }))).not.toContain('more18-business');
-  });
-
-  it('puts the two Business links under More for phones only, and not where the sidebar holds them', () => {
-    const page = source('app/account/page.tsx');
-    expect(page).toContain('journeyModesOn()');
-    expect(page).toMatch(
-      /businessLinks=\{\s*journeyModesOn\(\)\s*\?\s*\[\]\s*:\s*customerBusinessLinks\(/,
+    const { moreGroups } = await load('lib/ux/more-cards.ts');
+    const on = {
+      businesses: true,
+      billing: true,
+      programmes: false,
+      notifications: false,
+      allTools: false,
+    };
+    const withLinks = render(createElement(MoreCards, { groups: moreGroups(on) }));
+    const business = withLinks.slice(
+      withLinks.indexOf('id="more18-business"'),
+      withLinks.indexOf('id="more18-account"'),
     );
-    const css = source('app/account/more-v18.css');
-    expect(css).toMatch(/@media \(min-width: 1024px\) \{\s*\.more18-business \{\s*display: none;/);
+    expect(anchors(business).map((l) => [l.href, l.text])).toEqual([
+      ['/account/businesses', 'My businesses'],
+      ['/account/billing', 'Plan and invoices'],
+    ]);
+    // Nothing is drawn for a page that is off, and no row is hidden by a media query (the sidebar duplicates them, as the canvas does).
+    const off = render(
+      createElement(MoreCards, {
+        groups: moreGroups({ ...on, businesses: false, billing: false }),
+      }),
+    );
+    expect(off).not.toContain('/account/businesses');
+    expect(off).not.toContain('/account/billing');
+    expect(source('app/account/more-v18.css')).not.toContain('more18-business');
   });
 });
 

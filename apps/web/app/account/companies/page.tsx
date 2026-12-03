@@ -12,7 +12,7 @@ import { companyProfilesTitle } from '../../../lib/workspace-choice';
 import { CompanyPortfolio } from './company-portfolio';
 import { uxSwitchOn } from '../../../lib/ux-switches';
 import { CompaniesShared } from '../../../components/ux/journey-note';
-import { companiesHelper, companiesTitle } from '../frame-copy';
+import { v18CompanyWords } from '../../../lib/ux/account-v18-words';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 export const metadata = {
@@ -48,10 +48,10 @@ export default async function Page() {
     <CustomerShell
       tab="companies"
       eyebrow="YOUR COMMERCIAL WORKSPACE"
-      title={v18 ? companiesTitle : 'Your approved companies'}
+      title={v18 ? v18CompanyWords.title : 'Your approved companies'}
       frame={{
         helper: v18 ? (
-          companiesHelper
+          v18CompanyWords.lead
         ) : customerOrganisationProfilesEnabled() ? (
           <Link className="text-link" prefetch={false} href="/account/profile">
             Manage your {companyProfilesTitle(customerOrganisationLinksEnabled()).toLowerCase()}
@@ -66,7 +66,7 @@ export default async function Page() {
         serviceRequestsEnabled={customerServiceRequestsEnabled()}
         v18={uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18')}
         emptyAction={
-          customerOrganisationProfilesEnabled() ? (
+          !v18 && customerOrganisationProfilesEnabled() ? (
             <Link className="button button-secondary" prefetch={false} href="/account/profile">
               Manage Company Profiles
             </Link>

@@ -1,113 +1,134 @@
-/* More in customer account v18 (canvas artboard 11). Tokens only. Six cards in three columns from 64rem of content width
-   and one column below it. A whole card is one link, its title 16px at weight 600 and one quiet line under it. */
+/* More in customer account v18 (canvas, owner 3 Dec 2026: "exactly that"). Tokens only. A column of at most 760 px: three
+   cards of 60 px rows (icon, label, quiet value, chevron) under their h2 headings, then Sign Out as a card of its own in
+   the danger colour. A row is one whole link at least 44 px high. */
 .ux-customer .ux-account-groups > .more18-wrap {
   display: block;
 }
 .more18 {
-  container: more18 / inline-size;
+  display: grid;
+  gap: var(--space-6);
+  max-width: var(--more-max-v18);
   min-width: 0;
 }
-.more18-cards {
+.more18 > nav {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-4);
+  gap: var(--space-6);
+}
+.more18-group {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.more18-h2 {
   margin: 0;
-  padding: 0;
+  color: var(--text-2);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.more18-rows {
+  margin: 0;
+  padding: 0 var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card-v18);
+  background: var(--surface-1);
   list-style: none;
 }
-@container more18 (min-width: 64rem) {
-  .more18-cards {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+.more18-rows > li + li {
+  border-top: 1px solid var(--line);
 }
-.more18-cards > li {
-  display: grid;
-  min-width: 0;
-}
-.more18-cards > li.more18-card,
-.more18-card {
+.more18-row {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-1);
-  min-width: 0;
-  min-height: 44px;
-  padding: var(--space-5);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--surface-1);
-  box-shadow: var(--shadow-1);
+  align-items: center;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--more-row-h-v18);
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  text-align: start;
   text-decoration: none;
 }
-a.more18-card:hover {
-  background: var(--surface-2);
+a.more18-row:hover .more18-label {
+  text-decoration: underline;
 }
-a.more18-card:focus-visible {
+.more18-row:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
-.more18-title {
-  color: var(--ink);
-  font-size: var(--text-base);
-  font-weight: 600;
-  line-height: var(--leading-title);
+li.more18-row {
+  list-style: none;
 }
-.more18-line {
+.more18-icon {
+  flex: none;
+  width: 1.375rem;
+  height: 1.375rem;
   color: var(--text-2);
-  font-size: var(--text-sm);
-  line-height: var(--leading-reading);
 }
-/* Language and Reading holds two controls, laid on one line under its words (the language button, then the three text
-   sizes) so the More page and the account settings below it stay within one screen at 1440 px. The text size row keeps
-   its group name for assistive technology and the chosen step is marked by its border and tint; only the visible label
-   and the step's word give way to the line above, which names both controls. */
-.more18-cards > li.more18-controls {
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-2);
-}
-.more18-controls > .more18-title,
-.more18-controls > .more18-line {
-  flex: 1 0 100%;
-}
-.more18-controls .more18-btn {
-  min-height: 44px;
-  border-radius: 999px;
-}
-.more18-controls .ux-comfort-page-row.ux-comfort-page-row {
-  position: relative;
+.more18-label {
   flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.more18-value {
+  flex: none;
+  max-width: 50%;
+  color: var(--text-2);
+  font-size: var(--text-base);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+  text-align: end;
+}
+.more18-chev {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  color: var(--text-2);
+}
+.more18-soon {
+  color: var(--text-2);
+}
+/* The language row is a control: the button shows the language's own name where the value would be. */
+.more18-lang {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  font-weight: 400;
+  cursor: pointer;
+}
+.more18-lang:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+/* Text Size, Stronger Colours and Less Movement are controls of their own, one under the other in a row of the Account card.
+   The text size keeps its group name for assistive technology and marks the chosen step by its border and tint. */
+.more18-reading {
+  display: grid;
+  gap: var(--space-2);
+  padding-block: var(--space-3);
+}
+.more18-reading .ux-comfort-page-row.ux-comfort-page-row {
   width: auto;
   padding: 0;
 }
-.more18-controls .ux-textsize-text {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-/* Under 1024 px the phone bar has no Business group: My Businesses and Plan and Invoices are two more cards under More.
-   From 1024 px the sidebar lists them, so they are not drawn here. */
-.more18-business {
-  margin-block-start: var(--space-4);
-}
-@media (min-width: 1024px) {
-  .more18-business {
-    display: none;
-  }
-}
 
-/* The unread count on the Notifications card (the bell's figure, moved here with the bell). Absent until it is read. */
+/* The unread count on the Notifications row (the bell's figure, moved here with the bell). Absent until it is read. */
 .more18-badge {
   display: inline-grid;
+  flex: none;
   place-items: center;
   min-width: 1.5rem;
   height: 1.5rem;
-  margin-inline-start: var(--space-2);
   padding-inline: var(--space-1);
   border-radius: 999px;
   background: var(--brand);
@@ -116,14 +137,22 @@ a.more18-card:focus-visible {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-/* What the Help menu offered, one row each under the cards: the rows are links, or plain text with Coming soon. */
-.more18-help {
-  margin-top: var(--space-4);
+
+/* Sign Out: a card of its own, in the danger colour, with its words and icon (never colour alone). */
+.more18-signout .more18-row {
+  color: var(--critical);
+  cursor: pointer;
 }
-.more18-soon {
-  color: var(--text-2);
+.more18-signout .more18-icon {
+  color: var(--critical);
 }
-/* The two switches of the Language and Reading card take a whole line each under the language button and the text size. */
-.more18-controls .ux-comfort-switch {
-  flex: 1 0 100%;
+.more18-error {
+  margin: 0;
+  color: var(--critical);
+  font-size: var(--text-sm);
+}
+@media (forced-colors: active) {
+  .more18-rows {
+    border-color: CanvasText;
+  }
 }
