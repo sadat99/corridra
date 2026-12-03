@@ -6,8 +6,11 @@
   "git": {
     "deploymentEnabled": {
       "**": false,
-      "main": true
+      "main": true,
+      "claude/customer-redesign": true
     }
   },
-  "regions": ["fra1"]
+  "regions": [
+    "fra1"
+  ]
 }
