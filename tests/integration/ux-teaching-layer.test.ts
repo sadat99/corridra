@@ -395,6 +395,8 @@ describe('the stylesheets of the teaching layer', () => {
       'app/account/work-list-v18.tsx',
       'app/account/home-work.tsx',
       'app/account/rooms/[requestId]/room-view.tsx',
+      // Customer account v18: the request Room's four views draw the same horizontal stage bar.
+      'app/account/rooms/[requestId]/room-v18-view.tsx',
       'app/plan/intake.tsx',
       'app/account/delegations/programme-room.tsx',
       // Customer account v18: the Programme Room's horizontal stage bar reads the request Room's row look.

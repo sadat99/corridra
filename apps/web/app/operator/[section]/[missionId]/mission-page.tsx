@@ -682,6 +682,7 @@ export function MissionPage({
             {tab === 'delivery' && <Delivery tenant={tenant} missionId={m.id} />}
             {tab === 'replies' && desk && (
               <MissionReplies
+                tenant={tenant}
                 missionId={m.id}
                 replies={data.replies}
                 canReply={manage}

@@ -52,13 +52,9 @@ describe('the request page views', () => {
     [...block.matchAll(/(\w+): '([\w.]+)'/g)].map((m) => [m[1], m[2] as MessageKey]),
   );
   it('give every view its own stable key', () => {
-    expect(Object.keys(keys).sort()).toEqual(
-      ['compare', 'details', 'evidence', 'files', 'messages', 'overview', 'trip'].sort(),
-    );
+    // The earlier Room has four views; the four views of customer account v18 are words of their own (v18RoomWords).
+    expect(Object.keys(keys).sort()).toEqual(['compare', 'evidence', 'overview', 'trip'].sort());
     expect(new Set(Object.values(keys)).size).toBe(Object.keys(keys).length);
-    expect(keys.files).toBe('room.lens.files');
-    expect(keys.messages).toBe('room.lens.messages');
-    expect(keys.details).toBe('room.lens.details');
   });
   it('carry English words in every catalogue until a native reviewer signs them off', () => {
     const words = {
