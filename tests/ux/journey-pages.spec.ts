@@ -283,17 +283,19 @@ test.describe('the "Switch to" line', () => {
   });
 });
 
-test('the short reference is beside the title on the Room and the saved request page', async ({
+test('the short reference is in the room meta line, and the saved request page leads to it', async ({
   page,
   context,
 }) => {
   await signInAs(context, seed.busy);
   await page.goto(at(`/account/rooms/${seed.sourcing}`));
-  const onRoom = page.locator('.room18-context [data-request-reference]');
+  const onRoom = page.locator('.room-meta [data-request-reference]');
   await expect(onRoom).toHaveText(/^RQ-\d{6}$/);
   const reference = await onRoom.innerText();
+  // Customer v18: the saved request page redirects to the room's Details tab, which carries the same reference.
   await page.goto(at(`/account/requests/${seed.sourcing}`));
-  await expect(page.locator('.detail-card [data-request-reference]')).toHaveText(reference);
+  await expect(page).toHaveURL(at(`/account/rooms/${seed.sourcing}?tab=details`));
+  await expect(onRoom).toHaveText(reference);
   // Each request has its own.
   await page.goto(at(`/account/rooms/${seed.selling}`));
   await expect(onRoom).toHaveText(/^RQ-\d{6}$/);
