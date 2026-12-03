@@ -117,7 +117,7 @@ async function expectPanelInside(
   expect(box.y + box.height, `${at}, bottom edge`).toBeLessThanOrEqual(size.height + 0.5);
 }
 
-// Phone sizes with a short and a tall window, and 768 where the Help menu is in the header row.
+// Phone sizes with a short and a tall window, and 768.
 const menuSizes = [
   { width: 320, height: 568 },
   { width: 320, height: 844 },
@@ -137,7 +137,8 @@ test('the customer menus stay inside the screen on every side at normal and the 
     await setStep(page, step);
     for (const size of menuSizes) {
       await page.setViewportSize(size);
-      const name = size.width < 640 ? 'Account menu' : 'Help and accessibility';
+      // Customer account v18 (owner, 3 Dec 2026): the Help menu left the customer header, so the Account menu is the one.
+      const name = 'Account menu';
       await page.locator('header.ux-app-header').getByRole('button', { name }).click();
       await expectPanelInside(page, name, size, `customer, ${step}`);
       await page.keyboard.press('Escape');
@@ -167,21 +168,22 @@ test('the team menus stay inside the screen on every side at normal and the larg
   }
 });
 
-// W6-A: the Inbox and Help icons used to have no size of their own: they were what was left of the 44 px button
+// W6-A: the Notifications (once the Inbox) and Help icons used to have no size of their own: they were what was left of the 44 px button
 // box, which is 12 px or less once the text is large. They are 1.75 rem now, so they follow the text size, and the
 // buttons keep at least 44 by 44 px. Measured at Normal, at Largest, and at Largest with the browser text at 200
 // percent (a root size of 40 px, injected as a style, which is not the browser's own setting).
-test('the Inbox and Help icons follow the text size and the buttons keep 44 px targets', async ({
+// Customer account v18 (owner, 3 Dec 2026) took the bell and the Help button out of the customer header, so the check runs
+// on the team header, which keeps both (its bell is named Notifications).
+test('the Notifications and Help icons follow the text size and the buttons keep 44 px targets', async ({
   page,
-  context,
 }) => {
   test.setTimeout(240_000);
-  await signInCustomer(context);
+  await signInOwner(page, '/operator');
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/account');
+  await page.goto('/operator');
   const header = page.locator('header.ux-app-header');
   const buttons = {
-    Inbox: header.getByRole('button', { name: 'Inbox', exact: true }),
+    Notifications: header.getByRole('button', { name: 'Notifications', exact: true }),
     Help: header.getByRole('button', { name: 'Help and accessibility', exact: true }),
   };
   const measure = async (name: keyof typeof buttons) => {
@@ -200,7 +202,7 @@ test('the Inbox and Help icons follow the text size and the buttons keep 44 px t
       height: box.height,
     };
   };
-  const seen: Record<string, number[]> = { Inbox: [], Help: [] };
+  const seen: Record<string, number[]> = { Notifications: [], Help: [] };
   const cases = [
     { name: 'Normal', root: 16, style: '' },
     { name: 'Largest', root: 20, style: '' },
@@ -213,7 +215,7 @@ test('the Inbox and Help icons follow the text size and the buttons keep 44 px t
   for (const step of cases) {
     await setStep(page, step.name === 'Normal' ? 'normal' : 'largest');
     if (step.style) await page.addStyleTag({ content: step.style });
-    for (const name of ['Inbox', 'Help'] as const) {
+    for (const name of ['Notifications', 'Help'] as const) {
       const m = await measure(name);
       const label = `${name} at ${step.name}`;
       expect(m.root, `${label}: root size`).toBe(step.root);
@@ -227,13 +229,13 @@ test('the Inbox and Help icons follow the text size and the buttons keep 44 px t
     }
   }
   // Each icon grows with the text: larger at Largest than at Normal, larger again at 200 percent.
-  for (const name of ['Inbox', 'Help'] as const) {
+  for (const name of ['Notifications', 'Help'] as const) {
     expect(seen[name][1], `${name}: Largest is larger than Normal`).toBeGreaterThan(seen[name][0]);
     expect(seen[name][2], `${name}: 200% is larger than Largest`).toBeGreaterThan(seen[name][1]);
   }
   // Back to Normal: the size returns with it.
   await setStep(page, 'normal');
-  for (const name of ['Inbox', 'Help'] as const)
+  for (const name of ['Notifications', 'Help'] as const)
     expect((await measure(name)).icon, `${name} after returning to Normal`).toBeCloseTo(28, 0);
 });
 

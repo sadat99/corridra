@@ -119,7 +119,8 @@
   }
 }
 
-.ux-phone-bar-new {
+/* Raised to (0,2,0): the bar's own link rule (.ux-phone-bar a, 0,1,1) would otherwise draw the round New button as a sixth tab. */
+.ux-phone-bar > .ux-phone-bar-new {
   display: none;
 }
 
@@ -159,7 +160,7 @@
     background: var(--selected-surface);
     box-shadow: none;
   }
-  .ux-phone-bar-new {
+  .ux-phone-bar > .ux-phone-bar-new {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -171,15 +172,15 @@
     color: var(--on-brand);
     text-decoration: none;
   }
-  .ux-phone-bar-new:hover {
+  .ux-phone-bar > .ux-phone-bar-new:hover {
     background: var(--brand-hover);
   }
-  .ux-phone-bar-new:focus-visible {
+  .ux-phone-bar > .ux-phone-bar-new:focus-visible {
     outline: 3px solid var(--focus);
     outline-offset: 2px;
   }
   /* The round button shows its plus only; the name stays for assistive technology. */
-  .ux-phone-bar-new span {
+  .ux-phone-bar > .ux-phone-bar-new span {
     position: absolute;
     width: 1px;
     height: 1px;

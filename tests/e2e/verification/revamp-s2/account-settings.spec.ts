@@ -1,6 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, signInCustomer } from '../fixtures';
 
+// Customer account v18 (owner, 3 Dec 2026): the one Sign Out button of More is the card at its end, so the Security tab
+// no longer draws a second one; the checks below find that single button.
 // CX PR 3c (docs/revamp/specs/customer-experience.md): the Account page is a settings layout with sub-tabs, and
 // the tools and entry points it used to repeat now live only in All tools. Case ids: CX-02 and CX-04.
 test.beforeEach(({}, info) => {

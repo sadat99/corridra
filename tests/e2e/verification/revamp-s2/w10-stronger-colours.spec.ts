@@ -28,8 +28,10 @@ test.beforeEach(({}, info) => {
 
 const header = (page: Page) => page.locator('header.ux-app-header');
 const html = (page: Page) => page.locator('html');
-/** The phone folds Help into the Account menu; wider screens have their own Help button. */
-const menuName = (width: number) => (width < 640 ? 'Account menu' : 'Help and accessibility');
+/** Customer account v18: the Help button left the header (its rows are on More), so the one menu left is the Account menu. */
+const menuName = () => 'Account menu';
+/** The team header keeps its Help button from 640 px; below, Help is in the Account menu. */
+const teamMenuName = (width: number) => (width < 640 ? 'Account menu' : 'Help and accessibility');
 
 const summarise = (violations: { id: string; nodes: { html: string }[] }[]) =>
   violations.map((v) => `${v.id}: ${v.nodes[0]?.html.slice(0, 160)}`);
@@ -42,16 +44,20 @@ const chooseStronger = (page: Page) =>
   page.addInitScript(() => localStorage.setItem('corridra.contrast', 'more'));
 
 /** The page now, closed and then with the Help (or Account) menu open, each checked with axe. */
-async function expectCleanWithMenu(page: Page, where: string, width: number, withMenu: boolean) {
+async function expectCleanWithMenu(
+  page: Page,
+  where: string,
+  width: number,
+  withMenu: boolean,
+  name = menuName(),
+) {
   expect(await axeClean(page), `${where} at ${width}, menus closed`).toEqual({
     standard: [],
     enhanced: [],
   });
   if (!withMenu) return;
-  await header(page)
-    .getByRole('button', { name: menuName(width) })
-    .click();
-  await expect(page.getByRole('menu', { name: menuName(width) })).toBeVisible();
+  await header(page).getByRole('button', { name }).click();
+  await expect(page.getByRole('menu', { name })).toBeVisible();
   expect(await axeClean(page), `${where} at ${width}, menu open`).toEqual({
     standard: [],
     enhanced: [],
@@ -119,17 +125,18 @@ test('the stronger colours shift nothing: every customer page and the Me page ke
     }
 });
 
-test.describe('the Help menu row', () => {
+// Customer account v18 (canvas, owner, 3 Dec 2026): the Help menu is gone from the header; Text Size, Stronger Colours and
+// Less Movement are rows of the Account card on More. The states, keyboard, size, storage and device rule are the same.
+test.describe('the Stronger Colours and Less Movement rows on More', () => {
   const open = async (page: Page, width = 1440) => {
     await page.setViewportSize({ width, height: width < 640 ? 844 : 900 });
-    await page.goto('/account');
-    await header(page)
-      .getByRole('button', { name: menuName(width) })
-      .click();
-    return page.getByRole('menu', { name: menuName(width) });
+    await page.goto('/account?view=more');
+    const card = page.locator('section[aria-labelledby="more18-account"]');
+    await expect(card).toBeVisible();
+    return card;
   };
-  const row = (menu: ReturnType<Page['getByRole']>) =>
-    menu.getByRole('menuitemcheckbox', { name: 'Stronger Colours' });
+  const row = (card: ReturnType<Page['locator']>) =>
+    card.getByRole('switch', { name: 'Stronger Colours' });
   const contrast = (page: Page) =>
     page.evaluate(() => ({
       attribute: document.documentElement.getAttribute('data-contrast'),
@@ -140,15 +147,15 @@ test.describe('the Help menu row', () => {
     await signInCustomer(context);
   });
 
-  test('it is a switch between Listen and Less Movement that says On or Off in words, stays open, and survives a reload', async ({
+  test('it is a switch between Text Size and Less Movement that says On or Off in words and survives a reload', async ({
     page,
   }) => {
-    const menu = await open(page);
-    const toggle = row(menu);
+    const card = await open(page);
+    const toggle = row(card);
     // Text Size, then Stronger Colours, then Less Movement last (it carries the one live note).
-    const order = await menu.evaluate((panel) =>
+    const order = await card.evaluate((panel) =>
       Array.from(
-        panel.querySelectorAll('[role="menuitemcheckbox"], [role="group"][aria-label="Text Size"]'),
+        panel.querySelectorAll('[role="switch"], [role="radiogroup"][aria-label="Text Size"]'),
       )
         .map((el) => el.getAttribute('aria-label') ?? (el.textContent ?? '').trim())
         .map((name) =>
@@ -162,22 +169,18 @@ test.describe('the Help menu row', () => {
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-checked', 'true');
     await expect(toggle).toContainText('On');
-    await expect(menu).toBeVisible();
     expect(await contrast(page)).toEqual({ attribute: 'more', saved: 'more' });
     await page.reload();
     expect(await contrast(page)).toEqual({ attribute: 'more', saved: 'more' });
-    await header(page).getByRole('button', { name: 'Help and accessibility' }).click();
-    await expect(row(menu)).toHaveAttribute('aria-checked', 'true');
-    await row(menu).click();
-    await expect(row(menu)).toHaveAttribute('aria-checked', 'false');
+    await expect(row(card)).toHaveAttribute('aria-checked', 'true');
+    await row(card).click();
+    await expect(row(card)).toHaveAttribute('aria-checked', 'false');
     expect(await contrast(page)).toEqual({ attribute: null, saved: null });
   });
 
-  test('it works by keyboard, is at least 44 px, and Escape returns focus to the Help button', async ({
-    page,
-  }) => {
-    const menu = await open(page);
-    const toggle = row(menu);
+  test('it works by keyboard and is at least 44 px', async ({ page }) => {
+    const card = await open(page);
+    const toggle = row(card);
     await toggle.focus();
     await page.keyboard.press('Enter');
     await expect(toggle).toHaveAttribute('aria-checked', 'true');
@@ -185,30 +188,25 @@ test.describe('the Help menu row', () => {
     await expect(toggle).toHaveAttribute('aria-checked', 'false');
     const box = (await toggle.boundingBox())!;
     expect(box.height).toBeGreaterThanOrEqual(43.5);
-    await page.keyboard.press('Escape');
-    await expect(menu).toBeHidden();
-    await expect(
-      header(page).getByRole('button', { name: 'Help and accessibility' }),
-    ).toBeFocused();
   });
 
-  test('on a phone the Account menu holds it and it works there', async ({ page }) => {
-    const menu = await open(page, 390);
-    await row(menu).click();
-    await expect(row(menu)).toHaveAttribute('aria-checked', 'true');
+  test('on a phone the Account card holds it and it works there', async ({ page }) => {
+    const card = await open(page, 390);
+    await row(card).click();
+    await expect(row(card)).toHaveAttribute('aria-checked', 'true');
     expect((await contrast(page)).attribute).toBe('more');
   });
 
   test('choosing it sends nothing to a server and sets no cookie', async ({ page, context }) => {
-    const menu = await open(page);
+    const card = await open(page);
     const cookiesBefore = JSON.stringify(await context.cookies());
     const sent: string[] = [];
     page.on('request', (request) => {
       if (request.method() !== 'GET' || new URL(request.url()).pathname.startsWith('/api'))
         sent.push(`${request.method()} ${request.url()}`);
     });
-    await row(menu).click();
-    await row(menu).click();
+    await row(card).click();
+    await row(card).click();
     expect(sent).toEqual([]);
     expect(JSON.stringify(await context.cookies())).toBe(cookiesBefore);
   });
@@ -223,17 +221,17 @@ test.describe('the Help menu row', () => {
         setItem.call(this, key, value);
       };
     });
-    const menu = await open(page);
-    const note = menu.locator('[aria-live="polite"]');
+    const card = await open(page);
+    const note = card.locator('.ux-comfort-status');
     await expect(note).toBeEmpty();
-    await row(menu).click();
-    await expect(row(menu)).toHaveAttribute('aria-checked', 'true');
+    await row(card).click();
+    await expect(row(card)).toHaveAttribute('aria-checked', 'true');
     expect((await contrast(page)).attribute).toBe('more');
     await expect(note).toHaveText(
       'This browser cannot save your choice. It lasts until the page loads again.',
     );
     // Turning it off removes the saved value, which this browser allows, so the unsaved choice is gone.
-    await row(menu).click();
+    await row(card).click();
     await expect(note).toBeEmpty();
   });
 
@@ -241,8 +239,8 @@ test.describe('the Help menu row', () => {
     page,
   }) => {
     await page.emulateMedia({ contrast: 'more' });
-    const menu = await open(page);
-    const toggle = row(menu);
+    const card = await open(page);
+    const toggle = row(card);
     await expect(toggle).toHaveAttribute('aria-checked', 'true');
     await expect(toggle).toHaveAttribute('aria-disabled', 'true');
     await expect(toggle).toContainText('On');
@@ -269,19 +267,19 @@ test.describe('the Help menu row', () => {
   test('a saved choice stays when the device asks too, and a saved Off never lowers what the device asks for', async ({
     page,
   }) => {
-    const menu = await open(page);
-    await row(menu).click();
+    const card = await open(page);
+    await row(card).click();
     await page.emulateMedia({ contrast: 'more' });
-    await expect(row(menu)).toHaveAttribute('aria-disabled', 'true');
-    await expect(row(menu)).toHaveAttribute('aria-checked', 'true');
-    await row(menu).click({ force: true });
+    await expect(row(card)).toHaveAttribute('aria-disabled', 'true');
+    await expect(row(card)).toHaveAttribute('aria-checked', 'true');
+    await row(card).click({ force: true });
     expect(await contrast(page)).toEqual({ attribute: 'more', saved: 'more' });
     await page.emulateMedia({ contrast: 'no-preference' });
     // The choice was never touched, so it applies again.
-    await expect(row(menu)).toHaveAttribute('aria-checked', 'true');
+    await expect(row(card)).toHaveAttribute('aria-checked', 'true');
     expect(await contrast(page)).toEqual({ attribute: 'more', saved: 'more' });
     // With the device asking and nothing chosen, the colours are the stronger ones (the media block, no attribute).
-    await row(menu).click();
+    await row(card).click();
     await page.emulateMedia({ contrast: 'more' });
     expect((await contrast(page)).attribute).toBeNull();
     const textTwo = () =>
@@ -297,8 +295,8 @@ test.describe('the Help menu row', () => {
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    const menu = await open(page);
-    const toggle = menu.getByRole('menuitemcheckbox', { name: 'Less Movement' });
+    const card = await open(page);
+    const toggle = card.getByRole('switch', { name: 'Less Movement' });
     await expect(toggle).toHaveAttribute('aria-checked', 'true');
     await expect(toggle).toHaveAttribute('aria-disabled', 'true');
     await expect(toggle).toContainText('Your device asks for this');
@@ -345,7 +343,13 @@ test('the helper Me page and Team Today with Stronger Colours: axe, height, the 
         await page.goto('/operator');
         await expect(page.locator('main h1, main h2').first()).toBeVisible();
         await expectWay(page, way);
-        await expectCleanWithMenu(page, `Team Today, ${way}`, size.width, true);
+        await expectCleanWithMenu(
+          page,
+          `Team Today, ${way}`,
+          size.width,
+          true,
+          teamMenuName(size.width),
+        );
       }
     }
   });

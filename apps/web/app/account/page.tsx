@@ -592,9 +592,12 @@ export default async function Page({
             security={
               <section aria-label="Sign-in and security" className="ux-account-panel">
                 <h2>Sign-in and Security</h2>
-                <div className="ux-account-actions">
-                  <AccountSignout />
-                </div>
+                {/* Customer account v18: the Sign Out card above is the one Sign Out of this page, so none is drawn twice. */}
+                {!uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18') && (
+                  <div className="ux-account-actions">
+                    <AccountSignout />
+                  </div>
+                )}
                 <p>
                   <Link prefetch={false} className="text-link ux-action" href="/forgot-password">
                     Reset Your Password
