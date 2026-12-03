@@ -45,6 +45,7 @@ describe('P3 the pages are the shell pages and nothing more', () => {
       'More',
       'Meetings',
       'Results',
+      'Reports',
       'New Request',
       'Manage Workspaces',
       'Account',

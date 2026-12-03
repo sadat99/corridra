@@ -85,7 +85,7 @@ describe('rows give the status and the date a line they can wrap apart on', () =
     expect(rule(work, '.work18-bar')).toContain('flex: 1 1 100%');
     expect(rule(work, '.work18-when')).toContain('flex: 1 1 100%');
     expect(work).toMatch(
-      /@container work18 \(min-width: 48rem\) \{\s*\.work18-row \{\s*display: grid;\s*grid-template-columns: minmax\(0, 1fr\) 9\.5rem 10rem 6rem;/,
+      /@container work18 \(min-width: 48rem\) \{\s*\.work18-row \{\s*display: grid;\s*grid-template-columns: minmax\(0, 1fr\) 9\.5rem 10rem 6rem 1\.5rem;/,
     );
   });
 
@@ -133,7 +133,7 @@ describe("Home's filter wraps like the other filters, below and above 30rem", ()
 
   it('the English-only filters are marked as English in My Work and Companies, as the hub and Meetings are', () => {
     expect(source('app/account/work-list-v18.tsx')).toContain(
-      '<div className="work18-pills" lang="en">\n            <WorkFilterBar',
+      '<div className="work18-pills work18-types" lang="en">\n            <WorkFilterBar',
     );
     expect(source('app/account/companies/company-portfolio.tsx')).toContain(
       '<div className="work18-pills ux-co-pills" lang="en">',

@@ -206,6 +206,11 @@ describe('on: v18 with journey modes off', () => {
     const withLinks = render(createElement(MoreCards, { cards, businessLinks: links }));
     expect(anchors(withLinks).map((l) => [l.href, l.text])).toEqual([
       ['/how-it-works', 'Help and Support See how Corridra works.'],
+      // The Help rows that the header ? menu offered now sit under the cards (slice 2), one link each.
+      ['/how-it-works', 'See How It Works'],
+      ['/trust', 'How We Label Facts'],
+      ['/', 'Corridra Website'],
+      ['/privacy', 'Privacy Notice'],
       ['/account/businesses', 'My Businesses'],
       ['/account/billing', 'Plan and Invoices'],
     ]);

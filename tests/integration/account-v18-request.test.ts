@@ -201,7 +201,7 @@ describe('the "Sending for" card', () => {
     expect(card).not.toMatch(/ActingForMenu|acting-for-panel/);
     const menu = source('components/ux/acting-for-menu.tsx');
     expect(menu).toContain("export const actingForId = 'acting-for';");
-    expect(menu).toContain('<details id={actingForId} className="acting-for"');
+    expect(menu).toMatch(/<details\s+id=\{actingForId\}\s+className="acting-for"/);
   });
 
   it('a pick in Acting for opens the request page of the chosen business, so the card, the header and the form agree', () => {

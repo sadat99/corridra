@@ -249,7 +249,7 @@ describe('v18 My Work, Requests', () => {
     // One radio group named Filter requests, four words in the canvas order; the type chips are another group.
     expect(html).toContain('<legend>Filter requests</legend>');
     expect(
-      [...html.matchAll(/<input type="radio" name="[^"]*" value="(\w+)"/g)]
+      [...html.matchAll(/<input type="radio"[^>]*? value="(\w+)"/g)]
         .map((m) => m[1])
         .slice(0, 4),
     ).toEqual(['all', 'needs', 'active', 'closed']);

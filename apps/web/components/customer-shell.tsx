@@ -287,7 +287,7 @@ function CustomerFrame({
         )}
       </WorkspaceShell>
       {/* Pocket (phone): drawn at once as New Request; its words upgrade when the sidebar's work list read arrives. */}
-      {uxSwitchOn('CORRIDRA_UX_POCKET') && !v18 ? (
+      {!v18 && uxSwitchOn('CORRIDRA_UX_POCKET') ? (
         <PocketButton
           signals={readPocketSignals()}
           whatsappHref={supportWhatsappHref() ?? undefined}
