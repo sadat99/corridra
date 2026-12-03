@@ -29,6 +29,40 @@ export function parseWorkFilter(value: string | string[] | undefined): WorkFilte
   return typeof value === 'string' ? (workFilters.find((f) => f === value) ?? 'all') : 'all';
 }
 
+/**
+ * My Work's status filter on customer account v18 (canvas, 3 Dec 2026): All, Needs You, Active and Closed. The three groups
+ * are apart: a request that is cancelled or finished is Closed whatever else is true of it, then a task that waits for
+ * the person is Needs You, and everything else is Active. Read through `status=` in the address; `work=` stays the type.
+ */
+export const workStatusFilters = ['all', 'needs', 'active', 'closed'] as const;
+export type WorkStatusFilter = (typeof workStatusFilters)[number];
+
+/** Reads `status=` through the closed list. Anything else, including a repeated key, is All. */
+export function parseWorkStatusFilter(value: string | string[] | undefined): WorkStatusFilter {
+  return typeof value === 'string' ? (workStatusFilters.find((f) => f === value) ?? 'all') : 'all';
+}
+
+/** The request statuses that mean the work is over: cancelled or finished. Only a request has one. */
+const closedStatuses: readonly string[] = ['CANCELLED', 'CLOSED'];
+export const isClosedWork = (item: WorkItem): boolean =>
+  item.kind === 'request' && closedStatuses.includes(item.status);
+
+/**
+ * `needs` is the set of work-list keys the person has a task on (the Your Move cards, resolved to the list). It is needed
+ * only for Needs You and Active; the other two filters ignore it.
+ */
+export function filterByWorkStatus(
+  items: WorkItem[],
+  filter: WorkStatusFilter,
+  needs: ReadonlySet<string>,
+): WorkItem[] {
+  if (filter === 'all') return items;
+  if (filter === 'closed') return items.filter(isClosedWork);
+  return items.filter(
+    (item) => !isClosedWork(item) && needs.has(item.key) === (filter === 'needs'),
+  );
+}
+
 export function filterWorkItems(items: WorkItem[], filter: WorkFilter): WorkItem[] {
   return filter === 'all' ? items : items.filter((item) => item.family === familyOf[filter]);
 }

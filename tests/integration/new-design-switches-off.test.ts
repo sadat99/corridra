@@ -109,13 +109,12 @@ describe('customer account v18 switch', () => {
       ['reports', 'Reports', '/account?view=results', 'library', 'wse.nav.results'],
     ]);
   });
-  it('Search finds Meetings and Results either way, and lists no My Work tab when off', () => {
+  it('Search finds Meetings and Reports either way, and lists no My Work tab when off', () => {
     const on = labels(customerSearchPages(everything));
-    expect(on).toEqual(expect.arrayContaining(['My Work', 'Meetings', 'Results']));
+    expect(on).toEqual(expect.arrayContaining(['My Work', 'Meetings', 'Reports']));
     const off = labels(customerSearchPages({ ...everything, v18: false }));
     expect(off).toEqual(expect.arrayContaining(['Requests', 'Meetings', 'Reports']));
     expect(off).not.toContain('My Work');
-    expect(off).not.toContain('Results');
     expect(off).not.toContain('Delegations');
   });
   it('off, the shell has no Acting for, the account has no My Work tabs or More list, and Listen stays', () => {

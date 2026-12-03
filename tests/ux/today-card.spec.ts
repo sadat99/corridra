@@ -103,7 +103,8 @@ test.beforeAll(async () => {
 });
 
 async function open(page: Page, width: number, query = '') {
-  const lede = query.includes('empty') ? 'You are all caught up.' : '4 things need your attention.';
+  // Customer account v18 (canvas, 3 Dec 2026) says "need you" and, with nothing waiting, "Nothing needs you right now."
+  const lede = query.includes('empty') ? 'Nothing needs you right now.' : '4 things need you.';
   await page.route('**' + fixturePath + '*', (route) =>
     route.fulfill({ contentType: 'text/html', body: html }),
   );

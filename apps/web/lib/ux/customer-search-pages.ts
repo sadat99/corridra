@@ -66,6 +66,8 @@ export function customerSearchPages(
       : [
           entry('Meetings', 'My Work', '/account/meetings'),
           entry('Results', 'My Work', '/account?view=results'),
+          // The third My Work tab is named Reports (canvas, 3 Dec 2026); Results stays so a search for either finds it.
+          entry('Reports', 'My Work', '/account?view=results'),
         ]),
     entry('New Request', 'Starts a new Request', newRequestHref(canStart)),
     ...(hasWorkspace ? [entry('Manage Workspaces', 'Account menu', manageWorkspacesHref)] : []),

@@ -1,34 +1,54 @@
-// The Requests tab of My Work in customer account v18 (canvas artboard 2). It reads the same work list as before and
-// adds nothing to it: the journey filter in the journey words with counts, the business Acting for applied to the list
-// already read, saved requests as one "Continue your request" block above the list, and each request as one row (its
-// title, a second line, the slim six-step bar, its status and its date). Every state keeps its own words. With
-// CORRIDRA_UX_ACCOUNT_V18 at "false" the page never reaches this file.
+// The Requests tab of My Work in customer account v18 (canvas artboard 2; the canvas of 3 Dec 2026). It reads the same work
+// list as before and adds nothing to it: a status control (All, Needs You, Active, Closed), the type chips in the journey
+// words with counts, a search over the rows, the business Acting for applied to the list already read, and every request,
+// saved one included, as one row (its title, a second line, the slim six-step bar, its status and its date). A saved request
+// is a Draft row with Continue. Every state keeps its own words. With CORRIDRA_UX_ACCOUNT_V18 at "false" the page never
+// reaches this file.
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { StageBar } from '../../components/mr/stage-bar';
+import { CorridraIcon } from '../../components/corridra-icon';
 import { BusinessNote, ShowAllBusinesses } from '../../components/ux/acting-for-menu';
 import { formatDate } from '../../lib/ux/format';
-import { v18Count, v18WorkFilterLabels, v18WorkFilterOrder } from '../../lib/ux/account-v18-words';
+import { newRequestFor } from '../../lib/ux/customer-navigation';
+import { activeWorkspaces } from '../../lib/workspace-choice';
+import {
+  v18Count,
+  v18ListWords,
+  v18StatusFilterLabels,
+  v18WorkFilterLabels,
+  v18WorkFilterOrder,
+} from '../../lib/ux/account-v18-words';
 import type { WorkItem, WorkList as WorkListData } from '../../lib/work-items/types';
 import {
   contentLang,
+  filterByWorkStatus,
   filterWorkItems,
   incomplete,
   kindWords,
   workDateWords,
   workState,
+  workStatusFilters,
   workStatusWords,
   type WorkFilter,
+  type WorkStatusFilter,
 } from '../../lib/work-items/view';
 import { StatusPill } from './move/status-pill';
+import { StoredRoute } from './move/move-v18';
 import { journeyOfFamily } from './move/journeys';
 import { RowLine } from './my-work-row-v18';
-import { WorkFilterBar } from './work-filter';
+import { WorkFilterBar, WorkStatusBar } from './work-filter';
 import { WorkRowsV18 } from './work-rows-v18';
 import './my-work-v18.css';
 
-const here = (filter: WorkFilter) =>
-  filter === 'all' ? '/account?view=work' : `/account?view=work&work=${filter}`;
+/** The address of this list for a type and a status: `work=` is the type, `status=` the status. */
+const here = (filter: WorkFilter, status: WorkStatusFilter = 'all') => {
+  const query = [
+    ...(filter === 'all' ? [] : [`work=${filter}`]),
+    ...(status === 'all' ? [] : [`status=${status}`]),
+  ].join('&');
+  return query ? `/account?view=work&${query}` : '/account?view=work';
+};
 
 // The three starts reuse the deep links the public plan page already reads.
 const starts = [
@@ -49,24 +69,40 @@ function Starts() {
   );
 }
 
-/** The second line of a request row: its journey, what kind of record it is when not a request, its reference and its business. */
+/** The second line of a request row: its reference, its journey and its route, and what kind of record it is when not a request. */
 function Line({ item, business }: { item: WorkItem; business?: string }) {
-  const parts = [item.kind === 'request' ? null : kindWords[item.kind], item.reference ?? null]
+  const parts = [
+    item.kind === 'request' || item.kind === 'draft' ? null : kindWords[item.kind],
+    item.reference ?? null,
+  ]
     .filter((text): text is string => !!text)
     .map((text) => ({ text, lang: 'en' }));
-  return <RowLine journey={journeyOfFamily(item.family)} parts={parts} business={business} />;
+  return (
+    <RowLine
+      journey={journeyOfFamily(item.family)}
+      parts={parts}
+      business={business}
+      route={item.route ? <StoredRoute route={item.route} /> : undefined}
+    />
+  );
 }
+
+/** What a row can be found by in the search: its title, its reference and its business. */
+const searchText = (item: WorkItem, business?: string) =>
+  [item.title, item.reference, business].filter(Boolean).join(' ');
 
 function Row({ item, business }: { item: WorkItem; business?: string }) {
   const heading = item.title ?? kindWords[item.kind];
   const date = item.at ? formatDate(item.at) : '';
+  const draft = item.kind === 'draft';
   return (
-    <li className="work18-row">
+    <li className="work18-row" data-search={searchText(item, business)}>
       <div className="work18-words">
         <Link prefetch={false} href={item.href} className="work18-title">
           <span lang={contentLang(heading)} dir="auto">
             {heading}
           </span>
+          {draft ? <span className="sr-only">: Continue your request</span> : null}
         </Link>
         <Line item={item} business={business} />
       </div>
@@ -75,61 +111,21 @@ function Row({ item, business }: { item: WorkItem; business?: string }) {
           <StageBar status={item.status} name={heading} trackedWords />
         ) : null}
       </div>
-      <StatusPill words={workStatusWords(item)} />
+      <StatusPill words={draft ? v18ListWords.draft : workStatusWords(item)} />
       <p className="work18-date" lang="en">
-        {date ? (
+        {draft ? (
+          <span className="work18-continue-word" aria-hidden="true">
+            Continue
+          </span>
+        ) : date ? (
           <>
             <span className="sr-only">{workDateWords(item)} </span>
             {date}
           </>
         ) : null}
       </p>
+      <CorridraIcon name="chevron" className="work18-chev" />
     </li>
-  );
-}
-
-/** Saved, unsent requests as one block above the list. Each keeps the address it always opened. */
-function Continue({
-  drafts,
-  names,
-  chosen,
-}: {
-  drafts: WorkItem[];
-  names: Map<string, string>;
-  /** A business is chosen, so its name is not repeated on every card. */
-  chosen: boolean;
-}) {
-  return (
-    <section
-      id="continue-request"
-      tabIndex={-1}
-      className="work18-continue"
-      aria-labelledby="continue-request-title"
-    >
-      <h2 id="continue-request-title" className="work18-h2" lang="en">
-        Continue your request
-      </h2>
-      <ul>
-        {drafts.map((item) => {
-          const heading = item.title ?? kindWords[item.kind];
-          const business = !chosen && names.size > 1 ? names.get(item.workspaceId) : undefined;
-          return (
-            <li key={item.key}>
-              <div>
-                <h3 lang={contentLang(heading)} dir="auto">
-                  {heading}
-                </h3>
-                <Line item={item} business={business} />
-              </div>
-              <Link prefetch={false} className="button button-secondary" href={item.href}>
-                Continue Your Request
-                <span className="sr-only">: {heading}</span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
   );
 }
 
@@ -137,12 +133,18 @@ function Continue({
 export function WorkListV18({
   list: whole,
   filter,
+  status = 'all',
+  needs = new Set<string>(),
   business = null,
   showAll,
   workspacesHref,
 }: {
   list: WorkListData;
   filter: WorkFilter;
+  /** The status chosen in the status control (`status=`). */
+  status?: WorkStatusFilter;
+  /** The work-list keys the person has a task on, read only for Needs You and Active (the other two never ask). */
+  needs?: ReadonlySet<string>;
   /** The business Acting for: its own work only, and the page says so. Null: every business. */
   business?: { id: string; name: string } | null;
   /** Journey modes only: the way back to everything, in place of the Show all link (which the mode would undo). */
@@ -153,13 +155,19 @@ export function WorkListV18({
   const inBusiness = business
     ? { ...whole, items: whole.items.filter((item) => item.workspaceId === business.id) }
     : whole;
-  // A saved request is not a row: it is a way to carry on, shown once above the list.
-  const drafts = inBusiness.items.filter((item) => item.kind === 'draft');
-  const list = { ...inBusiness, items: inBusiness.items.filter((item) => item.kind !== 'draft') };
+  // A saved request is a row like any other: a Draft with Continue (canvas, 3 Dec 2026).
+  const list = inBusiness;
+  const drafts = list.items.filter((item) => item.kind === 'draft');
   const state = workState(list, filter);
   const partial = incomplete(list);
   const names = new Map(whole.workspaces.map((workspace) => [workspace.id, workspace.name]));
-  const retry = here(filter);
+  const retry = here(filter, status);
+  const rows = filterByWorkStatus(filterWorkItems(list.items, filter), status, needs);
+  const statusOptions = workStatusFilters.map((option) => ({
+    value: option,
+    label: v18StatusFilterLabels[option],
+  }));
+  const newRequest = newRequestFor(activeWorkspaces(whole.workspaces));
   const count = (option: WorkFilter) =>
     v18Count(filterWorkItems(list.items, option).length, partial);
   // The other filter is for work no journey claims; it appears only when there is some (or it is the one chosen).
@@ -181,13 +189,10 @@ export function WorkListV18({
       <h2 id="work-list-title" className="sr-only">
         Your work
       </h2>
-      {drafts.length > 0 ? <Continue drafts={drafts} names={names} chosen={!!business} /> : null}
       {state === 'unreadable' && (
-        <div role="status" className="work-note">
-          <p>
-            We could not check everything just now. Something may be waiting for you that this page
-            could not read. Your work is safe.
-          </p>
+        <div role="alert" className="work-note">
+          <p>{v18ListWords.loadError}</p>
+          <p>Something may be waiting for you that this page could not read. Your work is safe.</p>
           <p>
             <Link prefetch={false} className="text-link" href={retry}>
               Try again
@@ -196,9 +201,12 @@ export function WorkListV18({
         </div>
       )}
       {state === 'empty' && drafts.length === 0 && !emptyBusiness && (
-        <div className="work-note">
-          <p>You have no work here yet.</p>
-          <Starts />
+        <div className="work18-empty-card" lang="en">
+          <strong>{v18ListWords.noRequestsTitle}</strong>
+          <p>{v18ListWords.noRequestsLine}</p>
+          <Link prefetch={false} className="button move18-btn" href={newRequest}>
+            New Request
+          </Link>
         </div>
       )}
       {emptyBusiness && business && (
@@ -211,8 +219,11 @@ export function WorkListV18({
       )}
       {(state === 'list' || state === 'filtered-empty') && (
         <>
-          <div className="work18-pills" lang="en">
-            <WorkFilterBar filter={filter} options={options} />
+          <div className="work18-pills work18-status" lang="en">
+            <WorkStatusBar status={status} options={statusOptions} />
+          </div>
+          <div className="work18-pills work18-types" lang="en">
+            <WorkFilterBar filter={filter} options={options} label="Type" />
           </div>
           <noscript>
             <form method="get" action="/account" className="work-filter">
@@ -238,18 +249,13 @@ export function WorkListV18({
               </button>
             </form>
           </noscript>
-          {state === 'filtered-empty' ? (
-            <p className="work-note">
-              No {v18WorkFilterLabels[filter]} work.{' '}
-              {showAll ?? (
-                <Link prefetch={false} className="text-link" href={here('all')}>
-                  Show all
-                </Link>
-              )}
+          {state === 'filtered-empty' || rows.length === 0 ? (
+            <p className="work-note" lang="en">
+              {v18ListWords.filterEmpty} {showAll ?? null}
             </p>
           ) : (
             <WorkRowsV18>
-              {filterWorkItems(list.items, filter).map((item) => (
+              {rows.map((item) => (
                 <Row
                   key={item.key}
                   item={item}

@@ -54,7 +54,7 @@ import { ContrastRow, LessMovementRow, TextSizeRow } from '../../components/ux/c
 import { customerAccountLifecycleEnabled } from '@corridra/auth/customer-account-lifecycle';
 import { customerNotificationsEnabled } from '@corridra/auth/customer-notifications';
 import { InvitationProvider, OpenInvitationButton } from './invitation-dialog';
-import { parseWorkFilter } from '../../lib/work-items/view';
+import { parseWorkFilter, parseWorkStatusFilter } from '../../lib/work-items/view';
 import {
   homeHelper,
   moreHelper,
@@ -113,6 +113,7 @@ export default async function Page({
   searchParams: Promise<{
     view?: string | string[];
     work?: string | string[];
+    status?: string | string[];
     business?: string | string[];
   }>;
 }) {
@@ -357,6 +358,7 @@ export default async function Page({
                       v18={{
                         business: workBusiness,
                         workspacesHref: '/account/businesses#customer-workspaces',
+                        status: parseWorkStatusFilter(query.status),
                       }}
                     />
                   </JourneyScoped>

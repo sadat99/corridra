@@ -13,11 +13,14 @@ export function RowLine({
   journey,
   parts = [],
   business,
+  route,
 }: {
   journey: Journey | null;
   /** Plain pieces such as a reference or a request title, in reading order. */
   parts?: readonly { text: string; lang?: string }[];
   business?: string;
+  /** A request's route as words with flags ("Bangladesh to China"), drawn after the reference. */
+  route?: ReactNode;
 }) {
   return (
     <p className="work18-line">
@@ -27,6 +30,7 @@ export function RowLine({
           {part.text}
         </span>
       ))}
+      {route ? <span>{route}</span> : null}
       {business ? (
         <span dir="auto" lang={contentLang(business)}>
           <span className="sr-only">Business: </span>

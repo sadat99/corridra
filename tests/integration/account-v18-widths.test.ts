@@ -32,7 +32,7 @@ const bar = source('components/ux/customer-bar.css');
 describe('pill buttons wrap and centre their label instead of running past the card at a large text size', () => {
   for (const [name, css, selector] of [
     ['Home action', move, '.move18-btn'],
-    ['Continue your request', work, '.work18-continue .button'],
+    ['New Request (My Work, no request yet)', work, '.work18-empty-card .button'],
     ['My Businesses action', biz, '.biz18-btn'],
     ['Withdraw Request', room, '.room18-withdraw .button-secondary'],
   ] as const)

@@ -7,9 +7,10 @@ import { buildMoveModel, type MoveInput } from '../../apps/web/lib/move-cards';
 import { inProgressOf, workItemOfTask } from '../../apps/web/app/account/move/journeys';
 import type { WorkItem } from '../../apps/web/lib/work-items/types';
 
-// Customer account v18 Home (canvas artboard 1; owner, 29 Nov 2026: "Home without the Today card and lanes"): two
-// columns, Needs your attention and In progress, the business Acting for applied to lists already read, the journey
-// words Buying, Selling and Delegations. With the v18 switch at "false" Home is exactly what it was.
+// Customer account v18 Home (canvas artboard 1; owner, 29 Nov 2026: "Home without the Today card and lanes"; the canvas of
+// 3 Dec 2026): Needs you, In progress with type chips (cap of three and See All), Next meeting and Recent updates, the
+// business Acting for applied to lists already read, the journey words Buying, Selling and Delegations. With the v18
+// switch at "false" Home is exactly what it was.
 const web = createRequire(resolve('apps/web/package.json'));
 const createElement = web('react').createElement as (
   type: unknown,
@@ -105,11 +106,11 @@ const taskJourneys = Object.fromEntries(
 // out first. Class names, attributes, the arrow glyphs and `>0<` stay plain markup checks: no id can spell them.
 const seen = { html: true };
 const seenAnyCase = { html: true, ignoreCase: true };
-const v18Words = ['Buying', 'Delegations', 'Needs your attention', 'In progress'];
+const v18Words = ['Buying', 'Delegations', 'In progress', 'Next meeting', 'Recent updates'];
 
 describe('the forbidden-word checks of this file', () => {
   it('catches a leaked word (mutant) and ignores a generated id', () => {
-    const leak = '<h2>Needs your attention</h2><p>Not Needed here</p>';
+    const leak = '<h2>In progress</h2><p>Not Needed here</p>';
     expect(findForbidden(leak, v18Words, seen)).not.toEqual([]);
     expect(findForbidden(leak, ['not needed'], seenAnyCase)).not.toEqual([]);
     const id =
@@ -174,8 +175,9 @@ describe('v18 Home, switch on', () => {
       home: homeOf(null),
     });
     expect(html).toContain('data-account="v18"');
-    expect(html).toContain('Needs your attention');
+    expect(html).toContain('>Needs you<');
     expect(html).toContain('In progress');
+    expectNoForbidden(html, ['Needs your attention'], seen);
     expect(html).not.toMatch(/move-today|move-lanes/);
     expectNoForbidden(html, ['Waiting on others', 'Your most recent request'], seen);
     // One filled action, the other outlined; Title Case.
@@ -207,7 +209,7 @@ describe('v18 Home, switch on', () => {
       taskJourneys,
       home: homeOf({ id: acme.id, name: acme.name }),
     });
-    expect(html).toContain('One thing needs your attention');
+    expect(html).toContain('One thing needs you');
     expect(html).toContain('/account/drafts/' + acme.id);
     expect(html).not.toContain('/account/drafts/' + dhaka.id);
     expect(html).toContain('Source suppliers in China');
@@ -236,7 +238,7 @@ describe('v18 Home, switch on', () => {
       startHref: '/plan',
       home: { ...homeOf(other), taskWork: {} },
     });
-    expect(unplaced).toContain('2 more things need your attention under All Businesses.');
+    expect(unplaced).toContain('2 more things need you under All Businesses.');
     expect(unplaced).not.toMatch(/>0</);
   });
 
@@ -244,9 +246,13 @@ describe('v18 Home, switch on', () => {
     const { MoveView } = await load('app/account/move/move-view');
     const none = { business: null, taskWork: {}, progress: [], businessNames: {} };
     const calm = render(MoveView, { model: buildMoveModel(empty), startHref: '/plan', home: none });
-    expect(calm).toContain('You are all caught up.');
-    expect(calm).toContain('Start a Request');
-    expect(calm).toContain('Nothing else is in progress right now.');
+    // The canvas words: nothing needs you, and a person with no request is told how to start one.
+    expect(calm).toContain('Nothing needs you right now.');
+    expect(calm).toContain('We will tell you here when something does.');
+    expect(calm).toContain('No requests yet');
+    expect(calm).toContain('Start one and it will show up here.');
+    expect(calm).toContain('New Request');
+    expectNoForbidden(calm, ['all caught up'], seen);
     const unread = render(MoveView, {
       model: buildMoveModel(empty),
       startHref: '/plan',
@@ -255,11 +261,14 @@ describe('v18 Home, switch on', () => {
     });
     expectNoForbidden(unread, ['all caught up'], seen);
     expect(unread).toContain('We cannot say yet what else is in progress.');
-    expect(unread).toContain('We could not check everything just now.');
+    // The error is an alert with the canvas words; nothing says there is no work.
+    expect(unread).toContain('role="alert"');
+    expect(unread).toContain('We could not load your work. Try again.');
+    expectNoForbidden(unread, ['No requests yet'], seen);
     expect(unread).not.toMatch(/>0</);
   });
 
-  it('opens five rows and puts the rest behind Show More', async () => {
+  it('opens three rows, with See All to My Work and the type chips over the list only', async () => {
     const { MoveView } = await load('app/account/move/move-view');
     const many = Array.from({ length: 7 }, (_, i) =>
       item({ key: `request:m${i}`, workspaceId: acme.id, at: `2026-11-2${i}T09:00:00Z` }),
@@ -269,8 +278,92 @@ describe('v18 Home, switch on', () => {
       startHref: '/plan',
       home: homeOf(null, many),
     });
-    expect(html).toContain('Show 2 More');
-    expect(html.match(/class="move18-row"/g)).toHaveLength(7);
+    expect(html.match(/class="move18-row"/g)).toHaveLength(3);
+    expect(html).toContain('href="/account?view=work"');
+    expect(html).toContain('See All');
+    expectNoForbidden(html, ['Show 2 More', 'Show 4 More'], seen);
+    // Four chips in the canvas order; the pressed one is All. The journey filter row of Home is gone.
+    const chips =
+      html.match(/<button type="button" class="move18-chip"[^>]*>[^<]*<\/button>/g) ?? [];
+    expect(chips.map((chip) => chip.replace(/<[^>]*>/g, ''))).toEqual([
+      'All',
+      'Buying',
+      'Selling',
+      'Delegations',
+    ]);
+    expect(chips[0]).toContain('aria-pressed="true"');
+    expect(html).not.toContain('move-seg');
+  });
+
+  it('draws Next meeting only with a confirmed meeting, and Recent updates as one row per event', async () => {
+    const { MoveView } = await load('app/account/move/move-view');
+    const base = homeOf(null);
+    const without = render(MoveView, {
+      model: buildMoveModel(empty),
+      startHref: '/plan',
+      home: base,
+    });
+    expectNoForbidden(without, ['Next meeting'], seen);
+    // No event, no row: one honest line, never a made-up update.
+    expect(without).toContain('Recent updates');
+    expect(without).toContain('Replies and reports from the Corridra team appear here.');
+    const html = render(MoveView, {
+      model: buildMoveModel(empty),
+      startHref: '/plan',
+      home: {
+        ...base,
+        nextMeeting: {
+          name: 'Northgate Retail',
+          when: '8 Dec 2026, 10:00 (Dhaka)',
+          place: 'Video call',
+          status: 'Scheduled',
+          href: '/account/rooms/r2?view=meetings',
+        },
+        updates: [
+          {
+            key: 'reply:r2',
+            title: 'The Corridra team replied',
+            line: 'Sell in the UAE · 2 Dec 2026',
+            href: '/account/requests/r2',
+          },
+        ],
+      },
+    });
+    expect(html).toContain('Next meeting');
+    expect(html).toContain('Northgate Retail');
+    expect(html).toContain('Video call');
+    expect(html).toContain('The Corridra team replied');
+    expect(html).toContain('href="/account/requests/r2"');
+    expectNoForbidden(html, ['Replies and reports from the Corridra team appear here.'], seen);
+  });
+
+  it('keeps the reading order the same at every width: Needs you, In progress, Next meeting, Recent updates', async () => {
+    const { MoveView } = await load('app/account/move/move-view');
+    const html = render(MoveView, {
+      model: busy,
+      startHref: '/plan',
+      taskJourneys,
+      home: {
+        ...homeOf(null),
+        nextMeeting: {
+          name: 'Northgate',
+          when: 'Tue',
+          place: 'Video call',
+          status: 'Scheduled',
+          href: '/x',
+        },
+      },
+    });
+    const at = (word: string) => html.indexOf(`>${word}<`);
+    expect(at('Needs you')).toBeGreaterThan(-1);
+    expect(at('Needs you')).toBeLessThan(at('In progress'));
+    expect(at('In progress')).toBeLessThan(at('Next meeting'));
+    expect(at('Next meeting')).toBeLessThan(at('Recent updates'));
+    const css = source('app/account/move/move-v18.css');
+    expect(css).toContain('grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr)');
+    expect(css).toContain('border: 2px solid var(--brand)');
+    expect(css).toContain('var(--radius-card-v18)');
+    expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgb\(|box-shadow: 0 0/);
   });
 
   it('greets with the business only when one is chosen', async () => {
@@ -279,6 +372,13 @@ describe('v18 Home, switch on', () => {
       ' · acting for <b class="move-greeting-business" dir="auto">Atelier Rahman</b>',
     );
     expectNoForbidden(render(Greeting, { name: 'Amina Rahman' }), ['acting for'], seen);
+    // Canvas: the first name after the part of the day, and "Welcome back" when there is no name.
+    expect(render(Greeting, { name: 'Amina Rahman', accountV18: true })).toMatch(
+      /^(Hello|Good (morning|afternoon|evening)), Amina$/,
+    );
+    expect(render(Greeting, { name: null, accountV18: true })).toBe('Welcome back');
+    expect(render(Greeting, { name: 'amina@example.com', accountV18: true })).toBe('Welcome back');
+    expect(render(Greeting, { name: null })).toBe('Hello');
   });
 });
 

@@ -206,18 +206,18 @@ describe('v18 My Work, words and tabs', () => {
 });
 
 describe('v18 My Work, Requests', () => {
-  it('draws pill filters with counts, canvas rows and no draft word', async () => {
+  it('draws pill filters with counts and canvas rows, the saved request included as a Draft row', async () => {
     const { WorkListV18 } = await load('app/account/work-list-v18');
     const html = render(WorkListV18, props());
-    // Counts are the rows each filter shows; the saved request is not a row.
-    expect(html).toMatch(/All<span class="ux-segment-count"> 3<\/span>/);
-    expect(html).toMatch(/Buying<span class="ux-segment-count"> 1<\/span>/);
+    // Counts are the rows each type filter shows; the saved request is a row (canvas, 3 Dec 2026).
+    expect(html).toMatch(/All<span class="ux-segment-count"> 4<\/span>/);
+    expect(html).toMatch(/Buying<span class="ux-segment-count"> 2<\/span>/);
     expect(html).toMatch(/Selling<span class="ux-segment-count"> 1<\/span>/);
     expect(html).toMatch(/Delegations<span class="ux-segment-count"> 1<\/span>/);
     expect(html).not.toMatch(/Organise<\/span>|>Source</);
     expectNoForbidden(html, ['Sourcing', 'Organising'], seen);
     expect(html).not.toMatch(/>Other</);
-    expect(html.match(/class="work18-row"/g)).toHaveLength(3);
+    expect(html.match(/class="work18-row"/g)).toHaveLength(4);
     // The row: title link, journey tag, reference, business, bar, status, date.
     expect(html).toContain('class="work18-title"');
     expect(html).toContain('RQ-000108');
@@ -225,23 +225,74 @@ describe('v18 My Work, Requests', () => {
     expect(html).toContain('Not tracked yet');
     expectNoForbidden(html, ['not needed'], seenAnyCase);
     expect(html).toContain('27 Nov 2026');
-    expectNoForbidden(html, [/\bdraft\b/], seenAnyCase);
     // A programme says what it is; a request does not repeat "Request".
     expect(html).toMatch(/Programme<\/span>/);
   });
 
-  it('shows saved requests once, as one block above the list, with their own address', async () => {
+  it('shows a saved request as a Draft row with Continue, at its own address, once', async () => {
     const { WorkListV18 } = await load('app/account/work-list-v18');
     const html = render(WorkListV18, props());
-    expect(html).toContain('id="continue-request"');
-    expect(html).toContain('Continue your request');
     expect(html).toContain(`href="/account/drafts/${acme}"`);
-    expect(html).toContain('Continue Your Request');
     expect(html).toContain('Cutting machine');
-    expect(html.indexOf('continue-request')).toBeLessThan(html.indexOf('work18-rows'));
+    expect(html).toContain('>Draft</span>');
+    expect(html).toContain('Continue</span>');
+    expect(html).toContain('<span class="sr-only">: Continue your request</span>');
+    // The separate block above the list is gone: one list, one row for the saved request.
+    expectNoForbidden(html, ['continue-request', 'Continue Your Request'], seen);
     expect(html.match(/Cutting machine/g)).toHaveLength(2);
-    const none = render(WorkListV18, props({ list: list(items.slice(0, 3)) }));
-    expect(none).not.toContain('continue-request');
+    expect(html.match(/href="\/account\/drafts\//g)).toHaveLength(1);
+  });
+
+  it('has the status control, the type chips and the search over the rows', async () => {
+    const { WorkListV18 } = await load('app/account/work-list-v18');
+    const html = render(WorkListV18, props());
+    // One radio group named Filter requests, four words in the canvas order; the type chips are another group.
+    expect(html).toContain('<legend>Filter requests</legend>');
+    expect(
+      [...html.matchAll(/<input type="radio" name="[^"]*" value="(\w+)"/g)]
+        .map((m) => m[1])
+        .slice(0, 4),
+    ).toEqual(['all', 'needs', 'active', 'closed']);
+    for (const word of ['All', 'Needs You', 'Active', 'Closed'])
+      expect(html).toContain(`<span>${word}</span>`);
+    expect(html).toContain('<legend>Type</legend>');
+    // The search is drawn by the rows (a client list) with its own name and a polite count.
+    expect(html).toContain('aria-label="Search your requests"');
+    expect(html).toContain('role="status"');
+    expect(html).toContain('4 requests shown');
+    expect(html).toContain('data-search="Source suppliers in China RQ-000108 Atelier Rahman"');
+  });
+
+  it('keeps the three statuses apart: Closed first, then Needs You, then Active', async () => {
+    const { filterByWorkStatus, parseWorkStatusFilter } = await load('lib/work-items/view');
+    const cancelled = item({ key: 'request:c1', workspaceId: acme, status: 'CANCELLED' });
+    const finished = item({ key: 'request:c2', workspaceId: acme, status: 'CLOSED' });
+    const all = [...items, cancelled, finished];
+    const needs = new Set(['draft:d1', 'request:c1']);
+    const keys = (filter: string) =>
+      filterByWorkStatus(all, filter, needs).map((one: WorkItem) => one.key);
+    expect(keys('all')).toHaveLength(6);
+    expect(keys('closed')).toEqual(['request:c1', 'request:c2']);
+    // A cancelled request is Closed even when a task still points at it.
+    expect(keys('needs')).toEqual(['draft:d1']);
+    expect(keys('active')).toEqual(['request:r1', 'request:r2', 'programme:p1']);
+    expect(parseWorkStatusFilter('closed')).toBe('closed');
+    expect(parseWorkStatusFilter(['closed', 'needs'])).toBe('all');
+    expect(parseWorkStatusFilter('mine')).toBe('all');
+    expect(parseWorkStatusFilter(undefined)).toBe('all');
+  });
+
+  it('filters by status in the page and says "Nothing here. Try another filter." when none is left', async () => {
+    const { WorkListV18 } = await load('app/account/work-list-v18');
+    const html = render(WorkListV18, props({ status: 'closed' }));
+    expect(html).toContain('Nothing here. Try another filter.');
+    expect(html).not.toContain('class="work18-row"');
+    const needs = render(WorkListV18, props({ status: 'needs', needs: new Set(['draft:d1']) }));
+    expect(needs.match(/class="work18-row"/g)).toHaveLength(1);
+    expect(needs).toContain('Cutting machine');
+    const page = source('app/account/work-list.tsx');
+    // Needs You and Active ask for the Your Move cards; All and Closed ask for nothing more.
+    expect(page).toContain("v18.status === 'needs' || v18.status === 'active'");
   });
 
   it('applies the chosen business to the rows and the counts, and says so with the way back', async () => {
@@ -249,7 +300,7 @@ describe('v18 My Work, Requests', () => {
     const html = render(WorkListV18, props({ business: { id: acme, name: 'Atelier Rahman' } }));
     expect(html).toContain('Source suppliers in China');
     expectNoForbidden(html, ['Sell in the UAE'], seen);
-    expect(html).toMatch(/All<span class="ux-segment-count"> 2<\/span>/);
+    expect(html).toMatch(/All<span class="ux-segment-count"> 3<\/span>/);
     expect(html).toContain('Showing <b dir="auto">Atelier Rahman</b>.');
     expect(html).toContain('Show All Businesses');
     // With a business chosen the business name is not repeated on every row.
@@ -265,15 +316,19 @@ describe('v18 My Work, Requests', () => {
     expect(html).toContain('Nothing here for');
     expect(html).toContain('Karim Trading');
     expect(html).toContain('Show All Businesses');
-    expectNoForbidden(html, ['You have no work here yet.'], seen);
+    expectNoForbidden(html, ['No requests yet'], seen);
   });
 
   it('keeps the honest empty, unreadable and partial states, with "N+" on a list that may be longer', async () => {
     const { WorkListV18 } = await load('app/account/work-list-v18');
-    expect(render(WorkListV18, props({ list: list([]) }))).toContain('You have no work here yet.');
+    const none = render(WorkListV18, props({ list: list([]) }));
+    expect(none).toContain('No requests yet');
+    expect(none).toContain('Start one and it will show up here.');
+    expect(none).toContain('New Request');
     const unread = render(WorkListV18, props({ list: list([], { unreadable: ['requests'] }) }));
-    expect(unread).toContain('We could not check everything just now.');
-    expectNoForbidden(unread, ['You have no work here yet.'], seen);
+    expect(unread).toContain('role="alert"');
+    expect(unread).toContain('We could not load your work. Try again.');
+    expectNoForbidden(unread, ['No requests yet'], seen);
     const partial = render(
       WorkListV18,
       props({ list: list(items.slice(0, 3), { skippedWorkspaces: 2 }) }),
@@ -712,7 +767,7 @@ describe('v18 My Work, Results', () => {
     const { DeliveredReportsV18 } = await load('app/account/delivered-reports-v18');
     const args = { contexts, names, business: null, showEmpty: true };
     expect(render(DeliveredReportsV18, { ...args, read: { state: 'ok', reports: [] } })).toContain(
-      'No reports have been delivered to you yet.',
+      'Reports appear here when the Corridra team delivers them. You do not need to save anything.',
     );
     expect(render(DeliveredReportsV18, { ...args, read: { state: 'failed' } })).toContain(
       'Your reports could not be loaded just now.',

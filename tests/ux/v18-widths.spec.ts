@@ -125,7 +125,7 @@ test.describe('pill buttons and status capsules at 200 percent text at 320px', (
   for (const [scene, selector, card] of [
     ['home', '.move18-btn', '.move18-need'],
     ['home', '.move18-pill', '.move18-row'],
-    ['work', '.work18-continue .button', '.work18-continue li'],
+    ['work', '.work18-continue-word', '.work18-row'],
     ['work', '.move18-pill', '.work18-row'],
     ['businesses', '.biz18-btn', '.biz18-card'],
     ['businesses', '.move18-pill', '.biz18-row'],

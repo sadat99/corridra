@@ -27,6 +27,25 @@ export const v18WorkFilterLabels = {
 } as const;
 export const v18WorkFilterOrder = ['all', 'source', 'sell', 'organise', 'other'] as const;
 
+/** My Work's status filter on v18 (canvas, 3 Dec 2026), in the order drawn. The keys are `workStatusFilters`. */
+export const v18StatusFilterLabels = {
+  all: 'All',
+  needs: 'Needs You',
+  active: 'Active',
+  closed: 'Closed',
+} as const;
+
+/** The words of the empty, error and filter states of Home's In progress and My Work's Requests (canvas, 3 Dec 2026). */
+export const v18ListWords = {
+  filterEmpty: 'Nothing here. Try another filter.',
+  noRequestsTitle: 'No requests yet',
+  noRequestsLine: 'Start one and it will show up here.',
+  loadError: 'We could not load your work. Try again.',
+  searchLabel: 'Search your requests',
+  /** A draft is a row of the list: this word is its status, and Continue is what the row does. */
+  draft: 'Draft',
+} as const;
+
 /**
  * A segment's count on v18 (My Work): the number as is when the page holds the whole list, "N+" when the list may be
  * longer than what was read. A list nobody read has no count at all, so callers pass undefined instead of a number.
