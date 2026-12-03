@@ -330,7 +330,6 @@ test('the calm type scale is one token-only block keyed on html[data-type-scale]
     '--text-lead': 'clamp(1rem, 0.9rem + 0.35vw, 1.125rem)',
     '--guided-body': '1rem',
     '--text-compare-h': 'clamp(1.375rem, 1.2rem + 0.4vw, 1.5rem)',
-    '--text-display': 'clamp(1.75rem, 1rem + 2.4vw, 3rem)',
   };
   const declared = {};
   for (const [, , body] of blocks) {
@@ -343,13 +342,8 @@ test('the calm type scale is one token-only block keyed on html[data-type-scale]
   for (const [name, value] of Object.entries(wanted)) {
     assert.equal(declared[name], value, `${name} in the calm scale`);
   }
-  // The phone override of the display size is the last --text-display declaration, inside max-width 700px.
-  assert.ok(
-    /@media \(max-width: 700px\)\s*\{\s*html\[data-type-scale=(['"])v1\1\]\s*\{\s*--text-display:\s*clamp\(1\.75rem, 7\.6vw, 2rem\);/.test(
-      css,
-    ),
-    'the phone display size override',
-  );
+  // --text-display is not in the calm block: the approved public Home derives its sizes from it.
+  assert.ok(!('--text-display' in declared), 'the display size is left to the Home');
   // The off state is the :root values, which the test below pins; the block sits after them.
   assert.ok(
     css.indexOf("html[data-type-scale='v1']") > css.indexOf('--guided-body: 1.125rem'),
