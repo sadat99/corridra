@@ -27,7 +27,7 @@ vi.mock('next/link', () => ({
     className?: string;
   }) => createElement('a', { href, className }, children as never),
 }));
-vi.mock('next/navigation', () => ({
+vi.doMock(web.resolve('next/navigation'), () => ({
   useRouter: () => ({ push: () => {}, replace: () => {}, refresh: () => {} }),
   useSearchParams: () => new URLSearchParams(),
   usePathname: () => '/',

@@ -5,6 +5,7 @@ import { migrateCustomerRequestMessages } from '../../packages/db/src/customer-r
 import { migrateCustomerRequestWithdrawal } from '../../packages/db/src/customer-request-withdrawal-migrate';
 import { pinCustomerAuthority } from '../../packages/auth/src/customer-authority-pin';
 import { configureCustomerRealUse } from '../../packages/auth/src/customer-real-use-configuration';
+import { configureSyntheticIntake } from '../../packages/missions/src/bootstrap';
 import { configureRequestMessages } from '../../packages/auth/src/customer-request-message-configuration';
 
 // ADR-098 installer: refused before the real-use modules and writes nothing, inert until installed, installed once with its
@@ -111,6 +112,8 @@ describe('request message installer', () => {
       issuer: 'https://ep-installer.neonauth.c-5.eu-central-1.aws.neon.tech/corridra/auth',
       executorId: f.serviceId,
     });
+    // Real use needs the pinned service identity and an existing intake owner, as in the install order fixture.
+    await configureSyntheticIntake(f.owner, f.tenantA, f.users.owner.id);
     await configureCustomerRealUse(f.owner, {
       enabled: true,
       reason: 'Owner approved real work for the request message installer tests',

@@ -334,13 +334,17 @@ describe('calm type scale switch', () => {
   it('unset the page carries data-type-scale, "false" leaves it off and the :root sizes are the off state', () => {
     const layout = read('apps/web/app/layout.tsx');
     expect(layout).toContain(
-      "data-type-scale={uxSwitchOn('CORRIDRA_UX_TYPE_SCALE_V1') ? 'v1' : undefined}",
+      "const typeScale = uxSwitchOn('CORRIDRA_UX_TYPE_SCALE_V1') ? 'v1' : undefined;",
     );
+    expect(layout).toContain('data-type-scale={typeScale}');
     const css = read('apps/web/app/globals.css');
     // Every calm value sits behind the attribute; the :root values are still today's.
     expect(css).toContain("html[data-type-scale='v1'] {");
     expect(css).toContain('--text-2xl: 1.5rem;');
     expect(css).toContain('--text-display: clamp(1.75rem, 0.9rem + 3.2vw, 3.5rem);');
     expect(css).toContain('--guided-body: 1.125rem;');
+    // The calm block leaves --text-display alone: the approved Home headline sizes derive from it.
+    const calm = css.slice(css.indexOf("html[data-type-scale='v1'] {"));
+    expect(calm.slice(0, calm.indexOf('}'))).not.toContain('--text-display');
   });
 });

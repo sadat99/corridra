@@ -23,7 +23,8 @@ test.beforeAll(async () => {
     format: 'esm',
     platform: 'browser',
     jsx: 'automatic',
-    define: { 'process.env.NODE_ENV': '"production"' },
+    // next/link, now reached through the company list, reads other process.env names when it loads.
+    define: { 'process.env.NODE_ENV': '"production"', 'process.env': '{}' },
     metafile: true,
   });
   expect(

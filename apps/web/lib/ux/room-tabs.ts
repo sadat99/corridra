@@ -1,6 +1,16 @@
 // The four views of the request Room on v18 (canvas, 3 Dec 2026): Overview, Results, Messages and Details, each one a link
 // with `?tab=`. The earlier seven views and the saved request page fold into them: this is the one place that says where an
 // old name goes. Pure, so every rule is tested without a browser.
+/**
+ * Catalogue keys of the earlier seven-view room that customer account v18 no longer reads. They stay in the catalogues,
+ * English only, until the language freeze procedure retires them; listing them here keeps them referenced.
+ */
+export const retiredLensKeys = [
+  'room.lens.files',
+  'room.lens.messages',
+  'room.lens.details',
+] as const;
+
 export const roomTabIds = ['overview', 'results', 'messages', 'details'] as const;
 export type RoomTabId = (typeof roomTabIds)[number];
 

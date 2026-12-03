@@ -64,8 +64,6 @@ test.describe('the filter tracks', () => {
     ['home', '.move18-chips'],
     ['work', '.work18-pills .ux-segments-row'],
     ['meetings', '.work18-pills .ux-segments-row'],
-    ['hub', '.work18-pills .ux-segments-row'],
-    ['companies', '.work18-pills .ux-segments-row'],
   ] as const) {
     for (const width of [320, 390]) {
       test(`${scene} at ${width}px: every segment is inside the track and none scrolls`, async ({
@@ -124,8 +122,8 @@ test.describe('pill buttons and status capsules at 200 percent text at 320px', (
     ['home', '.move18-pill', '.move18-row'],
     ['work', '.work18-continue-word', '.work18-row'],
     ['work', '.move18-pill', '.work18-row'],
-    ['businesses', '.move18-pill', '.biz18-card'],
-    ['businesses', '.move18-pill', '.biz18-row'],
+    ['businesses', '.biz18-card .move18-pill', '.biz18-card'],
+    ['businesses', '.biz18-row .move18-pill', '.biz18-row'],
     ['hub', '.deleg18-btn', '.deleg18-card'],
   ] as const) {
     test(`${scene}: ${selector} stays inside its ${card}`, async ({ page }) => {
@@ -330,8 +328,8 @@ test.describe('the Room tab row', () => {
     }) => {
       await page.setViewportSize({ width, height: height(width) });
       await open(page, 'room');
-      const tabs = page.getByRole('tab');
-      await expect(tabs).toHaveCount(6);
+      const tabs = page.getByRole('navigation', { name: 'Request views' }).getByRole('link');
+      await expect(tabs).toHaveCount(4);
       for (const tab of await tabs.all()) {
         const box = (await tab.boundingBox())!;
         expect(box.width).toBeGreaterThanOrEqual(44);

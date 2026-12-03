@@ -311,7 +311,11 @@ describe('M-10 no new export, and a book carries no price, quote, markup or cont
       // ADR-087 U5 member book download, reviewed in PR 561
       'app/api/customer-member-access/route.ts',
       'app/api/customer-programme-exports/route.ts',
+      // ADR-098 a customer downloads a file attached to their own request: attachment, nosniff, sandbox, hash checked on read
+      'app/api/customer-request-message-files/[fileId]/route.ts',
       'app/api/delivery/route.ts',
+      // ADR-098 the team downloads a file a customer attached: same headers, owner, admin or operator after a fresh check
+      'app/api/mission-message-files/[fileId]/route.ts',
       // ADR-093 2c route pack export, staff only under missions.read, reviewed in PR 678
       'app/api/team-control/[action]/route.ts',
       'app/api/workspace/[action]/route.ts',

@@ -89,7 +89,9 @@
   display: grid;
   gap: var(--space-3);
 }
-.biz18-h2 {
+/* The raised twin (0,3,1) beats the customer card heading rule in globals.css, which would draw the label as a title. */
+.biz18-h2,
+.ux-customer :is(section, article, aside):not(.guide-band) .biz18-h2 {
   margin: 0;
   color: var(--text-2);
   font-family: var(--font-ui);
@@ -124,9 +126,6 @@
   font-size: var(--text-base);
   font-weight: 600;
 }
-.biz18-soon-pill {
-  flex: none;
-}
 
 /* The not yet available rows: the words and the small "Coming soon" capsule share a line and wrap on a narrow screen. The
    capsule keeps its own width; as a grid item of the row it would stretch to the full width. */
@@ -139,7 +138,8 @@
 .biz18-soon .ux-row-cell {
   flex: 1 1 14rem;
 }
-.biz18-soon .ux-badge {
+.biz18-soon .ux-badge,
+.biz18-soon-pill {
   flex: 0 0 auto;
   border-radius: 999px;
 }

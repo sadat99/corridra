@@ -339,7 +339,7 @@ describe('the company profiles wording follows the company links switch', () => 
     state.linksOn = true;
     const html = renderToStaticMarkup(await page.default());
     expect(anchors(html)).toEqual([]);
-    expect(html).toContain('that is under My Businesses.');
+    expect(html).toContain('They appear once a report has been reviewed.');
   });
   it('the My Work link to the profiles names links only through the switch', () => {
     const source = readFileSync(resolve('apps/web/app/account/page.tsx'), 'utf8');

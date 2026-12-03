@@ -21,9 +21,6 @@
   color: var(--ink);
   text-decoration: none;
 }
-.co18-link:hover .co18-name {
-  text-decoration: underline;
-}
 .co18-link:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
@@ -38,6 +35,9 @@
   font-size: var(--text-base);
   font-weight: 600;
   overflow-wrap: anywhere;
+}
+.co18-link:hover .co18-name {
+  text-decoration: underline;
 }
 .co18-from {
   color: var(--text-2);

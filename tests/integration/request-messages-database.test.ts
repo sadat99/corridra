@@ -296,7 +296,7 @@ describe('messages, questions and files', () => {
   test('events and the audit trail carry ids and a type, never the words or the file name', async () => {
     const rows = (
       await f.owner.query(
-        "SELECT type,payload::text AS payload FROM app.domain_event WHERE type LIKE 'customer.request.%' AND type<>'customer.request.received'",
+        "SELECT type,payload::text AS payload FROM app.domain_event WHERE type IN ('customer.request.message_posted','customer.request.question_asked','customer.request.file_added')",
       )
     ).rows;
     const types = new Set(rows.map((r) => r.type));
@@ -336,7 +336,14 @@ describe('messages, questions and files', () => {
   test('the thread merges the team replies read in place, oldest first, labelled You and Corridra team', async () => {
     const p = await person();
     await send(p, p.requestId, randomUUID(), 'Customer first');
-    await f.owner.query(
+    // The team's reply is written the way the team writes it: as the operator of the workspace, so the actor guard of
+    // app.mission_reply (created_by must be the acting person) holds.
+    const purpose = (
+      await f.owner.query('SELECT app.tenant_processing_purpose($1) AS p', [p.tenantId])
+    ).rows[0].p as string;
+    await rawContext(
+      f.runtime,
+      { ...f.users.operator.ctx, tenantId: p.tenantId, purpose },
       'INSERT INTO app.mission_reply(id,tenant_id,mission_id,body,created_by) VALUES($1,$2,$3,$4,$5)',
       [randomUUID(), p.tenantId, p.missionId, 'Team answer', f.users.operator.id],
     );

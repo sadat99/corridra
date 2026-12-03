@@ -320,7 +320,13 @@ describe('the dialog', () => {
     expect(html).not.toMatch(/<button[^>]*\sdisabled[\s=>]/);
     expect(html).toContain('Pick one to continue');
     expect(html).toContain('Your answers appear here as you go.');
-    expect(html).toContain('Closing keeps a draft in My Work');
+    // The one help line says why Continue is greyed while nothing is picked, and is the canvas hint ("Closing keeps a draft
+    // in My Work") from then on; the canvas hint is never dropped, only taken over by the reason.
+    expect(html).toContain('data-kind="reason"');
+    expect(readFileSync(resolve('apps/web/app/plan/wizard-v18.tsx'), 'utf8')).toContain(
+      '{reason || wizardWords.draftHelp}',
+    );
+    expect(wizardWords.draftHelp).toBe('Closing keeps a draft in My Work');
     // Announcements are off on the first render, so opening the dialog does not read the summary out.
     expect(html).toContain('aria-live="off"');
     expect(html).toContain('Acting for');

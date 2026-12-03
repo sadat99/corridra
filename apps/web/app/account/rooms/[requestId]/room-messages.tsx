@@ -15,7 +15,7 @@ const fileEndpoint = '/api/customer-request-message-files';
 const words = v18RoomWords.messages;
 
 type Scope = { subject: string; issuer: string };
-const identity = (scope: Scope) => ({
+const customerHeaders = (scope: Scope) => ({
   'x-corridra-customer-subject': scope.subject,
   'x-corridra-customer-issuer': scope.issuer,
 });
@@ -51,7 +51,7 @@ export function useMessageState(scope: Scope): MessageState {
         const response = await fetch(messageEndpoint, {
           cache: 'no-store',
           signal: pending.signal,
-          headers: identity({ subject, issuer }),
+          headers: customerHeaders({ subject, issuer }),
         });
         const value = response.ok
           ? ((await response.json()) as { open?: unknown; reasonShared?: unknown })
@@ -150,7 +150,7 @@ export function RoomMessages({
           {
             cache: 'no-store',
             signal: pending.signal,
-            headers: identity({ subject, issuer }),
+            headers: customerHeaders({ subject, issuer }),
           },
         );
         const value = response.ok ? ((await response.json()) as { items?: unknown }) : null;
@@ -288,7 +288,7 @@ function Composer({
       credentials: 'same-origin',
       cache: 'no-store',
       headers: {
-        ...identity(scope),
+        ...customerHeaders(scope),
         'Content-Type': 'application/octet-stream',
         'x-command-id': item.commandId,
         'x-file-name': encodeURIComponent(item.file.name),
@@ -320,7 +320,7 @@ function Composer({
         method: 'POST',
         credentials: 'same-origin',
         cache: 'no-store',
-        headers: { ...identity(scope), 'Content-Type': 'application/json' },
+        headers: { ...customerHeaders(scope), 'Content-Type': 'application/json' },
         body: JSON.stringify({
           kind: 'message',
           requestId,
@@ -461,7 +461,7 @@ function QuestionCard({
         method: 'POST',
         credentials: 'same-origin',
         cache: 'no-store',
-        headers: { ...identity(scope), 'Content-Type': 'application/json' },
+        headers: { ...customerHeaders(scope), 'Content-Type': 'application/json' },
         body: JSON.stringify({
           kind: 'question',
           requestId,

@@ -74,7 +74,16 @@ describe('the request page views', () => {
     expect(view).not.toMatch(/skipped|not needed/i);
     expect(view).not.toContain("'\u2014'");
     expect(view).not.toMatch(/[\u2013\u2014]/);
-    expect(view).toContain("original?.objective?.trim() || 'Not provided'");
+    // A missing answer reads Not provided, in the v18 Details view.
+    const details = readFileSync(
+      resolve('apps/web/app/account/rooms/[requestId]/room-v18.tsx'),
+      'utf8',
+    );
+    expect(details).toContain('goal || words.notProvided');
+    expect(readFileSync(resolve('apps/web/lib/ux/account-v18-words.ts'), 'utf8')).toContain(
+      "notProvided: 'Not provided'",
+    );
+    expect(details).not.toMatch(/[\u2013\u2014]/);
   });
 });
 
