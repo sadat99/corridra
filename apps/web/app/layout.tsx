@@ -112,7 +112,12 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   const whatsappHref = supportWhatsappHref();
   return (
     // The boot script may set lang and dir before React loads; the provider keeps them after.
-    <html lang="en" className={fontVariables} suppressHydrationWarning>
+    <html
+      lang="en"
+      className={fontVariables}
+      data-type-scale={uxSwitchOn('CORRIDRA_UX_TYPE_SCALE_V1') ? 'v1' : undefined}
+      suppressHydrationWarning
+    >
       <head>
         {/* Blocking on purpose: it sets lang and dir, and the saved text size and Less Movement, before the first paint (CQ-10). Same origin, no inline HTML. */}
         {/* eslint-disable-next-line @next/next/no-sync-scripts */}

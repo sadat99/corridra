@@ -63,6 +63,7 @@ const names = [
   'CORRIDRA_UX_WORK_SIGNIN_V12',
   'CORRIDRA_UX_PLAN_V10',
   'CORRIDRA_UX_START_V13',
+  'CORRIDRA_UX_TYPE_SCALE_V1',
 ];
 beforeEach(() => {
   for (const key of names) delete process.env[key];
@@ -312,5 +313,20 @@ describe('request page withdrawal', () => {
     expect(source).toContain('minReason = 10');
     expect(source).toContain('maxReason = 500');
     expect(read('apps/web/app/account/rooms/[requestId]/room-view.tsx')).toContain('<RoomWithdraw');
+  });
+});
+
+describe('calm type scale switch', () => {
+  it('unset the page carries data-type-scale, "false" leaves it off and the :root sizes are the off state', () => {
+    const layout = read('apps/web/app/layout.tsx');
+    expect(layout).toContain(
+      "data-type-scale={uxSwitchOn('CORRIDRA_UX_TYPE_SCALE_V1') ? 'v1' : undefined}",
+    );
+    const css = read('apps/web/app/globals.css');
+    // Every calm value sits behind the attribute; the :root values are still today's.
+    expect(css).toContain("html[data-type-scale='v1'] {");
+    expect(css).toContain('--text-2xl: 1.5rem;');
+    expect(css).toContain('--text-display: clamp(1.75rem, 0.9rem + 3.2vw, 3.5rem);');
+    expect(css).toContain('--guided-body: 1.125rem;');
   });
 });
