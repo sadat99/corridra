@@ -33,6 +33,11 @@ import { InboxService } from '../../packages/communications/src/inbox';
 import { CustomerInboxService } from '../../apps/web/lib/customer-inbox';
 import { DeliveryExperienceService } from '../../packages/delivery/src/experience';
 
+/** A date relative to today, inside the window the command accepts (from yesterday to 730 days ahead), so no fixture goes stale. */
+function dayAhead(days: number): string {
+  return new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+}
+
 // Invented provider-session fixtures exercise the real restricted SQL logins and the real staff session rows.
 const issuer = 'https://ep-service-fixture.neonauth.c-5.eu-central-1.aws.neon.tech/corridra/auth';
 const options = { enabled: true, synthetic: true, production: false, issuer };
@@ -91,8 +96,8 @@ const create = async (over: Record<string, unknown> = {}, person = 'alice') =>
         : over.contextRef,
     serviceKey: 'interpreter-day',
     need,
-    preferredFrom: '2026-12-01',
-    preferredTo: '2026-12-03',
+    preferredFrom: dayAhead(31),
+    preferredTo: dayAhead(33),
     region: 'Dhaka',
     ...over,
   });
@@ -634,9 +639,9 @@ test('free text must be synthetic and the service, region and dates must be real
   await expect(hostile({ need: 'No prefix here at all' })).rejects.toThrow();
   await expect(hostile({ serviceKey: 'unknown-service' })).rejects.toThrow(/not offered/i);
   await expect(hostile({ region: 'Chattogram' })).rejects.toThrow(/not offered in this region/i);
-  await expect(hostile({ preferredFrom: null, preferredTo: '2026-12-03' })).rejects.toThrow();
+  await expect(hostile({ preferredFrom: null, preferredTo: dayAhead(33) })).rejects.toThrow();
   await expect(
-    hostile({ preferredFrom: '2026-12-05', preferredTo: '2026-12-03' }),
+    hostile({ preferredFrom: dayAhead(35), preferredTo: dayAhead(33) }),
   ).rejects.toThrow();
   await expect(hostile({ preferredFrom: '2020-01-01' })).rejects.toThrow();
   // The same checks hold if SQL is called directly with a hostile payload.
@@ -783,7 +788,7 @@ test('the need can be changed only while unquoted, with a version check, and eac
       {
         expectedNeedVersion: 1,
         need: need + ', now three meetings',
-        preferredFrom: '2026-12-02',
+        preferredFrom: dayAhead(32),
         preferredTo: null,
         region: 'Guangzhou',
         ...over,
@@ -798,14 +803,14 @@ test('the need can be changed only while unquoted, with a version check, and eac
     edit({
       expectedNeedVersion: 2,
       need: need + ', now three meetings',
-      preferredFrom: '2026-12-02',
+      preferredFrom: dayAhead(32),
     }),
   ).rejects.toThrow(/nothing has changed/i);
   const detail = await view(r.id);
   expect(detail.need).toMatchObject({
     version: 2,
     region: 'Guangzhou',
-    preferredFrom: '2026-12-02',
+    preferredFrom: dayAhead(32),
     preferredTo: null,
   });
   expect(

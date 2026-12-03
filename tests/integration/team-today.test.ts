@@ -27,6 +27,11 @@ import {
   type TodayMission,
 } from '../../apps/web/lib/ux/team-today';
 
+/** A date relative to today, inside the window the command accepts (from yesterday to 730 days ahead), so no fixture goes stale. */
+function dayAhead(days: number): string {
+  return new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+}
+
 // Team Today redesign (owner, 6 Nov 2026): "Needs you now" merges the new-request and past-due reads, and the
 // one-line summary says only what the loaded totals prove.
 const observedAt = '2026-11-06T12:00:00Z';
@@ -205,8 +210,8 @@ describe('W3 service requests waiting for a quote', () => {
         ).id as string,
         serviceKey: 'interpreter-day',
         need: 'Synthetic need: an interpreter for two supplier meetings in one city',
-        preferredFrom: '2026-12-01',
-        preferredTo: '2026-12-03',
+        preferredFrom: dayAhead(31),
+        preferredTo: dayAhead(33),
         region: 'Dhaka',
       })
     ).id as string;
