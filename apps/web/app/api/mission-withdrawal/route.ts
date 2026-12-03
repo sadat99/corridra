@@ -7,7 +7,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 // The Corridra team's read-only line "Withdrawn by the customer": whether the request behind a mission is withdrawn
-// right now, and the date. Never the customer's reason. Same session and tenant rules as the rest of the team API;
+// right now, and the date. The customer's reason only with ?detail=1 and only when it is shared (ADR-098). Same session and tenant rules as the rest of the team API;
 // the database decides who may read it. There is no write method.
 export async function GET(request: Request) {
   const correlationId = randomUUID();
@@ -22,6 +22,10 @@ export async function GET(request: Request) {
     const tenantId = z.uuid().parse(url.searchParams.get('tenant'));
     const missionId = z.uuid().parse(url.searchParams.get('mission'));
     const ctx = { token: identity.token, tenantId, purpose: 'synthetic_validation', correlationId };
+    // ?detail=1 also asks for the customer's reason. It is returned only when the database says it is shared (ADR-098);
+    // otherwise reason is null and the screen keeps today's wording.
+    if (url.searchParams.get('detail') === '1')
+      return Response.json(await s.withdrawalSignal.readDetail(ctx, missionId), { headers });
     return Response.json(await s.withdrawalSignal.read(ctx, missionId), { headers });
   } catch (error) {
     const refusal = staffRefusal(error);
