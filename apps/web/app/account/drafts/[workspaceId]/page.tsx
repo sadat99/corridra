@@ -9,6 +9,8 @@ import { CustomerShell } from '../../../../components/customer-shell';
 import { neonAuth } from '../../../../lib/neon-auth';
 import { foundations } from '../../../../lib/foundations';
 import { GuidedRequest } from '../guided-request';
+import { NewRequestWizard } from '../../../plan/wizard-v18';
+import { uxSwitchOn } from '../../../../lib/ux-switches';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 export const metadata = {
@@ -49,6 +51,7 @@ export default async function Page({ params }: { params: Promise<{ workspaceId: 
   const services = foundations();
   if (!services) return unavailable();
   let name: string;
+  let realMode = false;
   try {
     await services.ready;
     // Request admission and active membership are checked from fresh server proofs, not browser props.
@@ -61,9 +64,29 @@ export default async function Page({ params }: { params: Promise<{ workspaceId: 
     const selected = workspaces.find((workspace) => workspace.id === id.data);
     if (!selected) return unavailable('Access to this workspace could not be confirmed.');
     name = selected.name;
+    realMode = selected.synthetic === false;
   } catch {
     return unavailable('Access could not be confirmed. Reload your account before continuing.');
   }
+  const { user } = session.data;
+  // Customer account v18: Continue on a draft row of My Work reopens the six-step dialog on the newest open draft of a real
+  // business. A sample business, or the switch at "false", keeps the guided form as before.
+  if (uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18') && realMode)
+    return (
+      <CustomerShell tab="work" eyebrow="REQUESTS" title="Continue your request">
+        <NewRequestWizard
+          scope={{ issuer, subject: user.id, workspaceId: id.data }}
+          person={{
+            name: typeof user.name === 'string' ? user.name.trim() : '',
+            email: typeof user.email === 'string' ? user.email : '',
+          }}
+          business={name}
+          draftsEnabled
+          resume
+          presetGoal={null}
+        />
+      </CustomerShell>
+    );
   return (
     <CustomerShell tab="work" eyebrow="REQUESTS" title="New request">
       <p>Workspace: {name}</p>

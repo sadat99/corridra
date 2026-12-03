@@ -5,10 +5,13 @@ import { WorkspaceShell } from '../../../../components/workspace-shell';
 import { CustomerShell } from '../../../../components/customer-shell';
 import { customerRequestsEnabled } from '@corridra/auth/customer-requests';
 import { customerWorkspacesEnabled } from '@corridra/auth/customer-workspaces';
+import { customerMissionDraftsEnabled } from '@corridra/auth/customer-mission-drafts';
 import { readNeonAuthConfig } from '@corridra/config';
 import { neonAuth } from '../../../../lib/neon-auth';
 import { foundations } from '../../../../lib/foundations';
 import { PrivateRequestIntake } from '../private-request-intake';
+import { NewRequestWizard } from '../../../plan/wizard-v18';
+import { goalFrom } from '../../../../lib/ux/new-request-goal';
 import { markedBusinessName } from '../../../../lib/business-name-mark';
 import { uxSwitchOn } from '../../../../lib/ux-switches';
 import { SendingFor } from './sending-for';
@@ -47,7 +50,13 @@ function unavailable(
     </WorkspaceShell>
   );
 }
-export default async function Page({ params }: { params: Promise<{ workspaceId: string }> }) {
+export default async function Page({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ workspaceId: string }>;
+  searchParams?: Promise<{ goal?: string | string[] }>;
+}) {
   // A closed gate must not read provider state, optional schema or private data.
   if (!customerRequestsEnabled() || !customerWorkspacesEnabled()) return unavailable();
   const id = z.uuid().safeParse((await params).workspaceId);
@@ -68,6 +77,7 @@ export default async function Page({ params }: { params: Promise<{ workspaceId: 
   const person =
     (typeof data.user.name === 'string' ? data.user.name.trim() : '') || data.user.email || '';
   let realMode = false;
+  const v18 = uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18');
   try {
     await services.ready;
     // Independent request admission and selected workspace membership are both
@@ -96,15 +106,32 @@ export default async function Page({ params }: { params: Promise<{ workspaceId: 
   }
   return (
     <CustomerShell tab="work" eyebrow="REQUESTS" title="What do you want to achieve?">
-      {uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18') && <SendingFor person={person} business={name} />}
-      <PrivateRequestIntake
-        issuer={issuer}
-        subject={data.user.id}
-        workspaceId={id.data}
-        realMode={realMode}
-        workspaceName={name}
-        windowDesign={uxSwitchOn('CORRIDRA_UX_PLAN_V10')}
-      />
+      {v18 && <SendingFor person={person} business={name} />}
+      {/* Customer account v18: a real business opens the six-step dialog (name, email and business come from the account
+          and Acting for). A sample business keeps the five-step form, which asks for the test address a sample request
+          needs; with the switch at "false" every business keeps it. */}
+      {v18 && realMode ? (
+        <NewRequestWizard
+          scope={{ issuer, subject: data.user.id, workspaceId: id.data }}
+          person={{
+            name: typeof data.user.name === 'string' ? data.user.name.trim() : '',
+            email: typeof data.user.email === 'string' ? data.user.email : '',
+          }}
+          business={name}
+          draftsEnabled={customerMissionDraftsEnabled()}
+          resume={false}
+          presetGoal={goalFrom((await searchParams)?.goal)}
+        />
+      ) : (
+        <PrivateRequestIntake
+          issuer={issuer}
+          subject={data.user.id}
+          workspaceId={id.data}
+          realMode={realMode}
+          workspaceName={name}
+          windowDesign={uxSwitchOn('CORRIDRA_UX_PLAN_V10')}
+        />
+      )}
     </CustomerShell>
   );
 }
