@@ -35,6 +35,7 @@
 .move18-head {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: var(--space-4);
   min-height: 44px;
@@ -228,6 +229,8 @@
   content: '';
   position: absolute;
   inset: 0;
+  /* Over the border box: the row's 1px border is outside the padding box that inset 0 alone covers. */
+  margin: -1px;
 }
 .move18-row:has(.move18-row-title:focus-visible) {
   outline: 3px solid var(--focus);
@@ -320,6 +323,9 @@
 }
 .move18-chip {
   min-height: 44px;
+  /* A long word at a large text size breaks inside the chip instead of running past the screen. */
+  max-width: 100%;
+  overflow-wrap: anywhere;
   padding-inline: var(--space-4);
   border: 1px solid var(--border-strong);
   border-radius: 999px;

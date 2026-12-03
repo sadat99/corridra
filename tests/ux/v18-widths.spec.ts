@@ -60,7 +60,8 @@ for (const scene of scenes) {
 
 test.describe('the filter tracks', () => {
   for (const [scene, selector] of [
-    ['home', '.move-seg'],
+    // Home's type filter is the canvas chips (3 Dec 2026), a wrapping group of buttons; the track it replaced was .move-seg.
+    ['home', '.move18-chips'],
     ['work', '.work18-pills .ux-segments-row'],
     ['meetings', '.work18-pills .ux-segments-row'],
     ['hub', '.work18-pills .ux-segments-row'],
@@ -76,9 +77,9 @@ test.describe('the filter tracks', () => {
         await expect(track).toBeVisible();
         const result = await track.evaluate((el) => {
           const box = el.getBoundingClientRect();
-          const segments = [...el.querySelectorAll('a, label.ux-segment')].map((s) =>
-            s.getBoundingClientRect(),
-          );
+          const segments = [
+            ...el.querySelectorAll('a, label.ux-segment, button.move18-chip'),
+          ].map((s) => s.getBoundingClientRect());
           return {
             scrolls: el.scrollWidth > el.clientWidth + 1,
             outside: segments.filter((s) => s.left < box.left - 1 || s.right > box.right + 1)

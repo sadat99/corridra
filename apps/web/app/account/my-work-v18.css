@@ -29,6 +29,10 @@
   background: var(--surface-2);
   overflow: visible;
 }
+.work18-pills .ux-segment {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
 .work18-pills .ux-segment,
 .ux-subtabs-segmented.work18-pills .ux-subtabs-tab {
   border-radius: 999px;
@@ -299,15 +303,17 @@
   color: var(--text-2);
 }
 
-/* The status control and the type chips: two capsule tracks, the status one never wraps (four short words fit a 320 px
-   screen), the type chips may wrap onto a second line. */
+/* The status control and the type chips: two capsule tracks, the status one is a single line at 320 px (four short words
+   fit), the type chips may wrap onto a second line. */
 .work18-status .ux-segments-row {
-  flex-wrap: nowrap;
+  /* One line at 320 px (the padding below is what makes four words fit); a large text size wraps it, never past the screen. */
+  flex-wrap: wrap;
 }
 .work18-status .ux-segment {
   flex: 1 1 auto;
   justify-content: center;
-  padding-inline: var(--space-2);
+  min-width: 44px;
+  padding-inline: var(--space-1);
   white-space: nowrap;
 }
 .work18-status .ux-segments {
