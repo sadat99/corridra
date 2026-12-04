@@ -9,6 +9,10 @@ import { CounterpartyService } from '../../packages/counterparties/src/index';
 import { EvidenceService } from '../../packages/evidence/src/index';
 import { CommunicationService } from '../../packages/communications/src/index';
 export const future = (days = 1) => new Date(Date.now() + days * 86400000).toISOString();
+// A calendar day (YYYY-MM-DD, UTC) some days from today. The database checks preferred dates against current_date,
+// so a literal date goes stale; compute once per file so a test that spans midnight still compares equal.
+export const futureDay = (days = 7) =>
+  new Date(Date.now() + days * 86400000).toISOString().slice(0, 10);
 export const command = (action: string, data: Record<string, unknown>) => ({
   action,
   commandId: randomUUID(),
