@@ -1,6 +1,6 @@
 import { beforeAll, afterAll, expect, test, vi } from 'vitest';
 import { randomBytes, randomUUID } from 'node:crypto';
-import { accessFixture, future } from './access-fixture';
+import { accessFixture, future, futureDay } from './access-fixture';
 import { rawContext } from './support';
 import { sessionHash, type DatabaseClient } from '../../packages/db/src/index';
 import { migrateCustomerMemberRoles } from '../../packages/db/src/customer-member-role-migrate';
@@ -33,14 +33,14 @@ import { InboxService } from '../../packages/communications/src/inbox';
 import { CustomerInboxService } from '../../apps/web/lib/customer-inbox';
 import { DeliveryExperienceService } from '../../packages/delivery/src/experience';
 
-/** A date relative to today, inside the window the command accepts (from yesterday to 730 days ahead), so no fixture goes stale. */
-function dayAhead(days: number): string {
-  return new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
-}
-
 // Invented provider-session fixtures exercise the real restricted SQL logins and the real staff session rows.
 const issuer = 'https://ep-service-fixture.neonauth.c-5.eu-central-1.aws.neon.tech/corridra/auth';
 const options = { enabled: true, synthetic: true, production: false, issuer };
+// Preferred dates are checked by the database against today, so they are computed, never written as literals.
+const FROM_DAY = futureDay(7);
+const EDIT_DAY = futureDay(8);
+const TO_DAY = futureDay(9);
+const LATE_FROM_DAY = futureDay(11);
 const people = ['alice', 'bob', 'carol', 'dave', 'erin', 'frank'];
 let f: Awaited<ReturnType<typeof accessFixture>>;
 let workspaceId: string,
@@ -96,8 +96,8 @@ const create = async (over: Record<string, unknown> = {}, person = 'alice') =>
         : over.contextRef,
     serviceKey: 'interpreter-day',
     need,
-    preferredFrom: dayAhead(31),
-    preferredTo: dayAhead(33),
+    preferredFrom: FROM_DAY,
+    preferredTo: TO_DAY,
     region: 'Dhaka',
     ...over,
   });
@@ -639,10 +639,8 @@ test('free text must be synthetic and the service, region and dates must be real
   await expect(hostile({ need: 'No prefix here at all' })).rejects.toThrow();
   await expect(hostile({ serviceKey: 'unknown-service' })).rejects.toThrow(/not offered/i);
   await expect(hostile({ region: 'Chattogram' })).rejects.toThrow(/not offered in this region/i);
-  await expect(hostile({ preferredFrom: null, preferredTo: dayAhead(33) })).rejects.toThrow();
-  await expect(
-    hostile({ preferredFrom: dayAhead(35), preferredTo: dayAhead(33) }),
-  ).rejects.toThrow();
+  await expect(hostile({ preferredFrom: null, preferredTo: TO_DAY })).rejects.toThrow();
+  await expect(hostile({ preferredFrom: LATE_FROM_DAY, preferredTo: TO_DAY })).rejects.toThrow();
   await expect(hostile({ preferredFrom: '2020-01-01' })).rejects.toThrow();
   // The same checks hold if SQL is called directly with a hostile payload.
   const direct = (input: Record<string, unknown>) =>
@@ -788,7 +786,7 @@ test('the need can be changed only while unquoted, with a version check, and eac
       {
         expectedNeedVersion: 1,
         need: need + ', now three meetings',
-        preferredFrom: dayAhead(32),
+        preferredFrom: EDIT_DAY,
         preferredTo: null,
         region: 'Guangzhou',
         ...over,
@@ -803,14 +801,14 @@ test('the need can be changed only while unquoted, with a version check, and eac
     edit({
       expectedNeedVersion: 2,
       need: need + ', now three meetings',
-      preferredFrom: dayAhead(32),
+      preferredFrom: EDIT_DAY,
     }),
   ).rejects.toThrow(/nothing has changed/i);
   const detail = await view(r.id);
   expect(detail.need).toMatchObject({
     version: 2,
     region: 'Guangzhou',
-    preferredFrom: dayAhead(32),
+    preferredFrom: EDIT_DAY,
     preferredTo: null,
   });
   expect(
