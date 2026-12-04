@@ -254,7 +254,10 @@ function CustomerFrame({
         />
       }
       top={<CustomerRailTop />}
-      foot={<CustomerRailFoot href={supportWhatsappHref()} allTools={plainNames} />}
+      // v18: nothing under the five destinations; Help and All Tools are in More (canvas, owner 4 Dec 2026).
+      foot={
+        v18 ? undefined : <CustomerRailFoot href={supportWhatsappHref()} allTools={plainNames} />
+      }
     >
       <CustomerBarNote
         billing={customerBillingEnabled()}

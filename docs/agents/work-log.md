@@ -6321,3 +6321,12 @@ Checks at f236a8f0, all exit 0:
 - Not done: sentence case and type-scale values (owner-locked), tests pinned date wrapping, Companies empty line and My Requests link kept.
 
 **Next action.** Record the pushed SHA with the CI and deployment results; re-check the live site.
+
+## 2026-12-04, Claude Code, customer redesign: sidebar is the five items (direct push, rule #741)
+
+- Request: owner, first hand: the canvas side navigation has five items, so the live one must not have more.
+- Result of the earlier push 9323037: `checks` and Vercel succeeded; `ux (1)` failed in "Browser runtime (retry)" (apt: fonts packages have no installation candidate, KI-39), so no test ran; other jobs were still running when this entry was written.
+- What changed: the v18 sidebar no longer draws the Business group or the Help and All Tools foot (customer-rail.tsx, customer-shell.tsx); More already holds those rows.
+- Verified: prettier, typecheck, eslint, design, v4.1 and vocabulary guards (42), 25 nav and account-v18 integration files (472 tests).
+
+**Next action.** Record this commit's SHA with its CI and deployment results; re-run failed jobs only for an apt install failure.

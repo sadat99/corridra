@@ -280,7 +280,6 @@ export function CustomerSideNav({
         label={label}
         items={items}
         current={customerV18Here(pathname) ?? current}
-        business={business}
         journeyMode={journeyMode}
         journeyCounts={journeyCounts}
       />
@@ -321,7 +320,7 @@ export function CustomerSideNav({
 }
 
 /**
- * Customer account v18 (canvas artboard 1): the five destinations, then the Business group. Your Journeys and Groups
+ * Customer account v18 (canvas artboard 1): the five destinations and nothing under them (My Businesses, Plan and Invoices and Help are cards in More; owner, 4 Dec 2026). Your Journeys and Groups
  * are not drawn (owner, 29 Nov 2026: "update the current site as per the redesign proposal 100% correctly"); their
  * pages stay one tap away (Home and My Work filter by journey, Delegations opens Organise and Participate). With journey
  * modes on, the Journey switcher stays first, as before.
@@ -331,7 +330,6 @@ function V18SideNav({
   label,
   items,
   current,
-  business,
   journeyMode,
   journeyCounts,
 }: {
@@ -339,7 +337,6 @@ function V18SideNav({
   label: string;
   items: readonly CustomerSideItem[];
   current: string;
-  business: readonly CustomerSideItem[];
   journeyMode?: JourneyMode;
   journeyCounts?: Promise<JourneyCounts | null>;
 }) {
@@ -359,7 +356,6 @@ function V18SideNav({
           </li>
         ))}
       </ul>
-      <SideGroup id={`${id}-business`} label="Business" items={business} here={current} />
     </nav>
   );
 }

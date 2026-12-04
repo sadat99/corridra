@@ -40,6 +40,8 @@ Owner, 3 December 2026, first hand: the text looks zoomed in everywhere; "whatev
 
 Owner, 4 December 2026, first hand: "the needs you card should show top three and rest should be inside see all". On the customer account v18 Home, Needs you lists the first three items; a "See All N" button on the heading row opens the rest and "Show Top 3" folds them back. The sidebar and phone badge count the same items the heading counts (unread replies are counted on this device). The old Your Journeys cards are not drawn on the v18 Home: In progress holds every request.
 
+Owner, 4 December 2026, first hand: the canvas sidebar has five items, so the live one must not have more. On the v18 account the sidebar lists the five destinations and nothing under them: no Business group and no Help or All Tools foot. My Businesses, Plan and Invoices, Help and All Tools are cards in More.
+
 ## Customer account v18: the canvas wins on the shell (owner decision, 3 December 2026)
 
 Owner, 3 December 2026, first hand: "whatever you've shown me, it has to be exactly that". The approved canvas (`CR_Prototype`, `home_laptop.png`, the handoff) wins over an older locked row on layout, shape and look, on the customer account v18 surfaces only (everything behind `CORRIDRA_UX_ACCOUNT_V18`, live by default, off only at exactly `"false"`, and then every rule below falls back to the earlier row). Kept repo rules, to be told to the owner: action labels stay Title Case ("New Request", "See All"); no glow or halo (a 2 px brand border marks the Needs you card); fonts stay Newsreader and Geist; type sizes snap to the scale tokens, never a raw px. Rows amended by this section:
