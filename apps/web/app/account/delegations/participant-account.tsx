@@ -621,8 +621,7 @@ function ScopedAccount(
       ) : null}
       {view.status === 'ready' &&
         view.data &&
-        (v18 ? // The header and the sidebar already carry Start a Request (canvas, owner 4 Dec 2026): no second card here.
-        null : (
+        (v18 ? null : ( // The header and the sidebar already carry Start a Request (canvas, owner 4 Dec 2026): no second card here.
           <>
             {listBody}
             {!view.pending && (

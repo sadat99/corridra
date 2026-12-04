@@ -6349,3 +6349,11 @@ Checks at f236a8f0, all exit 0:
 - Not done: the Taking part room is not yet rebuilt into the canvas's single next-step band and checklist (it keeps the Fold and its sections); that restructure touches place, fee and objective components.
 
 **Next action.** Record the SHA with CI and deployment results; re-measure text sizes on the live site.
+
+## 2026-12-04, Claude Code, revert: Journey dropdown back in the v18 sidebar (CI failure on 0a5774e)
+
+- CI on 0a5774e: `checks` failed on formatting (participant-account.tsx, mine) and `ux (2)` failed on `tests/ux/journey-pages.spec.ts` (it expects the Journey switcher in the real sidebar, which a710696 removed at the owner's request). Vercel succeeded.
+- Action: customer-rail.tsx restored to e54bcd6 (dropdown back), formatting fixed. Everything else from a710696 and 0a5774e stays.
+- Decision for the owner: removing the dropdown means deleting or rewriting the journey-mode end-to-end specs (journey modes are an owner-locked feature); not done without the owner saying so.
+
+**Next action.** Record this commit's SHA with CI and deployment results.
