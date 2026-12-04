@@ -146,10 +146,10 @@ test('the customer menus stay inside the screen on every side at normal and the 
   }
 });
 
-test('the team menus stay inside the screen on every side at normal and the largest text', async ({
+test('the team menus stay inside the screen on every side at normal and the largest text, and the Notifications and Help icons follow the text size', async ({
   page,
 }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(480_000);
   await signInOwner(page, '/operator');
   await page.goto('/operator');
   for (const step of steps) {
@@ -166,6 +166,7 @@ test('the team menus stay inside the screen on every side at normal and the larg
       }
     }
   }
+  await checkTeamIcons(page);
 });
 
 // W6-A: the Notifications (once the Inbox) and Help icons used to have no size of their own: they were what was left of the 44 px button
@@ -174,11 +175,9 @@ test('the team menus stay inside the screen on every side at normal and the larg
 // percent (a root size of 40 px, injected as a style, which is not the browser's own setting).
 // Customer account v18 (owner, 3 Dec 2026) took the bell and the Help button out of the customer header, so the check runs
 // on the team header, which keeps both (its bell is named Notifications).
-test('the Notifications and Help icons follow the text size and the buttons keep 44 px targets', async ({
-  page,
-}) => {
-  test.setTimeout(240_000);
-  await signInOwner(page, '/operator');
+// It runs inside the team menus test above, on the same sign-in: a second owner sign-in here would put a third one inside
+// the 60 second limit of 5 sign-in and two-factor requests and fail the next spec (KI-01).
+async function checkTeamIcons(page: Page) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/operator');
   const header = page.locator('header.ux-app-header');
@@ -237,7 +236,7 @@ test('the Notifications and Help icons follow the text size and the buttons keep
   await setStep(page, 'normal');
   for (const name of ['Notifications', 'Help'] as const)
     expect((await measure(name)).icon, `${name} after returning to Normal`).toBeCloseTo(28, 0);
-});
+}
 
 // W6-A: the Language card is folded into the "Make it easier to read" card, so the Me page is one card shorter. No
 // control is lost (language shows only when more than one language is offered, as the chip always did), the page

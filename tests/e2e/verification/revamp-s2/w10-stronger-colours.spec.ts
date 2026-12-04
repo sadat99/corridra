@@ -199,6 +199,9 @@ test.describe('the Stronger Colours and Less Movement rows on More', () => {
 
   test('choosing it sends nothing to a server and sets no cookie', async ({ page, context }) => {
     const card = await open(page);
+    // The More page reads the person's businesses as it loads; the listener starts once those reads have finished, so it
+    // sees only what choosing the row sends.
+    await page.waitForLoadState('networkidle');
     const cookiesBefore = JSON.stringify(await context.cookies());
     const sent: string[] = [];
     page.on('request', (request) => {
