@@ -27,15 +27,15 @@ type CustomerMessage = {
   at: string;
   files: CustomerFile[];
 };
-type Entry =
-  | { key: string; at: string; who: 'Corridra team'; body: string; files: [] }
-  | {
-      key: string;
-      at: string;
-      who: 'Customer' | 'Customer question';
-      body: string;
-      files: CustomerFile[];
-    };
+type TeamEntry = { key: string; at: string; who: 'Corridra team'; body: string; files: [] };
+type CustomerEntry = {
+  key: string;
+  at: string;
+  who: 'Customer' | 'Customer question';
+  body: string;
+  files: CustomerFile[];
+};
+type Entry = TeamEntry | CustomerEntry;
 
 /** The customer's messages and questions on this mission's request. Nothing when the module is not installed or the role may not read. */
 function useCustomerMessages(tenant: string | undefined, missionId: string) {

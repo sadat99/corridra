@@ -84,9 +84,7 @@ function isEntry(value: unknown): value is ThreadEntry {
 }
 
 type Loaded =
-  | { status: 'loading' }
-  | { status: 'failed' }
-  | { status: 'ready'; items: ThreadEntry[] };
+  { status: 'loading' } | { status: 'failed' } | { status: 'ready'; items: ThreadEntry[] };
 
 /** One bubble: who and when, the words as written, and the files with a download link (no scan claim). */
 function Bubble({ entry, requestId }: { entry: ThreadEntry; requestId: string }) {

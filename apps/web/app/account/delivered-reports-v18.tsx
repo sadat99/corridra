@@ -29,9 +29,7 @@ export const emptyReports =
   'Reports appear here when the Corridra team delivers them. You do not need to save anything.';
 
 export type DeliveredRead =
-  | { state: 'unavailable' }
-  | { state: 'failed' }
-  | { state: 'ok'; reports: DeliveredReport[] };
+  { state: 'unavailable' } | { state: 'failed' } | { state: 'ok'; reports: DeliveredReport[] };
 
 /** Reads the person's delivered reports once, so the page can count them and draw them from the one read. Never throws. */
 export async function readDelivered(subject: string, issuer: string): Promise<DeliveredRead> {

@@ -97,10 +97,7 @@ export type CoverageRoute = { route: string; file: string; audience: string; sta
 export type Verdict = 'within target' | 'over target' | 'over hard limit';
 /** The track that owns measuring a route (layout budget, ownership table). */
 export type Track =
-  | 'S2 customer'
-  | 'S3 public and organiser'
-  | 'S4 team and contributor'
-  | 'unassigned';
+  'S2 customer' | 'S3 public and organiser' | 'S4 team and contributor' | 'unassigned';
 export type Measurement = {
   route: string;
   audience: string;

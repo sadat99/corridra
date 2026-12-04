@@ -333,7 +333,10 @@ test('the calm type scale is one token-only block keyed on html[data-type-scale]
   };
   const declared = {};
   for (const [, , body] of blocks) {
-    for (const d of body.split(';').map((x) => x.trim()).filter(Boolean)) {
+    for (const d of body
+      .split(';')
+      .map((x) => x.trim())
+      .filter(Boolean)) {
       const [name, ...value] = d.split(':');
       assert.match(name.trim(), /^--(text-[a-z0-9-]+|guided-body)$/, `only type tokens: ${d}`);
       declared[name.trim()] ??= value.join(':').trim();
