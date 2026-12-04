@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { accessFixture, future } from './access-fixture';
+import { accessFixture, future, futureDay } from './access-fixture';
 import { migrateCustomerMemberRoles } from '../../packages/db/src/customer-member-role-migrate';
 import { migrateCustomerProgrammes } from '../../packages/db/src/customer-programme-migrate';
 import { migrateCustomerCompanies } from '../../packages/db/src/customer-company-migrate';
@@ -30,6 +30,8 @@ import {
 // Team Today redesign (owner, 6 Nov 2026): "Needs you now" merges the new-request and past-due reads, and the
 // one-line summary says only what the loaded totals prove.
 const observedAt = '2026-11-06T12:00:00Z';
+const FROM_DAY = futureDay(7);
+const TO_DAY = futureDay(9);
 const mission = (id: string, status: string, dueAt: string): TodayMission => ({
   id,
   status,
@@ -205,8 +207,8 @@ describe('W3 service requests waiting for a quote', () => {
         ).id as string,
         serviceKey: 'interpreter-day',
         need: 'Synthetic need: an interpreter for two supplier meetings in one city',
-        preferredFrom: '2026-12-01',
-        preferredTo: '2026-12-03',
+        preferredFrom: FROM_DAY,
+        preferredTo: TO_DAY,
         region: 'Dhaka',
       })
     ).id as string;
