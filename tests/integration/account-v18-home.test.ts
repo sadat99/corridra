@@ -283,15 +283,12 @@ describe('v18 Home, switch on', () => {
     expect(html).toContain('See All');
     expectNoForbidden(html, ['Show 2 More', 'Show 4 More'], seen);
     // Four chips in the canvas order; the pressed one is All. The journey filter row of Home is gone.
-    const chips =
-      html.match(/<button type="button" class="move18-chip"[^>]*>[^<]*<\/button>/g) ?? [];
-    expect(chips.map((chip) => chip.replace(/<[^>]*>/g, ''))).toEqual([
-      'All',
-      'Buying',
-      'Selling',
-      'Delegations',
-    ]);
-    expect(chips[0]).toContain('aria-pressed="true"');
+    const found = [
+      ...html.matchAll(/<button type="button" class="move18-chip"[^>]*>([^<]*)<\/button>/g),
+    ];
+    const chips = found.map((match) => match[1]);
+    expect(chips).toEqual(['All', 'Buying', 'Selling', 'Delegations']);
+    expect(found[0][0]).toContain('aria-pressed="true"');
     expect(html).not.toContain('move-seg');
   });
 

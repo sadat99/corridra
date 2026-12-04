@@ -394,7 +394,8 @@ describe('Your next step on v18', () => {
   it('is a dark, light or grey card by token, with the one action as a capsule', () => {
     const css = source(`${roomDir}/room-v18.css`);
     const rule = (selector: string) =>
-      css.match(new RegExp(`${selector.replace(/[.[\]()'=]/g, '\\$&')} \\{([^}]*)\\}`))?.[1] ?? '';
+      css.match(new RegExp(`${selector.replace(/[\\.[\]()'=]/g, '\\$&')} \\{([^}]*)\\}`))?.[1] ??
+      '';
     expect(rule('.room18-band')).toContain('display: grid;');
     expect(rule('.room18-band')).toContain('padding: var(--band-pad-v18);');
     expect(rule('.room18-band')).toContain('border-radius: var(--radius-card-v18);');
