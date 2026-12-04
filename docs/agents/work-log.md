@@ -6302,3 +6302,21 @@ Checks at f236a8f0, all exit 0:
 **Decisions and risks.** The lockfile advisory blocks a green `checks` until the owner decides the dependency fix. The preview-only line "claude/customer-redesign": true in vercel.json must be removed before any merge. The scribe removed several old ledger lines for size; all are in the snapshot above.
 
 **Next action.** Owner: decide the ws advisory fix; approve the installer run and storage env for ADR-0098 when ready; set CORRIDRA_UX_HOME_V43=true in the Preview (done by the owner). Conductor: confirm 98088c1 CI, take 390/768/1440 screenshots, remove the vercel.json preview line before merge. PR: 736 (draft), tested head: 98088c1 (CI incomplete).
+
+## 4 Dec 2026 - records: customer redesign merged (PR 736)
+
+**Request.** Correct the records written before the merge (they say draft PR 736, head 98088c1, not merged). Docs only. The branch work is reported by the run that merged main and fixed `checks` (not re-measured here); the merge itself and the deployment were read from GitHub.
+
+**What happened.** The owner merged the ws fix (#737, 8.23.1) and the computed-dates fix (#738). The redesign branch took main (conflicts only in tests/integration/team-today.test.ts and customer-service-requests.test.ts: main's versions taken) and removed the preview-only line from apps/web/vercel.json. `checks` ran for the first time and found problems in the redesign code, fixed in the code with no check loosened: prettier 3.9.10 union-type formatting (the local machine had 3.8.1); lint no-setState-in-effect (wizard now uses useSyncExternalStore, retry reset in the click handler); one test type error (a .tsx import path, now loaded through a variable path); a route record for the new help page in docs/revamp/v4-1-conformance.json; two CodeQL findings in new tests. Owner vocabulary rule of 23 Nov 2026: "draft" and "Synthetic" are not allowed on customer screens, so the wizard and My Work status read "Saved" (a small departure from the canvas wording; test prefix via withTestPrefix from @corridra/domain/customer-input-mode). End-to-end specs follow the new layout: Help, WhatsApp and reading controls on More, one Sign Out button on More, the phone bar's round New button hidden below 640 px; one check moved into an existing owner sign-in because more than 5 sign-ins a minute hit the rate limit.
+
+**Merge facts (read from GitHub).** PR 736 merged into main by the owner, merge commit 905e455 (4 Dec 2026, 13:55 UTC); last branch head 96fedc3. Production deployment of 905e455: created 14:01 UTC, status success. Per the run, all 23 CI jobs were green on 96fedc3; CodeQL neutral (a warning that one scan setup from main was not found on the branch).
+
+**NOT run / NOT proven.** Nobody has opened the live site signed in. No 390/768/1440 check and no public Home headline check (expected about 91 px at 1280 wide). Nothing compiled or screenshotted locally (no node_modules, no network); CI is the only proof. ADR-0098 installer not run, control closed.
+
+**Still open.** Owner: approve the ADR-0098 installer and storage env (enabling is owner-only); decide how Reports appear (the save step needs the customer's acknowledgement). Not built: meeting Accept / Suggest Another Time (no server commands), "step N of 6" label on saved rows, 10 MB attachments (4 MB used), unread counts, orphan-file retention, India/Vietnam flags. Risk: tests/operator/v3-service-requests-ui.spec.ts and tests/ux/v41-f2-b-service-request.spec.ts use 2026-12-31 in mocked routes and could fail from 1 Jan 2027 (also on main).
+
+**Rollback.** Vercel, Deployments, promote the previous Ready deployment (75b4af4); or set CORRIDRA_UX_ACCOUNT_V18 and CORRIDRA_UX_TYPE_SCALE_V1 to exactly false and redeploy (read at build time).
+
+**Changed files.** docs/agents/work-log.md (this entry), docs/V3_LEDGER.md (redesign line), docs/PLAN_STATUS.md (ADR 0098 row wording). No code, test or ADR body touched.
+
+**Next action.** Click through the live site at phone and desktop widths (Home, My Work, request room all four tabs, Delegations, Companies, More, My businesses) and check the public Home headline. PR: docs-only draft.
