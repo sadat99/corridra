@@ -234,7 +234,7 @@ describe('v18 My Work, Requests', () => {
     const html = render(WorkListV18, props());
     expect(html).toContain(`href="/account/drafts/${acme}"`);
     expect(html).toContain('Cutting machine');
-    expect(html).toContain('>Draft</span>');
+    expect(html).toContain('>Saved</span>');
     expect(html).toContain('Continue</span>');
     expect(html).toContain('<span class="sr-only">: Continue your request</span>');
     // The separate block above the list is gone: one list, one row for the saved request.

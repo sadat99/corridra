@@ -42,8 +42,8 @@ export const v18ListWords = {
   noRequestsLine: 'Start one and it will show up here.',
   loadError: 'We could not load your work. Try again.',
   searchLabel: 'Search your requests',
-  /** A draft is a row of the list: this word is its status, and Continue is what the row does. */
-  draft: 'Draft',
+  /** A saved, unsent request is a row of the list: this word is its status (the owner's vocabulary rule keeps "draft" off customer screens), and Continue is what the row does. */
+  draft: 'Saved',
 } as const;
 
 /**

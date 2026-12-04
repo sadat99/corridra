@@ -99,11 +99,11 @@ export const wizardWords = {
   draftHelp: 'Closing saves your request in My Work',
   draftSaved: 'Saved in My Work.',
   draftNotSaved: 'Your answers were not saved.',
-  draftSaveFailed: 'We could not save your draft. Your answers are kept. Try closing again.',
+  draftSaveFailed: 'We could not save your request. Your answers are kept. Try closing again.',
   openMyWork: 'Open My Work',
   continueRequest: 'Continue Request',
-  loadingDraft: 'Loading your draft.',
-  draftLoadFailed: 'We could not open your draft. Start a new request instead.',
+  loadingDraft: 'Loading your saved request.',
+  draftLoadFailed: 'We could not open your saved request. Start a new request instead.',
   draftConflict: 'This changed while you were here. We refreshed it.',
   goalTitle: 'What do you want to do?',
   goalHint: 'Pick one. You can change it before you send.',
@@ -133,7 +133,7 @@ export const wizardWords = {
     denied: 'Pick a business in Acting for, then try again.',
     conflict: 'This request was already sent. Open it in My Work.',
     notClosed:
-      'Your request was sent, but its draft could not be closed. Select Send Request again to finish.',
+      'Your request was sent, but its saved copy could not be closed. Select Send Request again to finish.',
   },
   summary: {
     eyebrow: 'Your request',
