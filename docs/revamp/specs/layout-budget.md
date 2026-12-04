@@ -79,3 +79,5 @@ Order:
 3. The guard switches to failing over the hard limit in the last of those PRs.
 
 Each PR goes in only after a clean preflight. Any PR touching auth, session, tenant scope, consent, tokens or cookies says `Sensitive: yes`.
+
+The signed-in More page (`/account?view=more`, with its Privacy and Workspaces tabs): owner choice, 4 December 2026, verbatim answer: "Record a higher limit for More (Recommended)". The canvas (customer redesign, Customer redesign page) draws three cards of 60 px rows, the reading controls and a Sign Out card above the account settings, which cannot fit the signed-in table above without dropping canvas content. The limit is at most 2.5 screens at 390 × 844 and 2.0 at 1440 × 900, footer included (targets 2.4 and 1.9). These are the conductor's estimates from the CSS and are to be set to what CI measures, with room for font differences (KI-28). Every other signed-in page keeps the table above. Kept in `tests/ux/page-length-lib.ts` (`moreLimits`).
