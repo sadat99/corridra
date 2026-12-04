@@ -15,7 +15,9 @@
   gap: var(--space-6);
   align-items: start;
 }
-@container move18 (min-width: 64rem) {
+/* The canvas goes to two columns from 1024 px of window, which is about 50rem beside the 264 px sidebar (owner, 4 Dec 2026:
+   Recent updates belongs on the right, not at the end). */
+@container move18 (min-width: 50rem) {
   .move18-cols {
     grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
     gap: var(--space-8);
@@ -40,12 +42,23 @@
   gap: var(--space-4);
   min-height: 44px;
 }
-.move18-see-all {
+.move18-see-all.move18-see-all {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  padding-inline: var(--space-1);
-  font-weight: 600;
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--action);
+  font: 600 var(--text-sm) var(--font-ui);
+  text-decoration: none;
+  cursor: pointer;
+}
+.move18-see-all.move18-see-all:hover {
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
 }
 /* Section labels: the raised twin selector (0,3,1) beats the customer card heading rule in globals.css (0,2,2), which would
    otherwise draw them as 18 px titles. */

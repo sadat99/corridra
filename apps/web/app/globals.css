@@ -2228,6 +2228,16 @@ summary:hover {
     --compare-action-h: 3rem;
   }
 }
+/* Signed-in account, calmer still (owner, 4 Dec 2026: "you are allowed to change the font size to the perfect size for all the
+   screens ... everything looks so magnified"). Scoped to the customer account v18 frame and tokens only: the 16 px step
+   that carried most secondary text becomes 15 px and the page title tops out at 36 px (it was 40), so each screen needs less
+   scrolling. Labels (12), secondary (14), card titles (18) and section titles (24) are unchanged, controls stay 44 px high,
+   and the :root values above, the public pages and the Text Size comfort choice are untouched. */
+[data-type-scale='v1'] .ux-account-v18 {
+  --text-base: 0.9375rem;
+  --text-h1: clamp(1.75rem, 1.1rem + 1.4vw, 2.25rem);
+}
+
 html {
   scroll-padding-top: 6.5rem;
   text-rendering: optimizeLegibility;

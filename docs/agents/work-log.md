@@ -6330,3 +6330,12 @@ Checks at f236a8f0, all exit 0:
 - Verified: prettier, typecheck, eslint, design, v4.1 and vocabulary guards (42), 25 nav and account-v18 integration files (472 tests).
 
 **Next action.** Record this commit's SHA with its CI and deployment results; re-run failed jobs only for an apt install failure.
+
+## 2026-12-04, Claude Code, customer redesign: sidebar dropdown, Home layout, calmer type (direct push, rule #741)
+
+- Request (owner, first hand): remove the sidebar dropdown; Home See All as in the canvas and Recent updates on the right; smaller type so screens scroll less; walk both Delegations journeys and redesign them in the canvas first.
+- What changed: the Journey dropdown is no longer drawn in the v18 sidebar; See All is a plain blue link; Home goes to two columns from 50rem of content; `--text-base` 15 px and the page title at most 36 px on the v18 frame (globals.css, scoped). Canvas `CR_Prototype` has two new screens, the Taking part programme room and the organiser programme page. Delegation code is NOT changed yet (canvas for approval first; the Start a Request card and Reload buttons are pinned by account-v18-delegations tests).
+- Verified: prettier, typecheck, eslint, design, v4.1 and vocabulary guards, 23 account and nav integration files (457 tests). Not rendered signed in after the change.
+- Not done: nav order (the canvas has Delegations before Companies; the tests pin Companies first).
+
+**Next action.** Record the SHA with CI and deployment results; owner approves the Delegations canvas, then code it.

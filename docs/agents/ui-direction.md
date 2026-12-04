@@ -40,7 +40,9 @@ Owner, 3 December 2026, first hand: the text looks zoomed in everywhere; "whatev
 
 Owner, 4 December 2026, first hand: "the needs you card should show top three and rest should be inside see all". On the customer account v18 Home, Needs you lists the first three items; a "See All N" button on the heading row opens the rest and "Show Top 3" folds them back. The sidebar and phone badge count the same items the heading counts (unread replies are counted on this device). The old Your Journeys cards are not drawn on the v18 Home: In progress holds every request.
 
-Owner, 4 December 2026, first hand: the canvas sidebar has five items, so the live one must not have more. On the v18 account the sidebar lists the five destinations and nothing under them: no Business group and no Help or All Tools foot. My Businesses, Plan and Invoices, Help and All Tools are cards in More.
+Owner, 4 December 2026, first hand: the canvas sidebar has five items, so the live one must not have more. On the v18 account the sidebar lists the five destinations and nothing under them (no Journey dropdown either, owner 4 Dec 2026, "its not there in the redesign"): no Business group and no Help or All Tools foot. My Businesses, Plan and Invoices, Help and All Tools are cards in More.
+
+Owner, 4 December 2026, first hand: Home See All is a plain blue text link like the canvas (not an outlined button); Recent updates sits on the right from a 1024 px window (the Home goes to two columns from 50rem of content beside the sidebar); and "you are allowed to change the font size to the perfect size for all the screens": on the v18 account frame the 16 px step is 15 px and the page title tops out at 36 px (tokens in `globals.css`, scoped to `.ux-account-v18`). Delegations (Taking part and Organising): redesigned in the canvas first (`CR_Prototype`, the programme room and organiser pages); the code follows once the owner has approved the canvas.
 
 ## Customer account v18: the canvas wins on the shell (owner decision, 3 December 2026)
 
