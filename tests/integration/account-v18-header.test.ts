@@ -31,8 +31,10 @@ vi.mock('../../apps/web/components/ux/utility-menus', () => ({
 }));
 
 const stubs = (html: string) => [...html.matchAll(/data-stub="(\w+)"/g)].map((m) => m[1]);
+// A variable path keeps the type checker from resolving the .tsx file (it is loaded by vitest at run time).
+const headerPath = '../../apps/web/components/ux/customer-header.tsx';
 const load = async () =>
-  (await import(/* @vite-ignore */ '../../apps/web/components/ux/customer-header.tsx')) as {
+  (await import(/* @vite-ignore */ headerPath)) as {
     CustomerBar: (props: Record<string, unknown>) => unknown;
   };
 
