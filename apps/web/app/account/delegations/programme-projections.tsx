@@ -755,7 +755,7 @@ function OwnSharing(props: Identity & { registrationId: string }) {
         </button>
       )}
       <button
-        className="text-link"
+        className="text-link reload-v18"
         type="button"
         disabled={view.busy}
         onClick={() => void view.load()}

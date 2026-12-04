@@ -2234,10 +2234,18 @@ summary:hover {
    scrolling. Labels (12), secondary (14), card titles (18) and section titles (24) are unchanged, controls stay 44 px high,
    and the :root values above, the public pages and the Text Size comfort choice are untouched. */
 [data-type-scale='v1'] .ux-account-v18 {
+  font-size: var(--text-base);
   --text-base: 0.9375rem;
   --text-h1: clamp(1.75rem, 1.1rem + 1.4vw, 2.25rem);
 }
 
+/* Delegations, as the canvas draws them (owner, 4 Dec 2026): nothing to reload by hand. Each page reads again after every
+   action, and a failed read keeps its own retry button, so the quiet "Reload ..." and "Refresh ..." lines are not drawn on the
+   v18 account. */
+.ux-account-v18 .reload-v18,
+.ux-account-v18 .programme-refresh {
+  display: none;
+}
 html {
   scroll-padding-top: 6.5rem;
   text-rendering: optimizeLegibility;

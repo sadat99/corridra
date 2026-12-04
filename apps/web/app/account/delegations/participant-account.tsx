@@ -20,7 +20,7 @@ import { ParticipantLabelEditor, dropLabelDrafts } from './participant-label';
 import type { OwnFeeStatus, OwnPlace } from '@corridra/auth/customer-programme-terms';
 import { homeLines, placeWords, wayIn } from './participant-home-model';
 import { StatusPill } from '../move/status-pill';
-import { LinkCard, StartRequestCard, WayInLine } from './join-cards-v18';
+import { LinkCard, WayInLine } from './join-cards-v18';
 
 /** Customer account v18 (canvas artboard 14): what the page hands in for the two cards and the apply card. */
 export type JoinV18 = {
@@ -621,11 +621,8 @@ function ScopedAccount(
       ) : null}
       {view.status === 'ready' &&
         view.data &&
-        (v18 ? (
-          view.data.registrations.some((r) => r.status === 'REGISTERED') && (
-            <StartRequestCard href={v18.startRequestHref} />
-          )
-        ) : (
+        (v18 ? // The header and the sidebar already carry Start a Request (canvas, owner 4 Dec 2026): no second card here.
+        null : (
           <>
             {listBody}
             {!view.pending && (
@@ -657,7 +654,7 @@ function ScopedAccount(
       {view.status !== 'loading' && (
         <button
           type="button"
-          className="text-link"
+          className="text-link reload-v18"
           disabled={view.busy}
           onClick={() => void view.load()}
         >

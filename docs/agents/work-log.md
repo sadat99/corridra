@@ -6339,3 +6339,13 @@ Checks at f236a8f0, all exit 0:
 - Not done: nav order (the canvas has Delegations before Companies; the tests pin Companies first).
 
 **Next action.** Record the SHA with CI and deployment results; owner approves the Delegations canvas, then code it.
+
+## 2026-12-04, Claude Code, Delegations as in the canvas, calmer text everywhere (direct push, rule #741)
+
+- Request (owner, first hand): update the Delegations changes exactly as in the redesign; texts are still zoomed, change the font size for all texts.
+- Measured first: on the live Home 65 of 90 text nodes were 16 px, because plain body text inherits the page size and ignores `--text-base`. Fix: `.ux-account-v18` now sets `font-size: var(--text-base)` (15 px) as well as the token.
+- What changed: the second "While you are on a programme / Start a Request" card is gone; the "Reload My Registrations", "Reload My Place", "Refresh Sharing", "Reload Planning Programmes" and "Refresh Counts" lines are hidden on the v18 account (class `reload-v18`, `programme-refresh`); the pinned test now asserts the card is absent.
+- Verified: prettier, typecheck, eslint, design/v4.1/vocabulary guards (56), 618 account and programme integration tests (the 25 file failures are the missing `.cache/part03-local.json`). Not rendered signed in after the change.
+- Not done: the Taking part room is not yet rebuilt into the canvas's single next-step band and checklist (it keeps the Fold and its sections); that restructure touches place, fee and objective components.
+
+**Next action.** Record the SHA with CI and deployment results; re-measure text sizes on the live site.

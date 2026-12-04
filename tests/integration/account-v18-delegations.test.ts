@@ -653,7 +653,7 @@ describe('Join or continue, on', () => {
     participant.registrations = [];
   });
 
-  it('with a registration, adds the "Start a Request" link card to the New Request address', async () => {
+  it('with a registration, draws no second "Start a Request" card (owner, 4 Dec 2026: the header and the sidebar carry it)', async () => {
     const { ParticipantAccount } = await load('app/account/delegations/participant-account.tsx');
     participant.registrations = [
       {
@@ -667,10 +667,9 @@ describe('Join or continue, on', () => {
       },
     ];
     const withOne = render(ParticipantAccount, onProps);
-    expect(withOne).toContain('While you are on a programme');
-    expect(withOne).toMatch(/href="\/account\/request\/abc"[^>]*>Start a Request</);
+    expect(withOne).not.toContain('While you are on a programme');
+    expect(withOne).not.toMatch(/>Start a Request</);
     participant.registrations = [];
-    // With no registration there is no programme to be on, so no card.
     expectNoForbidden(render(ParticipantAccount, onProps), ['Start a Request'], seen);
   });
 

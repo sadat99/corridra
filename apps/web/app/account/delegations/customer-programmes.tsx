@@ -1330,7 +1330,7 @@ function ScopedProgrammes({
       {status !== 'loading' && status !== 'denied' && (
         <button
           type="button"
-          className="text-link"
+          className="text-link reload-v18"
           disabled={busy}
           onClick={() => {
             setRows([]);

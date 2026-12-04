@@ -448,7 +448,12 @@ function ScopedPlace({ subject, issuer, registrationId, onRead }: Props) {
               </button>
             </div>
           )}
-          <button type="button" className="text-link" disabled={busy} onClick={() => void load()}>
+          <button
+            type="button"
+            className="text-link reload-v18"
+            disabled={busy}
+            onClick={() => void load()}
+          >
             Reload My Place
           </button>
         </>
