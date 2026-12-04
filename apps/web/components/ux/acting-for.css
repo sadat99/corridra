@@ -135,6 +135,15 @@
     padding: 0 var(--space-3);
   }
 }
+/* At 400 px and under (a 390 px phone) the capsule, Search, New and the account button need about 24 px more than the row has,
+   which sent the account button to a second line. A tighter capsule keeps the one row; a long name is cut with an ellipsis. */
+@media (max-width: 400px) {
+  .acting-for > summary {
+    gap: var(--space-1);
+    max-width: min(8rem, 100%);
+    padding: 0 var(--space-2);
+  }
+}
 /* The quiet line under a list that shows one business: a plain paragraph, never a box or an alert. */
 .acting-for-note {
   margin: 0;

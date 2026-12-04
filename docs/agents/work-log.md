@@ -6312,3 +6312,12 @@ Checks at f236a8f0, all exit 0:
 **Not done.** No preview environment or Neon Auth branch was created. A push to main still deploys to production at once, so the exact-head CI now runs after the change is live, not before.
 
 **Next action.** Owner: say in chat to withdraw the exception. Claude: for every direct push, record the SHA and the CI and deployment result.
+
+## 2026-12-04, Claude Code, customer redesign fix batch (direct push, rule #741)
+
+- Request: fix the differences found against the canvas, then push to main.
+- What changed: Home Needs you shows the top three with See All; sidebar and phone badge count what the heading counts; quiet Mark As Read beside the main action; Home journey cards no longer drawn on v18; greeting eyebrow; wrapped My Work lines no longer start with a dot; phone Acting for capsule fits one row at 390 px; wizard heading focus ring removed. Customer UI and docs only.
+- Verified: prettier, typecheck, eslint on touched files, 19 account-v18 and business-requests integration files (372 tests), design, v4.1 and vocabulary guards (56). Full integration run fails only for the missing local `.cache/part03-local.json` and ClamAV, both environmental. Not rendered signed in locally.
+- Not done: sentence case and type-scale values (owner-locked), tests pinned date wrapping, Companies empty line and My Requests link kept.
+
+**Next action.** Record the pushed SHA with the CI and deployment results; re-check the live site.

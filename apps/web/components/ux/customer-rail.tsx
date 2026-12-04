@@ -19,6 +19,8 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { usePathname } from 'next/navigation';
+import type { MoveModel } from '../../lib/move-cards';
+import { NeedCount } from './need-count';
 import { CorridraIcon } from '../corridra-icon';
 import { OperatorIcon } from '../operator-icon';
 import {
@@ -148,6 +150,8 @@ export type CustomerSideItem = {
   tone?: 'action' | 'positive' | 'ornament';
   lead?: boolean;
   count?: number;
+  /** Home only: the replies the work list could not judge; each one this device has not marked as read adds to the badge. */
+  countReplies?: MoveModel['replyCandidates'];
   /** The badge of a journey: the words in the badge and what assistive technology hears (see journey-counts.ts). */
   countText?: string;
   countWords?: string;
@@ -167,11 +171,7 @@ function SideLink({ item, current }: { item: CustomerSideItem; current: boolean 
         <i className="ux-customer-nav-dot" data-tone={item.tone} aria-hidden="true" />
       )}
       <span>{item.label}</span>
-      {item.count ? (
-        <span className="ux-leftnav-count" aria-hidden="true">
-          {item.count}
-        </span>
-      ) : null}
+      <NeedCount item={item} className="ux-leftnav-count" />
       {item.countText ? (
         <span className="ux-leftnav-count" data-journey-count="">
           <span aria-hidden="true">{item.countText}</span>

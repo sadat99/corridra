@@ -159,10 +159,11 @@
   color: var(--text-2);
   font-size: var(--text-sm);
 }
-.work18-line > span:not(.move18-tag) + span::before {
+/* The dot closes the piece before it, so a wrapped line never begins with one. */
+.work18-line > span:not(.move18-tag):has(+ span)::after {
   content: '·';
   content: '·' / '';
-  margin-inline-end: var(--space-2);
+  margin-inline-start: var(--space-2);
 }
 .work18-bar {
   grid-area: bar;

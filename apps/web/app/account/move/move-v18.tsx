@@ -6,7 +6,7 @@
 // type chips, a slim stage bar and a status. It draws only what Your Move already read; nothing is invented and no word
 // claims a state the record does not hold.
 import Link from 'next/link';
-import { useState, type ReactNode } from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 import { StageBar, type mrLabels } from '../../../components/mr';
 import { CorridraIcon } from '../../../components/corridra-icon';
 import { RouteLine, placeMark, type RoutePlace } from '../../../components/ux/flag';
@@ -20,6 +20,12 @@ import './move-v18.css';
 
 /** How many In progress rows Home shows before See All (canvas, 3 Dec 2026). */
 export const progressShown = 3;
+
+/** How many Needs you cards Home shows before See All (canvas, 4 Dec 2026: "top three, the rest inside See all"). */
+export const needShown = 3;
+
+/** Whether the person opened See All beside the Needs you heading; the cards read it, the heading row sets it. */
+const NeedsOpen = createContext(false);
 
 export type AttentionItem = {
   id: string;
@@ -54,9 +60,11 @@ export function JourneyTag({ journey }: { journey: Journey }) {
 }
 
 export function AttentionCards({ items }: { items: readonly AttentionItem[] }) {
+  const open = useContext(NeedsOpen);
+  const shown = open ? items : items.slice(0, needShown);
   return (
-    <ul className="move18-need-list">
-      {items.map((item, index) => (
+    <ul className="move18-need-list" id="move18-need-list">
+      {shown.map((item, index) => (
         <li key={item.id} className="move18-need">
           <div className="move18-need-words">
             <h3 lang={item.titleLang}>{item.title}</h3>
@@ -65,23 +73,26 @@ export function AttentionCards({ items }: { items: readonly AttentionItem[] }) {
               {item.context ? <span dir="auto">{item.context}</span> : null}
             </p>
           </div>
-          {/* One filled action per region: the first card's; the others are outlined. */}
-          <Link
-            prefetch={false}
-            className={index === 0 ? 'button move18-btn' : 'button button-secondary move18-btn'}
-            href={item.href}
-          >
-            {item.action}
-          </Link>
-          {item.mark ? (
-            <button
-              type="button"
-              className="button button-secondary move18-btn move18-mark"
-              onClick={item.mark.onMark}
+          {/* One filled action per region: the first card's; the others are outlined. Mark As Read is a quiet
+              second action beside it, so a card stays one row. */}
+          <div className="move18-need-actions">
+            <Link
+              prefetch={false}
+              className={index === 0 ? 'button move18-btn' : 'button button-secondary move18-btn'}
+              href={item.href}
             >
-              {item.mark.label}
-            </button>
-          ) : null}
+              {item.action}
+            </Link>
+            {item.mark ? (
+              <button
+                type="button"
+                className="button button-secondary move18-btn move18-mark"
+                onClick={item.mark.onMark}
+              >
+                {item.mark.label}
+              </button>
+            ) : null}
+          </div>
         </li>
       ))}
     </ul>
@@ -269,6 +280,7 @@ export function RecentUpdates({ updates }: { updates: readonly UpdateRowV18[] })
 /** The reading order, the same at every width: Needs you, In progress, Next meeting, Recent updates. Two columns from 64 rem. */
 export function MoveV18Columns({
   needHeading,
+  needCount = 0,
   need,
   progressHeading,
   progress,
@@ -277,6 +289,8 @@ export function MoveV18Columns({
   note,
 }: {
   needHeading: ReactNode;
+  /** How many Needs you cards there are; above the top three the heading row offers See All. */
+  needCount?: number;
   need: ReactNode;
   progressHeading: ReactNode;
   progress: ReactNode;
@@ -287,15 +301,30 @@ export function MoveV18Columns({
   /** The quiet business line, under the columns. */
   note?: ReactNode;
 }) {
+  const [allNeeds, setAllNeeds] = useState(false);
   return (
     <div className="move18">
       <div className="move18-cols">
         <div className="move18-col">
           <section aria-labelledby="move18-need" className="move18-section">
-            <h2 id="move18-need" className="move18-h2">
-              {needHeading}
-            </h2>
-            {need}
+            <div className="move18-head">
+              <h2 id="move18-need" className="move18-h2">
+                {needHeading}
+              </h2>
+              {needCount > needShown ? (
+                <button
+                  type="button"
+                  className="text-link move18-see-all"
+                  aria-expanded={allNeeds}
+                  aria-controls="move18-need-list"
+                  onClick={() => setAllNeeds(!allNeeds)}
+                  lang="en"
+                >
+                  {allNeeds ? `Show Top ${needShown}` : `See All ${needCount}`}
+                </button>
+              ) : null}
+            </div>
+            <NeedsOpen.Provider value={allNeeds}>{need}</NeedsOpen.Provider>
           </section>
           <section aria-labelledby="move18-progress" className="move18-section">
             <div className="move18-head">

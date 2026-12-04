@@ -587,6 +587,7 @@ export function MoveView({
       {home ? (
         <MoveV18Columns
           needHeading="Needs you"
+          needCount={attention.length}
           need={
             <>
               {nothing && unreadable ? (
@@ -962,7 +963,7 @@ export function MoveView({
         </div>
       )}
 
-      {cards.length > 0 || participant ? (
+      {!home && (cards.length > 0 || participant) ? (
         <section className="move-journeys" aria-labelledby="move-journeys" lang="en">
           <h2 id="move-journeys" className="sr-only">
             Your Journeys: {cards.length + (participant ? 1 : 0)}

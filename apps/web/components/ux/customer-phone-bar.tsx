@@ -13,6 +13,7 @@ import { usePathname } from 'next/navigation';
 import { OperatorIcon } from '../operator-icon';
 import { customerV18Here } from '../../lib/ux/customer-navigation';
 import { NewRequestLink, type CustomerSideItem } from './customer-rail';
+import { NeedCount } from './need-count';
 
 export function CustomerPhoneBar({
   label,
@@ -43,11 +44,7 @@ export function CustomerPhoneBar({
             >
               <span className="ux-phone-bar-icon">
                 {item.icon ? <OperatorIcon name={item.icon} /> : null}
-                {item.count ? (
-                  <span className="ux-phone-bar-count" aria-hidden="true">
-                    {item.count}
-                  </span>
-                ) : null}
+                <NeedCount item={item} className="ux-phone-bar-count" />
               </span>
               <span className="ux-phone-bar-word">{item.label}</span>
             </Link>

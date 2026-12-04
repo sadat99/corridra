@@ -65,6 +65,14 @@
   color: var(--ink);
   font-weight: 600;
 }
+/* The greeting is the canvas eyebrow: small, brand coloured capitals above the heading (canvas Home, 4 Dec 2026). */
+.ux-account-v18 .move-greeting {
+  color: var(--brand);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
 
 /* The filter row is a pill segmented control (owner, 29 Nov 2026). */
 .move-view[data-account='v18'] .move-seg,
@@ -140,17 +148,30 @@
   white-space: normal;
   text-align: center;
 }
-.move18-mark {
-  grid-column: 1 / -1;
-  justify-self: start;
+.move18-need-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2) var(--space-3);
+}
+/* Mark As Read is quiet: no border or fill, so the card keeps one row and one main action. */
+.move18-mark.move18-mark {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-2);
 }
 @media (max-width: 40rem) {
   .move18-need {
     grid-template-columns: minmax(0, 1fr);
     padding-inline: var(--space-4);
   }
-  .move18-need > .move18-btn {
-    justify-self: stretch;
+  .move18-need-actions {
+    justify-content: flex-start;
+  }
+  .move18-need-actions > .move18-btn:first-child {
+    flex: 1 1 auto;
   }
 }
 

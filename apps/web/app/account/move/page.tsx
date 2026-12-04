@@ -195,6 +195,7 @@ export default async function Page({
       }
       quietTitle
       count={model.cards.length}
+      countReplies={model.replyCandidates}
       journeyMode={mode}
     >
       <AccountHashRedirect view="move" />

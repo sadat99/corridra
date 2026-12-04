@@ -8,6 +8,7 @@ import { uxSwitchOn } from '../lib/ux-switches';
 import { ActingFor } from './ux/acting-for';
 import { journeyModesOn } from '../lib/ux/journey-modes-on';
 import type { JourneyMode } from '../lib/ux/journey-mode';
+import type { MoveModel } from '../lib/move-cards';
 import { JourneyModeProvider } from './ux/journey-mode-context';
 import { JourneySwitchAction } from './ux/journey-switch-action';
 import { CustomerNav, type CustomerTab } from './customer-nav';
@@ -82,6 +83,8 @@ type CustomerShellProps = {
   quietTitle?: boolean;
   /** What waits for the person, shown as a small count beside Home in the left bar. */
   count?: number;
+  /** Home only: the replies that may be new on this device; each adds to the count beside Home, as the page's heading counts them. */
+  countReplies?: MoveModel['replyCandidates'];
   /**
    * The page is drawn for a closed account instead of the closed-account screen. Only for pages a closed account may still
    * use (reading its problem reports and removing their words, ADR-078 decision 4); every other page keeps the gate.
@@ -109,6 +112,7 @@ function CustomerFrame({
   title,
   quietTitle,
   count,
+  countReplies,
   frame,
   mode,
   children,
@@ -197,6 +201,7 @@ function CustomerFrame({
     href: item.href,
     icon: item.icon,
     count: item.key === 'home' && here === 'home' ? count : undefined,
+    countReplies: item.key === 'home' && here === 'home' ? countReplies : undefined,
   }));
   // Your Journeys and Groups (owner-approved mockups, revision 2): pages that were reachable only from links inside
   // pages, now in the sidebar too, each under the same switch or gate as its page and its account-page link.
