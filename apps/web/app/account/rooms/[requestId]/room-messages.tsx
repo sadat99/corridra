@@ -175,19 +175,21 @@ export function RoomMessages({
       </section>
     );
 
-  const items =
-    thread.status === 'ready'
-      ? thread.items
-      : earlierReplies.map(
-          (reply, index): ThreadEntry => ({
-            id: `reply-${index}`,
-            kind: 'reply',
-            author: 'Corridra team',
-            body: reply.body,
-            at: reply.createdAt,
-            files: [],
-          }),
-        );
+  let items: ThreadEntry[] = [];
+  if (thread.status === 'ready') {
+    items = thread.items;
+  } else {
+    earlierReplies.forEach((reply, index) => {
+      items.push({
+        id: `reply-${index}`,
+        kind: 'reply',
+        author: 'Corridra team',
+        body: reply.body,
+        at: reply.createdAt,
+        files: [],
+      });
+    });
+  }
   const ordered = [...items].sort((a, b) => a.at.localeCompare(b.at));
   const append = (entry: ThreadEntry) =>
     setThread((now) => ({

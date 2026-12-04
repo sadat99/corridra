@@ -95,28 +95,29 @@ export function MissionReplies({
   onSend: (body: string, replyId: string) => Promise<boolean>;
 }) {
   const customer = useCustomerMessages(tenant, missionId);
-  const ordered: Entry[] = [
-    ...replies
-      .filter((r) => r.mission_id === missionId)
-      .map(
-        (r): Entry => ({
-          key: r.id,
-          at: r.created_at ?? '',
-          who: 'Corridra team',
-          body: r.body,
-          files: [],
-        }),
-      ),
-    ...customer.items.map(
-      (m): Entry => ({
-        key: m.id,
-        at: m.at,
-        who: m.kind === 'question' ? 'Customer question' : 'Customer',
-        body: m.body,
-        files: m.files,
-      }),
-    ),
-  ].sort((a, b) => a.at.localeCompare(b.at));
+  const teamEntries: Entry[] = [];
+  for (const r of replies) {
+    if (r.mission_id !== missionId) continue;
+    teamEntries.push({
+      key: r.id,
+      at: r.created_at ?? '',
+      who: 'Corridra team',
+      body: r.body,
+      files: [],
+    });
+  }
+  const customerEntries: Entry[] = [];
+  for (const m of customer.items) {
+    customerEntries.push({
+      key: m.id,
+      at: m.at,
+      who: m.kind === 'question' ? 'Customer question' : 'Customer',
+      body: m.body,
+      files: m.files,
+    });
+  }
+  const ordered: Entry[] = [...teamEntries, ...customerEntries];
+  ordered.sort((a, b) => a.at.localeCompare(b.at));
   return (
     <div className="mission-replies">
       <h3>Replies</h3>
