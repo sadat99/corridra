@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { realCustomerInput } from '@corridra/domain/customer-input-mode';
+import { withTestPrefix } from '@corridra/domain/customer-input-mode';
 import { v18RoomWords } from '../../../../lib/ux/account-v18-words';
 import { requestTitle } from '../../request-words';
 import { classifyObjective } from '../../../../lib/work-items/classify';
@@ -130,7 +130,7 @@ export function RoomHelp({
       contextKind: 'request',
       contextRef: requestId,
       serviceKey: selected.key,
-      need: `${realCustomerInput() ? '' : 'Synthetic '}Paid local help for ${title}${reference ? ` (${reference})` : ''}`,
+      need: withTestPrefix(`Paid local help for ${title}${reference ? ` (${reference})` : ''}`),
       preferredFrom: null,
       preferredTo: null,
       region: selected.regions[0] ?? fallbackRegion,

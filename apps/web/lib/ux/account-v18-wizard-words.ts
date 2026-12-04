@@ -95,8 +95,9 @@ export const wizardWords = {
   next: 'Continue',
   send: 'Send Request',
   sending: 'Sending…',
-  draftHelp: 'Closing keeps a draft in My Work',
-  draftSaved: 'Draft saved in My Work.',
+  // The owner's vocabulary rule (23 Nov 2026) keeps the word "draft" off customer screens, so the canvas hint reads "saved".
+  draftHelp: 'Closing saves your request in My Work',
+  draftSaved: 'Saved in My Work.',
   draftNotSaved: 'Your answers were not saved.',
   draftSaveFailed: 'We could not save your draft. Your answers are kept. Try closing again.',
   openMyWork: 'Open My Work',

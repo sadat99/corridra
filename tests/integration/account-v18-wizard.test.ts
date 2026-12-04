@@ -226,7 +226,7 @@ describe('the words', () => {
     );
     expect(wizardWords.errors.denied).toBe('Pick a business in Acting for, then try again.');
     expect(wizardWords.errors.conflict).toBe('This request was already sent. Open it in My Work.');
-    expect(wizardWords.draftSaved).toBe('Draft saved in My Work.');
+    expect(wizardWords.draftSaved).toBe('Saved in My Work.');
   });
 });
 
@@ -326,7 +326,7 @@ describe('the dialog', () => {
     expect(readFileSync(resolve('apps/web/app/plan/wizard-v18.tsx'), 'utf8')).toContain(
       '{reason || wizardWords.draftHelp}',
     );
-    expect(wizardWords.draftHelp).toBe('Closing keeps a draft in My Work');
+    expect(wizardWords.draftHelp).toBe('Closing saves your request in My Work');
     // Announcements are off on the first render, so opening the dialog does not read the summary out.
     expect(html).toContain('aria-live="off"');
     expect(html).toContain('Acting for');
