@@ -258,7 +258,8 @@ test.describe('the "Switch to" line', () => {
     await mismatch(page).getByRole('button', { name: 'Switch to Selling', exact: true }).click();
     await expect(mismatch(page)).toHaveCount(0);
     await expect(summary(page)).toHaveAccessibleName(/^Journey, Selling/);
-    await expect(page).toHaveURL(at(`/account/requests/${seed.selling}`));
+    // Customer v18 (canvas, owner 3 Dec 2026): the saved request page now redirects to the room's Details tab.
+    await expect(page).toHaveURL(at(`/account/rooms/${seed.selling}?tab=details`));
   });
 
   test('a programme room says "This programme is in Organising."', async ({ page, context }) => {
@@ -282,17 +283,19 @@ test.describe('the "Switch to" line', () => {
   });
 });
 
-test('the short reference is beside the title on the Room and the saved request page', async ({
+test('the short reference is in the room meta line, and the saved request page leads to it', async ({
   page,
   context,
 }) => {
   await signInAs(context, seed.busy);
   await page.goto(at(`/account/rooms/${seed.sourcing}`));
-  const onRoom = page.locator('.room18-context [data-request-reference]');
+  const onRoom = page.locator('.room-meta [data-request-reference]');
   await expect(onRoom).toHaveText(/^RQ-\d{6}$/);
   const reference = await onRoom.innerText();
+  // Customer v18: the saved request page redirects to the room's Details tab, which carries the same reference.
   await page.goto(at(`/account/requests/${seed.sourcing}`));
-  await expect(page.locator('.detail-card [data-request-reference]')).toHaveText(reference);
+  await expect(page).toHaveURL(at(`/account/rooms/${seed.sourcing}?tab=details`));
+  await expect(onRoom).toHaveText(reference);
   // Each request has its own.
   await page.goto(at(`/account/rooms/${seed.selling}`));
   await expect(onRoom).toHaveText(/^RQ-\d{6}$/);

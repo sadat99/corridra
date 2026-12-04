@@ -1,77 +1,127 @@
-// The six cards of More in customer account v18 (canvas artboard 11), from what is on. Pure: the page reads each input
-// (problem reports installed, the support WhatsApp number, the email choices page, the programme pages, All Tools) and this
-// says what each card holds. A card whose page is off is left out, and no line claims more than its page has.
+// More in customer account v18 (canvas, 3 Dec 2026): three groups of rows, Business and Account from here, Help from the one
+// help model on the page (it knows the WhatsApp number and whether Report a Problem is installed). Pure: the page reads each
+// input and this says which rows exist. A row whose page is off is left out, and no line claims more than its page holds.
+// Everything the bell, the Help menu and the language menu offered is here: Notifications (with the unread count),
+// Language, Text Size, Stronger Colours and Less Movement in Account; How It Works, How We Label Facts, WhatsApp, Report
+// a Problem and the privacy notice in Help.
+import { v18MoreWords as words } from './account-v18-words';
+
 export type MoreCardInputs = {
-  /** The Report a Problem module and the customer's own word removal are both installed. */
-  problemReports: boolean;
-  /** The support WhatsApp number is set (a usable address exists). */
-  whatsapp: boolean;
-  /** The email choices page exists. */
-  notifications: boolean;
+  /** Customer workspaces are on: My businesses exists. */
+  businesses: boolean;
+  /** Customer billing is on: Plan and invoices exists. */
+  billing: boolean;
   /** The programme pages (Organise) are on, so templates and series can be reached. */
   programmes: boolean;
+  /** The email choices page exists. */
+  notifications: boolean;
   /** All Tools exists (the navigation switch is on). */
   allTools: boolean;
 };
 
-export type MoreCardData =
-  { id: string; title: string; line: string; href: string } | { id: 'language'; title: string };
+export type MoreRow =
+  | {
+      kind: 'link';
+      id: string;
+      label: string;
+      href: string;
+      icon: string;
+      /** The quiet word at the right of the row, before the chevron. */
+      value?: string;
+      /** The row carries the unread count, read in the browser. */
+      unread?: boolean;
+    }
+  | { kind: 'language'; id: 'language'; label: string; icon: string }
+  | { kind: 'reading'; id: 'reading' };
 
-/** The help line names only what the Help menu really offers right now. */
-export function helpLine(input: Pick<MoreCardInputs, 'problemReports' | 'whatsapp'>): string {
-  const offers = [
-    ...(input.problemReports ? ['report a problem'] : []),
-    ...(input.whatsapp ? ['chat on WhatsApp'] : []),
-  ];
-  return offers.length
-    ? `See how Corridra works, ${offers.join(' or ')}.`
-    : 'See how Corridra works.';
-}
+export type MoreGroup = {
+  id: 'business' | 'account' | 'help';
+  title: string;
+  /** Help has no rows here: they come from the help model on the page. */
+  rows: MoreRow[];
+};
 
-export function moreCardList(input: MoreCardInputs): MoreCardData[] {
+export function moreGroups(input: MoreCardInputs): MoreGroup[] {
   return [
     {
-      id: 'help',
-      title: 'Help and Support',
-      line: helpLine(input),
-      href: input.problemReports ? '/account/problem-reports' : '/how-it-works',
+      id: 'business',
+      title: words.business,
+      rows: [
+        ...(input.businesses
+          ? [
+              {
+                kind: 'link' as const,
+                id: 'businesses',
+                label: words.myBusinesses,
+                href: '/account/businesses',
+                icon: 'companies',
+              },
+            ]
+          : []),
+        ...(input.billing
+          ? [
+              {
+                kind: 'link' as const,
+                id: 'billing',
+                label: words.plan,
+                href: '/account/billing',
+                icon: 'document',
+              },
+            ]
+          : []),
+        ...(input.programmes
+          ? [
+              {
+                kind: 'link' as const,
+                id: 'templates',
+                label: 'Delegation Templates and Series',
+                href: '/account/delegations/organise',
+                icon: 'mission',
+              },
+            ]
+          : []),
+      ],
     },
-    ...(input.notifications
-      ? [
-          {
-            id: 'notifications',
-            title: 'Notifications',
-            line: 'Email choices, one email a day and quiet hours. Account security messages and request receipts are separate and can still be sent.',
-            href: '/account/notifications',
-          },
-        ]
-      : []),
     {
       id: 'account',
-      title: 'Account and Privacy',
-      line: 'Your profile, sign-in and privacy, below. Changing your email and exporting your data are not available yet.',
-      href: '#account-settings',
+      title: words.account,
+      rows: [
+        {
+          kind: 'link',
+          id: 'account',
+          label: words.profile,
+          href: '#account-settings',
+          icon: 'people',
+        },
+        { kind: 'language', id: 'language', label: words.language, icon: 'globe' },
+        { kind: 'reading', id: 'reading' },
+        ...(input.notifications
+          ? [
+              {
+                kind: 'link' as const,
+                id: 'notifications',
+                // One row for the two things the canvas and the bell each had: the unread count, and the page of email choices.
+                label: words.notifications,
+                value: words.emailChoices,
+                href: '/account/notifications',
+                icon: 'inbox',
+                unread: true,
+              },
+            ]
+          : []),
+        ...(input.allTools
+          ? [
+              {
+                kind: 'link' as const,
+                id: 'all-tools',
+                label: 'All Tools',
+                href: '/account/all-tools',
+                icon: 'grid',
+              },
+            ]
+          : []),
+      ],
     },
-    { id: 'language', title: 'Language and Reading' },
-    ...(input.allTools
-      ? [
-          {
-            id: 'all-tools',
-            title: 'All Tools',
-            line: 'An index of every page you can open.',
-            href: '/account/all-tools',
-          },
-        ]
-      : []),
-    ...(input.programmes
-      ? [
-          {
-            id: 'templates',
-            title: 'Delegation Templates and Series',
-            line: 'Reusable programme structures and editions, under Delegations.',
-            href: '/account/delegations/organise',
-          },
-        ]
-      : []),
+    { id: 'help', title: words.help, rows: [] },
   ];
 }

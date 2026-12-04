@@ -4,12 +4,13 @@ import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { expectNoForbidden, findForbidden } from './support/forbidden-words';
 
-// Customer account v18 My Businesses (gap spec 12; canvas artboard 9; owner, 29 Nov 2026): the canvas title and helper,
-// the shipped "What is a business here?" text, one row per business with its profile line, a role capsule and Manage,
-// the word "business" for "workspace", the Invite a colleague card (Create Invitation Code is the existing command, no
-// invented lifetime) and the Business profile card (the profile's real trust label only). The team table, the people
-// count and "Who owns the work" are not drawn: the server lets only the owner read a team, and ownership transfer does not
-// exist. With the v18 prop left out (every page except My Businesses) the list is the table it was.
+// Customer account v18 My businesses (canvas, owner, 3 Dec 2026, "exactly that"): the way back to More, the title and lead,
+// one row per business (logo letter, name, how many requests are active, Default on the one acted for, Manage), the word
+// "business" for "workspace", and the Team card: Invite a colleague with the Coming soon capsule and no button (the owner's
+// invitation code stays in Manage, Manage Team). The role capsule, the profile line and the Business profile card are not
+// drawn; the company profile is in each row's Manage menu. With the v18 prop left out (every page except My businesses) the
+// list is the table it was.
+
 const web = createRequire(resolve('apps/web/package.json'));
 const createElement = web('react').createElement as (
   type: unknown,
@@ -39,36 +40,6 @@ const source = (path: string) => readFileSync(resolve('apps/web', path), 'utf8')
 
 const id = '22222222-2222-4222-8222-222222222222';
 
-describe('the profile line of a business', () => {
-  it('is the Self-declared label for a profile a member wrote, one of the five fixed labels', async () => {
-    const { businessProfileLine, businessProfileWords } = await load('lib/ux/business-profile.ts');
-    const view = { workspaceId: id, provenance: 'SELF_REPORTED', verified: false, profile: {} };
-    const line = businessProfileLine(view, id);
-    expect(line).toEqual({ kind: 'label', label: 'Self-declared' });
-    expect(businessProfileWords(line)).toBe('profile: Self-declared');
-  });
-
-  it('says there is no profile yet when none was written, and never invents a label', async () => {
-    const { businessProfileLine, businessProfileWords } = await load('lib/ux/business-profile.ts');
-    const line = businessProfileLine(
-      { workspaceId: id, provenance: 'SELF_REPORTED', verified: false, profile: null },
-      id,
-    );
-    expect(line).toEqual({ kind: 'none' });
-    expect(businessProfileWords(line)).toBe('no profile yet');
-  });
-
-  it('reads nothing from an answer for another business, a verified claim or a malformed one', async () => {
-    const { businessProfileLine } = await load('lib/ux/business-profile.ts');
-    const good = { workspaceId: id, provenance: 'SELF_REPORTED', verified: false, profile: {} };
-    expect(businessProfileLine({ ...good, workspaceId: 'other' }, id)).toBeNull();
-    expect(businessProfileLine({ ...good, verified: true }, id)).toBeNull();
-    expect(businessProfileLine({ ...good, provenance: 'DERIVED' }, id)).toBeNull();
-    expect(businessProfileLine(null, id)).toBeNull();
-    expect(businessProfileLine('x', id)).toBeNull();
-  });
-});
-
 // Words checked on what is read, with generated ids (a business id such as "5fee39aa-...") taken out first. Class names,
 // tags and attributes that no id can spell (`<table`, `detail-card`, `biz18`) stay plain markup checks.
 const createCode = 'Create Invitation Code';
@@ -83,13 +54,76 @@ describe('the forbidden-word checks of this file', () => {
   });
 });
 
+const wl = (counts: Record<string, unknown>) => ({
+  items: Object.entries(counts).flatMap(([workspaceId, states]) =>
+    (states as { kind: string; status: string }[]).map((state, index) => ({
+      key: `${state.kind}:${workspaceId}:${index}`,
+      kind: state.kind,
+      id: String(index),
+      workspaceId,
+      family: 'SOURCE',
+      title: 'x',
+      status: state.status,
+      at: '2026-12-01T00:00:00Z',
+      atKind: 'created',
+      href: '/x',
+    })),
+  ),
+  unreadable: [] as string[],
+  partial: false,
+  skippedWorkspaces: 0,
+  workspaces: [],
+});
+
+describe('what each row says about requests', () => {
+  it('counts open requests, treats cancelled and closed as over, and counts a saved request as a request that is not active', async () => {
+    const { countRequests, requestLine, countFor } = await load('lib/ux/business-requests.ts');
+    const counts = countRequests(
+      wl({
+        a: [
+          { kind: 'request', status: 'SUBMITTED' },
+          { kind: 'request', status: 'IN_PROGRESS' },
+          { kind: 'request', status: 'CLOSED' },
+          { kind: 'draft', status: '' },
+        ],
+        b: [{ kind: 'request', status: 'CANCELLED' }],
+        c: [{ kind: 'draft', status: '' }],
+      }),
+    );
+    expect(counts.a).toEqual({ active: 2, total: 4 });
+    expect(requestLine(countFor(counts, 'a'))).toBe('2 active requests');
+    expect(requestLine({ active: 1, total: 1 })).toBe('1 active request');
+    expect(requestLine(countFor(counts, 'b'))).toBe('No active requests');
+    expect(requestLine(countFor(counts, 'c'))).toBe('No active requests');
+    // A business with nothing at all has no request in the list.
+    expect(requestLine(countFor(counts, 'd'))).toBe('No requests yet');
+  });
+
+  it('claims nothing when the list may be incomplete: no count and no "No requests yet"', async () => {
+    const { countRequests, requestLine, countFor } = await load('lib/ux/business-requests.ts');
+    for (const over of [
+      { unreadable: ['requests'] },
+      { partial: true },
+      { skippedWorkspaces: 1 },
+    ]) {
+      const counts = countRequests({
+        ...wl({ a: [{ kind: 'request', status: 'SUBMITTED' }] }),
+        ...over,
+      });
+      expect(counts).toBeNull();
+      expect(requestLine(countFor(counts, 'a'))).toBeNull();
+    }
+    expect(requestLine(null)).toBeNull();
+  });
+});
+
 describe('the business rows', () => {
   const row = (over: Record<string, unknown> = {}) => ({
     id,
     name: 'Acme Textiles',
-    role: 'owner',
     archived: false,
-    profile: { kind: 'label', label: 'Self-declared' },
+    requests: { active: 2, total: 3 },
+    isDefault: true,
     link: null,
     menu: createElement(
       'button',
@@ -99,96 +133,90 @@ describe('the business rows', () => {
     ...over,
   });
 
-  it('draws the name, the profile line, the role capsule and Manage as rows, not a table', async () => {
+  it('draws the logo letter, the name, the request line, Default and Manage as rows, not a table', async () => {
     const { BusinessRows } = await load('app/account/businesses/business-list-v18.tsx');
     const html = render(
       createElement(BusinessRows, {
-        rows: [row(), row({ id: 'b', name: 'Dhaka Sourcing Club', role: 'admin', profile: null })],
+        rows: [
+          row(),
+          row({
+            id: 'b',
+            name: 'nila Home Goods',
+            isDefault: false,
+            requests: { active: 0, total: 0 },
+          }),
+        ],
       }),
     );
     expect(html).not.toContain('<table');
+    expect(html).toContain('aria-label="Your businesses"');
+    expect(html).toContain('<span class="biz18-logo" aria-hidden="true">A</span>');
+    expect(html).toContain('<span class="biz18-logo" aria-hidden="true">N</span>');
     expect(html).toContain('Acme Textiles');
-    expect(html).toContain('profile: Self-declared');
+    expect(html).toContain('2 active requests');
+    expect(html).toContain('No requests yet');
     expect(html).toContain('aria-label="Manage Acme Textiles"');
-    expect(html).toMatch(/data-tone="positive"[^>]*><i[^>]*><\/i>Owner/);
-    expect(html).toMatch(/data-tone="info"[^>]*><i[^>]*><\/i>Admin/);
-    // A profile that could not be read has no second line, and no people count is ever drawn.
-    expect(html.match(/profile: /g)).toHaveLength(1);
-    expectNoForbidden(html, [/\d+ people/], { html: true });
+    // Default is on one row only, as a capsule with its word.
+    expect(html.match(/<i[^>]*><\/i>Default/g)).toHaveLength(1);
+    // The role capsule and the profile line are gone, and no people count is ever drawn.
+    expectNoForbidden(html, ['Owner', 'Admin', 'Member', 'profile:', /\d+ people/], { html: true });
   });
 
-  it('marks an archived business and a member as a quiet capsule', async () => {
+  it('says nothing about requests when they were not read, and marks an archived business', async () => {
     const { BusinessRows } = await load('app/account/businesses/business-list-v18.tsx');
     const html = render(
-      createElement(BusinessRows, { rows: [row({ archived: true, role: 'member' })] }),
+      createElement(BusinessRows, {
+        rows: [row({ archived: true, requests: null, isDefault: false })],
+      }),
     );
     expect(html).toContain('>Archived<');
-    expect(html).toMatch(/data-tone="unknown"[^>]*><i[^>]*><\/i>Member/);
+    expectNoForbidden(
+      html,
+      ['active request', 'No requests yet', 'No active requests', 'Default'],
+      {
+        html: true,
+      },
+    );
+  });
+
+  it('takes the logo letter from the first letter or digit of the name, and none from a name with neither', async () => {
+    const { logoLetter } = await load('app/account/businesses/business-list-v18.tsx');
+    expect(logoLetter('  acme')).toBe('A');
+    expect(logoLetter('(madeup) Zed')).toBe('M');
+    expect(logoLetter('7 Seas')).toBe('7');
+    expect(logoLetter('Éclair')).toBe('É');
+    expect(logoLetter('***')).toBe('');
   });
 });
 
-describe('the Invite a colleague card', () => {
-  const card = async (props: Record<string, unknown>) => {
-    const { InviteCard } = await load('app/account/businesses/business-list-v18.tsx');
-    return render(
-      createElement(InviteCard, {
-        byEmail: createElement('p', null, 'Invite by email Coming soon'),
-        target: null,
-        ownsMany: false,
-        ownsNone: false,
-        onCreate: () => {},
-        ...props,
+describe('the Team card', () => {
+  it('says Invite a colleague is coming, with the Coming soon capsule and no button or link', async () => {
+    const { TeamCard } = await load('app/account/businesses/business-list-v18.tsx');
+    const html = render(
+      createElement(TeamCard, {
+        note: createElement('span', null, 'The owner issues a code from Manage Team.'),
+        label: createElement('span', null, 'Invite by email'),
       }),
     );
-  };
-
-  it('keeps the honest by-email row and offers Create Invitation Code for the business it is about', async () => {
-    const html = await card({ target: { id, name: 'Acme Textiles' } });
+    expect(html).toContain('>Team</h2>');
     expect(html).toContain('Invite a colleague');
-    expect(html).toContain('Invite by email Coming soon');
-    expect(html).toContain('>Create Invitation Code<');
-    expect(html).toContain('Create a code for Acme Textiles');
-    // The server's real lifetime is not stated here, so none is claimed.
-    expectNoForbidden(html, ['7 days', 'used once', 'Reissue'], { html: true });
-  });
-
-  it('draws no button for a person who owns nothing, or owns several with none chosen', async () => {
-    const none = await card({ ownsNone: true });
-    expectNoForbidden(none, [createCode], { html: true });
-    expect(none).toContain('Only the owner of a business can create an invitation code.');
-    const many = await card({ ownsMany: true });
-    expectNoForbidden(many, [createCode], { html: true });
-    expect(many).toContain('Choose the business you act for');
-  });
-});
-
-describe('the Business profile card', () => {
-  const card = async (props: Record<string, unknown>) => {
-    const { ProfileCard } = await load('app/account/businesses/business-list-v18.tsx');
-    return render(
-      createElement(ProfileCard, {
-        name: 'Acme Textiles',
-        profile: { kind: 'label', label: 'Self-declared' },
-        href: `/account/profile/${id}`,
-        canEdit: true,
-        ...props,
-      }),
+    expect(html).toContain('Shown here only when it works.');
+    expect(html).toContain('The owner issues a code from Manage Team.');
+    expect(html).toMatch(
+      /data-tone="unknown"[^>]*><i[^>]*><\/i><span class="sr-only"><span>Invite by email<\/span>: <\/span>Coming soon/,
     );
-  };
-
-  it('shows the real trust label and links the existing profile page', async () => {
-    const html = await card({});
-    expect(html).toContain('Business profile');
-    expect(html).toContain('Self-declared');
-    expectNoForbidden(html, ['Evidence supported', 'Independently reviewed'], { html: true });
-    expect(html).toContain(`href="/account/profile/${id}"`);
-    expect(html).toContain('>Edit Company Profile<');
+    expectNoForbidden(html, [createCode, /<(button|a|input)\b/], { html: true });
   });
 
-  it('says View for a member, and says so plainly when no profile was written or the read failed', async () => {
-    expect(await card({ canEdit: false })).toContain('>View Company Profile<');
-    expect(await card({ profile: { kind: 'none' } })).toContain('No profile has been written yet.');
-    expect(await card({ profile: null })).toContain('could not be read just now');
+  it('is drawn by the list only when the person has a business, and the invitation code stays in Manage Team', () => {
+    const component = source('app/account/customer-workspaces.tsx');
+    expect(component).toContain(
+      '{v18 && rows.length > 0 && <TeamCard note={teamNote} label={teamLabel} />}',
+    );
+    expect(component).toContain('Manage Team');
+    expect(component).not.toContain('InviteCard');
+    expect(component).not.toContain('ProfileCard');
+    expect(source('app/account/businesses/business-list-v18.tsx')).not.toContain(createCode);
   });
 });
 
@@ -226,28 +254,36 @@ describe('the list on and off', () => {
     expect(component).toContain('<table className="ux-ws-table">');
   });
 
-  it('the page has the canvas title, the shipped card text and the existing Coming soon row', async () => {
-    const copy = await load('app/account/frame-copy.ts');
-    expect(copy.businessesTitle).toBe('My businesses.');
-    expect(copy.businessesHelper).toBe(
-      'Acting for a company is a choice at the top of every page.',
-    );
-    expect(copy.businessIntroTitle).toBe('What is a business here?');
-    expect(copy.businessIntro).toBe(
-      'A business is a company you act for. It holds the team, the company profile, the requests sent for it, its invoices and its delegations. You can belong to several. What you can do depends on your role: owner, admin or member.',
-    );
+  it('the page has the canvas crumb, title, lead and Team card, keeps the catalogue rows, and does not exist with the switch at "false"', () => {
+    const words = source('lib/ux/account-v18-words.ts');
+    for (const line of [
+      "title: 'My businesses',",
+      "crumb: 'More',",
+      "lead: 'The businesses you act for. Pick one in the top bar to work as that business.',",
+      "add: 'Add a Business',",
+      "inviteTitle: 'Invite a colleague',",
+      "inviteLine: 'Shown here only when it works.',",
+      "loadError: 'We could not load your businesses. Try again.',",
+      "emptyTitle: 'No businesses yet',",
+    ])
+      expect(words, line).toContain(line);
     const page = source('app/account/businesses/page.tsx');
+    expect(page).toContain('title={words.title}');
+    expect(page).toContain('<BackContext href="/account?view=more" label={words.crumb} />');
+    expect(page).toContain('helper: words.lead');
+    // The catalogue words stay in use: the Coming soon rows, and the by-email note the Team card carries.
     expect(page).toContain("biz.invite'");
+    expect(page).toContain("biz.invite.note'");
     expect(page).toContain("biz.owned'");
     expect(page).toContain("if (!uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18')) notFound();");
+    expect(page).not.toContain('biz18-intro');
   });
 
   it('writes no em or en dash in the new files', () => {
     for (const path of [
       'app/account/businesses/business-list-v18.tsx',
-      'app/account/businesses/business-profiles.ts',
       'app/account/businesses/businesses-v18.css',
-      'lib/ux/business-profile.ts',
+      'lib/ux/business-requests.ts',
     ])
       expect(source(path), path).not.toMatch(/[–—]/);
   });

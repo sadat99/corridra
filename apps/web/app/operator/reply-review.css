@@ -284,6 +284,20 @@
   color: var(--text-muted);
   font-size: var(--text-sm);
 }
+.mission-timeline-files {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.mission-timeline-files .text-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
 .mission-replies-delegation > .text-link {
   justify-self: start;
 }

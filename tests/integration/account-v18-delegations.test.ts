@@ -193,201 +193,227 @@ describe('the hub list', () => {
       ...participateRows([registration(regId)]),
     ];
   };
-  const props = { organisePartial: false, participatePartial: false, unread: false };
+  const props = {
+    partial: false,
+    unread: false,
+    startHref: '/account/request/abc?goal=delegation',
+    stepsOn: false,
+    subject: 's',
+    issuer: 'i',
+  };
 
-  it('draws the pill filter with counts and no Managed by Corridra segment', async () => {
+  it('Taking part draws one card per registration: name, "Registration · date", Continue; no step is claimed without the reads', async () => {
     const { DelegationList } = await load('app/account/delegation-hub/delegation-list.tsx');
-    const html = render(DelegationList, { ...props, rows: await rows() });
-    expect(html).toMatch(/All<span class="ux-segment-count"> 2<\/span>/);
-    expect(html).toMatch(/I organise<span class="ux-segment-count"> 1<\/span>/);
-    expect(html).toMatch(/I take part<span class="ux-segment-count"> 1<\/span>/);
-    expectNoForbidden(html, ['Managed by Corridra'], seen);
-    expect(html).toContain('Guangzhou buying trip');
+    const html = render(DelegationList, {
+      ...props,
+      tab: 'taking-part',
+      rows: await rows(),
+      joinHref: '/account/delegations',
+    });
     expect(html).toContain('Dhaka buyers programme');
-    expect(html).toContain('>Organise<');
-    expect(html).toContain('>Participate<');
-    expect(html).toContain('Acme Textiles');
-    expectNoForbidden(html, [/\d+ of \d+/], seen);
+    expect(html).toMatch(/Registration · \d+ Nov 2026/);
+    expect(html).toMatch(/href="\/account\/delegations#registration-[^"]+"[^>]*>Continue</);
+    // The organised programme is on the other tab, and no step is drawn while nothing has read one.
+    expectNoForbidden(html, ['Guangzhou buying trip', /\d+ of \d+/, 'No place yet'], seen);
+    expect(html).not.toContain('deleg18-dots');
+    // The way to an invitation code or link is one quiet link, not a card.
+    expect(html).toMatch(/href="\/account\/delegations"[^>]*>I have an invitation code or a link</);
     expect(html).not.toMatch(/ — | – /);
   });
 
-  it('says "N+" while a list may be longer than what was read', async () => {
+  it('Organising draws the programme with "Your programme" and Review Applications, and no status, places or count', async () => {
     const { DelegationList } = await load('app/account/delegation-hub/delegation-list.tsx');
-    const html = render(DelegationList, {
+    const html = render(DelegationList, { ...props, tab: 'organising', rows: await rows() });
+    expect(html).toContain('Guangzhou buying trip');
+    expect(html).toContain('Your programme');
+    expect(html).toContain('Acme Textiles');
+    expect(html).toMatch(
+      new RegExp(`href="/account/delegations/${workspaceId}"[^>]*>Review Applications<`),
+    );
+    expectNoForbidden(
+      html,
+      [
+        'Dhaka buyers programme',
+        'Published',
+        'applications ·',
+        /\d+ places/,
+        'Managed by Corridra',
+      ],
+      seen,
+    );
+  });
+
+  it('says the empty sentence of each tab with one Start a Request action to the delegation goal', async () => {
+    const { DelegationList } = await load('app/account/delegation-hub/delegation-list.tsx');
+    const taking = render(DelegationList, { ...props, tab: 'taking-part', rows: [] });
+    expect(taking).toContain('You are not taking part in a delegation yet.');
+    expect(taking).toMatch(/href="\/account\/request\/abc\?goal=delegation"[^>]*>Start a Request</);
+    const organising = render(DelegationList, { ...props, tab: 'organising', rows: [] });
+    expect(organising).toContain('You are not organising a delegation yet.');
+    expect(organising).toMatch(/>Start a Request</);
+    expectNoForbidden(organising, ['not taking part'], seen);
+  });
+
+  it('with a read that failed and nothing to show, says so as an alert with a way to try again; with rows, a quiet status', async () => {
+    const { DelegationList } = await load('app/account/delegation-hub/delegation-list.tsx');
+    const failed = render(DelegationList, { ...props, tab: 'taking-part', rows: [], unread: true });
+    expect(failed).toContain(
+      '<p role="alert" lang="en">We could not load your delegations. Try again.</p>',
+    );
+    expect(failed).toMatch(/href="\/account\/delegation-hub\?tab=taking-part"[^>]*>Try Again</);
+    expectNoForbidden(failed, ['not taking part'], seen);
+    const some = render(DelegationList, {
       ...props,
-      organisePartial: true,
+      tab: 'taking-part',
       rows: await rows(),
+      unread: true,
     });
-    expect(html).toContain(' 2+');
-    expect(html).toContain(' 1+');
-    // The participant list was read to its end, so its count has no plus.
-    expect(html).toMatch(/I take part<span class="ux-segment-count"> 1<\/span>/);
+    expect(some).toContain('Dhaka buyers programme');
+    expect(some).toContain('This list may be longer than what we could read.');
+    expect(some).not.toContain('role="alert"');
   });
 
-  it('says "N+" on the take-part and All pills when the registrations could not be read (never an exact 0)', async () => {
+  it('there is no filter, no Managed by Corridra segment and no bulk assign', async () => {
     const { DelegationList } = await load('app/account/delegation-hub/delegation-list.tsx');
-    const html = render(DelegationList, {
-      ...props,
-      participatePartial: true,
-      unread: true,
-      rows: (await rows()).filter((row: { role: string }) => row.role === 'organise'),
-    });
-    expect(html).toMatch(/I take part<span class="ux-segment-count"> 0\+<\/span>/);
-    expect(html).toMatch(/All<span class="ux-segment-count"> 1\+<\/span>/);
-    // Mutant: the old props (partial false) drew exact numbers on a failed read.
-    const exact = render(DelegationList, {
-      ...props,
-      unread: true,
-      rows: (await rows()).filter((row: { role: string }) => row.role === 'organise'),
-    });
-    expect(exact).toMatch(/I take part<span class="ux-segment-count"> 0<\/span>/);
-  });
-
-  it('with nothing to list, says so; when a read failed, says that and offers a retry', async () => {
-    const { DelegationList } = await load('app/account/delegation-hub/delegation-list.tsx');
-    const empty = render(DelegationList, { ...props, rows: [] });
-    expect(empty).toContain('You are not organising or taking part in a delegation yet.');
-    expect(empty).not.toContain('ux-segment');
-    const failed = render(DelegationList, { ...props, rows: [], unread: true });
-    expect(failed).toContain('We could not check everything just now.');
-    expect(failed).toContain('Try again');
-    expectNoForbidden(failed, ['not organising or taking part'], seen);
+    const html = render(DelegationList, { ...props, tab: 'taking-part', rows: await rows() });
+    expect(html).not.toContain('ux-segment');
+    expectNoForbidden(html, ['Managed by Corridra', 'Assign', 'Select all'], seenAnyCase);
+    const css = source('app/account/delegation-hub/delegation-hub.css');
+    expect(css).not.toMatch(/work18-pills/);
   });
 });
 
-describe('the hub cards', () => {
-  it('are the three canvas cards; only Organise is filled; every action is Title Case', async () => {
-    const { DelegationCards } = await load('app/account/delegation-hub/delegation-cards.tsx');
-    const html = render(DelegationCards, {
-      organiseHref: '/account/delegations/organise',
-      participateHref: '/account/delegations',
-    });
-    for (const text of [
-      'Organise a delegation',
-      'Invite companies, confirm places, set fees, plan the days and report. Owners and admins of a business.',
-      'Participate in a delegation',
-      'Apply, confirm your place, declare payment and see results. Open to anyone with the invitation or public page.',
-      'Ask Corridra to run one',
-      'A managed delegation request with a Corridra team, like any other request.',
-    ])
-      expect(html).toContain(text);
-    expect(html).toMatch(/class="button deleg18-btn"[^>]*>Organise</);
-    expect(html).toMatch(
-      /class="button button-secondary deleg18-btn"[^>]*href="\/account\/delegations"[^>]*>Join or Continue</,
+describe('the tabs', () => {
+  it('are two links of this page, named Delegations, the current one marked, and the address word is read through a closed list', async () => {
+    const { DelegationTabs, parseDelegationTab } = await load(
+      'app/account/delegation-hub/delegation-tabs.tsx',
     );
-    expect(html).toContain('href="/account/delegations/assist"');
-    expect(html).toContain('>Request Assistance<');
-    expect(html.match(/class="button deleg18-btn"/g)).toHaveLength(1);
-    expectNoForbidden(html, ['Open Organise', 'Open Participate', 'Read how it works'], seen);
-    expect(html).not.toMatch(/ — | – /);
+    const taking = render(DelegationTabs, { tab: 'taking-part' });
+    expect(taking).toContain('aria-label="Delegations"');
+    expect(taking).toContain(
+      '<a href="/account/delegation-hub?tab=taking-part" aria-current="page">Taking part</a>',
+    );
+    expect(taking).toContain('<a href="/account/delegation-hub?tab=organising">Organising</a>');
+    const organising = render(DelegationTabs, { tab: 'organising' });
+    expect(organising).toContain(
+      '<a href="/account/delegation-hub?tab=organising" aria-current="page">Organising</a>',
+    );
+    expect(organising).not.toContain('role="tab"');
+    expect(parseDelegationTab('organising')).toBe('organising');
+    for (const odd of [undefined, 'participate', '', ['organising', 'x'].join()])
+      expect(parseDelegationTab(odd)).toBe('taking-part');
+    expect(parseDelegationTab(['organising', 'taking-part'])).toBe('organising');
+  });
+});
+
+describe('the taking part card', () => {
+  it("reads the registration's own place and fee reads for its step, through the same API as the registration list", () => {
+    const card = source('app/account/delegation-hub/taking-part-card.tsx');
+    expect(card).toContain("api.get({ view: 'place', registrationId: id }, controller.signal)");
+    expect(card).toContain("api.get({ view: 'fees', registrationId: id }, controller.signal)");
+    expect(card).toContain('wayIn(place, fees)');
+    expect(card).toContain('v18DelegationWords.stepOf(way.step, wayInSteps.length, way.name)');
+    // The step is drawn only when known, and the dots are decoration.
+    expect(card).toMatch(/\{way \? \(\s*<>\s*<span className="deleg18-dots" aria-hidden="true">/);
+    expect(card).not.toContain('placeWords');
   });
 
-  it('keeps "Coming soon" instead of a link for a page that is switched off', async () => {
-    const { DelegationCards } = await load('app/account/delegation-hub/delegation-cards.tsx');
-    const html = render(DelegationCards, {});
-    expect(html).toContain('Coming soon');
-    expect(html).not.toContain('href="/account/delegations/organise"');
-    expect(html).toContain('href="/account/delegations/assist"');
+  it('the step words are "Step N of 6: name" and nothing about a place being missing', async () => {
+    const words = await load('lib/ux/account-v18-words.ts');
+    expect(words.v18DelegationWords.stepOf(4, 6, 'Confirm your place')).toBe(
+      'Step 4 of 6: Confirm your place',
+    );
+  });
+});
+
+describe('the new request goal', () => {
+  it('is one query parameter on the existing New Request address, before any hash', async () => {
+    const { withGoal, goalFrom, newRequestGoals } = await load('lib/ux/new-request-goal.ts');
+    expect(newRequestGoals).toEqual(['source', 'sell', 'delegation']);
+    expect(withGoal('/plan', 'delegation')).toBe('/plan?goal=delegation');
+    expect(withGoal('/account/request/abc', 'delegation')).toBe(
+      '/account/request/abc?goal=delegation',
+    );
+    expect(withGoal('/account?view=work#customer-workspaces', 'delegation')).toBe(
+      '/account?view=work&goal=delegation#customer-workspaces',
+    );
+    expect(goalFrom('sell')).toBe('sell');
+    expect(goalFrom(['source', 'sell'])).toBe('source');
+    expect(goalFrom('nonsense')).toBeNull();
+    expect(goalFrom(undefined)).toBeNull();
+  });
+
+  it('is chosen on the server from Acting for, and used by both Start a Request links', () => {
+    const server = source('lib/ux/start-request-href.ts');
+    expect(server).toContain('actingForView()');
+    expect(server).toContain('newRequestFor(workspaces)');
+    expect(source('app/account/delegation-hub/page.tsx')).toContain(
+      "await startRequestHref('delegation')",
+    );
+    expect(source('app/account/delegations/page.tsx')).toContain('await startRequestHref()');
   });
 });
 
 describe('the hub page', () => {
-  it('has the canvas title and helper, three cards then the list, and does not exist with the switch at "false"', () => {
+  it('has the canvas title, the lead with its Start a Request link and the Organise a Delegation action, and does not exist with the switch at "false"', () => {
     const page = source('app/account/delegation-hub/page.tsx');
     expect(page).toContain("if (!uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18')) notFound();");
-    expect(page).toContain('title={delegationsTitle}');
-    expect(page).toContain('frame={{ helper: delegationsHelper }}');
-    const copy = source('app/account/frame-copy.ts');
-    expect(copy).toContain("export const delegationsTitle = 'Delegations.';");
-    expect(copy).toContain(
-      'Group trips and programmes. Organise your own, take part in one, or ask Corridra to run one for you.',
+    expect(page).toContain('title={words.title}');
+    expect(page).toContain('{words.leadBefore}');
+    expect(page).toContain('{words.startRequest}');
+    expect(page).toContain('{words.organiseAction}');
+    expect(page).toContain('href="/account/delegations/organise"');
+    expect(page).toContain('customerProgrammesEnabled() ?');
+    const words = source('lib/ux/account-v18-words.ts');
+    expect(words).toContain("title: 'Delegations',");
+    expect(words).toContain("organiseAction: 'Organise a Delegation',");
+    expect(words).toContain(
+      "leadBefore: 'Programmes you take part in or organise. Want Corridra to run one for you? ',",
     );
+    expect(words).toContain("loadError: 'We could not load your delegations. Try again.',");
     // The reads are the account's own: the work list and the participant read, never a query of their own.
     const read = source('app/account/delegation-hub/read-delegations.ts');
     expect(read).toContain('loadWorkItems(subject, issuer)');
     expect(read).toContain('services.customerParticipants.own(');
   });
 
-  it('three cards are one column below 64rem of content width and three from it', () => {
+  it('hides Organise a Delegation under 640 px and keeps the segments, cards and buttons on tokens', () => {
     const css = source('app/account/delegation-hub/delegation-hub.css');
-    expect(css).toContain('@container deleg18 (min-width: 64rem)');
-    expect(css).toContain('grid-template-columns: repeat(3, minmax(0, 1fr));');
-  });
-
-  it('keeps its buttons and filter as pills (owner, 30 Nov 2026) with no radius override, and the other v18 CSS is unchanged', () => {
-    const hub = source('app/account/delegation-hub/delegation-hub.css');
-    expect(hub).toMatch(/\.deleg18-btn \{[^}]*border-radius: 999px;/);
-    expect(hub).not.toMatch(/radius-sm|radius-full|radius-pill/);
-    expect(hub).not.toContain('Owner to decide');
-    expect(hub).toContain('Pills: owner, 30 Nov 2026');
-    // The filter is drawn by My Work's rules alone: the hub no longer restyles it.
-    expect(hub).not.toMatch(/\.deleg18 \.work18-pills \.ux-segments?(-row)? \{/);
-    for (const file of [
-      'app/account/my-work-v18.css',
-      'app/account/move/move-v18.css',
-      'app/account/delegations/organise-v18.css',
-      'app/account/delegations/join-v18.css',
-      'app/account/more-v18.css',
-      'app/account/businesses/businesses-v18.css',
-    ]) {
-      expect(source(file), file).toContain('border-radius: 999px;');
-    }
-    expect(source('app/account/my-work-v18.css')).toMatch(
-      /\.work18-pills \.ux-segment,[^{]*\{\s*border-radius: 999px;/,
+    expect(css).toMatch(
+      /@media \(max-width: 39\.99rem\) \{\s*\.deleg18-organise \{\s*display: none;/,
+    );
+    expect(css).toContain('border-radius: var(--radius-card-v18);');
+    expect(css).toContain('border-radius: var(--radius-row-v18);');
+    expect(css).toMatch(/\.deleg18-btn \{[^}]*border-radius: 999px;/);
+    expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgb\(|text-transform|box-shadow:[^;]*blur|glow/);
+    expect(css).toMatch(
+      /@media \(forced-colors: active\) \{\s*\.deleg18-seg \.ux-desk-segments a\[aria-current='page'\] \{\s*outline: 2px solid Highlight;/,
     );
   });
 
-  it('wraps and centres the button label so Request Assistance cannot overflow at 200% text at 320', () => {
+  it('wraps and centres the button label so it cannot overflow at 200% text at 320', () => {
     const hub = source('app/account/delegation-hub/delegation-hub.css');
     const btn = hub.match(/^\.deleg18-btn \{[^}]*\}/m)?.[0] ?? '';
     expect(btn).toContain('min-height: 44px;');
-    expect(btn).toContain('padding-inline: var(--space-6);');
     expect(btn).toContain('white-space: normal;');
     expect(btn).toContain('text-align: center;');
     expect(btn).not.toContain('nowrap');
-    // Below 30rem the shared pill filter lets its segments share and wrap a row.
-    expect(source('app/account/my-work-v18.css')).toMatch(
-      /@media \(max-width: 29\.99rem\) \{\s*\.work18-pills \.ux-segments-row \{\s*border-radius: var\(--radius-lg\);[\s\S]*?\.work18-pills \.ux-segment \{\s*flex: 1 1 auto;/,
-    );
   });
 
-  it('shows the selected filter segment in forced colours with a system colour outline of at least 2px', () => {
-    const hub = source('app/account/delegation-hub/delegation-hub.css');
-    expect(hub).toMatch(
-      /@media \(forced-colors: active\) \{\s*\.deleg18 \.work18-pills \.ux-segment:has\(input:checked\) \{\s*outline: 2px solid Highlight;/,
+  it('keeps the three-card file only so the catalogue keys stay used, and draws none of it', () => {
+    expect(source('app/account/delegation-hub/delegation-cards.tsx')).toContain(
+      'RETAINED, NOT DRAWN',
     );
+    expect(source('app/account/delegation-hub/page.tsx')).not.toContain('DelegationCards');
   });
 
-  it('marks the English-only filter lang="en" and labels the list by the hidden Your delegations heading', async () => {
-    const { DelegationList } = await load('app/account/delegation-hub/delegation-list');
-    const html = render(DelegationList, {
-      rows: [
-        {
-          key: 'k1',
-          role: 'organise',
-          href: '/account/delegations/d1',
-          title: 'Trade mission',
-          titleLang: 'en',
-          line: 'Acme',
-        },
-      ],
-      organisePartial: false,
-      participatePartial: false,
-      unread: false,
-    });
-    expect(html).toMatch(/<div class="work18-pills" lang="en">/);
-    expect(html).toContain(
-      '<h2 id="deleg18-list-title" class="sr-only" lang="en">Your delegations</h2>',
-    );
-    expect(html).toContain('<ul class="deleg18-rows" aria-labelledby="deleg18-list-title">');
-  });
-
-  it('records the hub in the UX baseline as exactly {pillControls: 6} (owner, "Pills, move the baseline", 30 Nov 2026) and no other key', () => {
+  it('records the hub in the UX baseline as exactly {pillControls: 6}, unchanged, and no other key', () => {
     const baseline = JSON.parse(source('../../tests/ux/ux-baseline.json')) as Record<
       string,
       Record<string, number>
     >;
-    // 6 is the count the UX gate measured across its six widths with the pill buttons and filter; the gate fails at 5.
+    // The gate fails when a count rises above the baseline: the segments take the row radius (not a capsule) so the two
+    // links add nothing, and the one capsule button of an empty tab needs a signed-in person, which the gate is not.
     expect(baseline['/account/delegation-hub']).toEqual({ pillControls: 6 });
     expect(Object.keys(baseline['/account/delegation-hub'] ?? {})).toEqual(['pillControls']);
   });
@@ -497,10 +523,10 @@ describe('Join or continue, on', () => {
   const props = { subject: 's', issuer: 'i', framed: true };
   const onProps = {
     ...props,
-    v18: { acting: 'Acme Textiles', startRequestHref: '/account/request/abc' },
+    v18: { startRequestHref: '/account/request/abc' },
   };
 
-  it('draws the invitation code card (the existing field and command), the link card and the Acting for card', async () => {
+  it('draws the invitation code card (the existing field and command) and the link card, and no second Acting for chooser', async () => {
     const { ParticipantAccount } = await load('app/account/delegations/participant-account.tsx');
     participant.registrations = [];
     const html = render(ParticipantAccount, onProps);
@@ -511,9 +537,8 @@ describe('Join or continue, on', () => {
     expect(html).toContain(
       'Open the organiser&#x27;s public page. You can read everything before applying.',
     );
-    expect(html).toContain('Acting for');
-    expect(html).toContain('Now <strong dir="auto">Acme Textiles</strong>');
-    expect(html).toContain('>Change</a>');
+    // The top bar holds the one Acting for chooser: this page draws none (canvas, 3 Dec 2026).
+    expectNoForbidden(html, ['Acting for', 'Now <strong', '>Change</a>'], seen);
     expect(html).toContain('<h2> Continue </h2>');
     // The disclosure of the earlier page is not drawn; a person with no registration sees no step.
     expect(html).not.toContain('<details');
@@ -526,7 +551,6 @@ describe('Join or continue, on', () => {
     const withApply = {
       ...props,
       v18: {
-        acting: null,
         startRequestHref: '/plan',
         apply: createElement('div', { 'data-apply': 'card' }, 'Apply card'),
       },
@@ -592,14 +616,20 @@ describe('Join or continue, on', () => {
     });
   });
 
-  it('draws no Acting for card when the person has no business to change', async () => {
-    const { ParticipantAccount } = await load('app/account/delegations/participant-account.tsx');
-    const html = render(ParticipantAccount, {
-      ...props,
-      v18: { acting: null, startRequestHref: '/plan' },
-    });
-    expectNoForbidden(html, ['Acting for'], seen);
-    expect(html).toContain('I have a link');
+  it('has no Acting for card, in the component or its props', () => {
+    const account = source('app/account/delegations/participant-account.tsx');
+    expect(account).not.toContain('ActingCard');
+    expect(account).not.toContain('acting');
+    expect(source('app/account/delegations/join-cards-v18.tsx')).not.toContain('ActingCard');
+    expect(source('app/account/delegations/join-cards-v18.tsx')).not.toContain('actingForId');
+    expect(source('app/account/delegations/page.tsx')).not.toContain('actingFor');
+  });
+
+  it('never draws "No place yet" beside the step line', () => {
+    const account = source('app/account/delegations/participant-account.tsx');
+    expect(account).toContain(
+      "{way && placeRead.place.enrolment.status === 'NOT_APPLIED' ? null : (",
+    );
   });
 
   it('keeps the registration with its label editor, details and the Withdraw menu', async () => {
@@ -677,7 +707,7 @@ describe('Join or continue, off', () => {
     expect(page).toContain(': { helper: registrationsHelper() }');
     expect(page).toContain('{v18 ? null : applications}');
     expect(page).toContain(
-      'v18={v18 ? { ...(await actingFor()), apply: applications } : undefined}',
+      'v18 ? { startRequestHref: await startRequestHref(), apply: applications } : undefined',
     );
     const programmes = source('app/account/delegations/programme-applications.tsx');
     expect(programmes).toContain('{v18 && (\n                <dl className="join18-facts"');
@@ -705,11 +735,12 @@ describe('the Join or continue page, on', () => {
     );
   });
 
-  it('the cards are three columns from 64rem of content width and one below', () => {
+  it('the cards are two columns from 64rem of content width and one below', () => {
     const css = source('app/account/delegations/join-v18.css');
     expect(css).toContain('@container join18 (min-width: 64rem)');
-    expect(css).toContain('grid-template-columns: repeat(3, minmax(0, 1fr));');
+    expect(css).toContain('grid-template-columns: repeat(2, minmax(0, 1fr));');
     expect(css).toContain('grid-template-columns: minmax(0, 1fr);');
+    expect(css).not.toContain('join18-now');
   });
 });
 

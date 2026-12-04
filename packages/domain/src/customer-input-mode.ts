@@ -16,6 +16,10 @@ export function realCustomerInput() {
       process.env.CORRIDRA_REAL_USE_ENABLED === 'true')
   );
 }
+/** Free text sent while Corridra is in test mode starts with the test word the server checks for; real use sends it as written. */
+export function withTestPrefix(text: string) {
+  return realCustomerInput() ? text : `Synthetic ${text}`;
+}
 export function customerLabelAllowed(value: string) {
   return realCustomerInput()
     ? value.length >= 2

@@ -12,6 +12,7 @@ import { CustomerRequestDetail } from '../request-detail';
 import { requestReference } from '../../../../lib/work-items/request-reference';
 import { savedRequestHelper } from '../../frame-copy';
 import { uxSwitchOn } from '../../../../lib/ux-switches';
+import { roomTabHref } from '../../../../lib/ux/room-tabs';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 export const metadata = {
@@ -30,6 +31,10 @@ export default async function Page({ params }: { params: Promise<{ requestId: st
     );
   const parsed = z.uuid().safeParse((await params).requestId);
   if (!parsed.success) notFound();
+  // Customer account v18 retired this page: what it showed is the Room's Details view (canvas, owner, 3 Dec 2026). The
+  // Room needs the Room switch; with it off, or the account switch at "false", this page is exactly what it was.
+  if (uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18') && uxSwitchOn('CORRIDRA_UX_ROAD'))
+    redirect(roomTabHref(parsed.data, 'details'));
   const issuer = readNeonAuthConfig()?.NEON_AUTH_BASE_URL;
   const auth = neonAuth();
   const session = await auth?.getSession({ query: { disableCookieCache: true } }).catch(() => null);

@@ -12,7 +12,11 @@ import {
   workDateWords,
   workStatusWords,
   type WorkFilter,
+  type WorkStatusFilter,
 } from '../../lib/work-items/view';
+import { buildMoveModel } from '../../lib/move-cards';
+import { loadMoveInput } from '../../lib/move-loader';
+import { workItemOfTask } from './move/journeys';
 import type { ReactNode } from 'react';
 import type { WorkFamily, WorkItem, WorkList as WorkListData } from '../../lib/work-items/types';
 import { formatDate } from '../../lib/ux/format';
@@ -187,6 +191,29 @@ export function WorkListView({
   );
 }
 
+/**
+ * The work-list keys the person has a task on: the Your Move cards, placed on the list. Read only for Needs You and Active,
+ * so All and Closed ask for nothing more. A card the list does not hold places nothing, and a failed read says no task.
+ */
+async function needsOf(
+  subject: string,
+  issuer: string,
+  rooms: boolean,
+  list: WorkListData,
+): Promise<ReadonlySet<string>> {
+  try {
+    const { input } = await loadMoveInput(subject, issuer);
+    const keys = new Set<string>();
+    for (const card of buildMoveModel(input, { rooms }).cards) {
+      const item = workItemOfTask(list, card);
+      if (item) keys.add(item.key);
+    }
+    return keys;
+  } catch {
+    return new Set();
+  }
+}
+
 /** Server side: reads with the person's own session proof, then shows the list. */
 export async function WorkList({
   subject,
@@ -204,18 +231,31 @@ export async function WorkList({
   framed?: boolean;
   showAll?: ReactNode;
   /** Customer account v18: the canvas rows, with the business Acting for applied. Left out, the list is as it was. */
-  v18?: { business: { id: string; name: string } | null; workspacesHref: string };
+  v18?: {
+    business: { id: string; name: string } | null;
+    workspacesHref: string;
+    /** The status chosen (`status=`). */
+    status: WorkStatusFilter;
+  };
 }) {
-  if (v18)
+  if (v18) {
+    const list = await loadWorkItems(subject, issuer, { rooms });
     return (
       <WorkListV18
-        list={await loadWorkItems(subject, issuer, { rooms })}
+        list={list}
         filter={filter}
+        status={v18.status}
+        needs={
+          v18.status === 'needs' || v18.status === 'active'
+            ? await needsOf(subject, issuer, rooms, list)
+            : undefined
+        }
         showAll={showAll}
         business={v18.business}
         workspacesHref={v18.workspacesHref}
       />
     );
+  }
   return (
     <WorkListView
       list={await loadWorkItems(subject, issuer, { rooms })}

@@ -56,6 +56,16 @@ const planLimits: Record<Viewport['name'], Limits> = {
   desktop: { target: 1.8, hard: 1.85 },
 };
 /**
+ * The More page of the signed-in account (`/account?view=more` and its tabs). The canvas draws three cards of 60 px rows,
+ * the reading controls and a Sign Out card above the account settings, so it cannot fit 2.0 phone and 1.0 desktop
+ * screens without dropping canvas content. Owner choice, 4 December 2026, verbatim answer: "Record a higher limit for
+ * More (Recommended)". The numbers are the conductor's estimate and are adjusted to what CI measures, then pinned.
+ */
+const moreLimits: Record<Viewport['name'], Limits> = {
+  phone: { target: 2.4, hard: 2.5 },
+  desktop: { target: 1.9, hard: 2.0 },
+};
+/**
  * Routes (`/corridors`) shows every section open on one page: the six destination rows, the Another Route block, the
  * route picker with its map and the sample mission (owner choice 2a, 18 November 2026: "every route section open on one page, nothing
  * removed"; Guardian G29 approved these limits). Measured on a production build at 4.71 phone and 3.06 desktop
@@ -148,6 +158,7 @@ export function limitsFor(
     return publicPageLimits[viewport.name];
   }
   if (entry.route === '/plan') return planLimits[viewport.name];
+  if (entry.route.startsWith('/account?view=more')) return moreLimits[viewport.name];
   if (publicIdentityPages.includes(entry.route)) return publicPageLimits[viewport.name];
   return { target: viewport.target, hard: viewport.hard };
 }

@@ -5,9 +5,11 @@ import { ReverifyLine } from '../../components/ux/reverify-line';
 import { refusedForCheck } from '../../components/ux/step-up-reads';
 import { w } from '../../lib/i18n/ws/ws-lane2';
 
-// Read only. Says when the customer withdrew the request behind this mission (CRUD G1); the reason stays with the
-// customer. Shown only while it is withdrawn, so a mission that was never withdrawn, or was restored, shows nothing.
-type Signal = { withdrawn: boolean; at: string | null };
+// Read only. Says when the customer withdrew the request behind this mission (CRUD G1), and, where the database shares it
+// (ADR-098: only for withdrawals made after the request message module's cut-over), the reason the customer gave. A
+// withdrawal made before that keeps its reason with the customer and shows today's line. Shown only while it is withdrawn,
+// so a mission that was never withdrawn, or was restored, shows nothing.
+type Signal = { withdrawn: boolean; at: string | null; reason?: string | null };
 
 export function WithdrawalNote({
   tenant,
@@ -33,7 +35,7 @@ export function WithdrawalNote({
     if (!asks) return;
     let active = true;
     fetch(
-      `/api/mission-withdrawal?tenant=${encodeURIComponent(tenant)}&mission=${encodeURIComponent(missionId)}`,
+      `/api/mission-withdrawal?tenant=${encodeURIComponent(tenant)}&mission=${encodeURIComponent(missionId)}&detail=1`,
       { cache: 'no-store' },
     )
       .then(async (response) => {
@@ -90,9 +92,21 @@ export function WithdrawalNote({
     );
   if (failed) return <p role="status">The withdrawal status could not be read.</p>;
   if (!signal?.withdrawn || !signal.at) return null;
+  // Today's line, unchanged, when the reason is not shared.
+  if (!signal.reason)
+    return (
+      <p role="status" data-testid="withdrawn-by-customer">
+        Withdrawn by the customer on {formatDate(signal.at)}
+      </p>
+    );
   return (
-    <p role="status" data-testid="withdrawn-by-customer">
-      Withdrawn by the customer on {formatDate(signal.at)}
-    </p>
+    <div role="status" data-testid="withdrawn-by-customer">
+      <p>
+        <strong>Withdrawn by customer</strong> on {formatDate(signal.at)}
+      </p>
+      <p data-testid="withdrawal-reason" dir="auto">
+        Reason: {signal.reason}
+      </p>
+    </div>
   );
 }

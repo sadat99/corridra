@@ -24,7 +24,7 @@ const room = source('app/account/rooms/[requestId]/room-v18.css');
 const billing = source('app/account/billing/billing-v18.css');
 const join = source('app/account/delegations/join-v18.css');
 const organise = source('app/account/delegations/organise-v18.css');
-const table = source('app/account/companies/company-table.css');
+const companies = source('app/account/companies/company-list-v18.css');
 const hub = source('app/account/delegation-hub/delegation-hub.css');
 const acting = source('components/ux/acting-for.css');
 const bar = source('components/ux/customer-bar.css');
@@ -32,9 +32,9 @@ const bar = source('components/ux/customer-bar.css');
 describe('pill buttons wrap and centre their label instead of running past the card at a large text size', () => {
   for (const [name, css, selector] of [
     ['Home action', move, '.move18-btn'],
-    ['Continue your request', work, '.work18-continue .button'],
+    ['New Request (My Work, no request yet)', work, '.work18-empty-card .button'],
     ['My Businesses action', biz, '.biz18-btn'],
-    ['Withdraw Request', room, '.room18-withdraw .button-secondary'],
+    ['Withdraw Request', room, '.room18-danger-outline'],
   ] as const)
     it(`${name} (${selector}) keeps its 44 px height and no longer holds white-space: nowrap`, () => {
       const body = rule(css, selector);
@@ -43,16 +43,12 @@ describe('pill buttons wrap and centre their label instead of running past the c
       expect(body).not.toContain('nowrap');
     });
 
-  it('the Room next step primary action wraps too (its text is centred by the shared action rule)', () => {
-    const body = rule(
-      room,
-      ".room[data-room='request'][data-account='v18'] .room-next-actions .button-primary",
-    );
+  it('the Room next step band action wraps too and centres its text', () => {
+    const body = rule(room, '.room18-band-action :is(.button, .button-secondary)');
     expect(body).toContain('white-space: normal');
+    expect(body).toContain('text-align: center');
+    expect(body).toContain('min-height: 44px');
     expect(body).not.toContain('nowrap');
-    expect(room).toMatch(
-      /\.room-next-actions :is\(\.button, \.text-link\) \{[^}]*text-align: center/,
-    );
   });
 });
 
@@ -85,7 +81,7 @@ describe('rows give the status and the date a line they can wrap apart on', () =
     expect(rule(work, '.work18-bar')).toContain('flex: 1 1 100%');
     expect(rule(work, '.work18-when')).toContain('flex: 1 1 100%');
     expect(work).toMatch(
-      /@container work18 \(min-width: 48rem\) \{\s*\.work18-row \{\s*display: grid;\s*grid-template-columns: minmax\(0, 1fr\) 9\.5rem 10rem 6rem;/,
+      /@container work18 \(min-width: 48rem\) \{\s*\.work18-row \{\s*display: grid;\s*grid-template-columns: minmax\(0, 1fr\) 9\.5rem 10rem 6rem 1\.5rem;/,
     );
   });
 
@@ -106,12 +102,12 @@ describe('rows give the status and the date a line they can wrap apart on', () =
     );
   });
 
-  it('a business row wraps its role and Manage apart below 40rem and is the three column grid from there', () => {
+  it('a business row keeps its logo and words on one line and lets Default and Manage wrap apart at a large text size', () => {
     expect(rule(biz, '.biz18-row')).toContain('flex-wrap: wrap');
-    expect(rule(biz, '.biz18-words')).toContain('flex: 1 1 100%');
-    expect(biz).toMatch(
-      /@container biz18 \(min-width: 40rem\) \{\s*\.biz18-row \{\s*display: grid;\s*grid-template-columns: minmax\(0, 1fr\) 9\.5rem 6rem;/,
-    );
+    expect(rule(biz, '.biz18-words')).toContain('min-width: 0');
+    expect(rule(biz, '.biz18-name')).toContain('overflow-wrap: anywhere');
+    expect(rule(biz, '.biz18-manage')).toContain('margin-inline-start: auto');
+    expect(rule(biz, '.biz18-logo')).toContain('flex: none');
   });
 });
 
@@ -131,15 +127,9 @@ describe("Home's filter wraps like the other filters, below and above 30rem", ()
     );
   });
 
-  it('the English-only filters are marked as English in My Work and Companies, as the hub and Meetings are', () => {
+  it('the English-only filters are marked as English in My Work and Meetings', () => {
     expect(source('app/account/work-list-v18.tsx')).toContain(
-      '<div className="work18-pills" lang="en">\n            <WorkFilterBar',
-    );
-    expect(source('app/account/companies/company-portfolio.tsx')).toContain(
-      '<div className="work18-pills ux-co-pills" lang="en">',
-    );
-    expect(source('app/account/delegation-hub/delegation-list.tsx')).toContain(
-      '<div className="work18-pills" lang="en">',
+      '<div className="work18-pills work18-types" lang="en">\n            <WorkFilterBar',
     );
     expect(source('app/account/meetings/meetings-list-v18.tsx')).toContain(
       '<div className="work18-pills" lang="en">',
@@ -159,26 +149,25 @@ describe('tabs are 44 px wide as well as high', () => {
 });
 
 describe('the Companies list', () => {
-  it('each report disclosure is a 44 px target that keeps its marker', () => {
-    const body = rule(table, '.ux-co-table-v18 details > summary');
-    expect(body).toContain('min-width: 44px');
-    expect(body).toContain('min-height: 44px');
-    expect(body).toContain('padding-block: var(--space-3)');
-    // A flex or grid summary would lose the disclosure marker.
-    expect(body).not.toMatch(/display:\s*(flex|inline-flex|grid)/);
+  it('a row is one link at least 44 px high that wraps its words and its capsule, and a long name breaks inside it', () => {
+    const link = rule(companies, '.co18-link');
+    expect(link).toContain('min-height: 44px');
+    expect(link).toContain('flex-wrap: wrap');
+    expect(rule(companies, '.co18-name')).toContain('overflow-wrap: anywhere');
+    expect(rule(companies, '.co18-from')).toContain('overflow-wrap: anywhere');
+    expect(rule(companies, '.co18-words')).toContain('min-width: 0');
   });
 
-  it('a long name breaks in its cell and the help column keeps a readable width at 768', () => {
-    expect(rule(table, '.ux-co-table-v18 tbody th a')).toContain('overflow-wrap: anywhere');
-    const actions = rule(table, '.ux-co-table-v18 .ux-co-actions');
-    expect(actions).toContain('min-width: 96px');
-    expect(actions).toContain('white-space: normal');
+  it('the label key disclosure is a 44 px target that keeps its marker', () => {
+    const body = rule(companies, '.co18-key > summary');
+    expect(body).toContain('min-height: 44px');
+    // A flex or grid summary would lose the disclosure marker.
+    expect(body).not.toMatch(/display:\s*(flex|grid)\b/);
   });
 });
 
 describe('Participate and the Organise checklist hold a long word and a large text size', () => {
-  it('a business name or a fact with no space in it breaks inside the card, and the term column can shrink', () => {
-    expect(rule(join, '.join18-now strong')).toContain('overflow-wrap: anywhere');
+  it('a fact with no space in it breaks inside the card, and the term column can shrink', () => {
     expect(rule(join, '.join18-facts dd')).toContain('overflow-wrap: anywhere');
     expect(rule(join, '.join18-facts dt')).toContain('min-width: min(10rem, 100%)');
   });
@@ -222,18 +211,17 @@ describe('the frame at a large text size', () => {
   });
 });
 
-describe('the Delegations hub rows name the areas that My Work puts the words and the date in', () => {
-  it('the row grid names words and date, and the date takes its own area, so the inherited grid-area makes no implicit column', () => {
-    expect(work).toMatch(/\.work18-words \{\s*grid-area: words;/);
-    expect(rule(hub, '.deleg18-row')).toContain("grid-template-areas: 'words date'");
-    expect(rule(hub, '.deleg18-date')).toContain('grid-area: date');
-    // The width is a guarantee of the stylesheet, not of the font: 6rem whatever the date's words measure.
-    expect(rule(hub, '.deleg18-date')).toContain('min-width: 6rem');
+describe('the Delegations hub cards hold a long name and a large text size', () => {
+  it('the words take the room the button leaves and may shrink, the name breaks anywhere, and the button wraps under it', () => {
+    expect(rule(hub, '.deleg18-card')).toContain('flex-wrap: wrap');
+    expect(rule(hub, '.deleg18-words')).toContain('min-width: 0');
+    expect(rule(hub, '.deleg18-name')).toContain('overflow-wrap: anywhere');
+    expect(rule(hub, '.deleg18-btn')).toContain('white-space: normal');
   });
 
-  it('below 40rem the words and the date take a line each', () => {
+  it('below 30rem the Continue and Review Applications buttons take the card width', () => {
     expect(hub).toMatch(
-      /@media \(max-width: 40rem\) \{\s*\.deleg18-row \{\s*grid-template-columns: minmax\(0, 1fr\);\s*grid-template-areas: 'words' 'date';/,
+      /@media \(max-width: 29\.99rem\) \{\s*\.deleg18-card \.deleg18-btn \{\s*width: 100%;/,
     );
   });
 });

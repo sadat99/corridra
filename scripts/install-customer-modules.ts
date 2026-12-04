@@ -39,6 +39,7 @@ import { migrateNetworkRealUse } from '../packages/db/src/network-real-use-migra
 import { configureNetworkRealUse } from '../packages/auth/src/network-real-use-configuration';
 import { migrateCustomerMissionMail } from '../packages/db/src/customer-mission-mail-migrate';
 import { migrateCustomerRequestWithdrawal } from '../packages/db/src/customer-request-withdrawal-migrate';
+import { migrateCustomerRequestMessages } from '../packages/db/src/customer-request-message-migrate';
 import {
   migrateCustomerWorkspaceLifecycle,
   refreshCustomerWorkspaceLifecycle,
@@ -93,6 +94,7 @@ import { configureReplyReview } from '../packages/delivery/src/reply-review-conf
 import { configureRecipientRevision } from '../packages/delivery/src/recipient-revision-configuration';
 import { configureMissionMail } from '../packages/auth/src/customer-mission-mail-configuration';
 import { configureRequestWithdrawal } from '../packages/auth/src/customer-request-withdrawal-configuration';
+import { configureRequestMessages } from '../packages/auth/src/customer-request-message-configuration';
 import { migrateCustomerBillingReal } from '../packages/db/src/customer-billing-real-migrate';
 import { configureRealBilling } from '../packages/auth/src/customer-billing-real-configuration';
 import { migrateCustomerInvoicingReal } from '../packages/db/src/customer-invoicing-real-migrate';
@@ -132,6 +134,9 @@ const v = z
     NETWORK_USE_ACTION: z.enum(['unchanged', 'install', 'enable', 'pause']).default('unchanged'),
     MISSION_MAIL_ACTION: z.enum(['unchanged', 'install', 'enable', 'pause']).default('unchanged'),
     REQUEST_WITHDRAWAL_ACTION: z.enum(['unchanged', 'enable', 'pause']).default('unchanged'),
+    REQUEST_MESSAGE_ACTION: z
+      .enum(['unchanged', 'install', 'enable', 'pause'])
+      .default('unchanged'),
     WORKSPACE_LIFECYCLE_ACTION: z
       .enum(['unchanged', 'install', 'enable', 'pause'])
       .default('unchanged'),
@@ -262,6 +267,10 @@ const v = z
       (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
       z.string().trim().min(10).max(500).optional(),
     ),
+    REQUEST_MESSAGE_REASON: z.preprocess(
+      (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+      z.string().trim().min(10).max(500).optional(),
+    ),
     MISSION_MAIL_REASON: z.preprocess(
       (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
       z.string().trim().min(10).max(500).optional(),
@@ -343,6 +352,10 @@ if (v.REQUEST_WITHDRAWAL_ACTION !== 'unchanged' && !apply)
   throw new Error('Request withdrawal changes require INSTALL_APPLY=yes');
 if (['enable', 'pause'].includes(v.REQUEST_WITHDRAWAL_ACTION) && !v.REQUEST_WITHDRAWAL_REASON)
   throw new Error('Request withdrawal changes require an explicit reason');
+if (v.REQUEST_MESSAGE_ACTION !== 'unchanged' && !apply)
+  throw new Error('Request message changes require INSTALL_APPLY=yes');
+if (['enable', 'pause'].includes(v.REQUEST_MESSAGE_ACTION) && !v.REQUEST_MESSAGE_REASON)
+  throw new Error('Request message changes require an explicit reason');
 if (v.WORKSPACE_LIFECYCLE_ACTION !== 'unchanged' && !apply)
   throw new Error('Workspace lifecycle changes require INSTALL_APPLY=yes');
 if (['enable', 'pause'].includes(v.WORKSPACE_LIFECYCLE_ACTION) && !v.WORKSPACE_LIFECYCLE_REASON)
@@ -421,6 +434,7 @@ if (['enable', 'pause'].includes(v.NOTIFICATIONS_ACTION) && !v.NOTIFICATIONS_REA
 
 const registries = [
   'customer_request_withdrawal_migrations',
+  'customer_request_message_migrations',
   'customer_workspace_lifecycle_migrations',
   'customer_account_lifecycle_migrations',
   'customer_problem_report_migrations',
@@ -778,6 +792,24 @@ try {
       console.log(
         `Request withdrawal ${result.enabled ? 'enabled' : 'paused'}; changed=${result.changed}`,
       );
+    }
+    // Request messages (ADR-098) are never part of the base run. Install brings the request withdrawal tables it reads (control
+    // closed) and then its own tables, with its own control closed; opening or pausing it is an owner decision with a reason.
+    // Opening it is also what lets the team read a withdrawal reason, for withdrawals made from then on. Needs the real-use
+    // modules installed first and refuses otherwise.
+    if (v.REQUEST_MESSAGE_ACTION !== 'unchanged') {
+      await migrateCustomerRequestMessages(pool);
+      if (v.REQUEST_MESSAGE_ACTION === 'install')
+        console.log('Request messages installed or already current (module control stays closed)');
+      else {
+        const result = await configureRequestMessages(pool, {
+          enabled: v.REQUEST_MESSAGE_ACTION === 'enable',
+          reason: v.REQUEST_MESSAGE_REASON,
+        });
+        console.log(
+          `Request messages ${result.enabled ? 'enabled' : 'paused'}; changed=${result.changed}`,
+        );
+      }
     }
     // Workspace and account lifecycle are never part of the base run: a run with both actions unchanged installs
     // nothing of them. Each installs with its control closed; opening or pausing is an owner decision with a reason.

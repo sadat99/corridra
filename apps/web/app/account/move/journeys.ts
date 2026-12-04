@@ -182,7 +182,23 @@ export type HomeV18 = {
   taskWork: Record<string, { workspaceId: string; reference?: string }>;
   progress: ProgressRow[];
   businessNames: Record<string, string>;
+  /** The next confirmed meeting from the meetings read, or null when none is confirmed or the read failed. */
+  nextMeeting?: NextMeetingV18 | null;
+  /** The newest events the Home model already read (a reply, a delivered report), one per event. Empty: nothing new. */
+  updates?: UpdateRowV18[];
 };
+
+/** The Next meeting card of Home (canvas): the meeting's own words, as the meetings page draws them. */
+export type NextMeetingV18 = {
+  name: string;
+  when: string;
+  place: string;
+  status: string;
+  href: string;
+};
+
+/** One row of Recent updates: what happened, to which request and when, and where it opens. */
+export type UpdateRowV18 = { key: string; title: string; line: string; href: string };
 
 /** Which records the journey cards' numbers come from: only a sent request or a programme has any. */
 export function journeyTargets(cards: JourneyCard[]) {

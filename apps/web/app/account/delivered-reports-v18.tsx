@@ -24,6 +24,10 @@ import './my-work-v18.css';
 /** The delivered-reports service returns at most this many (packages/auth customer-delivered-reports.ts), so a full page may be longer. */
 export const deliveredReadCap = 50;
 
+/** The empty Reports tab (canvas, 3 Dec 2026): where reports come from, and that nothing has to be saved for them to show. */
+export const emptyReports =
+  'Reports appear here when the Corridra team delivers them. You do not need to save anything.';
+
 export type DeliveredRead =
   { state: 'unavailable' } | { state: 'failed' } | { state: 'ok'; reports: DeliveredReport[] };
 
@@ -107,7 +111,7 @@ export function DeliveredReportsV18({
 }) {
   const none = (words: string) =>
     showEmpty ? <EmptyState icon="inbox">{words}</EmptyState> : null;
-  if (read.state === 'unavailable') return none('No reports have been delivered to you yet.');
+  if (read.state === 'unavailable') return none(emptyReports);
   if (read.state === 'failed')
     return (
       <section
@@ -122,7 +126,7 @@ export function DeliveredReportsV18({
         </p>
       </section>
     );
-  if (read.reports.length === 0) return none('No reports have been delivered to you yet.');
+  if (read.reports.length === 0) return none(emptyReports);
   const { shown, unsorted, unplaced } = shownDelivered(read.reports, contexts, scope, business);
   const showBusiness = !business && names.size > 1;
   return (

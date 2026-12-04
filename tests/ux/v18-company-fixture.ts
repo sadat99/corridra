@@ -23,7 +23,7 @@ export async function companyFixtureHtml(): Promise<string> {
             ? <WorkspaceShell title={null} quietTitle customer>
                 <CompanyDetail id={q.get('id')} subject="synthetic-alice" issuer=${JSON.stringify(issuer)} serviceRequestsEnabled={q.get('help') !== '0'} />
               </WorkspaceShell>
-            : <WorkspaceShell title="Companies." customer>
+            : <WorkspaceShell title="Companies" customer>
                 <CompanyPortfolio subject="synthetic-alice" issuer=${JSON.stringify(issuer)} serviceRequestsEnabled v18 />
               </WorkspaceShell>);`,
       loader: 'tsx',

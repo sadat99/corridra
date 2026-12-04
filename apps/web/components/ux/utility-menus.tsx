@@ -326,6 +326,12 @@ export function AvatarMenu({
     readServerCustomerNote,
   );
   const helpGroups = useCustomerHelpGroups(whatsappHref);
+  // Customer account v18: Language and Help are cards in More, not rows in this menu (canvas, owner 3 Dec 2026).
+  const accountV18 = useSyncExternalStore(
+    subscribeCustomerNote,
+    readCustomerAccountV18,
+    readServerCustomerAccountV18,
+  );
   const [who, setWho] = useState<{ name: string; email: string } | null>(null);
   // ADR-088: the person's own picture, only while the reviewed capability is on and only on the account pages. A
   // number is the picture version to draw; null shows the initials (no picture, or it could not be loaded).
@@ -457,20 +463,23 @@ export function AvatarMenu({
           Search
         </MenuButton>
       </div>
-      {/* Below 640 px the language and help menus are not in the header row; they are here, so nothing is lost. */}
-      <div className="ux-phone-only">
-        <LanguageRow />
-        {helpGroups.map((group) => (
-          <div key={group.label} role="group" aria-label={group.label} className="ux-menu-group">
-            <p className="ux-menu-heading" aria-hidden="true">
-              {group.label}
-            </p>
-            {group.items.map((entry) => (
-              <Entry key={entry.label} entry={entry} listen={listen} />
-            ))}
-          </div>
-        ))}
-      </div>
+      {/* Below 640 px the language and help menus are not in the header row; they are here, so nothing is lost. With
+          customer account v18 they are cards in More instead. */}
+      {accountV18 ? null : (
+        <div className="ux-phone-only">
+          <LanguageRow />
+          {helpGroups.map((group) => (
+            <div key={group.label} role="group" aria-label={group.label} className="ux-menu-group">
+              <p className="ux-menu-heading" aria-hidden="true">
+                {group.label}
+              </p>
+              {group.items.map((entry) => (
+                <Entry key={entry.label} entry={entry} listen={listen} />
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
       {/* Sign Out is always last, as on the board. */}
       <div className="ux-menu-pinned">
         {items

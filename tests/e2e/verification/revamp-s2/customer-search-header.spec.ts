@@ -37,7 +37,7 @@ const steady = (page: Page) =>
     Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished)),
   );
 const phoneTabs = (page: Page) => page.getByRole('navigation', { name: 'Customer tabs' });
-const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Customer navigation' });
+const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Main', exact: true });
 
 /** Larger text the way people get it: the root size, as the largest Text Size and 200 percent browser text do. */
 const largeText = (page: Page) =>
@@ -120,7 +120,9 @@ for (const text of ['normal', '200%'] as const)
       expect(n.avatar).not.toBeNull();
       expect(n.avatar!.right).toBeLessThanOrEqual(n.viewport + 0.5);
       expect(n.avatar!.left).toBeGreaterThanOrEqual(-0.5);
-      if (width < 1024) {
+      // Customer account v18: the header has New Request below 640 px only; the tablet rail (640 to 1023 px) and the
+      // sidebar (from 1024 px) carry it.
+      if (width < 640) {
         expect(n.newRequest).not.toBeNull();
         expect(n.newRequest!.right).toBeLessThanOrEqual(n.viewport + 0.5);
         expect(n.newRequest!.left).toBeGreaterThanOrEqual(-0.5);
@@ -147,6 +149,8 @@ test('CX-03 still holds with the button: the header is at most 64 px at 1440 and
   const bordered = await header(page).evaluate((el) =>
     Array.from(el.querySelectorAll<HTMLElement>('a, button, summary'))
       .filter((node) => node.offsetParent !== null && (node.textContent ?? '').trim() !== '')
+      // Customer account v18 (owner, 29 and 30 Nov 2026): the Search field is an outlined pill.
+      .filter((node) => !node.matches('.ux-csearch-trigger, .acting-for > summary'))
       .filter((node) => parseFloat(getComputedStyle(node).borderTopWidth) > 0)
       .map((node) => (node.textContent ?? '').trim()),
   );
@@ -154,7 +158,7 @@ test('CX-03 still holds with the button: the header is at most 64 px at 1440 and
 });
 
 for (const width of [320, 390, 768] as const)
-  test(`below 1024 px at ${width} the phone bar lists the same destinations as 44 px targets with one current page`, async ({
+  test(`below 1024 px at ${width} the bar or rail lists the same destinations as 44 px targets with one current page`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 844 });
@@ -162,11 +166,12 @@ for (const width of [320, 390, 768] as const)
     await expect(phoneTabs(page)).toHaveCount(0);
     // Customer account v18 (owner, 29 Nov 2026, relayed via G77): the bar replaces the drawer, so no Menu button.
     await expect(page.getByRole('button', { name: 'Menu', exact: true })).toHaveCount(0);
-    const bar = page.getByRole('navigation', { name: 'Main places' });
+    const bar = page.getByRole('navigation', { name: 'Main', exact: true });
     const links = bar.getByRole('link');
     const count = await links.count();
-    // Five destinations, or four where the approved-companies module is off (it is off on this server).
-    expect([4, 5]).toContain(count);
+    // Five destinations, or four where the approved-companies module is off (it is off on this server). The tablet rail
+    // (640 px and wider) also holds the round New Request link on top.
+    expect(width >= 640 ? [5, 6] : [4, 5]).toContain(count);
     for (const box of await links.evaluateAll((all) =>
       all.map((link) => link.getBoundingClientRect().height),
     ))

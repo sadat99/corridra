@@ -52,13 +52,9 @@ describe('the request page views', () => {
     [...block.matchAll(/(\w+): '([\w.]+)'/g)].map((m) => [m[1], m[2] as MessageKey]),
   );
   it('give every view its own stable key', () => {
-    expect(Object.keys(keys).sort()).toEqual(
-      ['compare', 'details', 'evidence', 'files', 'messages', 'overview', 'trip'].sort(),
-    );
+    // The earlier Room has four views; the four views of customer account v18 are words of their own (v18RoomWords).
+    expect(Object.keys(keys).sort()).toEqual(['compare', 'evidence', 'overview', 'trip'].sort());
     expect(new Set(Object.values(keys)).size).toBe(Object.keys(keys).length);
-    expect(keys.files).toBe('room.lens.files');
-    expect(keys.messages).toBe('room.lens.messages');
-    expect(keys.details).toBe('room.lens.details');
   });
   it('carry English words in every catalogue until a native reviewer signs them off', () => {
     const words = {
@@ -78,7 +74,16 @@ describe('the request page views', () => {
     expect(view).not.toMatch(/skipped|not needed/i);
     expect(view).not.toContain("'\u2014'");
     expect(view).not.toMatch(/[\u2013\u2014]/);
-    expect(view).toContain("original?.objective?.trim() || 'Not provided'");
+    // A missing answer reads Not provided, in the v18 Details view.
+    const details = readFileSync(
+      resolve('apps/web/app/account/rooms/[requestId]/room-v18.tsx'),
+      'utf8',
+    );
+    expect(details).toContain('goal || words.notProvided');
+    expect(readFileSync(resolve('apps/web/lib/ux/account-v18-words.ts'), 'utf8')).toContain(
+      "notProvided: 'Not provided'",
+    );
+    expect(details).not.toMatch(/[\u2013\u2014]/);
   });
 });
 

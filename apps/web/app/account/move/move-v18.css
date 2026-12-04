@@ -1,6 +1,8 @@
 /* Home in customer account v18 (canvas artboard 1; owner, 29 Nov 2026: pill shapes and Home without the Today card and
-   lanes). Tokens only. Two columns of content from 64rem of content width (the sidebar is not counted), one column
-   below. Pill shapes are 999px, the capsule the design guard allows. */
+   lanes; 3 Dec 2026: the canvas wins). Tokens only. The reading order is the same at every width: Needs you, In progress,
+   Next meeting, Recent updates. From 64rem of content width (the sidebar is not counted) two columns, 1.35 to 1: Needs you
+   and In progress on the left, Next meeting and Recent updates on the right. Pill shapes are 999px, the capsule the design
+   guard allows; the cards and rows take the canvas radii as tokens (globals.css, Customer account v18 tokens). */
 .move18 {
   container: move18 / inline-size;
   display: grid;
@@ -15,14 +17,35 @@
 }
 @container move18 (min-width: 64rem) {
   .move18-cols {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
     gap: var(--space-8);
   }
 }
-.move18-cols > section {
+.move18-col {
+  display: grid;
+  gap: var(--space-8);
+  align-content: start;
+  min-width: 0;
+}
+.move18-section {
   display: grid;
   gap: var(--space-4);
   min-width: 0;
+}
+.move18-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: 44px;
+}
+.move18-see-all {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: var(--space-1);
+  font-weight: 600;
 }
 /* Section labels: the raised twin selector (0,3,1) beats the customer card heading rule in globals.css (0,2,2), which would
    otherwise draw them as 18 px titles. */
@@ -82,10 +105,10 @@
   align-items: center;
   gap: var(--space-3) var(--space-4);
   padding: var(--space-4) var(--space-6);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
+  /* The one card that needs the person: a 2 px brand border, no glow (the canvas halo is not used). */
+  border: 2px solid var(--brand);
+  border-radius: var(--radius-card-v18);
   background: var(--surface-1);
-  box-shadow: var(--shadow-1);
 }
 .move18-need-words {
   display: grid;
@@ -158,44 +181,32 @@
   gap: var(--space-4);
   min-width: 0;
 }
-.move18-progress > ul,
-.move18-more > ul {
-  gap: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--surface-1);
-  box-shadow: var(--shadow-1);
-  overflow: hidden;
-}
-.move18-more {
-  display: grid;
+.move18-progress > ul {
   gap: var(--space-3);
-}
-.move18-more > summary {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--brand);
-  font-weight: 600;
-  cursor: pointer;
-}
-.move18-more > summary:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
 }
 .move18-row {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   grid-template-areas:
-    'words date'
-    'bar pill';
+    'words date chev'
+    'bar pill chev';
   align-items: center;
   gap: var(--space-3) var(--space-4);
-  padding: var(--space-4) var(--space-6);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-row-v18);
+  background: var(--surface-1);
 }
-.move18-row + .move18-row {
-  border-top: 1px solid var(--line);
+.move18-row:hover {
+  border-color: var(--brand);
+}
+.move18-row-chev {
+  grid-area: chev;
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  color: var(--text-2);
 }
 .move18-row-words {
   grid-area: words;
@@ -218,6 +229,8 @@
   content: '';
   position: absolute;
   inset: 0;
+  /* Over the border box: the row's 1px border is outside the padding box that inset 0 alone covers. */
+  margin: -1px;
 }
 .move18-row:has(.move18-row-title:focus-visible) {
   outline: 3px solid var(--focus);
@@ -300,4 +313,103 @@
   .move18-row-date {
     margin-inline-start: auto;
   }
+}
+
+/* Type chips (All, Buying, Selling, Delegations) over In progress: capsules that filter this list only. */
+.move18-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.move18-chip {
+  min-height: 44px;
+  /* A long word at a large text size breaks inside the chip instead of running past the screen. */
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  padding-inline: var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface-1);
+  color: var(--text-2);
+  font: 600 var(--text-sm) var(--font-ui);
+  cursor: pointer;
+}
+.move18-chip[aria-pressed='true'] {
+  border-color: var(--brand);
+  background: var(--selected-surface);
+  color: var(--brand);
+}
+.move18-chip:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Next meeting and Recent updates: cards with the canvas radius; each is one link. */
+.move18-card,
+.move18-updates {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card-v18);
+  background: var(--surface-1);
+}
+.move18-card {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-4) var(--space-5);
+  color: var(--ink);
+  text-decoration: none;
+}
+.move18-card:hover {
+  border-color: var(--brand);
+}
+.move18-card > span {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+.move18-updates {
+  margin: 0;
+  padding: var(--space-1) var(--space-5);
+  list-style: none;
+}
+.move18-updates li + li {
+  border-top: 1px solid var(--line);
+}
+.move18-update {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: 44px;
+  padding-block: var(--space-3);
+  color: var(--ink);
+  text-decoration: none;
+}
+.move18-update-words {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.move18-update-words > span {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+.move18-card:focus-visible,
+.move18-update:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* No request at all: one card with the one way on. */
+.move18-empty {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  padding: var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card-v18);
+  background: var(--surface-1);
+}
+.move18-empty p {
+  margin: 0;
+  color: var(--text-2);
 }

@@ -1,128 +1,127 @@
 'use client';
-// The list under the Delegations cards (customer account v18, canvas artboard 6): the pill filter All, I organise and
-// I take part with counts, then one row per delegation. The filter is a view of the rows already read, so it needs no
-// new read. "Managed by Corridra" is not drawn: nothing records a managed delegation yet (ADR-096, contract 7).
+// The list under the Delegations tabs (customer account v18, canvas 3 Dec 2026): the cards of the tab the address names,
+// from the two reads the account already makes. Taking part cards say the step when the registration's own reads do;
+// Organising cards open the programme. No status, places or application count is drawn: nothing here reads one
+// (ADR-096, contract 7). One empty sentence and one action per tab, and one error line with a way to try again.
 import Link from 'next/link';
-import { useState } from 'react';
-import { SegmentedFilter } from '../../../components/ux/segmented-filter';
-import { v18Count } from '../../../lib/ux/account-v18-words';
+import { v18DelegationWords as words } from '../../../lib/ux/account-v18-words';
+import { delegationHubPath, type DelegationTab } from './delegation-tabs';
 import type { DelegationRow } from './delegation-rows';
-import '../my-work-v18.css';
-import '../move/move-v18.css';
+import { TakingPartCard } from './taking-part-card';
 import './delegation-hub.css';
 
-type Choice = 'all' | 'organise' | 'participate';
-const labels: Record<Choice, string> = {
-  all: 'All',
-  organise: 'I organise',
-  participate: 'I take part',
-};
-
-function Row({ row }: { row: DelegationRow }) {
+function OrganisingCard({ row }: { row: DelegationRow }) {
   return (
-    <li className="deleg18-row">
-      <div className="work18-words">
-        <Link prefetch={false} href={row.href} className="work18-title">
-          <span lang={row.titleLang} dir="auto">
-            {row.title}
-          </span>
-        </Link>
-        <p className="work18-line">
-          <span className="move18-tag" data-journey="organise" lang="en">
-            {row.role === 'organise' ? 'Organise' : 'Participate'}
-          </span>
+    <li className="deleg18-card">
+      <div className="deleg18-words">
+        <h3 className="deleg18-name" lang={row.titleLang} dir="auto">
+          {row.title}
+        </h3>
+        <p className="deleg18-meta" lang="en">
+          {words.yourProgramme}
           {row.line ? (
-            <span dir="auto">
-              <span className="sr-only" lang="en">
-                {row.role === 'organise' ? 'Business: ' : 'Registered as: '}
-              </span>
-              {row.line}
-            </span>
+            <>
+              {' · '}
+              <span dir="auto">{row.line}</span>
+            </>
           ) : null}
         </p>
       </div>
-      <p className="deleg18-date" lang="en">
-        {row.date ? (
-          <>
-            <span className="sr-only">{row.dateWords} </span>
-            {row.date}
-          </>
-        ) : null}
-      </p>
+      <Link
+        prefetch={false}
+        className="button button-secondary deleg18-btn"
+        href={row.href}
+        lang="en"
+      >
+        {words.reviewApplications}
+      </Link>
     </li>
   );
 }
 
 export function DelegationList({
   rows,
-  organisePartial,
-  participatePartial,
+  tab,
+  partial,
   unread,
+  startHref,
+  joinHref,
+  stepsOn,
+  subject,
+  issuer,
 }: {
   rows: readonly DelegationRow[];
-  organisePartial: boolean;
-  participatePartial: boolean;
+  tab: DelegationTab;
+  /** The list of this tab may be longer than what was read. */
+  partial: boolean;
+  /** A part that is on could not be read, so the list may miss something. */
   unread: boolean;
+  /** New Request with the delegation goal chosen. */
+  startHref: string;
+  /** The page that takes an invitation code or link, when taking part is on. */
+  joinHref?: string;
+  stepsOn: boolean;
+  subject: string;
+  issuer: string;
 }) {
-  const [choice, setChoice] = useState<Choice>('all');
-  const organise = rows.filter((row) => row.role === 'organise').length;
-  const participate = rows.length - organise;
-  const counts: Record<Choice, string> = {
-    all: v18Count(rows.length, organisePartial || participatePartial),
-    organise: v18Count(organise, organisePartial),
-    participate: v18Count(participate, participatePartial),
-  };
-  const shown = choice === 'all' ? rows : rows.filter((row) => row.role === choice);
+  const role = tab === 'organising' ? 'organise' : 'participate';
+  const shown = rows.filter((row) => row.role === role);
+  const here = `${delegationHubPath}?tab=${tab}`;
+  if (shown.length === 0 && unread)
+    return (
+      <div className="deleg18-state">
+        <p role="alert" lang="en">
+          {words.loadError}
+        </p>
+        <Link prefetch={false} className="text-link" href={here} lang="en">
+          {words.tryAgain}
+        </Link>
+      </div>
+    );
   return (
-    <section className="work18 deleg18-list" aria-labelledby="deleg18-list-title">
-      <h2 id="deleg18-list-title" className="sr-only" lang="en">
-        Your delegations
-      </h2>
-      {unread ? (
-        <p role="status" className="work18-quiet" lang="en">
-          We could not check everything just now. Something may be missing from this list. Your
-          delegations are safe.{' '}
-          <Link prefetch={false} className="text-link" href="/account/delegation-hub">
-            Try again
+    <section
+      className="deleg18-list"
+      aria-label={tab === 'organising' ? words.organising : words.takingPart}
+    >
+      {shown.length === 0 ? (
+        <div className="deleg18-state">
+          <p lang="en">{tab === 'organising' ? words.emptyOrganising : words.emptyTakingPart}</p>
+          <Link prefetch={false} className="button deleg18-btn" href={startHref} lang="en">
+            {words.startRequest}
+          </Link>
+        </div>
+      ) : (
+        <ul className="deleg18-cards">
+          {shown.map((row) =>
+            tab === 'organising' ? (
+              <OrganisingCard key={row.key} row={row} />
+            ) : (
+              <TakingPartCard
+                key={row.key}
+                row={row}
+                stepsOn={stepsOn}
+                subject={subject}
+                issuer={issuer}
+              />
+            ),
+          )}
+        </ul>
+      )}
+      {shown.length > 0 && (unread || partial) ? (
+        <p role="status" className="deleg18-quiet" lang="en">
+          {words.partial}{' '}
+          <Link prefetch={false} className="text-link" href={here}>
+            {words.tryAgain}
           </Link>
         </p>
       ) : null}
-      {rows.length === 0 ? (
-        !unread && (
-          <p className="work18-quiet" lang="en">
-            You are not organising or taking part in a delegation yet.
-          </p>
-        )
-      ) : (
-        <>
-          <div className="work18-pills" lang="en">
-            <SegmentedFilter
-              label="Show"
-              value={choice}
-              options={(Object.keys(labels) as Choice[]).map((value) => ({
-                value,
-                label: labels[value],
-                count: counts[value],
-              }))}
-              onChange={setChoice}
-            />
-          </div>
-          {shown.length === 0 ? (
-            <p className="work18-quiet" lang="en">
-              Nothing here.{' '}
-              <button type="button" className="text-link" onClick={() => setChoice('all')}>
-                Show All
-              </button>
-            </p>
-          ) : (
-            <ul className="deleg18-rows" aria-labelledby="deleg18-list-title">
-              {shown.map((row) => (
-                <Row key={row.key} row={row} />
-              ))}
-            </ul>
-          )}
-        </>
-      )}
+      {tab === 'taking-part' && joinHref ? (
+        <p className="deleg18-quiet" lang="en">
+          <Link prefetch={false} className="text-link" href={joinHref}>
+            {words.haveCode}
+          </Link>
+        </p>
+      ) : null}
     </section>
   );
 }

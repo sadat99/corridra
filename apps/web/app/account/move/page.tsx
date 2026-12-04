@@ -13,6 +13,11 @@ import { ProgrammeApplyNotice } from '../../../components/programme-apply-notice
 import { EmailNudge } from '../../../components/email-nudge';
 import { AccountHashRedirect } from '../hash-redirect';
 import { MoveView } from './move-view';
+import { loadMeetings } from '../../../lib/meetings/load';
+import { nextMeetingOf } from '../../../lib/meetings/next';
+import { serverNowMs } from '../../../lib/meetings/group';
+import { meetingRequests } from '../../../lib/work-items/journey-scope';
+import { recentUpdatesOf, type UpdateEvent } from './updates';
 import { Greeting } from './greeting';
 import { loadWorkItems } from '../../../lib/work-items/load';
 import {
@@ -127,11 +132,55 @@ export default async function Page({
           requestId: reply.requestId,
         });
     }
+    const business = acting?.chosen ? { id: acting.chosen.id, name: acting.chosen.name } : null;
+    // Next meeting: the meetings read the Meetings page makes, for the requests the work list holds (the chosen business
+    // only, when one is chosen). A read that fails leaves the card out; it never says there is no meeting.
+    const meetings = work
+      ? await loadMeetings(
+          session.subject,
+          session.issuer,
+          meetingRequests(work.items, null).filter(
+            (item) => !business || item.workspaceId === business.id,
+          ),
+        ).catch(() => null)
+      : null;
+    // Recent updates: the replies and delivered reports the Move model above already read, each opening its request.
+    const events: UpdateEvent[] = [
+      ...model.replyCandidates.map((reply) => ({
+        key: `reply:${reply.requestId}`,
+        at: reply.latestReplyAt,
+        title: 'The Corridra team replied',
+        requestId: reply.requestId,
+        href: reply.href,
+      })),
+      ...(loaded.input.reports ?? []).flatMap((report) => {
+        const card = model.cards.find((one) => one.id === `report:${report.id}`);
+        return card
+          ? [
+              {
+                key: `report:${report.id}`,
+                at: report.publishedAt,
+                title: `Report delivered: ${report.title}`,
+                requestId: report.requestId,
+                href: card.href,
+              },
+            ]
+          : [];
+      }),
+    ];
     home = {
-      business: acting?.chosen ? { id: acting.chosen.id, name: acting.chosen.name } : null,
+      business,
       taskWork,
       progress: work ? inProgressOf(work, taken) : [],
       businessNames: Object.fromEntries((work?.workspaces ?? []).map((w) => [w.id, w.name])),
+      nextMeeting: meetings
+        ? nextMeetingOf(meetings.rows, serverNowMs(), {
+            trip: uxSwitchOn('CORRIDRA_UX_TRIP'),
+            road: uxSwitchOn('CORRIDRA_UX_ROAD'),
+            lenses: uxSwitchOn('CORRIDRA_UX_LENSES'),
+          })
+        : null,
+      updates: work ? recentUpdatesOf(events, work, business) : [],
     };
   }
   const startHref = loaded.requestCreationEnabled
@@ -141,7 +190,9 @@ export default async function Page({
     <CustomerShell
       tab="move"
       eyebrow="YOUR MOVE"
-      title={<Greeting name={session.name} business={home?.business?.name} />}
+      title={
+        <Greeting name={session.name} business={home?.business?.name} accountV18={accountV18} />
+      }
       quietTitle
       count={model.cards.length}
       journeyMode={mode}

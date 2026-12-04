@@ -90,6 +90,8 @@ export const uxSwitchNames = [
   'CORRIDRA_UX_PLAN_V10',
   // The /start choice page (owner canvas board v13, 28 Nov 2026): create an account, sign in or send without one. Live by default; exactly "false" removes the page (as before) and its links go to /plan again.
   'CORRIDRA_UX_START_V13',
+  // Site-wide calm type scale (owner, 3 Dec 2026: text looks zoomed in everywhere). Tokens only; exactly "false" gives back today's sizes.
+  'CORRIDRA_UX_TYPE_SCALE_V1',
 ] as const;
 export type UxSwitchName = (typeof uxSwitchNames)[number];
 
@@ -105,6 +107,8 @@ export const liveByDefaultSwitches: ReadonlySet<UxSwitchName> = new Set<UxSwitch
   'CORRIDRA_UX_WORK_SIGNIN_V12',
   'CORRIDRA_UX_PLAN_V10',
   'CORRIDRA_UX_START_V13',
+  // Site-wide calm type scale (owner, 3 Dec 2026: text looks zoomed in everywhere). Tokens only; exactly "false" gives back today's sizes.
+  'CORRIDRA_UX_TYPE_SCALE_V1',
 ]);
 
 export function uxSwitchOn(name: UxSwitchName, env: NodeJS.ProcessEnv = process.env): boolean {

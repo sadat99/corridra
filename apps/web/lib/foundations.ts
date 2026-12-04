@@ -45,6 +45,7 @@ import {
   CustomerProfilePictureService,
 } from '@corridra/auth/customer-profile-pictures';
 import { createAvatarStorage } from '@corridra/evidence/avatar-storage';
+import { createMessageStorage } from '@corridra/evidence/message-storage';
 import {
   CustomerProgrammeTermsService,
   customerProgrammeTermsEnabled,
@@ -124,9 +125,11 @@ import {
   customerWorkspacesEnabled,
 } from '@corridra/auth/customer-workspaces';
 import { CustomerRequestService, customerRequestsEnabled } from '@corridra/auth/customer-requests';
+import { CustomerRequestMessageService } from '@corridra/auth/customer-request-messages';
 import { CustomerMoveService, customerMovesEnabled } from '@corridra/auth/customer-moves';
 import { MissionMoveService } from '@corridra/missions/moves';
 import { RequestWithdrawalSignalService } from '@corridra/missions/request-withdrawal-signal';
+import { RequestMessageStaffService } from '@corridra/missions/request-message-staff';
 import { OperatorAssignmentService } from '@corridra/auth/operator-assignment';
 import {
   CustomerNotificationService,
@@ -233,6 +236,13 @@ function createServices() {
     avatarStorage = createAvatarStorage();
   } catch {
     console.warn(JSON.stringify({ code: 'profile_picture_storage_unconfigured', status: 503 }));
+  }
+  // The same for message files (ADR-098): a broken store configuration leaves messages without files, never the app down.
+  let messageStorage: ReturnType<typeof createMessageStorage> = null;
+  try {
+    messageStorage = createMessageStorage();
+  } catch {
+    console.warn(JSON.stringify({ code: 'message_file_storage_unconfigured', status: 503 }));
   }
   const storage = configuredStorage ?? {
     async put() {
@@ -597,6 +607,8 @@ function createServices() {
     ),
     moves: new MissionMoveService(runtimePool),
     withdrawalSignal: new RequestWithdrawalSignalService(runtimePool),
+    requestMessageStaff: new RequestMessageStaffService(runtimePool),
+    messageStorage,
     // ADR-094: bulk assignment, service targets, next-action versions and count-only Today reads.
     assignment: new OperatorAssignmentService(runtimePool),
     customerNotifications: new CustomerNotificationService(
@@ -886,6 +898,19 @@ function createServices() {
       uxSwitchOn('CORRIDRA_NOTIFICATIONS_V2')
         ? (db, requestId) => inbox.recordRequestReceived(db, requestId)
         : undefined,
+    ),
+    customerRequestMessages: new CustomerRequestMessageService(
+      runtimePool,
+      authPool,
+      {
+        enabled: customerRequestsEnabled(),
+        synthetic: config.DATA_ENVIRONMENT === 'synthetic',
+        dataMode: realUseEnabled() ? 'real' : 'synthetic',
+        production: customerProductionLocked(),
+        openAdmission: customerOpenAdmission(),
+        issuer: customerIssuerFromEnv(),
+      },
+      readCustomerSession,
     ),
     customerSavedMissions: new CustomerSavedMissionService(
       runtimePool,

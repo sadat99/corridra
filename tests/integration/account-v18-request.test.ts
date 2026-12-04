@@ -201,7 +201,7 @@ describe('the "Sending for" card', () => {
     expect(card).not.toMatch(/ActingForMenu|acting-for-panel/);
     const menu = source('components/ux/acting-for-menu.tsx');
     expect(menu).toContain("export const actingForId = 'acting-for';");
-    expect(menu).toContain('<details id={actingForId} className="acting-for"');
+    expect(menu).toMatch(/<details\s+id=\{actingForId\}\s+className="acting-for"/);
   });
 
   it('a pick in Acting for opens the request page of the chosen business, so the card, the header and the form agree', () => {
@@ -270,8 +270,10 @@ describe('with CORRIDRA_UX_ACCOUNT_V18 at "false"', () => {
     const html = await open();
     expectNoForbidden(html, ['Sending for', 'signed in', 'On behalf of', 'Change'], seen);
     expect(html).toContain('data-intake="' + business + '"');
-    expect(source('app/account/request/[workspaceId]/page.tsx')).toContain(
-      "{uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18') && <SendingFor",
-    );
+    // The one switch read gates both the card and the wizard, so "false" draws the earlier card-less five-step form.
+    const page = source('app/account/request/[workspaceId]/page.tsx');
+    expect(page).toContain("const v18 = uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18');");
+    expect(page).toContain('{v18 && <SendingFor');
+    expect(page).toContain('{v18 && realMode ? (');
   });
 });

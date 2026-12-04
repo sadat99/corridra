@@ -42,8 +42,8 @@ import { pageFrameSlots, type PageFrameProps } from './ux/page-frame';
 import { IdentifiedClosedAccountGate } from './customer-closed-account-server';
 
 const navId = 'customer-navigation';
-/** The phone bar's landmark name (customer account v18). Below 1024 px it is the one navigation landmark; the sidebar is hidden then. */
-const barLabel = 'Main places';
+/** The bar's landmark name (customer account v18): "Main" at every width, the bar and the rail below 1024 px, the sidebar from it. */
+const barLabel = 'Main';
 const words = {
   navLabel: 'Customer navigation',
   menuLabel: 'Menu',
@@ -238,7 +238,7 @@ function CustomerFrame({
       nav={
         <CustomerSideNav
           id={navId}
-          label={words.navLabel}
+          label={v18 ? barLabel : words.navLabel}
           items={items}
           current={here ?? ''}
           journeys={journeys}
@@ -287,7 +287,7 @@ function CustomerFrame({
         )}
       </WorkspaceShell>
       {/* Pocket (phone): drawn at once as New Request; its words upgrade when the sidebar's work list read arrives. */}
-      {uxSwitchOn('CORRIDRA_UX_POCKET') ? (
+      {!v18 && uxSwitchOn('CORRIDRA_UX_POCKET') ? (
         <PocketButton
           signals={readPocketSignals()}
           whatsappHref={supportWhatsappHref() ?? undefined}

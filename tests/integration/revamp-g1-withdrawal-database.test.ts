@@ -316,6 +316,38 @@ describe('withdrawing and restoring', () => {
     expect((await mine(b)).items).toEqual([]);
   });
 
+  test('Withdraw and Undo each append their one domain and audit event with the request id only, and a replayed command appends nothing', async () => {
+    await setControl(true);
+    const p = await person();
+    const words = 'Reason that must stay out of every event ' + randomUUID();
+    const withdrawCommand = randomUUID();
+    const restoreCommand = randomUUID();
+    await withdraw(p, p.requestId, withdrawCommand, words);
+    await withdraw(p, p.requestId, withdrawCommand, words);
+    await restore(p, p.requestId, restoreCommand);
+    await restore(p, p.requestId, restoreCommand);
+    const events = (
+      await f.owner.query(
+        "SELECT id,type,payload FROM app.domain_event WHERE type IN ('customer.request.withdrawn','customer.request.restored') AND aggregate_id=$1 ORDER BY occurred_at, type DESC",
+        [p.requestId],
+      )
+    ).rows;
+    expect(events.map((e) => e.type)).toEqual([
+      'customer.request.withdrawn',
+      'customer.request.restored',
+    ]);
+    for (const event of events) expect(event.payload).toEqual({ request_id: p.requestId });
+    expect(
+      (
+        await f.owner.query(
+          'SELECT count(*)::int n FROM app.audit_event WHERE domain_event_id = ANY($1)',
+          [events.map((e) => e.id)],
+        )
+      ).rows[0].n,
+    ).toBe(2);
+    expect(JSON.stringify(events)).not.toContain(words);
+  });
+
   test('a command id is one decision: a repeat answers with how things stand now, any other use is refused', async () => {
     await setControl(true);
     const p = await person();

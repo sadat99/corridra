@@ -20,8 +20,7 @@ import {
 import { foundations } from '../../../lib/foundations';
 import { ParticipantAccount } from './participant-account';
 import { joinHelper, joinTitle, registrationsHelper } from '../frame-copy';
-import { actingForView } from '../../../lib/ux/acting-for-server';
-import { newRequestFor } from '../../../lib/ux/customer-navigation';
+import { startRequestHref } from '../../../lib/ux/start-request-href';
 import { DelegationContext } from './context-line';
 import { ProgrammeApplications, type ApplyTarget } from './programme-applications';
 export const runtime = 'nodejs';
@@ -58,23 +57,6 @@ async function applyTarget(address: string): Promise<ApplyTarget | null> {
     organiser: page.programme.organiser,
     open: page.state === 'OPEN',
   };
-}
-/**
- * What Join or continue needs from Acting for: the business the header shows (the menu's own rule: the chosen one, the
- * only one, else All Businesses), null when the person has no business so there is no menu to change it in, and the
- * address New Request opens (the same one the header uses). It never throws: a read that fails draws no card.
- */
-async function actingFor(): Promise<{ acting: string | null; startRequestHref: string }> {
-  try {
-    const { workspaces, chosen } = await actingForView();
-    const shown = chosen ?? (workspaces.length === 1 ? workspaces[0] : null);
-    return {
-      acting: workspaces.length === 0 ? null : (shown?.name ?? 'All Businesses'),
-      startRequestHref: shown ? `/account/request/${shown.id}` : newRequestFor(workspaces),
-    };
-  } catch {
-    return { acting: null, startRequestHref: newRequestFor([]) };
-  }
 }
 export default async function Page({
   searchParams,
@@ -131,7 +113,9 @@ export default async function Page({
           subject={session.data.user.id}
           issuer={issuer}
           framed
-          v18={v18 ? { ...(await actingFor()), apply: applications } : undefined}
+          v18={
+            v18 ? { startRequestHref: await startRequestHref(), apply: applications } : undefined
+          }
         />
         {v18 ? <p className="join18-note">{registrationsHelper()}</p> : null}
       </div>

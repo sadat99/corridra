@@ -39,13 +39,8 @@ describe('section labels beat the customer card heading rule', () => {
     ],
     [
       'app/account/businesses/businesses-v18.css',
-      '.biz18-intro h2',
-      '.ux-customer .biz18-intro:not(.guide-band) h2',
-    ],
-    [
-      'app/account/businesses/businesses-v18.css',
-      '.biz18-card h2',
-      '.ux-customer .biz18-card:not(.guide-band) h2',
+      '.biz18-h2',
+      '.ux-customer :is(section, article, aside):not(.guide-band) .biz18-h2',
     ],
     [
       'app/account/rooms/[requestId]/room-v18.css',

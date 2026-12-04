@@ -51,13 +51,9 @@ async function expectLabelStyle(page: Page, selector: string) {
   expect(style.height, selector).toBeLessThanOrEqual(20);
 }
 
-test('section labels on Request Assistance and My Businesses are the label style', async ({
-  page,
-}) => {
+test('section labels on Request Assistance are the label style', async ({ page }) => {
   await page.goto('/account/delegations/assist');
   await expectLabelStyle(page, 'h2.assist18-h2');
-  await page.goto('/account/businesses');
-  await expectLabelStyle(page, '.biz18-intro h2');
 });
 
 test('the Coming soon capsule on My Businesses is a small capsule beside its words', async ({

@@ -63,6 +63,7 @@ const names = [
   'CORRIDRA_UX_WORK_SIGNIN_V12',
   'CORRIDRA_UX_PLAN_V10',
   'CORRIDRA_UX_START_V13',
+  'CORRIDRA_UX_TYPE_SCALE_V1',
 ];
 beforeEach(() => {
   for (const key of names) delete process.env[key];
@@ -108,13 +109,12 @@ describe('customer account v18 switch', () => {
       ['reports', 'Reports', '/account?view=results', 'library', 'wse.nav.results'],
     ]);
   });
-  it('Search finds Meetings and Results either way, and lists no My Work tab when off', () => {
+  it('Search finds Meetings and Reports either way, and lists no My Work tab when off', () => {
     const on = labels(customerSearchPages(everything));
-    expect(on).toEqual(expect.arrayContaining(['My Work', 'Meetings', 'Results']));
+    expect(on).toEqual(expect.arrayContaining(['My Work', 'Meetings', 'Reports']));
     const off = labels(customerSearchPages({ ...everything, v18: false }));
     expect(off).toEqual(expect.arrayContaining(['Requests', 'Meetings', 'Reports']));
     expect(off).not.toContain('My Work');
-    expect(off).not.toContain('Results');
     expect(off).not.toContain('Delegations');
   });
   it('off, the shell has no Acting for, the account has no My Work tabs or More list, and Listen stays', () => {
@@ -123,7 +123,8 @@ describe('customer account v18 switch', () => {
     expect(shell).toContain('{v18 ? <ActingFor /> : null}');
     expect(shell).toContain('accountV18={v18}');
     const account = read('apps/web/app/account/page.tsx');
-    expect(account.match(/uxSwitchOn\('CORRIDRA_UX_ACCOUNT_V18'\) && \(/g)).toHaveLength(3);
+    // Three v18 sections plus the Security panel's Sign Out, drawn only while v18 is off (the More page holds the one).
+    expect(account.match(/uxSwitchOn\('CORRIDRA_UX_ACCOUNT_V18'\) && \(/g)).toHaveLength(4);
     expect(read('apps/web/app/account/meetings/page.tsx')).toContain(
       '{uxSwitchOn(\'CORRIDRA_UX_ACCOUNT_V18\') && <MyWorkTabs current="meetings" meetings />}',
     );
@@ -132,11 +133,13 @@ describe('customer account v18 switch', () => {
     const { default: hub } = await load('app/account/delegation-hub/page.tsx');
     const { default: businesses } = await load('app/account/businesses/page.tsx');
     process.env.CORRIDRA_UX_ACCOUNT_V18 = 'false';
-    expect(() => hub()).toThrow('notFound');
+    await expect(hub()).rejects.toThrow('notFound');
     await expect(businesses()).rejects.toThrow('notFound');
     delete process.env.CORRIDRA_UX_ACCOUNT_V18;
-    // The canvas title (customer account v18 Delegations, gap spec 8.1) has its full stop.
-    expect(render(hub())).toContain('data-title="Delegations."');
+    // The canvas title (customer account v18 Delegations, 3 Dec 2026) is the word alone, with the two tab links under it.
+    const html = render(await hub());
+    expect(html).toContain('data-title="Delegations"');
+    expect(html).toContain('aria-label="Delegations"');
   });
   it('Request assistance explains the three steps and says plainly that sending is not available yet', async () => {
     const { default: assist } = await load('app/account/delegations/assist/page.tsx');
@@ -147,13 +150,18 @@ describe('customer account v18 switch', () => {
       expect(html).toContain(step);
     expect(html).toContain('is not available yet');
     expect(html).not.toContain('<button');
+    // The hub no longer carries the Request Assistance card: asking Corridra to run one is Start a Request.
     const { default: hub } = await load('app/account/delegation-hub/page.tsx');
-    expect(render(hub())).toContain('href="/account/delegations/assist"');
+    expect(render(await hub())).not.toContain('/account/delegations/assist');
   });
-  it('the request page has the seven tabs of the canvas', () => {
-    const source = read('apps/web/app/account/rooms/[requestId]/room-view.tsx');
-    for (const word of ['Files', 'Messages', 'Details and changes', 'Suppliers'])
-      expect(source).toContain(`'${word}'`);
+  it('the request page has the four views of the canvas: Overview, Results, Messages, Details', () => {
+    const words = read('apps/web/lib/ux/account-v18-words.ts');
+    expect(words).toContain(
+      "tabs: { overview: 'Overview', results: 'Results', messages: 'Messages', details: 'Details' }",
+    );
+    expect(read('apps/web/lib/ux/room-tabs.ts')).toContain(
+      "export const roomTabIds = ['overview', 'results', 'messages', 'details'] as const;",
+    );
   });
   it('off, Request assistance does not exist; unset, it does', async () => {
     const { default: assist } = await load('app/account/delegations/assist/page.tsx');
@@ -173,21 +181,25 @@ describe('customer account v18 switch', () => {
   });
   it('off, the request page has its earlier views, Compare Quotes and no Withdraw request', () => {
     const view = read('apps/web/app/account/rooms/[requestId]/room-view.tsx');
-    expect(view).toContain("...(accountV18 ? (['files', 'messages', 'details'] as Lens[]) : [])");
-    expect(view).toContain("source && item === 'compare' && !accountV18");
-    expect(view).toContain("? 'Compare Quotes'");
-    // The v18 header carries Withdraw Request (an outlined pill button); the earlier header, drawn off, has none.
-    const earlier = view.slice(view.indexOf('<header className="room-head">'));
-    expect(view).toMatch(/<header className="room18-head">[\s\S]*?<RoomWithdraw [^>]*outlined/);
-    expect(earlier.slice(0, earlier.indexOf('</header>'))).not.toContain('RoomWithdraw');
-    expect(read('apps/web/app/account/rooms/[requestId]/page.tsx')).toContain(
-      "accountV18={uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18')}",
+    // Exactly "false" draws the earlier Room: four lenses at most, Compare Quotes, and no Withdraw request anywhere in it.
+    expect(view).toContain(
+      'return props.accountV18 === false ? <EarlierRoom {...props} /> : <RoomV18View {...props} />;',
     );
-    // The phone wrap of the extra views applies only where they are drawn.
-    expect(view).toContain("data-account={accountV18 ? 'v18' : undefined}");
+    expect(view).toContain("compare: 'Compare Quotes'");
+    const earlier = view.slice(view.indexOf('function EarlierRoom'));
+    expect(earlier).not.toMatch(/RoomWithdraw|Withdraw|room18|files|'details'/);
+    const page = read('apps/web/app/account/rooms/[requestId]/page.tsx');
+    expect(page).toContain("const v18 = uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18');");
+    expect(page).toContain('accountV18={v18}');
+    // The earlier Room carries no v18 marker, so the v18 phone rules of the segmented control never reach it.
+    expect(earlier).not.toContain('data-account');
     const css = read('apps/web/app/account/rooms/[requestId]/room-frame.css');
     expect(css).toContain(".room[data-room='request'][data-account='v18'] .room-lenses {");
     expect(css).not.toMatch(/\.room\[data-room='request'\] \.room-lenses \{\s*flex-wrap: wrap/);
+    // The help page and the retired saved request page keep their earlier behaviour with the switch at "false".
+    expect(read('apps/web/app/account/rooms/[requestId]/help/page.tsx')).toContain(
+      "if (!uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18'))",
+    );
   });
   it('off, Home and Participate keep their earlier words', () => {
     expect(read('apps/web/app/account/move/page.tsx')).toContain(
@@ -208,11 +220,12 @@ describe('customer account v18 switch', () => {
   });
   it('off, the company list keeps its earlier words and columns', () => {
     const source = read('apps/web/app/account/companies/company-portfolio.tsx');
-    expect(source).toContain("${v18 ? '' : 'Your submitted information. '}");
-    // Fit and Evidence are no longer columns on v18 either (they became Role, Came from and How far checked, with Fit
-    // inside each report disclosure); off, the table is the earlier three columns.
+    expect(source).toContain("'Your submitted information. These companies come from your saved");
+    // On v18 the table is a card of rows with the evidence label (canvas, 3 Dec 2026); off, the table is the earlier three
+    // columns.
     expect(source).toContain('{shown.length > 0 && !v18 && (');
-    expect(source).toContain('const filterDrawn = v18 && anyCompanyRole(rows);');
+    expect(source).toContain('{shown.length > 0 && v18 && (');
+    expect(source).not.toContain('filterDrawn');
     expect(read('apps/web/app/account/companies/page.tsx')).toContain(
       "v18={uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18')}",
     );
@@ -308,9 +321,31 @@ describe('request page withdrawal', () => {
     const source = read('apps/web/app/account/rooms/[requestId]/room-withdraw.tsx');
     expect(source).toContain('/api/customer-request-withdrawals');
     expect(source).toContain("action: 'withdraw'");
-    expect(source).toContain('if (!open) return null');
-    expect(source).toContain('minReason = 10');
-    expect(source).toContain('maxReason = 500');
-    expect(read('apps/web/app/account/rooms/[requestId]/room-view.tsx')).toContain('<RoomWithdraw');
+    expect(source).toContain('open: value.open === true');
+    expect(source).toContain('if (!withdrawal.open && !withdrawal.withdrawn) return null');
+    expect(source).toContain('const minReason = 10;');
+    expect(source).toContain('const maxReason = 500;');
+    expect(read('apps/web/app/account/rooms/[requestId]/room-v18-view.tsx')).toContain(
+      '<RoomWithdrawCard',
+    );
+  });
+});
+
+describe('calm type scale switch', () => {
+  it('unset the page carries data-type-scale, "false" leaves it off and the :root sizes are the off state', () => {
+    const layout = read('apps/web/app/layout.tsx');
+    expect(layout).toContain(
+      "const typeScale = uxSwitchOn('CORRIDRA_UX_TYPE_SCALE_V1') ? 'v1' : undefined;",
+    );
+    expect(layout).toContain('data-type-scale={typeScale}');
+    const css = read('apps/web/app/globals.css');
+    // Every calm value sits behind the attribute; the :root values are still today's.
+    expect(css).toContain("html[data-type-scale='v1'] {");
+    expect(css).toContain('--text-2xl: 1.5rem;');
+    expect(css).toContain('--text-display: clamp(1.75rem, 0.9rem + 3.2vw, 3.5rem);');
+    expect(css).toContain('--guided-body: 1.125rem;');
+    // The calm block leaves --text-display alone: the approved Home headline sizes derive from it.
+    const calm = css.slice(css.indexOf("html[data-type-scale='v1'] {"));
+    expect(calm.slice(0, calm.indexOf('}'))).not.toContain('--text-display');
   });
 });

@@ -6,8 +6,9 @@ import { resolve } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 
 // CRUD G1 follow-up: the read-only line the Corridra team sees on a mission whose customer withdrew the request.
-// Mounted with the real stylesheets, the interface answered by the test. It names the date, never a reason, offers no
-// control, and shows nothing for a mission that is not withdrawn. No database, no customer.
+// Mounted with the real stylesheets, the interface answered by the test. It names the date, and the reason only where the
+// database says it is shared (ADR-098), offers no control, and shows nothing for a mission that is not withdrawn. No
+// database, no customer.
 let server: Server, origin: string;
 let bundle = '';
 let componentCss = '';
@@ -78,7 +79,7 @@ async function open(page: Page, answer: { status: number; body: unknown }) {
   return urls;
 }
 
-test('says when the customer withdrew the request, with no reason and no control', async ({
+test('says when the customer withdrew the request, with no reason shared and no control', async ({
   page,
 }) => {
   const urls = await open(page, {
@@ -97,6 +98,44 @@ test('says when the customer withdrew the request, with no reason and no control
   expect(urls[0]).toContain(`mission=${mission}`);
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
+});
+
+test('ADR-098: shows "Withdrawn by customer" and the reason when the database shares it, and asks for it with detail=1', async ({
+  page,
+}) => {
+  const urls = await open(page, {
+    status: 200,
+    body: {
+      withdrawn: true,
+      at: '2026-12-04T10:00:00.000Z',
+      reason: 'The supplier we wanted has closed.',
+      shared: true,
+    },
+  });
+  const note = page.getByTestId('withdrawn-by-customer');
+  await expect(note).toContainText('Withdrawn by customer');
+  await expect(note).toContainText('4 Dec 2026');
+  await expect(page.getByTestId('withdrawal-reason')).toHaveText(
+    'Reason: The supplier we wanted has closed.',
+  );
+  expect(urls).toHaveLength(1);
+  expect(urls[0]).toContain('detail=1');
+  await expect(page.getByRole('button')).toHaveCount(0);
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+});
+
+test("keeps today's line when the reason is not shared (an earlier withdrawal or the module not open)", async ({
+  page,
+}) => {
+  await open(page, {
+    status: 200,
+    body: { withdrawn: true, at: '2026-11-09T10:00:00.000Z', reason: null, shared: false },
+  });
+  await expect(page.getByTestId('withdrawn-by-customer')).toHaveText(
+    'Withdrawn by the customer on 9 Nov 2026',
+  );
+  await expect(page.getByTestId('withdrawal-reason')).toHaveCount(0);
 });
 
 test('shows nothing for a mission that is not withdrawn', async ({ page }) => {

@@ -41,11 +41,14 @@ import { JourneyCardView, ParticipantCard } from './journey-card';
 import {
   AttentionCards,
   MoveV18Columns,
+  NextMeeting,
+  NoRequestsYet,
   ProgressList,
+  RecentUpdates,
   progressShown,
   type AttentionItem,
 } from './move-v18';
-import { v18JourneyWords } from '../../../lib/ux/account-v18-words';
+import { v18JourneyWords, v18ListWords } from '../../../lib/ux/account-v18-words';
 import type { JourneyFacts } from '../../../lib/home-journeys/load';
 import {
   markSeen,
@@ -399,8 +402,8 @@ export function MoveView({
   // workspaces left unread make "all caught up" and "everything else is moving" unprovable.
   const incomplete = unreadable || partial || skippedWorkspaces > 0;
   const where = journey ? ` in ${words[journey].toLowerCase()}` : '';
-  // Customer account v18 says "needs your attention"; with its switch at "false", the earlier "needs you".
-  const you = accountV18 ? 'your attention' : 'you';
+  // Customer account v18 (canvas, 3 Dec 2026) went back to "needs you"; "your attention" was the 29 Nov wording.
+  const you = 'you';
   const needs =
     count === 1 ? `One thing needs ${you}${where}` : `${count} things need ${you}${where}`;
   // A journey view shows only tasks the work list could sort. Tasks it could not sort, or a work list that was
@@ -455,7 +458,12 @@ export function MoveView({
       : nothing
         ? journey
           ? { head: `Nothing needs ${you}${where} right now.`, body: 'Here is where it stands.' }
-          : { head: 'You are all caught up.', body: 'Here is where your work stands.' }
+          : accountV18
+            ? {
+                head: 'Nothing needs you right now.',
+                body: 'We will tell you here when something does.',
+              }
+            : { head: 'You are all caught up.', body: 'Here is where your work stands.' }
         : { head: `${needs}.`, body: 'Everything else is moving.' };
 
   // v18's Needs your attention cards: the Today pick first (the one most important task keeps leading, now as the
@@ -549,7 +557,7 @@ export function MoveView({
             ) : null}
           </p>
         </div>
-        {present.length > 1 ? (
+        {present.length > 1 && !home ? (
           <nav className="move-seg" aria-label="Show work for" lang="en">
             <Link
               prefetch={false}
@@ -578,13 +586,13 @@ export function MoveView({
 
       {home ? (
         <MoveV18Columns
-          needHeading="Needs your attention"
+          needHeading="Needs you"
           need={
             <>
               {nothing && unreadable ? (
                 <div className="move-empty" role="status" lang="en">
-                  <p>
-                    <strong>{unreadWords.title}</strong> {unreadWords.text}
+                  <p role="alert">
+                    <strong>{v18ListWords.loadError}</strong>
                   </p>
                   <div className="move-empty-actions">
                     <a className="text-link ux-action" href="/account/move">
@@ -614,7 +622,7 @@ export function MoveView({
                         ? unplacedWords
                         : filterGap
                           ? 'Some work may not be sorted yet.'
-                          : `Nothing ${journey ? 'in this journey' : 'in this business'} needs your attention right now.`}
+                          : `Nothing ${journey ? 'in this journey' : 'in this business'} needs you right now.`}
                   </p>
                   <div className="move-empty-actions">
                     {journey ? (
@@ -631,18 +639,10 @@ export function MoveView({
                   </div>
                 </div>
               ) : nothing ? (
-                <div className="move-empty" role="status">
-                  <p>
-                    <strong>{say('move.empty.title')}</strong> {say('move.empty.text')}
-                  </p>
-                  <Link
-                    prefetch={false}
-                    className="button button-secondary move18-btn"
-                    href={startHref}
-                  >
-                    {say('move.start')}
-                  </Link>
-                </div>
+                // Nothing needs the person. The heading above says so once; the way to start is in In progress when there is no work.
+                <p className="move18-quiet" lang="en">
+                  Nothing needs you right now.
+                </p>
               ) : (
                 <>
                   <AttentionCards items={attention} />
@@ -656,6 +656,18 @@ export function MoveView({
             </>
           }
           progressHeading="In progress"
+          seeAll={
+            progress.length > 0 ? (
+              <Link
+                prefetch={false}
+                className="text-link move18-see-all"
+                href="/account?view=work"
+                lang="en"
+              >
+                See All
+              </Link>
+            ) : null
+          }
           progress={
             progress.length > 0 ? (
               <ProgressList
@@ -665,6 +677,8 @@ export function MoveView({
                 labels={labels.road}
                 locale={locale}
               />
+            ) : nothing && !uncertain && !unreadable && !journey && !business ? (
+              <NoRequestsYet startHref={startHref} />
             ) : (
               <p className="move18-quiet" role={uncertain ? 'status' : undefined} lang="en">
                 {uncertain
@@ -674,6 +688,12 @@ export function MoveView({
                     : 'Nothing else is in progress right now.'}
               </p>
             )
+          }
+          aside={
+            <>
+              {home.nextMeeting ? <NextMeeting meeting={home.nextMeeting} /> : null}
+              <RecentUpdates updates={home.updates ?? []} />
+            </>
           }
           note={
             business && !(nothing && !unreadable) ? <BusinessNote name={business.name} /> : null

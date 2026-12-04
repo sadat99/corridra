@@ -1,6 +1,7 @@
 /* My Work in customer account v18 (canvas artboards 2, 22 and 23; owner, 29 Nov 2026: pill filters, journey words, the
-   canvas row grid). Tokens only. The rows are one card; each row is a title, a second line, the slim stage bar, a status
-   capsule and a date, in one line from 48rem of content width and stacked below it. */
+   canvas row grid; 3 Dec 2026: the canvas wins). Tokens only. Each row is its own card with the canvas row radius: a title,
+   a second line, the slim stage bar, a status capsule, a date and a chevron, in one line from 48rem of content width and
+   stacked below it. */
 .work18 {
   container: work18 / inline-size;
   display: grid;
@@ -27,6 +28,10 @@
   border-radius: 999px;
   background: var(--surface-2);
   overflow: visible;
+}
+.work18-pills .ux-segment {
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .work18-pills .ux-segment,
 .ux-subtabs-segmented.work18-pills .ux-subtabs-tab {
@@ -74,11 +79,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Continue your request: saved, unsent requests, above the list. */
-.work18-continue {
-  display: grid;
-  gap: var(--space-3);
-}
 .work18 .work18-h2,
 .ux-customer :is(section, article, aside):not(.guide-band) .work18-h2 {
   margin: 0;
@@ -89,49 +89,6 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-.work18-continue ul {
-  display: grid;
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.work18-continue li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-3) var(--space-4);
-  padding: var(--space-4) var(--space-6);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--surface-1);
-  box-shadow: var(--shadow-1);
-}
-.work18-continue h3 {
-  margin: 0;
-  color: var(--ink);
-  font-size: var(--text-lg);
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.work18-continue .work18-line {
-  margin-top: var(--space-2);
-}
-.work18-continue .button {
-  min-height: 44px;
-  padding-block: var(--space-2);
-  border-radius: 999px;
-  /* The label wraps and centres, so it stays inside the card at a large text size. */
-  white-space: normal;
-  text-align: center;
-}
-@media (max-width: 40rem) {
-  .work18-continue li {
-    grid-template-columns: minmax(0, 1fr);
-    padding-inline: var(--space-4);
-  }
-}
-
 /* The rows. */
 .work18-rows,
 .work18-rows ul {
@@ -144,11 +101,8 @@
   gap: var(--space-3);
 }
 .work18-rows > ul {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--surface-1);
-  box-shadow: var(--shadow-1);
-  overflow: hidden;
+  display: grid;
+  gap: var(--space-3);
 }
 .work18-row {
   position: relative;
@@ -159,12 +113,12 @@
   align-items: center;
   gap: var(--space-3) var(--space-4);
   padding: var(--space-4);
-}
-.work18-row + .work18-row {
-  border-top: 1px solid var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-row-v18);
+  background: var(--surface-1);
 }
 .work18-row:hover {
-  background: var(--surface-2);
+  border-color: var(--brand);
 }
 .work18-row:has(.work18-title:focus-visible) {
   outline: 3px solid var(--focus);
@@ -233,12 +187,29 @@
   font-size: var(--text-sm);
   text-align: end;
 }
+/* The chevron ends the row (the canvas's far right); a meeting or report row has none. */
+.work18-chev {
+  position: absolute;
+  inset-block-start: var(--space-4);
+  inset-inline-end: var(--space-4);
+  width: 1.125rem;
+  height: 1.125rem;
+  color: var(--text-2);
+}
+.work18-continue-word {
+  color: var(--brand);
+  font-weight: 600;
+}
 @container work18 (min-width: 48rem) {
   .work18-row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 9.5rem 10rem 6rem;
-    grid-template-areas: 'words bar pill date';
+    grid-template-columns: minmax(0, 1fr) 9.5rem 10rem 6rem 1.5rem;
+    grid-template-areas: 'words bar pill date chev';
     padding-inline: var(--space-6);
+  }
+  .work18-chev {
+    position: static;
+    grid-area: chev;
   }
   .work18-row .move18-pill {
     justify-self: stretch;
@@ -330,4 +301,71 @@
 .work18-empty {
   margin: 0;
   color: var(--text-2);
+}
+
+/* The status control and the type chips: two capsule tracks, the status one is a single line at 320 px (four short words
+   fit), the type chips may wrap onto a second line. */
+.work18-status .ux-segments-row {
+  /* One line at 320 px (the padding below is what makes four words fit); a large text size wraps it, never past the screen. */
+  flex-wrap: wrap;
+}
+.work18-status .ux-segment {
+  flex: 1 1 auto;
+  justify-content: center;
+  min-width: 44px;
+  padding-inline: var(--space-1);
+  white-space: nowrap;
+}
+.work18-status .ux-segments {
+  width: 100%;
+}
+@container work18 (min-width: 30rem) {
+  .work18-status .ux-segments {
+    width: fit-content;
+  }
+  .work18-status .ux-segment {
+    padding-inline: var(--space-4);
+  }
+}
+
+/* The search over the rows: a capsule field, 44 px high, the width of the list up to the canvas's 520 px. */
+.work18-search {
+  max-width: var(--search-max-v18);
+}
+.work18-search-field {
+  width: 100%;
+  min-height: 44px;
+  padding-inline: var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface-1);
+  color: var(--ink);
+  font: 400 var(--text-base) var(--font-ui);
+}
+.work18-search-field:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* No request at all: one card with the one way on. */
+.work18-empty-card {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  padding: var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card-v18);
+  background: var(--surface-1);
+}
+.work18-empty-card p {
+  margin: 0;
+  color: var(--text-2);
+}
+.work18-empty-card .button {
+  min-height: 44px;
+  padding-block: var(--space-2);
+  border-radius: 999px;
+  /* The label wraps and centres, so it stays inside the card at a large text size. */
+  white-space: normal;
+  text-align: center;
 }

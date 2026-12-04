@@ -1,3 +1,5 @@
+// RETAINED, NOT DRAWN (3 Dec 2026): the Delegations page is now two tab links and one card per delegation. This file only
+// keeps the nine `home.v44.acct.del.*` catalogue keys in use until the language freeze procedure retires them.
 // The three cards of the Delegations hub (customer account v18, canvas artboard 6): organise one, take part in one, or ask
 // Corridra to run one. Organise and Participate open the pages that exist; a page that is switched off keeps the words
 // "Coming soon" instead of a link. Request assistance opens the page that explains the steps and says plainly that

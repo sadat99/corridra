@@ -27,6 +27,25 @@ export const v18WorkFilterLabels = {
 } as const;
 export const v18WorkFilterOrder = ['all', 'source', 'sell', 'organise', 'other'] as const;
 
+/** My Work's status filter on v18 (canvas, 3 Dec 2026), in the order drawn. The keys are `workStatusFilters`. */
+export const v18StatusFilterLabels = {
+  all: 'All',
+  needs: 'Needs You',
+  active: 'Active',
+  closed: 'Closed',
+} as const;
+
+/** The words of the empty, error and filter states of Home's In progress and My Work's Requests (canvas, 3 Dec 2026). */
+export const v18ListWords = {
+  filterEmpty: 'Nothing here. Try another filter.',
+  noRequestsTitle: 'No requests yet',
+  noRequestsLine: 'Start one and it will show up here.',
+  loadError: 'We could not load your work. Try again.',
+  searchLabel: 'Search your requests',
+  /** A saved, unsent request is a row of the list: this word is its status (the owner's vocabulary rule keeps "draft" off customer screens), and Continue is what the row does. */
+  draft: 'Saved',
+} as const;
+
 /**
  * A segment's count on v18 (My Work): the number as is when the page holds the whole list, "N+" when the list may be
  * longer than what was read. A list nobody read has no count at all, so callers pass undefined instead of a number.
@@ -34,3 +53,245 @@ export const v18WorkFilterOrder = ['all', 'source', 'sell', 'organise', 'other']
 export function v18Count(count: number, partial: boolean): string {
   return partial ? `${count}+` : String(count);
 }
+
+/**
+ * The words of the request Room on v18 (canvas, 3 Dec 2026), English only until native review. Actions are Title Case, no
+ * word has a dash, and nothing here claims a file was scanned (ADR-056: files are not scanned).
+ */
+export const v18RoomWords = {
+  navLabel: 'Request views',
+  tabs: { overview: 'Overview', results: 'Results', messages: 'Messages', details: 'Details' },
+  sent: (reference: string | undefined) => `Request sent. ${reference ?? 'It'} is now in My Work.`,
+  band: {
+    eyebrow: 'Your next step',
+    received: {
+      title: 'Nothing for you to do yet.',
+      body: 'We are reviewing your request. We will tell you here when something needs you.',
+      action: 'Ask a Question',
+    },
+    inProgress: {
+      body: 'The Corridra team will tell you here when something needs you.',
+      action: 'Ask a Question',
+    },
+    report: {
+      body: 'Each fact in the report shows how it is known.',
+      action: 'Review Report',
+      ready: 'Review the report.',
+      found: (count: number, noun: string) =>
+        `Review the report: ${count} ${noun}${count === 1 ? '' : 's'} found.`,
+    },
+    withdrawn: {
+      eyebrow: 'Withdrawn',
+      title: 'You withdrew this request.',
+      body: 'The team has stopped work. You can undo this from My Work, Closed.',
+      action: 'Undo Withdrawal',
+    },
+    unreadable: {
+      title: 'We could not check this report just now.',
+      body: 'Nothing was saved and nothing has changed.',
+      action: 'Try Again',
+    },
+  },
+  steps: {
+    heading: 'What happens next',
+    review: { title: 'We review your request', hint: 'This is where you are now.' },
+    report: {
+      title: 'We send you a report',
+      hint: 'Suppliers, meetings and evidence, all in this room.',
+    },
+    decide: { title: 'You decide', hint: 'Visit, compare, or ask for more.' },
+  },
+  inReport: {
+    heading: 'In the report',
+    withEvidence: 'With evidence',
+    delivered: 'Delivered',
+  },
+  meeting: {
+    proposed: 'Meeting proposed',
+    wantsToMeet: (company: string) => `${company} wants to meet`,
+    seeAll: 'See the Meeting',
+  },
+  results: {
+    emptyTitle: 'Nothing to review yet',
+    emptyBody:
+      'When the team delivers a report, suppliers, meetings and evidence appear here automatically. You do not need to save anything.',
+    legend: 'What the labels mean',
+    loading: 'Opening your report.',
+    readyTitle: 'Your report is ready',
+    readyBody: 'Open it to read it in this room.',
+    inLibrary: 'Your report is in My Work, Reports.',
+    library: 'See Reports',
+    retry: 'Try Again',
+    unreadable: 'We could not read your report. Try again.',
+    none: 'The report has no companies to list yet.',
+  },
+  messages: {
+    heading: 'Messages with the Corridra team',
+    empty: 'No replies yet. Write below and the team answers here.',
+    notAvailable: 'Messages are not available yet.',
+    loadError: 'We could not load your messages. Try again.',
+    composer: 'Write to the Corridra team',
+    attach: 'Attach a File',
+    send: 'Send',
+    sendReason: 'Write a message to send it.',
+    busy: 'Sending…',
+    sent: 'Message sent.',
+    sendError: 'We could not send your message. Your words are kept. Try again.',
+    teamLine: 'The team replies here. You will see it on Home.',
+    you: 'You',
+    team: 'Corridra team',
+    question: 'Question',
+    remove: (name: string) => `Remove ${name}`,
+    tooBig: (name: string) => `${name} is over 4 MB.`,
+    wrongType: (name: string) => `${name} is not a supported file.`,
+    tooMany: 'You can attach up to 5 files.',
+    uploadError: (name: string) => `We could not upload ${name}. Try again.`,
+    fileRule: 'PDF, PNG, JPG, DOCX, XLSX, CSV or TXT. Up to 4 MB each, 5 per message.',
+    download: (name: string) => `Download ${name}`,
+    ask: {
+      heading: 'Ask a question',
+      body: 'Questions are free. The team answers here.',
+      label: 'Your question',
+      action: 'Ask a Question',
+      sent: 'Question sent. The answer arrives here.',
+      reason: 'Write a question to ask it.',
+    },
+  },
+  details: {
+    answers: 'Your answers, as sent',
+    kept: 'Your original is kept exactly as sent.',
+    business: 'Business',
+    notProvided: 'Not provided',
+    withdrawHeading: 'Withdraw this request',
+    withdrawBody: 'The team stops work on it. You can undo this from My Work, Closed.',
+    withdrawAction: 'Withdraw Request',
+    withdrawnOn: (date: string) => `Withdrawn on ${date}. Your reason is kept with the request.`,
+    undo: 'Undo Withdrawal',
+    undone: 'Withdrawal undone. The team can work on this request again.',
+    notice: 'A request is not a contract, a confirmed meeting or a deal.',
+  },
+  sheet: {
+    title: 'Withdraw this request?',
+    body: 'Tell the team why, in a few words. They will stop work. You can undo this later.',
+    reasonShared: 'The team will read your reason.',
+    label: 'Reason (10 to 500 characters)',
+    keep: 'Keep Request',
+    withdraw: 'Withdraw Request',
+    short: 'Add at least 10 characters.',
+    long: 'Shorten to 500 characters.',
+    busy: 'Withdrawing…',
+    done: 'Request withdrawn. You can undo this from My Work, Closed.',
+    closed: 'Withdrawing requests is not open yet.',
+    notWithdrawable: 'This request is closed, so there is nothing left to withdraw.',
+    denied: 'This request is not available to change.',
+    checkReason: 'Check the reason: it needs 10 to 500 characters.',
+    failed: 'The change was not confirmed. Try again.',
+    unreachable: 'We could not reach Corridra. Try again.',
+    count: (used: number) => `${used} of 500`,
+  },
+  help: {
+    heading: 'Need hands-on help?',
+    title: 'Paid local help',
+    body: 'A quote lists every cost and everything left out. Nothing is charged until you accept.',
+    action: 'Get Paid Local Help',
+    crumb: 'Request',
+    h1: 'Get paid local help',
+    lead: (title: string, reference: string | undefined, business: string | undefined) =>
+      `For ${title}${reference ? ` (${reference})` : ''}${business ? ` · Acting for ${business}` : ''}`,
+    group: 'Which help do you need?',
+    hints: {
+      'managed-sourcing': 'Matched to your request. Priced for a fixed scope.',
+      'managed-market-access': 'A buyer, partner or market-entry objective.',
+      'managed-delegation': 'A group programme with participant objectives.',
+    } as Record<string, string>,
+    note: 'We reply with a quote that lists every cost and everything left out. Accepting records your order intent only. Nothing is charged.',
+    send: 'Request a Quote',
+    busy: 'Sending…',
+    sentDone: 'Quote requested. The reply arrives in this request.',
+    open: 'Open the Request',
+    loadError: 'We could not load the help options. Try again.',
+    retry: 'Try Again',
+    none: 'No help options are offered right now.',
+    noBusiness: 'We could not tell which business this request is for. Use the full help form.',
+    fullForm: 'Use the Full Help Form',
+    failed: 'We could not send your request for a quote. Try again.',
+    unsure:
+      'We could not confirm that the request was sent. Send it again; it cannot be sent twice.',
+  },
+} as const;
+
+/**
+ * Delegations (canvas, 3 Dec 2026): one page with Taking part and Organising as two links (`?tab=`). English only, like
+ * the other v18 words. The Start a Request link opens New Request with the goal preset (see `lib/ux/new-request-goal.ts`).
+ */
+export const v18DelegationWords = {
+  title: 'Delegations',
+  organiseAction: 'Organise a Delegation',
+  leadBefore: 'Programmes you take part in or organise. Want Corridra to run one for you? ',
+  startRequest: 'Start a Request',
+  tabsLabel: 'Delegations',
+  takingPart: 'Taking part',
+  organising: 'Organising',
+  emptyTakingPart: 'You are not taking part in a delegation yet.',
+  emptyOrganising: 'You are not organising a delegation yet.',
+  loadError: 'We could not load your delegations. Try again.',
+  tryAgain: 'Try Again',
+  partial: 'This list may be longer than what we could read.',
+  registration: 'Registration',
+  continueAction: 'Continue',
+  yourProgramme: 'Your programme',
+  reviewApplications: 'Review Applications',
+  haveCode: 'I have an invitation code or a link',
+  stepOf: (step: number, total: number, name: string) => `Step ${step} of ${total}: ${name}`,
+} as const;
+
+/** Companies (canvas, 3 Dec 2026): one card of rows, the evidence label on each, the labels explained once. */
+export const v18CompanyWords = {
+  title: 'Companies',
+  lead: 'Companies from reports the Corridra team delivered. They appear once a report has been reviewed.',
+  emptyTitle: 'No companies yet',
+  emptyLine: 'Companies appear here once the Corridra team has delivered a report to you.',
+  from: 'From',
+  moreReports: (count: number) => `+${count} more`,
+  labelsSummary: 'What the labels mean',
+  loadError: 'We could not load your companies. Try again.',
+  evidenceNone: 'Not stated',
+} as const;
+
+/** More and My businesses (canvas, 3 Dec 2026). */
+export const v18MoreWords = {
+  title: 'More',
+  business: 'Business',
+  account: 'Account',
+  help: 'Help',
+  myBusinesses: 'My businesses',
+  plan: 'Plan and invoices',
+  profile: 'Profile and sign-in',
+  language: 'Language',
+  emailChoices: 'Email choices',
+  notifications: 'Notifications',
+  whatsapp: 'Help on WhatsApp',
+  privacy: 'Privacy and request notice',
+  signOut: 'Sign Out',
+  comingSoon: 'Coming soon',
+  unreadSuffix: ' unread',
+} as const;
+
+export const v18BusinessWords = {
+  title: 'My businesses',
+  crumb: 'More',
+  lead: 'The businesses you act for. Pick one in the top bar to work as that business.',
+  add: 'Add a Business',
+  join: 'Join a Business',
+  listLabel: 'Your businesses',
+  noRequests: 'No requests yet',
+  noActiveRequests: 'No active requests',
+  activeRequests: (count: number) => `${count} active ${count === 1 ? 'request' : 'requests'}`,
+  defaultPill: 'Default',
+  teamHeading: 'Team',
+  inviteTitle: 'Invite a colleague',
+  inviteLine: 'Shown here only when it works.',
+  comingSoon: 'Coming soon',
+  emptyTitle: 'No businesses yet',
+  loadError: 'We could not load your businesses. Try again.',
+} as const;

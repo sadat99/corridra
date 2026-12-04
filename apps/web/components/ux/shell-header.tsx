@@ -17,6 +17,7 @@ export function ShellHeader({
   whatsappHref,
   pocket = false,
   homeV43 = false,
+  accountV18 = false,
 }: {
   /** CORRIDRA_UX_SHELLS_V2, read on the server. */
   shells: boolean;
@@ -32,6 +33,8 @@ export function ShellHeader({
   pocket?: boolean;
   /** CORRIDRA_UX_HOME_V43, read on the server: the public header gets the Solutions menu. */
   homeV43?: boolean;
+  /** CORRIDRA_UX_ACCOUNT_V18, read on the server: the customer header drops the bell, the help menu and the language. */
+  accountV18?: boolean;
 }) {
   const pathname = usePathname();
   // A bare page (the decision card) renders no header, so nothing here can ask the server who is signed in.
@@ -46,6 +49,7 @@ export function ShellHeader({
         brandMark={<BrandLockup />}
         whatsappHref={whatsappHref}
         {...(pocket ? { pocket } : {})}
+        {...(accountV18 ? { accountV18 } : {})}
       />
     );
   return <SiteHeader accounts={accounts} mode={mode} {...(homeV43 ? { homeV43 } : {})} />;

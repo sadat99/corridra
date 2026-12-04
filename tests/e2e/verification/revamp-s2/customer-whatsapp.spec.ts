@@ -8,7 +8,6 @@ import type { BrowserContext, Locator, Page } from '@playwright/test';
 // Help and accessibility menu; below, it is in the Get Help group of the Account menu. At 1024 px and wider the
 // rail foot has Help on WhatsApp too.
 const href = 'https://wa.me/6500000000';
-const header = (page: Page) => page.locator('header.ux-app-header');
 const width = (page: Page) => page.viewportSize()!.width;
 
 async function blockWhatsapp(context: BrowserContext) {
@@ -20,16 +19,18 @@ async function blockWhatsapp(context: BrowserContext) {
   return requested;
 }
 
-/** The trigger and the menu that hold the Get Help group at this width. */
-function helpMenu(page: Page) {
-  const wide = width(page) >= 640;
-  const name = wide ? 'Help and accessibility' : 'Account menu';
-  const trigger = header(page).getByRole('button', { name });
-  const menu = page.getByRole('menu', { name });
-  const row = menu.getByRole('group', { name: 'Get Help' }).getByRole('menuitem', {
-    name: /^Chat on WhatsApp/,
-  });
-  return { trigger, menu, row };
+/**
+ * Customer account v18 (canvas, owner, 3 Dec 2026): the signed-in header no longer has a Help menu, a bell or a language
+ * menu; everything they offered is on More. The Help card holds the WhatsApp row, and Account holds the reading controls.
+ */
+const goMore = async (page: Page) => {
+  await page.goto('/account?view=more');
+  await expect(page.locator('main h1').first()).toBeVisible();
+};
+function helpCard(page: Page) {
+  const card = page.locator('section[aria-labelledby="more18-help"]');
+  const row = card.getByRole('link', { name: /^Help on WhatsApp/ });
+  return { card, row };
 }
 
 /** The words of a foot row in the collapsed rail, and whether they are shown beside the icon (W6-A). */
@@ -70,89 +71,56 @@ test.describe('with a support number set (port 3302)', () => {
     await expect(page.locator('main h1').first()).toBeVisible();
   });
 
-  test('Chat on WhatsApp is a safe external link in the menu, and the other Coming soon rows stay', async ({
+  test('Help on WhatsApp is a safe external link in the Help card, and Report a Problem stays Coming soon', async ({
     page,
   }) => {
-    const { trigger, menu, row } = helpMenu(page);
-    await trigger.click();
+    await goMore(page);
+    const { card, row } = helpCard(page);
     await expect(row).toBeVisible();
-    await expect(row).toContainText('Chat on WhatsApp');
-    await expect(row).toHaveAccessibleName(/^Chat on WhatsApp.*opens WhatsApp outside Corridra/);
+    await expect(row).toHaveAccessibleName(/^Help on WhatsApp.*opens outside Corridra/);
     await expect(row).toHaveAttribute('href', href);
     await expect(row).toHaveAttribute('target', '_blank');
     await expect(row).toHaveAttribute('rel', /noopener/);
     await expect(row).toHaveAttribute('rel', /noreferrer/);
     await expect(row).not.toContainText('Coming soon');
-    await expect(row).not.toHaveAttribute('aria-disabled', 'true');
     expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
-    // The row replaced the placeholder in place: the group is still four rows, and nothing else changed.
-    await expect(menu.getByRole('group', { name: 'Get Help' }).getByRole('menuitem')).toHaveCount(
-      4,
-    );
     // No problem report module in this database, so the probe is off and Report a Problem is exactly Coming soon.
-    await expect(menu.locator('a[href*="problem-reports"]')).toHaveCount(0);
-    const soon = menu.getByRole('menuitem', { name: /Report a Problem/ });
-    await expect(soon).toHaveAttribute('aria-disabled', 'true');
+    await expect(card.locator('a[href*="problem-reports"]')).toHaveCount(0);
+    const soon = card.locator('.more18-soon', { hasText: 'Report a Problem' });
     await expect(soon).toContainText('Coming soon');
     await expect(soon).not.toHaveAttribute('href', /.*/);
-    // Text Size, Stronger Colours and Less Movement are real controls, not placeholders (W7, W10), and WhatsApp
-    // did not change them.
-    await expect(menu.getByRole('group', { name: 'Text Size' })).toBeVisible();
-    await expect(menu.getByRole('menuitemcheckbox', { name: /Stronger Colours/ })).toBeVisible();
-    await expect(menu.getByRole('menuitemcheckbox', { name: /Less Movement/ })).toBeVisible();
-    await expect(
-      menu.getByRole('menuitem', { name: /Text Size|Stronger Colours|Less Movement/ }),
-    ).toHaveCount(0);
-    // Report a Problem is the one Coming soon row left in the Help groups (the phone Account menu also holds
-    // account rows of its own, so the count is taken per group).
-    await expect(
-      menu.getByRole('group', { name: 'Get Help' }).getByText('Coming soon'),
-    ).toHaveCount(1);
-    await expect(
-      menu.getByRole('group', { name: 'Make It Easier to Read' }).getByText('Coming soon'),
-    ).toHaveCount(0);
+    // Text Size, Stronger Colours and Less Movement are real controls in the Account card (W7, W10).
+    const account = page.locator('section[aria-labelledby="more18-account"]');
+    await expect(account.getByRole('radiogroup', { name: 'Text Size' })).toBeVisible();
+    await expect(account.getByRole('switch', { name: 'Stronger Colours' })).toBeVisible();
+    await expect(account.getByRole('switch', { name: 'Less Movement' })).toBeVisible();
   });
 
-  test('the keyboard reaches the row, and Escape closes the menu and returns to the button', async ({
-    page,
-  }) => {
-    const { trigger, menu, row } = helpMenu(page);
-    await trigger.focus();
-    await page.keyboard.press('ArrowDown');
-    await expect(menu).toBeVisible();
-    for (
-      let step = 0;
-      step < 40 && !(await row.evaluate((el) => el === document.activeElement));
-      step++
-    )
-      await page.keyboard.press('ArrowDown');
+  test('the keyboard reaches the row', async ({ page }) => {
+    await goMore(page);
+    const { row } = helpCard(page);
+    await row.focus();
     await expect(row).toBeFocused();
-    await page.keyboard.press('Escape');
-    await expect(menu).toBeHidden();
-    await expect(trigger).toBeFocused();
+    await expect(row).toHaveAttribute('href', href);
   });
 
-  test('choosing it opens WhatsApp in a new tab at exactly the address, and focus returns to the button', async ({
+  test('choosing it opens WhatsApp in a new tab at exactly the address and leaves this page where it was', async ({
     page,
   }) => {
-    const { trigger, menu, row } = helpMenu(page);
-    await trigger.click();
+    await goMore(page);
+    const { row } = helpCard(page);
     const [popup] = await Promise.all([page.waitForEvent('popup'), row.click()]);
     // The new tab asks for exactly that address and nothing else (the request is aborted, so its own URL is an
     // error page).
     await expect.poll(() => requested).toContain(href);
     expect(requested.every((url) => url === href)).toBe(true);
     expect(popup).not.toBe(page);
-    await expect(menu).toBeHidden();
-    await expect(trigger).toBeFocused();
-    // This page was left where it was.
     expect(new URL(page.url()).pathname).toBe('/account');
   });
 
-  test('the open menu has no accessibility violations', async ({ page }) => {
-    const { trigger, row } = helpMenu(page);
-    await trigger.click();
-    await expect(row).toBeVisible();
+  test('the More page with the Help card has no accessibility violations', async ({ page }) => {
+    await goMore(page);
+    await expect(helpCard(page).row).toBeVisible();
     const violations = (
       await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
@@ -240,18 +208,11 @@ test.describe('with a support number set (port 3302)', () => {
     await expect(link).toHaveAccessibleName(/^Help on WhatsApp \(opens WhatsApp outside Corridra/);
   });
 
-  test('with the rail expanded the name shows no tip and takes no key: the first Escape closes an open menu', async ({
-    page,
-  }) => {
+  test('with the rail expanded the name shows no tip', async ({ page }) => {
     test.skip(width(page) < 1024, 'the rail is shown from 1024 px');
     const link = page.locator('.ux-rail-foot a.ux-rail-help');
-    const { trigger, menu } = helpMenu(page);
-    await trigger.click();
-    await expect(menu).toBeVisible();
     await link.hover();
     await expect(link).not.toHaveAttribute('data-tip', /.*/);
-    await page.keyboard.press('Escape');
-    await expect(menu).toBeHidden();
   });
 
   test('the public header is unchanged: no WhatsApp text on a public page', async ({ page }) => {
@@ -271,13 +232,13 @@ test.describe('without a support number (port 3300)', () => {
 
   test('every surface says Coming soon and nothing links to WhatsApp', async ({ page }) => {
     await expect(page.locator('a[href*="wa.me"]')).toHaveCount(0);
-    const { trigger, menu } = helpMenu(page);
-    await trigger.click();
-    const row = menu.getByRole('menuitem', { name: /Chat on WhatsApp/ });
-    await expect(row).toHaveAttribute('aria-disabled', 'true');
+    await goMore(page);
+    await expect(page.locator('a[href*="wa.me"]')).toHaveCount(0);
+    const row = page
+      .locator('section[aria-labelledby="more18-help"] .more18-soon')
+      .filter({ hasText: 'Help on WhatsApp' });
     await expect(row).toContainText('Coming soon');
     await expect(row).not.toHaveAttribute('href', /.*/);
-    await page.keyboard.press('Escape');
     if (width(page) >= 1024) {
       const soon = page.locator('.ux-rail-soon');
       await expect(soon).toContainText('Help on WhatsApp');

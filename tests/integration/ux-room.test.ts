@@ -256,10 +256,12 @@ describe('the switches and the pages', () => {
     expect(page).toContain('customerPageSession');
     expect(page).toContain("lenses={uxSwitchOn('CORRIDRA_UX_LENSES')}");
   });
-  it('the saved request page only gains a link, behind the Road switch', () => {
+  it('the saved request page only gains a link behind the Road switch, and (account v18) a redirect to Details behind both switches', () => {
     const page = read('apps/web/app/account/requests/[requestId]/page.tsx');
     expect(page).toContain("uxSwitchOn('CORRIDRA_UX_ROAD')");
-    expect((page.match(/uxSwitchOn/g) ?? []).length).toBe(2);
+    // The import, the Room link, and the redirect that retires the page into the Room's Details on customer account v18.
+    expect((page.match(/uxSwitchOn/g) ?? []).length).toBe(4);
+    expect(page).toContain("redirect(roomTabHref(parsed.data, 'details'))");
   });
   it('the saved mission page passes the lens switch and the report defaults to the whole page', () => {
     expect(read('apps/web/app/account/missions/[resourceId]/page.tsx')).toContain(

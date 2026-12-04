@@ -60,11 +60,10 @@ for (const scene of scenes) {
 
 test.describe('the filter tracks', () => {
   for (const [scene, selector] of [
-    ['home', '.move-seg'],
+    // Home's type filter is the canvas chips (3 Dec 2026), a wrapping group of buttons; the track it replaced was .move-seg.
+    ['home', '.move18-chips'],
     ['work', '.work18-pills .ux-segments-row'],
     ['meetings', '.work18-pills .ux-segments-row'],
-    ['hub', '.work18-pills .ux-segments-row'],
-    ['companies', '.work18-pills .ux-segments-row'],
   ] as const) {
     for (const width of [320, 390]) {
       test(`${scene} at ${width}px: every segment is inside the track and none scrolls`, async ({
@@ -76,8 +75,8 @@ test.describe('the filter tracks', () => {
         await expect(track).toBeVisible();
         const result = await track.evaluate((el) => {
           const box = el.getBoundingClientRect();
-          const segments = [...el.querySelectorAll('a, label.ux-segment')].map((s) =>
-            s.getBoundingClientRect(),
+          const segments = [...el.querySelectorAll('a, label.ux-segment, button.move18-chip')].map(
+            (s) => s.getBoundingClientRect(),
           );
           return {
             scrolls: el.scrollWidth > el.clientWidth + 1,
@@ -93,14 +92,10 @@ test.describe('the filter tracks', () => {
     }
   }
 
-  test('the English-only filters are marked as English in Companies and My Work', async ({
-    page,
-  }) => {
+  test('the English-only filters are marked as English in My Work', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await open(page, 'work');
     await expect(page.locator('.work18-pills').first()).toHaveAttribute('lang', 'en');
-    await open(page, 'companies');
-    await expect(page.locator('.work18-pills.ux-co-pills')).toHaveAttribute('lang', 'en');
   });
 });
 
@@ -125,10 +120,10 @@ test.describe('pill buttons and status capsules at 200 percent text at 320px', (
   for (const [scene, selector, card] of [
     ['home', '.move18-btn', '.move18-need'],
     ['home', '.move18-pill', '.move18-row'],
-    ['work', '.work18-continue .button', '.work18-continue li'],
+    ['work', '.work18-continue-word', '.work18-row'],
     ['work', '.move18-pill', '.work18-row'],
-    ['businesses', '.biz18-btn', '.biz18-card'],
-    ['businesses', '.move18-pill', '.biz18-row'],
+    ['businesses', '.biz18-card .move18-pill', '.biz18-card'],
+    ['businesses', '.biz18-row .move18-pill', '.biz18-row'],
     ['hub', '.deleg18-btn', '.deleg18-card'],
   ] as const) {
     test(`${scene}: ${selector} stays inside its ${card}`, async ({ page }) => {
@@ -230,22 +225,23 @@ test.describe('Home rows', () => {
 
 test.describe('the Companies list', () => {
   for (const width of widths) {
-    test(`at ${width}px every report disclosure is a 44 px target and no column is cut`, async ({
+    test(`at ${width}px every row is a 44 px link, the label key is a 44 px target and nothing is cut`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: height(width) });
       await open(page, 'companies');
-      const summaries = page.locator('.ux-co-table-v18 details > summary');
-      expect(await summaries.count()).toBeGreaterThan(1);
-      for (const summary of await summaries.all()) {
-        const box = (await summary.boundingBox())!;
+      const links = page.locator('.co18-link');
+      expect(await links.count()).toBeGreaterThan(1);
+      for (const link of await links.all()) {
+        const box = (await link.boundingBox())!;
         expect(box.height).toBeGreaterThanOrEqual(44);
-        expect(box.width).toBeGreaterThanOrEqual(44);
       }
-      const cut = await page.locator('.ux-co-table-v18').evaluate((table) => {
-        const edge = table.getBoundingClientRect().right;
-        return [...table.querySelectorAll('th, td')].filter(
-          (cell) => cell.getBoundingClientRect().right > edge + 1,
+      const summary = (await page.locator('.co18-key > summary').boundingBox())!;
+      expect(summary.height).toBeGreaterThanOrEqual(44);
+      const cut = await page.locator('.co18-rows').evaluate((card) => {
+        const edge = card.getBoundingClientRect().right;
+        return [...card.querySelectorAll('.co18-name, .co18-from, .move18-pill')].filter(
+          (part) => part.getBoundingClientRect().right > edge + 1,
         ).length;
       });
       expect(cut).toBe(0);
@@ -253,14 +249,11 @@ test.describe('the Companies list', () => {
     });
   }
 
-  test('a name with no space in it breaks inside its cell at 768px', async ({ page }) => {
+  test('a name with no space in it breaks inside its row at 768px', async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 900 });
     await open(page, 'companies', { longNames: true });
-    await expect(page.locator('.ux-co-table-v18')).toBeVisible();
+    await expect(page.locator('.co18-rows')).toBeVisible();
     expect(await sideways(page)).toBeLessThanOrEqual(1);
-    for (const link of await page.locator('.ux-co-actions a').all()) {
-      expect((await link.boundingBox())!.width).toBeGreaterThanOrEqual(44);
-    }
   });
 });
 
@@ -292,36 +285,40 @@ test.describe('the Meetings Done disclosure', () => {
   }
 });
 
-test.describe('the Delegations hub rows', () => {
+test.describe('the Delegations hub cards', () => {
   for (const width of widths) {
-    test(`at ${width}px each row reads title and second line first, the date after, and the date keeps its width`, async ({
+    test(`at ${width}px each card reads name, then its line, with its button inside the card and a 44 px target`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: height(width) });
       await open(page, 'hub');
-      const rows = page.locator('.deleg18-row');
-      expect(await rows.count()).toBe(2);
-      for (const row of await rows.all()) {
-        const title = (await row.locator('.work18-title').boundingBox())!;
-        const line = (await row.locator('.work18-line').boundingBox())!;
-        const date = (await row.locator('.deleg18-date').boundingBox())!;
-        const rowBox = (await row.boundingBox())!;
-        // The title starts at the row's left edge and its second line sits under it.
-        expect(title.x).toBeLessThan(rowBox.x + rowBox.width / 4);
-        expect(line.y).toBeGreaterThanOrEqual(title.y + title.height - 1);
-        // The date is beside the title and to its right, or on a line below the words; never squeezed.
-        const beside = date.x >= title.x + title.width - 1;
-        const below = date.y >= line.y + line.height - 1;
-        expect(beside || below).toBe(true);
-        expect(date.x + date.width).toBeLessThanOrEqual(rowBox.x + rowBox.width + 1);
-        const rem = await page.evaluate(() =>
-          parseFloat(getComputedStyle(document.documentElement).fontSize),
-        );
-        expect(date.width).toBeGreaterThanOrEqual(6 * rem);
-        expect(date.height).toBeLessThan(3 * rem);
+      const cards = page.locator('.deleg18-card');
+      expect(await cards.count()).toBe(1);
+      for (const card of await cards.all()) {
+        const name = (await card.locator('.deleg18-name').boundingBox())!;
+        const meta = (await card.locator('.deleg18-meta').boundingBox())!;
+        const button = (await card.locator('.deleg18-btn').boundingBox())!;
+        const box = (await card.boundingBox())!;
+        expect(meta.y).toBeGreaterThanOrEqual(name.y + name.height - 1);
+        expect(button.height).toBeGreaterThanOrEqual(44);
+        expect(button.x + button.width).toBeLessThanOrEqual(box.x + box.width + 1);
+        expect(name.x + name.width).toBeLessThanOrEqual(box.x + box.width + 1);
       }
+      expect(await sideways(page)).toBeLessThanOrEqual(1);
     });
   }
+
+  test('the two tab links are 44 px targets, the current one is marked, and the other opens its tab', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open(page, 'hub');
+    const links = page.locator('nav[aria-label="Delegations"] a');
+    await expect(links).toHaveCount(2);
+    await expect(links.first()).toHaveAttribute('aria-current', 'page');
+    for (const link of await links.all())
+      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  });
 });
 
 test.describe('the Room tab row', () => {
@@ -331,8 +328,8 @@ test.describe('the Room tab row', () => {
     }) => {
       await page.setViewportSize({ width, height: height(width) });
       await open(page, 'room');
-      const tabs = page.getByRole('tab');
-      await expect(tabs).toHaveCount(6);
+      const tabs = page.getByRole('navigation', { name: 'Request views' }).getByRole('link');
+      await expect(tabs).toHaveCount(4);
       for (const tab of await tabs.all()) {
         const box = (await tab.boundingBox())!;
         expect(box.width).toBeGreaterThanOrEqual(44);

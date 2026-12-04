@@ -79,8 +79,20 @@ function ActingForChoices({
     router.refresh();
   };
   return (
-    <details id={actingForId} className="acting-for" lang="en" ref={menu}>
-      <summary>
+    <details
+      id={actingForId}
+      className="acting-for"
+      lang="en"
+      ref={menu}
+      onKeyDown={(event) => {
+        // Esc closes the open menu and puts focus back on its button, wherever focus was inside it.
+        if (event.key !== 'Escape' || !menu.current?.open) return;
+        event.stopPropagation();
+        menu.current.open = false;
+        menu.current.querySelector('summary')?.focus();
+      }}
+    >
+      <summary aria-haspopup="true">
         <span className="acting-for-label">Acting for</span>
         <strong className="acting-for-name">{shown ? shown.name : 'All Businesses'}</strong>
         <CorridraIcon name="chevron" className="acting-for-chevron" />

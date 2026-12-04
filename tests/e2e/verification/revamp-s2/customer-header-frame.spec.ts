@@ -52,12 +52,16 @@ for (const [width, start, oneLine] of [
     });
     // The rule (the header's bottom border) spans the whole window.
     expect(m.rule).toBe('1px');
-    expect(m.header.left).toBe(0);
+    // From 640 to 1023 px the labelled tablet rail (canvas artboard 12, owner 3 Dec 2026) is at the start edge, full height, and
+    // the page, header and footer start after it, so the header begins where the rail ends; elsewhere it begins at 0.
+    const rail = width >= 640 && width < 1024;
+    if (rail) expect(m.header.left).toBeGreaterThan(0);
+    else expect(m.header.left).toBe(0);
     expect(m.header.right).toBe(width);
     // There is no Menu button (the bottom bar replaced the drawer). The first item, the brand mark, keeps the place the menu
     // button had, and the tools end the same distance from the end as it starts from the start.
     expect(m.menus).toBe(0);
-    expect(m.mark.left).toBe(start);
+    expect(m.mark.left - m.header.left).toBe(start);
     expect(width - m.tools.right).toBeCloseTo(start, 0);
     // One line, no second row, no sideways scroll.
     const rows = new Set(m.tops.filter((top) => top < 200)).size;

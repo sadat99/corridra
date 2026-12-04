@@ -1,5 +1,5 @@
 /* Join or continue in customer account v18 (canvas artboard 14; owner, 29 Nov 2026: progress bars with their words, cards
-   in a three column grid). Tokens only. Three cards from 64rem of content width, one column below it; the apply card and
+   in a grid). Tokens only. Two cards from 64rem of content width, one column below it; the apply card and
    the registrations sit side by side from the same width. */
 .join18 {
   container: join18 / inline-size;
@@ -16,7 +16,7 @@
 }
 @container join18 (min-width: 64rem) {
   .join18-cards {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .join18-lower:has(> :nth-child(2)) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -50,12 +50,6 @@
   color: var(--text-2);
   font-size: var(--text-sm);
   line-height: var(--leading-reading);
-}
-.join18-now strong {
-  color: var(--ink);
-  font-weight: 600;
-  /* A long business name with no space in it breaks inside the card. */
-  overflow-wrap: anywhere;
 }
 .join18-card .text-link {
   display: inline-flex;

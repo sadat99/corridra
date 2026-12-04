@@ -91,7 +91,7 @@ for (const width of widths) {
     }) => {
       await answer(page);
       await page.goto(`${fixturePath}?view=list`);
-      const names = page.locator('.ux-co-table-v18 tbody th a');
+      const names = page.locator('.co18-link');
       await expect(names).toHaveCount(3);
       for (const [index, n] of [1, 2, 3].entries()) {
         await expect(names.nth(index)).toHaveAttribute(

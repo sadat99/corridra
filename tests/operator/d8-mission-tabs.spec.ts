@@ -191,6 +191,8 @@ type Options = {
   complete?: boolean;
   /** The workspace read is at its limit of 100 replies, none of them through this mission's links. */
   capped?: boolean;
+  /** ADR-098: the customer wrote a message with a file and asked a question (the team read answers them). */
+  customerMessages?: boolean;
   width?: number;
 };
 async function open(page: Page, where: 'mission' | 'research', options: Options) {
@@ -231,6 +233,36 @@ async function open(page: Page, where: 'mission' | 'research', options: Options)
             created_at: '2026-11-19T09:00:00Z',
           },
         ],
+      };
+    else if (path === '/api/mission-customer-messages')
+      json = {
+        missionId: mission,
+        items: options.customerMessages
+          ? [
+              {
+                id: '00000000-0000-4000-8000-0000000000c1',
+                kind: 'message',
+                author: 'Customer',
+                body: 'Invented customer message with a file',
+                at: '2026-11-20T09:00:00Z',
+                files: [
+                  {
+                    id: '00000000-0000-4000-8000-0000000000d1',
+                    name: 'invented-spec.pdf',
+                    bytes: 2048,
+                  },
+                ],
+              },
+              {
+                id: '00000000-0000-4000-8000-0000000000c2',
+                kind: 'question',
+                author: 'Customer',
+                body: 'Invented customer question',
+                at: '2026-11-22T09:00:00Z',
+                files: [],
+              },
+            ]
+          : [],
       };
     else if (path === '/api/team-work/flags') json = { missionsV2: true };
     else if (path === '/api/workspace/commercial-mission')
@@ -629,6 +661,36 @@ test('D9 on: one timeline the customer can read, oldest first, and one message b
   // shows nothing about delegations at all: no heading, no pointer and no link.
   await expect(page.getByRole('heading', { name: /Delegation/ })).toHaveCount(0);
   await expect(panel(page).getByRole('link')).toHaveCount(0);
+});
+
+test('ADR-098: the customer\'s messages and questions join the timeline in time order, and a file says "not scanned"', async ({
+  page,
+}) => {
+  const { reads } = await open(page, 'mission', { desk: true, customerMessages: true });
+  await tab(page, 'Replies').click();
+  const items = page
+    .getByRole('region', { name: 'What the customer can read' })
+    .locator('ol.mission-timeline > li');
+  await expect(items).toHaveCount(4);
+  await expect(items.nth(0)).toContainText('Corridra team');
+  await expect(items.nth(0)).toContainText('First invented reply');
+  await expect(items.nth(1)).toContainText('Customer');
+  await expect(items.nth(1)).not.toContainText('Customer question');
+  await expect(items.nth(1)).toContainText('Invented customer message with a file');
+  await expect(items.nth(2)).toContainText('Second invented reply');
+  await expect(items.nth(3)).toContainText('Customer question');
+  await expect(items.nth(3)).toContainText('Invented customer question');
+  // The file is a download link through the team route, with its state beside it in plain words.
+  const file = items.nth(1).getByRole('link', { name: 'invented-spec.pdf' });
+  await expect(file).toHaveAttribute(
+    'href',
+    `/api/mission-message-files/00000000-0000-4000-8000-0000000000d1?tenant=${tenant}`,
+  );
+  await expect(items.nth(1)).toContainText('not scanned');
+  await expect(items.nth(1)).not.toContainText(/clean|safe|virus/i);
+  expect(reads).toContain('/api/mission-customer-messages');
+  // The reply box is the one it always was.
+  await expect(panel(page).locator('textarea[name="body"]')).toHaveCount(1);
 });
 
 test('D9 on: a role that cannot reply gets the timeline and no message box', async ({ page }) => {

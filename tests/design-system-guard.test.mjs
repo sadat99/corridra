@@ -320,6 +320,40 @@ test('corner radius is a token, 8, 12 or 16 px, a capsule, a dot or a hairline',
   exceeds(found, baseline.radiusOffScale, 'radius outside the set');
 });
 
+test('the calm type scale is one token-only block keyed on html[data-type-scale], with the off state untouched', () => {
+  const css = stripCss(read(join(web, 'app/globals.css')));
+  const blocks = [...css.matchAll(/html\[data-type-scale=(['"])v1\1\]\s*\{([^}]*)\}/g)];
+  assert.ok(blocks.length >= 1, "a block keyed on html[data-type-scale='v1'] exists");
+  const wanted = {
+    '--text-2xl': 'var(--text-h2)',
+    '--text-title': 'clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem)',
+    '--text-lead': 'clamp(1rem, 0.9rem + 0.35vw, 1.125rem)',
+    '--guided-body': '1rem',
+    '--text-compare-h': 'clamp(1.375rem, 1.2rem + 0.4vw, 1.5rem)',
+  };
+  const declared = {};
+  for (const [, , body] of blocks) {
+    for (const d of body
+      .split(';')
+      .map((x) => x.trim())
+      .filter(Boolean)) {
+      const [name, ...value] = d.split(':');
+      assert.match(name.trim(), /^--(text-[a-z0-9-]+|guided-body)$/, `only type tokens: ${d}`);
+      declared[name.trim()] ??= value.join(':').trim();
+    }
+  }
+  for (const [name, value] of Object.entries(wanted)) {
+    assert.equal(declared[name], value, `${name} in the calm scale`);
+  }
+  // --text-display is not in the calm block: the approved public Home derives its sizes from it.
+  assert.ok(!('--text-display' in declared), 'the display size is left to the Home');
+  // The off state is the :root values, which the test below pins; the block sits after them.
+  assert.ok(
+    css.indexOf("html[data-type-scale='v1']") > css.indexOf('--guided-body: 1.125rem'),
+    'the calm scale comes after every :root value',
+  );
+});
+
 test('the type scale tokens match UI/UX.v3', () => {
   const css = stripCss(read(join(web, 'app/globals.css')));
   const token = (name) => {

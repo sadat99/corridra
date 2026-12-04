@@ -54,20 +54,11 @@ import { ContrastRow, LessMovementRow, TextSizeRow } from '../../components/ux/c
 import { customerAccountLifecycleEnabled } from '@corridra/auth/customer-account-lifecycle';
 import { customerNotificationsEnabled } from '@corridra/auth/customer-notifications';
 import { InvitationProvider, OpenInvitationButton } from './invitation-dialog';
-import { parseWorkFilter } from '../../lib/work-items/view';
-import {
-  homeHelper,
-  moreHelper,
-  moreTitle,
-  myWorkHelpers,
-  myWorkTitle,
-  requestsHelper,
-} from './frame-copy';
+import { parseWorkFilter, parseWorkStatusFilter } from '../../lib/work-items/view';
+import { homeHelper, myWorkHelpers, myWorkTitle, requestsHelper } from './frame-copy';
 import { MoreCards } from './more-cards-v18';
-import { moreCardList } from '../../lib/ux/more-cards';
-import { customerBusinessLinks } from '../../lib/ux/customer-navigation';
-import { journeyModesOn } from '../../lib/ux/journey-modes-on';
-import { problemReportsOffered } from '../../lib/problem-reports-offered';
+import { moreGroups } from '../../lib/ux/more-cards';
+import { v18MoreWords } from '../../lib/ux/account-v18-words';
 import { notificationSettingsAvailable } from '../../lib/ux/notification-settings';
 import { supportWhatsappHref } from '../../lib/ux/support-whatsapp';
 import { activeJourneyMode } from '../../lib/ux/journey-mode-server';
@@ -113,6 +104,7 @@ export default async function Page({
   searchParams: Promise<{
     view?: string | string[];
     work?: string | string[];
+    status?: string | string[];
     business?: string | string[];
   }>;
 }) {
@@ -209,7 +201,7 @@ export default async function Page({
     v18 && (view === 'work' || view === reportsView)
       ? { ...headings[view], title: myWorkTitle }
       : v18 && view === moreView
-        ? { ...headings.more, title: moreTitle }
+        ? { ...headings.more, title: v18MoreWords.title }
         : headings[view];
   // Journey modes (null while that switch is off): on Requests the address's own filter wins, then the journey
   // chosen in the sidebar, so a plain click on Requests opens the chosen journey.
@@ -251,13 +243,13 @@ export default async function Page({
     };
   }
   // Customer account v18, More: the cards, from what is on. Read only for that view.
-  const moreCards =
+  const moreGroupRows =
     v18 && view === moreView
-      ? moreCardList({
-          problemReports: await problemReportsOffered(),
-          whatsapp: supportWhatsappHref() !== null,
-          notifications: notificationSettingsAvailable(),
+      ? moreGroups({
+          businesses: customerWorkspacesEnabled(),
+          billing: customerBillingEnabled(),
           programmes: customerProgrammesEnabled(),
+          notifications: notificationSettingsAvailable(),
           allTools: uxSwitchOn('CORRIDRA_UX_NAV'),
         })
       : [];
@@ -271,7 +263,7 @@ export default async function Page({
         v18 && (view === 'work' || view === reportsView)
           ? { helper: myWorkHelpers[view === 'work' ? 'requests' : 'results'] }
           : v18 && view === moreView
-            ? { helper: moreHelper }
+            ? undefined
             : view === 'home'
               ? { helper: homeHelper }
               : view === 'work'
@@ -357,6 +349,7 @@ export default async function Page({
                       v18={{
                         business: workBusiness,
                         workspacesHref: '/account/businesses#customer-workspaces',
+                        status: parseWorkStatusFilter(query.status),
                       }}
                     />
                   </JourneyScoped>
@@ -573,17 +566,7 @@ export default async function Page({
           {uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18') && (
             // One grid item, drawn as a block (more-v18.css), so the empty landing point below adds no row gap.
             <div className="more18-wrap">
-              <MoreCards
-                cards={moreCards}
-                businessLinks={
-                  journeyModesOn()
-                    ? []
-                    : customerBusinessLinks({
-                        businesses: customerWorkspacesEnabled(),
-                        billing: customerBillingEnabled(),
-                      })
-                }
-              />
+              <MoreCards groups={moreGroupRows} whatsappHref={supportWhatsappHref() ?? undefined} />
               {/* The Account and Privacy card lands here, on the settings below. */}
               <div id="account-settings" tabIndex={-1} />
             </div>
@@ -609,9 +592,12 @@ export default async function Page({
             security={
               <section aria-label="Sign-in and security" className="ux-account-panel">
                 <h2>Sign-in and Security</h2>
-                <div className="ux-account-actions">
-                  <AccountSignout />
-                </div>
+                {/* Customer account v18: the Sign Out card above is the one Sign Out of this page, so none is drawn twice. */}
+                {!uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18') && (
+                  <div className="ux-account-actions">
+                    <AccountSignout />
+                  </div>
+                )}
                 <p>
                   <Link prefetch={false} className="text-link ux-action" href="/forgot-password">
                     Reset Your Password

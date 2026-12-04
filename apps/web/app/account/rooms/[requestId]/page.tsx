@@ -1,4 +1,4 @@
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { z } from 'zod';
 import { customerDecisionsEnabled } from '@corridra/auth/customer-decisions';
 import { specificationConfirmationForPage } from '../../../../lib/specification-availability';
@@ -10,6 +10,7 @@ import { customerPageSession } from '../../../../lib/customer-page-session';
 import { initialLensFor } from '../../../../lib/room';
 import { loadRoomLink } from '../../../../lib/room-loader';
 import { uxSwitchOn } from '../../../../lib/ux-switches';
+import { roomTabFor, roomTabHref } from '../../../../lib/ux/room-tabs';
 import { memberAccessForPage } from '../../../../lib/foundations';
 import { requestReference } from '../../../../lib/work-items/request-reference';
 import { requestContext } from '../../../../lib/work-items/request-context';
@@ -31,7 +32,12 @@ export default async function Page({
   searchParams,
 }: {
   params: Promise<{ requestId: string }>;
-  searchParams: Promise<{ view?: string | string[]; report?: string | string[] }>;
+  searchParams: Promise<{
+    view?: string | string[];
+    report?: string | string[];
+    tab?: string | string[];
+    sent?: string | string[];
+  }>;
 }) {
   if (!uxSwitchOn('CORRIDRA_UX_ROAD')) notFound();
   const parsed = z.uuid().safeParse((await params).requestId);
@@ -58,6 +64,18 @@ export default async function Page({
       </WorkspaceShell>
     );
   const query = await searchParams;
+  // Customer account v18 has four views as links (`?tab=`). An earlier name, in a bookmark or a link from Meetings, goes to
+  // the view that now holds it. With the switch at "false" the earlier `view` words below work as they did.
+  const v18 = uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18');
+  const wanted = roomTabFor(query.tab, query.view);
+  if (v18 && wanted.redirect)
+    redirect(
+      roomTabHref(
+        parsed.data,
+        wanted.tab,
+        typeof query.report === 'string' ? { report: query.report } : undefined,
+      ),
+    );
   // `report` names one delivered report, from a Home card or after a save. It is a hint only: it is checked as a
   // uuid here and then only chooses among the reports this person's own list returns for this request.
   const hint = z.uuid().safeParse(query.report);
@@ -75,7 +93,6 @@ export default async function Page({
   });
   // Customer account v18: the request's own title is the page's one h1, drawn by the Room, so the frame draws no h1.
   // The business and reference come from the person's own list. With the switch at "false" nothing here changes.
-  const v18 = uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18');
   const context = v18 ? await requestContext(session.subject, session.issuer, parsed.data) : null;
   return (
     <CustomerShell
@@ -98,7 +115,9 @@ export default async function Page({
         specificationConfirmationsEnabled={await specificationConfirmationForPage()}
         lenses={uxSwitchOn('CORRIDRA_UX_LENSES')}
         trip={uxSwitchOn('CORRIDRA_UX_TRIP')}
-        accountV18={uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18')}
+        accountV18={v18}
+        tab={wanted.tab}
+        landed={query.sent === '1'}
         memberAccess={(await memberAccessForPage()).memberAccess}
         initialLens={initialLens}
         reference={

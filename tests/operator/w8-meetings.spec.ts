@@ -1054,7 +1054,7 @@ test.describe('the real page with customer account v18 on', () => {
   }) => {
     await openOn(page, typicalState());
     const links = page.getByRole('navigation', { name: 'My Work sections' }).getByRole('link');
-    await expect(links).toHaveText(['Requests', 'Meetings', 'Results']);
+    await expect(links).toHaveText(['Requests', 'Meetings', 'Reports']);
     await expect(links.nth(1)).toHaveAttribute('aria-current', 'page');
     await expect(page.getByRole('tablist')).toHaveCount(0);
     await expect(page.getByRole('tab', { name: 'Your Requests' })).toHaveCount(0);

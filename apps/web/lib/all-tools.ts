@@ -213,6 +213,10 @@ export const excludedPages: readonly ExcludedPage[] = [
     why: 'Needs one request. It opens from the saved request page and from Your Move, and shows the Road, replies and report for that request.',
   },
   {
+    route: '/account/rooms/[requestId]/help',
+    why: 'Needs one request. It opens from Need hands-on help? on the request Overview (account v18) and shows the existing paid help request prefilled for that request.',
+  },
+  {
     route: '/account/drafts/[workspaceId]',
     why: 'Needs a workspace. It opens from the workspace under Requests and from Your Move.',
   },

@@ -110,9 +110,10 @@ export const viewport: Viewport = { themeColor: '#142438' };
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const offered = offeredLanguages();
   const whatsappHref = supportWhatsappHref();
+  const typeScale = uxSwitchOn('CORRIDRA_UX_TYPE_SCALE_V1') ? 'v1' : undefined;
   return (
     // The boot script may set lang and dir before React loads; the provider keeps them after.
-    <html lang="en" className={fontVariables} suppressHydrationWarning>
+    <html lang="en" className={fontVariables} data-type-scale={typeScale} suppressHydrationWarning>
       <head>
         {/* Blocking on purpose: it sets lang and dir, and the saved text size and Less Movement, before the first paint (CQ-10). Same origin, no inline HTML. */}
         {/* eslint-disable-next-line @next/next/no-sync-scripts */}
@@ -139,8 +140,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                   : undefined
               }
               {...(whatsappHref ? { whatsappHref } : {})}
-              {...(uxSwitchOn('CORRIDRA_UX_POCKET') ? { pocket: true } : {})}
+              {...(uxSwitchOn('CORRIDRA_UX_POCKET') && !uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18')
+                ? { pocket: true }
+                : {})}
               {...(uxSwitchOn('CORRIDRA_UX_HOME_V43') ? { homeV43: true } : {})}
+              {...(uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18') ? { accountV18: true } : {})}
             />
             {children}
             <SiteFooter />

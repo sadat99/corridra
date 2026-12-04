@@ -1,22 +1,25 @@
 'use client';
-// Home in customer account v18 (canvas artboard 1; owner, 29 Nov 2026: "Home without the Today card and lanes"): two
-// columns under the heading, Needs your attention (one card per task, the first action filled) and In progress (the
-// person's other work, newest first, with a slim stage bar, its status and its date). It draws only what Your Move
-// already read; nothing is invented and no word claims a state the record does not hold.
+// Home in customer account v18 (canvas artboard 1; owner, 29 Nov 2026: "Home without the Today card and lanes"; the
+// 3 Dec 2026 canvas: reading order Needs you, In progress, Next meeting, Recent updates, the same at every width). From 64
+// rem of content width two columns: Needs you and In progress on the left, Next meeting and Recent updates on the right.
+// Needs you is one card per task, the first action filled; In progress is the person's other work, newest first, with
+// type chips, a slim stage bar and a status. It draws only what Your Move already read; nothing is invented and no word
+// claims a state the record does not hold.
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StageBar, type mrLabels } from '../../../components/mr';
+import { CorridraIcon } from '../../../components/corridra-icon';
 import { RouteLine, placeMark, type RoutePlace } from '../../../components/ux/flag';
 import { placeName } from '../request-words';
 import { formatDate } from '../../../lib/ux/format';
-import { v18JourneyWords } from '../../../lib/ux/account-v18-words';
+import { v18JourneyWords, v18ListWords } from '../../../lib/ux/account-v18-words';
 import { contentLang, kindWords } from '../../../lib/work-items/view';
-import type { Journey, ProgressRow } from './journeys';
+import type { Journey, NextMeetingV18, ProgressRow, UpdateRowV18 } from './journeys';
 import { StatusPill } from './status-pill';
 import './move-v18.css';
 
-/** How many In progress rows open before Show More (canvas artboard 1). */
-export const progressShown = 5;
+/** How many In progress rows Home shows before See All (canvas, 3 Dec 2026). */
+export const progressShown = 3;
 
 export type AttentionItem = {
   id: string;
@@ -134,10 +137,22 @@ function ProgressItem({
           </>
         ) : null}
       </p>
+      <CorridraIcon name="chevron" className="move18-row-chev" />
     </li>
   );
 }
 
+const chips: readonly { value: Journey | 'all'; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'source', label: v18JourneyWords.source },
+  { value: 'sell', label: v18JourneyWords.sell },
+  { value: 'organise', label: v18JourneyWords.organise },
+];
+
+/**
+ * In progress: type chips (All, Buying, Selling, Delegations) that filter this list only, then the newest rows up to the
+ * cap; See All, beside the heading (move-view.tsx), opens the whole list in My Work. A chip is a choice on this page, not a link: it changes nothing else and is kept nowhere.
+ */
 export function ProgressList({
   rows,
   businessNames,
@@ -152,59 +167,147 @@ export function ProgressList({
   labels: typeof mrLabels.road;
   locale: string;
 }) {
-  const item = (row: ProgressRow) => (
-    <ProgressItem
-      key={row.key}
-      row={row}
-      business={businessNames[row.workspaceId]}
-      showTag={showTag}
-      labels={labels}
-      locale={locale}
-    />
-  );
+  const [chip, setChip] = useState<Journey | 'all'>('all');
+  const shown = chip === 'all' ? rows : rows.filter((row) => row.journey === chip);
   return (
     <div className="move18-progress">
-      <ul>{rows.slice(0, progressShown).map(item)}</ul>
-      {rows.length > progressShown ? (
-        <details className="move18-more">
-          <summary lang="en">{`Show ${rows.length - progressShown} More`}</summary>
-          <ul>{rows.slice(progressShown).map(item)}</ul>
-        </details>
-      ) : null}
+      <div className="move18-chips" role="group" aria-label="Type" lang="en">
+        {chips.map((one) => (
+          <button
+            key={one.value}
+            type="button"
+            className="move18-chip"
+            aria-pressed={chip === one.value}
+            onClick={() => setChip(one.value)}
+          >
+            {one.label}
+          </button>
+        ))}
+      </div>
+      {shown.length > 0 ? (
+        <ul>
+          {shown.slice(0, progressShown).map((row) => (
+            <ProgressItem
+              key={row.key}
+              row={row}
+              business={businessNames[row.workspaceId]}
+              showTag={showTag}
+              labels={labels}
+              locale={locale}
+            />
+          ))}
+        </ul>
+      ) : (
+        <p className="move18-quiet" role="status" lang="en">
+          {v18ListWords.filterEmpty}
+        </p>
+      )}
     </div>
   );
 }
 
-/** The two columns: Needs your attention, then In progress. One column below 64rem of content width. */
+/** The state of In progress when the person has no request at all: say so, and offer the one way on. */
+export function NoRequestsYet({ startHref }: { startHref: string }) {
+  return (
+    <div className="move18-empty" lang="en">
+      <strong>{v18ListWords.noRequestsTitle}</strong>
+      <p>{v18ListWords.noRequestsLine}</p>
+      <Link prefetch={false} className="button move18-btn" href={startHref}>
+        New Request
+      </Link>
+    </div>
+  );
+}
+
+/** Next meeting: shown only when a meeting is confirmed. Opens in the request or the saved report, as the Meetings page does. */
+export function NextMeeting({ meeting }: { meeting: NextMeetingV18 }) {
+  return (
+    <section aria-labelledby="move18-meeting" className="move18-section">
+      <h2 id="move18-meeting" className="move18-h2" lang="en">
+        Next meeting
+      </h2>
+      <Link prefetch={false} href={meeting.href} className="move18-card">
+        <strong dir="auto">{meeting.name}</strong>
+        <span lang="en">
+          {meeting.when} · {meeting.place} · {meeting.status}
+        </span>
+      </Link>
+    </section>
+  );
+}
+
+/** Recent updates: one row per event, each opening its request. With none, one honest line. */
+export function RecentUpdates({ updates }: { updates: readonly UpdateRowV18[] }) {
+  return (
+    <section aria-labelledby="move18-updates" className="move18-section">
+      <h2 id="move18-updates" className="move18-h2" lang="en">
+        Recent updates
+      </h2>
+      {updates.length > 0 ? (
+        <ul className="move18-updates">
+          {updates.map((update) => (
+            <li key={update.key}>
+              <Link prefetch={false} href={update.href} className="move18-update">
+                <span className="move18-update-words">
+                  <strong lang="en">{update.title}</strong>
+                  <span dir="auto">{update.line}</span>
+                </span>
+                <CorridraIcon name="chevron" className="move18-row-chev" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="move18-quiet" lang="en">
+          Replies and reports from the Corridra team appear here.
+        </p>
+      )}
+    </section>
+  );
+}
+
+/** The reading order, the same at every width: Needs you, In progress, Next meeting, Recent updates. Two columns from 64 rem. */
 export function MoveV18Columns({
   needHeading,
   need,
   progressHeading,
   progress,
+  seeAll,
+  aside,
   note,
 }: {
   needHeading: ReactNode;
   need: ReactNode;
   progressHeading: ReactNode;
   progress: ReactNode;
+  /** The link beside the In progress heading. */
+  seeAll?: ReactNode;
+  /** The right column: Next meeting and Recent updates. */
+  aside?: ReactNode;
   /** The quiet business line, under the columns. */
   note?: ReactNode;
 }) {
   return (
     <div className="move18">
       <div className="move18-cols">
-        <section aria-labelledby="move18-need">
-          <h2 id="move18-need" className="move18-h2">
-            {needHeading}
-          </h2>
-          {need}
-        </section>
-        <section aria-labelledby="move18-progress">
-          <h2 id="move18-progress" className="move18-h2">
-            {progressHeading}
-          </h2>
-          {progress}
-        </section>
+        <div className="move18-col">
+          <section aria-labelledby="move18-need" className="move18-section">
+            <h2 id="move18-need" className="move18-h2">
+              {needHeading}
+            </h2>
+            {need}
+          </section>
+          <section aria-labelledby="move18-progress" className="move18-section">
+            <div className="move18-head">
+              <h2 id="move18-progress" className="move18-h2">
+                {progressHeading}
+              </h2>
+              {seeAll}
+            </div>
+            {progress}
+          </section>
+        </div>
+        {aside ? <div className="move18-col">{aside}</div> : null}
       </div>
       {note}
     </div>

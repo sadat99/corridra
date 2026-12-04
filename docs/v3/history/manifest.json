@@ -723,6 +723,14 @@
       "bytes": 10251,
       "sha256": "3b67b35766b5bfe2d42bce89c6e081725d0f4afa3017ceb644284e74e2c2c1b3",
       "meaning": "Exact active ledger at main a7805b16 (last commit that changed it), before the 1 Dec 2026 records for the operator account v3 build replaced the stale Resume block (main daa0b391, 717, 721 and 722 as open drafts) with the merged state at main 0ed16ef1. Historical evidence and recovery references remain preserved; not current acceptance."
+    },
+    {
+      "sourcePath": "docs/V3_LEDGER.md",
+      "sourceCommit": "ac14b91",
+      "archive": "docs/v3/history/ledger-before-customer-redesign-records-2026-12-04.md",
+      "bytes": 10245,
+      "sha256": "272085a3d8a7ce04b8edc771ef9a05fecb1c9de115307e619c3a7d1d3cc67f48",
+      "meaning": "Exact active ledger at main-line commit ac14b91 (last commit that changed it), before the 4 Dec 2026 records for the customer redesign branch (draft PR 736) added the redesign state and shortened the 30 Nov to 1 Dec merge list, decisions-board and install lines to keep the always-read guides within 36 KiB. Historical evidence and recovery references remain preserved; not current acceptance."
     }
   ],
   "productVision": "docs/product/corridra-product-vision-v2.1.md",

@@ -1,122 +1,85 @@
-'use client';
-// The request Room in customer account v18 (canvas artboards 3 and 25; owner, 29 Nov 2026, relayed via G77: back-arrow
-// context links, underlined tabs, the Details and changes cards). Plain parts the Room draws only while
-// CORRIDRA_UX_ACCOUNT_V18 is not "false"; the Room itself decides what each one is given. They read nothing and invent
-// nothing: every value is passed in from the request's own record.
+// The request Room in customer account v18 (canvas artboards "Request room", owner, 3 Dec 2026: "whatever you've shown me,
+// it has to be exactly that"): the way back, the four views as links, the one next-step band and the Details answers.
+// Plain parts the Room draws only while CORRIDRA_UX_ACCOUNT_V18 is not "false"; the Room itself decides what each one is
+// given. They read nothing and invent nothing: every value is passed in from the request's own record.
 import Link from 'next/link';
-import { useRef, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { displayMoney } from '@corridra/domain/locale';
 import { CorridraIcon } from '../../../../components/corridra-icon';
 import { Place } from '../../../../components/ux/flag';
-import { localeMeta, type Locale } from '../../../../lib/i18n/locales';
-import { nextTabIndex } from '../../../../lib/ux/sub-tabs';
+import { v18RoomWords } from '../../../../lib/ux/account-v18-words';
+import { roomTabHref, roomTabIds, type RoomTabId } from '../../../../lib/ux/room-tabs';
 import { requestFacts } from '../../request-words';
 import { StoredRoute } from '../../move/move-v18';
 import './room-v18.css';
 
-/** The line above the title: a way back to My Work, then the business and the reference when the person's list gave them. */
-export function RoomContext({ business, reference }: { business?: string; reference?: string }) {
+/** The line above the title: one way back to My Work. */
+export function RoomCrumb() {
   return (
     <p className="room18-context" lang="en" dir="ltr">
       <Link prefetch={false} className="room18-back" href="/account?view=work">
         <CorridraIcon name="arrow" />
         My Work
       </Link>
-      {business ? (
-        <>
-          {' · '}
-          <span dir="auto">{business}</span>
-        </>
-      ) : null}
-      {reference ? (
-        <>
-          {' · '}
-          <span data-request-reference>{reference}</span>
-        </>
-      ) : null}
     </p>
   );
 }
 
-export type RoomTab = { id: string; label: string; lang?: string };
-
-/** The tab a key moves to (arrows, Home and End; the arrows mirror in a right to left page), or null for any other key. */
-export function roomTabAfterKey(
-  ids: readonly string[],
-  current: string,
-  key: string,
-  rtl: boolean,
-): string | null {
-  const next = nextTabIndex(ids.length, Math.max(ids.indexOf(current), 0), key, rtl);
-  return next === null ? null : (ids[next] ?? null);
-}
-
 /**
- * The views of one request as an underlined text tab row (the same look as My Work's tabs). Real tab semantics: one tab
- * is selected, the others are reached with the arrow keys, Home and End (mirrored in a right to left page), and the one
- * panel the Room draws is named by the selected tab.
+ * The four views of one request as links (`?tab=`), in a navigation landmark: the current one says so with
+ * `aria-current="page"`. They are links, so the address, Back and a new tab all work; there is no tab widget to learn.
  */
-export function RoomTabs({
-  tabs,
-  current,
-  locale,
-  label,
-  idBase,
-  onSelect,
-}: {
-  tabs: readonly RoomTab[];
-  current: string;
-  locale: Locale;
-  label: string;
-  /** The ids the row and the Room's one panel share: a tab is `${idBase}-${tab}`, the panel `${idBase}-panel`. */
-  idBase: string;
-  onSelect: (id: string) => void;
-}) {
-  const list = useRef<HTMLDivElement>(null);
-  const rtl = localeMeta[locale].dir === 'rtl';
+export function RoomTabLinks({ requestId, current }: { requestId: string; current: RoomTabId }) {
   return (
-    <div
-      ref={list}
-      className="room18-tabs"
-      role="tablist"
-      aria-label={label}
-      onKeyDown={(event) => {
-        const id = roomTabAfterKey(
-          tabs.map((tab) => tab.id),
-          current,
-          event.key,
-          rtl,
-        );
-        if (id === null || event.altKey || event.ctrlKey || event.metaKey) return;
-        event.preventDefault();
-        onSelect(id);
-        list.current?.querySelector<HTMLElement>(`[data-tab="${id}"]`)?.focus();
-      }}
-    >
-      {tabs.map((tab) => (
-        <button
-          key={tab.id}
-          id={`${idBase}-${tab.id}`}
-          type="button"
-          role="tab"
+    <nav className="room18-tabs" aria-label={v18RoomWords.navLabel} lang="en">
+      {roomTabIds.map((id) => (
+        <Link
+          key={id}
+          prefetch={false}
           className="room18-tab"
-          data-tab={tab.id}
-          aria-selected={tab.id === current}
-          aria-controls={`${idBase}-panel`}
-          tabIndex={tab.id === current ? 0 : -1}
-          onClick={() => onSelect(tab.id)}
+          href={roomTabHref(requestId, id)}
+          aria-current={id === current ? 'page' : undefined}
         >
-          {/* An English word until native review (D16), marked so it is read as English. */}
-          <span lang={tab.lang}>{tab.label}</span>
-        </button>
+          {v18RoomWords.tabs[id]}
+        </Link>
       ))}
-    </div>
+    </nav>
   );
 }
 
-/** The base of the ids a tab row and its panel share, from a React id. */
-export function roomTabBase(raw: string) {
-  return `room18-tab-${raw.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+export type RoomBandTone = 'dark' | 'light' | 'grey';
+
+/**
+ * The one next step of a request: an eyebrow, a headline, one sentence and at most one action. The band is a section
+ * named by its headline. Its tone only changes colour (dark: nothing for the person to do, light: a report to review,
+ * grey: withdrawn); the words always say the same thing.
+ */
+export function RoomBand({
+  tone,
+  eyebrow,
+  title,
+  body,
+  id,
+  children,
+}: {
+  tone: RoomBandTone;
+  eyebrow: string;
+  title: string;
+  body: string;
+  /** A stable id for the headline, so the section is named by it. */
+  id: string;
+  children?: ReactNode;
+}) {
+  return (
+    <section className="room18-band" data-tone={tone} aria-labelledby={id} lang="en">
+      <div className="room18-band-words">
+        <small>{eyebrow}</small>
+        <h2 id={id}>{title}</h2>
+        <p>{body}</p>
+      </div>
+      {children ? <div className="room18-band-action">{children}</div> : null}
+    </section>
+  );
 }
 
 type Original = Record<string, unknown>;
@@ -130,36 +93,26 @@ const routeKeys = new Set([
 ]);
 
 /**
- * Details and changes (canvas artboard 3): two cards. "Your answers · as sent" holds every answer the original request
- * really holds, in the customer's own words; "History" holds the one row that is true, the original as sent. Changing
- * answers and a version history are not available yet, and the page says so instead of offering a control.
+ * "Your answers, as sent" (canvas): every answer the original request really holds, in the customer's own words, and the
+ * business it was sent for. Changing answers is not offered and the page does not pretend it is.
  */
-export function RoomDetails({
+export function RoomAnswers({
   original,
   route,
-  sent,
-  requestHref,
-  requestLink,
+  business,
   budget,
 }: {
   original: Original | null;
   route: { from: string; to: string } | null;
-  /** The date the request was sent, already written for the reader. */
-  sent: string | null;
-  requestHref: string;
-  requestLink: string;
+  /** The business the request belongs to, from the person's own list, when it gave one. */
+  business?: string;
   /** The original budget as sent, in its own currency. */
   budget: { minor: string; currency: string; basis?: string } | null;
 }) {
+  const words = v18RoomWords.details;
   const goal = typeof original?.objective === 'string' ? original.objective.trim() : '';
   const facts = original ? requestFacts(original).flatMap((group) => group.rows) : [];
   const rows = facts.filter((row) => row.key !== 'objective' && !(route && routeKeys.has(row.key)));
-  const note = (
-    <p className="room-note" lang="en">
-      Changing your answers and a version history are not available yet. Your original is kept as
-      sent.
-    </p>
-  );
   const cell = (row: (typeof rows)[number]): ReactNode =>
     Array.isArray(row.value) ? (
       <ul>
@@ -173,86 +126,48 @@ export function RoomDetails({
       row.value
     );
   return (
-    <div className="room18-cards" aria-label="Details and changes">
-      <section className="room18-card" aria-labelledby="room18-answers">
-        <h3 id="room18-answers" lang="en">
-          Your answers · as sent
-        </h3>
-        <dl className="room18-pairs" lang="en" dir="ltr">
+    <section className="room18-card" aria-labelledby="room18-answers">
+      <h3 id="room18-answers" lang="en">
+        {words.answers}
+      </h3>
+      <dl className="room18-pairs" lang="en" dir="ltr">
+        <div>
+          <dt>Goal</dt>
+          <dd dir="auto">{goal || words.notProvided}</dd>
+        </div>
+        {route ? (
           <div>
-            <dt>Goal</dt>
-            <dd dir="auto">{goal || 'Not provided'}</dd>
+            <dt>Route</dt>
+            <dd>
+              <StoredRoute route={route} />
+            </dd>
           </div>
-          {route ? (
-            <div>
-              <dt>Route</dt>
-              <dd>
-                <StoredRoute route={route} />
-              </dd>
-            </div>
-          ) : null}
-          {rows.map((row) => (
-            <div key={row.key}>
-              <dt>{row.label}</dt>
-              <dd dir="auto">{cell(row)}</dd>
-            </div>
-          ))}
-          {budget ? (
-            <div>
-              <dt>Budget</dt>
-              <dd>
-                {displayMoney(budget.minor, budget.currency)}
-                {budget.basis ? ` (${budget.basis})` : ''}
-              </dd>
-            </div>
-          ) : null}
-        </dl>
-        <Link prefetch={false} className="text-link" href={requestHref}>
-          {requestLink}
-        </Link>
-      </section>
-      <section className="room18-card" aria-labelledby="room18-history">
-        <h3 id="room18-history" lang="en">
-          History
-        </h3>
-        {sent ? (
-          <dl className="room18-pairs" lang="en" dir="ltr">
-            <div>
-              <dt>Sent · {sent}</dt>
-              <dd>Original request, kept as sent</dd>
-            </div>
-          </dl>
         ) : null}
-        {note}
-      </section>
-    </div>
-  );
-}
-
-/**
- * The one panel of the Room's tabs: it holds whatever the selected view draws and is named by the selected tab. Where the
- * tabs are not drawn (`on` false) it adds nothing, so the Room is exactly as it was.
- */
-export function RoomPanel({
-  on,
-  idBase,
-  tab,
-  children,
-}: {
-  on: boolean;
-  idBase: string;
-  tab: string;
-  children: ReactNode;
-}) {
-  if (!on) return <>{children}</>;
-  return (
-    <div
-      role="tabpanel"
-      id={`${idBase}-panel`}
-      className="room18-panel"
-      aria-labelledby={`${idBase}-${tab}`}
-    >
-      {children}
-    </div>
+        {rows.map((row) => (
+          <div key={row.key}>
+            <dt>{row.label}</dt>
+            <dd dir="auto">{cell(row)}</dd>
+          </div>
+        ))}
+        {budget ? (
+          <div>
+            <dt>Budget</dt>
+            <dd>
+              {displayMoney(budget.minor, budget.currency)}
+              {budget.basis ? ` (${budget.basis})` : ''}
+            </dd>
+          </div>
+        ) : null}
+        {business ? (
+          <div>
+            <dt>{words.business}</dt>
+            <dd dir="auto">{business}</dd>
+          </div>
+        ) : null}
+      </dl>
+      <p className="room-note" lang="en">
+        {words.kept}
+      </p>
+    </section>
   );
 }

@@ -119,19 +119,23 @@ for (const width of [320, 390, 768, 1024, 1440])
     }
   });
 
-test('Sign Out is its own row with a gap before the next block', async ({ page, context }) => {
+// Customer account v18 (canvas, owner, 3 Dec 2026): Sign Out is a card of its own at the end of More, below the three card
+// groups, and the Security tab below no longer draws a second one. The row is at least 44 px high and has a gap above it.
+test('Sign Out is its own card with a gap before it, and it is the only Sign Out button', async ({
+  page,
+  context,
+}) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await signInCustomer(context);
   await page.goto('/account?view=more&tab=security');
   const signOut = page.getByRole('button', { name: 'Sign Out', exact: true });
+  await expect(signOut).toHaveCount(1);
   await expect(signOut).toBeVisible();
   expect((await signOut.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  const next = page.locator('.ux-account-actions ~ *').first();
-  if (await next.count()) {
-    const a = (await signOut.boundingBox())!;
-    const b = (await next.boundingBox())!;
-    expect(b.y - (a.y + a.height)).toBeGreaterThan(0);
-  }
+  const groups = page.locator('.more18 > nav');
+  const a = (await groups.boundingBox())!;
+  const b = (await signOut.boundingBox())!;
+  expect(b.y - (a.y + a.height)).toBeGreaterThan(0);
 });
 
 test.describe('closure block layout (account module on)', () => {

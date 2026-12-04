@@ -20,12 +20,10 @@ import { ParticipantLabelEditor, dropLabelDrafts } from './participant-label';
 import type { OwnFeeStatus, OwnPlace } from '@corridra/auth/customer-programme-terms';
 import { homeLines, placeWords, wayIn } from './participant-home-model';
 import { StatusPill } from '../move/status-pill';
-import { ActingCard, LinkCard, StartRequestCard, WayInLine } from './join-cards-v18';
+import { LinkCard, StartRequestCard, WayInLine } from './join-cards-v18';
 
-/** Customer account v18 (canvas artboard 14): what the page hands in for the three cards and the apply card. */
+/** Customer account v18 (canvas artboard 14): what the page hands in for the two cards and the apply card. */
 export type JoinV18 = {
-  /** The business the header's Acting for shows, or null when there is no menu to change it in. */
-  acting: string | null;
   /** The apply card (the person's applications), when programme pages are on. */
   apply?: ReactNode;
   /** Where New Request goes for this person: the same address as the sidebar and the header. */
@@ -54,7 +52,7 @@ export function ParticipantAccount(
     framed?: boolean;
     /** ADR-084 S4 (CORRIDRA_DELEGATION_FIRST_RUN): each registration says where you are, what is open and what is next. */
     homeEnabled?: boolean;
-    /** Customer account v18: Join or continue as three cards, the apply card and the Continue list. */
+    /** Customer account v18: Join or continue as two cards, the apply card and the Continue list. */
     v18?: JoinV18;
   },
 ) {
@@ -409,10 +407,13 @@ function ScopedAccount(
                     <h3>{r.name}</h3>
                     {v18 && placeRead && (
                       <p className="join18-meta">
-                        <StatusPill
-                          words={placeWords(placeRead.place)}
-                          tone={placeTone[placeRead.place.enrolment.status]}
-                        />
+                        {/* The step line below says where the person is; "No place yet" never sits beside it. */}
+                        {way && placeRead.place.enrolment.status === 'NOT_APPLIED' ? null : (
+                          <StatusPill
+                            words={placeWords(placeRead.place)}
+                            tone={placeTone[placeRead.place.enrolment.status]}
+                          />
+                        )}
                         {due && (
                           <span className="join18-due" lang="en">
                             Task due {formatDate(due)}
@@ -604,7 +605,6 @@ function ScopedAccount(
             )}
           </section>
           <LinkCard />
-          {v18.acting ? <ActingCard business={v18.acting} /> : null}
         </div>
       ) : (
         statusLines
