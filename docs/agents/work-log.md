@@ -6302,3 +6302,13 @@ Checks at f236a8f0, all exit 0:
 **Decisions and risks.** The lockfile advisory blocks a green `checks` until the owner decides the dependency fix. The preview-only line "claude/customer-redesign": true in vercel.json must be removed before any merge. The scribe removed several old ledger lines for size; all are in the snapshot above.
 
 **Next action.** Owner: decide the ws advisory fix; approve the installer run and storage env for ADR-0098 when ready; set CORRIDRA_UX_HOME_V43=true in the Preview (done by the owner). Conductor: confirm 98088c1 CI, take 390/768/1440 screenshots, remove the vercel.json preview line before merge. PR: 736 (draft), tested head: 98088c1 (CI incomplete).
+
+## 4 Dec 2026 - records: owner allows small direct pushes to main for the customer redesign (Claude)
+
+**Request.** Owner, 4 Dec 2026 (chat): the redesign developer wants to check small changes live on production at once instead of waiting for a PR and about 45 minutes of CI. Options offered: a written rule change, or a preview environment with its own Neon Auth branch. Owner answer: "do it, so she can work on the main directly" (the rule change).
+
+**Done.** AGENTS.md has a one-line pointer; the full rule is in operating-rules.md; KI-08 has a narrow-exception bullet; one ledger line updated (and two stale clauses corrected: the ws advisory is fixed by PR 737, the vercel.json preview line is gone). Scope: documentation and customer-facing UI only, no migration, database function, auth, RLS, money, provider, workflow, installer, setting, CI or dependency change. Checks before each push, CI and deployment watched after it, revert at once on red, no force-push, closed gates stay closed.
+
+**Not done.** No preview environment or Neon Auth branch was created. A push to main still deploys to production at once, so the exact-head CI now runs after the change is live, not before.
+
+**Next action.** Owner: say in chat to withdraw the exception. Claude: for every direct push, record the SHA and the CI and deployment result.
