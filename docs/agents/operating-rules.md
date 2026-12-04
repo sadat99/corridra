@@ -16,3 +16,17 @@ Standing owner rules for parallel Claude Code sessions, typed by the owner in th
 9. **Quality bars never relaxed.** Verify every agent claim in source or logs before acting or relaying it. "Every new test must fail on the old code. Prove it." Report honestly what was NOT run or NOT proven. Layout, accessibility, readability and privacy rules are hard limits, not targets. No silent drops: anything deferred goes into one follow-up list the owner can see.
 10. **Cost.** "If any builder passes $30, or the orchestrator passes $60, before finishing its unit: stop, write a handover, rotate." Read by section (grep, outline), do not poll, wait for notifications or schedule one check at the expected finish. At the end of every work block report units merged, cost per session, avoidable waste and the one change for next time.
 11. **Finish.** Done means merged, deployed and verified (for production changes, the install log verified), records updated by the Guardian, sessions archived and the follow-up list shown to the owner.
+
+## Direct pushes to main for the customer redesign (owner, 4 December 2026, chat)
+
+Owner words: "do it, so she can work on the main directly". Reason: the redesign developer wants to check small changes live at once instead of waiting for a PR and about 45 minutes of CI. This is a narrow exception to rule 6 and to [KI-08](../v3/KNOWN_ISSUES.md). It applies to the customer redesign only.
+
+**Allowed.** Claude may push a small change straight to `main`, without a PR, when every changed file is documentation or customer-facing UI (the customer account screens under `apps/web`, their styles and copy, and their tests).
+
+**Never under this exception.** A migration, database function, authentication, authorization or RLS change; money or pricing; a provider call; a workflow, installer, environment, deployment or CI file; a dependency or lockfile change; real operations or provider activation; a closed gate.
+
+**Before each push.** Merge the latest `main` with a merge commit, run prettier, eslint, typecheck and the test files the change touches, and the UI checks in [ui-direction.md](ui-direction.md). Push once.
+
+**After each push.** A push to `main` deploys to production at once. Watch CI and the deployment of that SHA. If either fails, revert with a new commit at once and tell the owner. Record the SHA and both results in the work log.
+
+**Always.** No force-push. No skipped or loosened check. Everything else still goes through a draft PR and the Guardian merge gate. The owner withdraws this exception in chat at any time.
