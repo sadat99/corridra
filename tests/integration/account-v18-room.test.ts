@@ -93,8 +93,6 @@ async function draw(over: Record<string, unknown> = {}, d: unknown = detail(), s
   return renderToStaticMarkup(createElement(RoomView, props(over)));
 }
 const count = (html: string, pattern: RegExp) => (html.match(pattern) ?? []).length;
-const tabWords = (html: string) =>
-  [...html.matchAll(/role="tab"[^>]*><span[^>]*>([^<]*)<\/span>/g)].map((m) => m[1]);
 
 // Words are checked on what is read, with generated ids taken out first: the tabs carry React useId values and the links carry
 // request ids, so a plain substring search of the markup could meet a word inside one of them. Tags, classes, attributes and

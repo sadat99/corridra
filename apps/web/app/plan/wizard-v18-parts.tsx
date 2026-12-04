@@ -1,7 +1,7 @@
 'use client';
 // The parts of the six-step New Request dialog (customer account v18): the live summary, the choice cards and the six
 // step bodies. They hold no state of their own; wizard-v18.tsx owns the answers and the commands.
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useId, useSyncExternalStore, type ReactNode } from 'react';
 import { countryCodes } from '@corridra/domain/countries';
 import { CorridraIcon } from '../../components/corridra-icon';
 import { Flag } from '../../components/ux/flag';
@@ -169,19 +169,24 @@ export function GoalStep({
   );
 }
 
+// Built in the browser only: the browser's own names for the codes may differ from the server's, so the server and
+// the first render draw an empty list and the real one follows once the page is live. It is only needed once someone
+// opens "Another country".
+const noServerNames: string[] = [];
+let browserNames: string[] | null = null;
+const neverChanges = () => () => {};
+function readBrowserNames(): string[] {
+  if (browserNames) return browserNames;
+  const display = new Intl.DisplayNames(['en'], { type: 'region' });
+  const all = countryCodes.flatMap((code) => {
+    const name = display.of(code);
+    return name && name !== code ? [name] : [];
+  });
+  browserNames = [...new Set(all)].sort((a, b) => a.localeCompare(b, 'en'));
+  return browserNames;
+}
 function useCountryNames(): string[] {
-  const [names, setNames] = useState<string[]>([]);
-  // Built after the first render: the browser's own names for the codes may differ from the server's, and the list is
-  // only needed once someone opens "Another country".
-  useEffect(() => {
-    const display = new Intl.DisplayNames(['en'], { type: 'region' });
-    const all = countryCodes.flatMap((code) => {
-      const name = display.of(code);
-      return name && name !== code ? [name] : [];
-    });
-    setNames([...new Set(all)].sort((a, b) => a.localeCompare(b, 'en')));
-  }, []);
-  return names;
+  return useSyncExternalStore(neverChanges, readBrowserNames, () => noServerNames);
 }
 
 export function WhereStep({

@@ -84,7 +84,6 @@ export function RoomHelp({
 
   useEffect(() => {
     const controller = new AbortController();
-    setState('loading');
     void (async () => {
       const result = await callServiceApi<CatalogueResult>(
         { subject, issuer },
@@ -174,7 +173,10 @@ export function RoomHelp({
           <button
             type="button"
             className="button button-secondary"
-            onClick={() => setAttempt((n) => n + 1)}
+            onClick={() => {
+              setState('loading');
+              setAttempt((n) => n + 1);
+            }}
           >
             {words.retry}
           </button>

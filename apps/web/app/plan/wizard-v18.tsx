@@ -8,7 +8,7 @@
 import './wizard-v18.css';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { CorridraIcon } from '../../components/corridra-icon';
 import { rememberSentRequest } from '../../lib/private-request-storage';
 import { wizardWords, type WizardGoalKey } from '../../lib/ux/account-v18-wizard-words';
@@ -57,6 +57,7 @@ export function NewRequestWizard(props: WizardProps) {
   return <Wizard key={JSON.stringify(props.scope)} {...props} />;
 }
 
+const neverChanges = () => () => {};
 const reasonKeys = ['goal', 'where', 'type', 'outcomes', 'details', 'consent'] as const;
 const zone = () => {
   try {
@@ -88,7 +89,12 @@ function Wizard({
   const [error, setError] = useState('');
   const [goalNote, setGoalNote] = useState('');
   const [closed, setClosed] = useState<'saved' | 'unsaved' | null>(null);
-  const [live, setLive] = useState(false);
+  // False on the server and in the first render, true once the page is live in the browser.
+  const live = useSyncExternalStore(
+    neverChanges,
+    () => true,
+    () => false,
+  );
   const dialog = useRef<HTMLDialogElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement | null>(null);
@@ -101,9 +107,6 @@ function Wizard({
 
   const who = () => ({ name: person.name, email: person.email, business, timezone: zone() });
 
-  useEffect(() => {
-    setLive(true);
-  }, []);
   useEffect(() => {
     const node = dialog.current;
     if (!node) return;
