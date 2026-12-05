@@ -24,10 +24,9 @@ for (const [width, height] of [
         asked.push(request.url());
     });
     await page.goto('/account?view=more');
-    const card = page.locator('section.ux-account-profile');
-    await expect(
-      card.getByRole('heading', { name: 'Profile and Identity', level: 2 }),
-    ).toBeVisible();
+    // Customer account v18 (owner, 5 Dec 2026): the profile is the card of the You group on More.
+    const card = page.locator('section[aria-labelledby="more18-you"]');
+    await expect(card.getByRole('heading', { name: 'You', level: 2 })).toBeVisible();
     await expect(card.getByText('Verified account email')).toBeVisible();
     await expect(
       card.getByText('Your email address is verified. This does not verify your company.'),
@@ -39,6 +38,8 @@ for (const [width, height] of [
     expect(asked).toEqual([]);
     await expect(card.getByRole('button', { name: /^Edit / })).toHaveCount(0);
     await expect(card.getByText('Loading your details...')).toHaveCount(0);
-    const results = await new AxeBuilder({ page }).include('section.ux-account-profile').analyze();
+    const results = await new AxeBuilder({ page })
+      .include('section[aria-labelledby="more18-you"]')
+      .analyze();
     expect(results.violations).toEqual([]);
   });

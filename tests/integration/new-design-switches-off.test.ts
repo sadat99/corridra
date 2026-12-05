@@ -123,8 +123,9 @@ describe('customer account v18 switch', () => {
     expect(shell).toContain('{v18 ? <ActingFor /> : null}');
     expect(shell).toContain('accountV18={v18}');
     const account = read('apps/web/app/account/page.tsx');
-    // Three v18 sections plus the Security panel's Sign Out, drawn only while v18 is off (the More page holds the one).
-    expect(account.match(/uxSwitchOn\('CORRIDRA_UX_ACCOUNT_V18'\) && \(/g)).toHaveLength(4);
+    // Three v18 sections, the More cards, the Security panel's Sign Out (drawn only while v18 is off) and the tab block
+    // that is drawn only while v18 is off.
+    expect(account.match(/uxSwitchOn\('CORRIDRA_UX_ACCOUNT_V18'\) && \(/g)).toHaveLength(5);
     expect(read('apps/web/app/account/meetings/page.tsx')).toContain(
       '{uxSwitchOn(\'CORRIDRA_UX_ACCOUNT_V18\') && <MyWorkTabs current="meetings" meetings />}',
     );

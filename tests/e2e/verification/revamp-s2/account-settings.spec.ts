@@ -24,7 +24,7 @@ for (const [width, height] of [
     await signInCustomer(context);
     await page.goto('/account?view=more');
     await expect(page.getByRole('tablist', { name: 'Account sections' })).toHaveCount(0);
-    const headings = await page.locator('.more18 h2').allTextContents();
+    const headings = await page.locator('.more18-h2').allTextContents();
     expect(headings).toEqual(['Your business', 'You', 'Preferences', 'Privacy and data', 'Help']);
     await expect(page.getByRole('heading', { name: 'Start something' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Sign Out', exact: true })).toHaveCount(1);

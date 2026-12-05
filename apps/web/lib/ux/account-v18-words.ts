@@ -274,8 +274,6 @@ export const v18MoreWords = {
   notifications: 'Notifications',
   whatsapp: 'Help on WhatsApp',
   privacy: 'Privacy notice',
-  youNote:
-    'Your email is verified. That does not verify your company. Details you add are self-declared: Corridra has not checked them.',
   footerNote: 'How we label facts and the privacy and request notice stay in the footer.',
   signOut: 'Sign Out',
   comingSoon: 'Coming soon',

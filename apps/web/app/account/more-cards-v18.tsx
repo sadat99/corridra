@@ -253,11 +253,6 @@ export function MoreCards({
                 <li className="more18-slot">{privacyBlock}</li>
               ) : null}
             </ul>
-            {group.id === 'you' ? (
-              <p className="more18-note" lang="en">
-                {words.youNote}
-              </p>
-            ) : null}
           </section>
         ))}
       </nav>

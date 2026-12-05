@@ -134,7 +134,7 @@ describe('the cards', () => {
     expect(html).toMatch(/more18-label">My businesses<\/span>.*more18-chev/s);
   });
 
-  it('holds the blocks the page gives inside You and Privacy and data, and the notes', async () => {
+  it('holds the blocks the page gives inside You and Privacy and data, and the footer note', async () => {
     const html = await draw({
       youBlock: createElement('p', null, 'PROFILE-BLOCK'),
       privacyBlock: createElement('p', null, 'PRIVACY-BLOCK'),
@@ -144,7 +144,8 @@ describe('the cards', () => {
     expect(html.indexOf('PROFILE-BLOCK')).toBeLessThan(at('preferences'));
     expect(html.indexOf('PRIVACY-BLOCK')).toBeGreaterThan(at('privacy'));
     expect(html.indexOf('PRIVACY-BLOCK')).toBeLessThan(at('help'));
-    expect(html).toContain('Your email is verified. That does not verify your company.');
+    // The profile block already says the email is verified and the details are self-declared, so no note repeats it.
+    expect(html).not.toContain('That does not verify your company');
     expect(html).toContain('stay in the footer');
   });
 
