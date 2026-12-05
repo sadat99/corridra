@@ -9172,6 +9172,13 @@ html[data-type-scale='v1'] {
   --text-compare-h: clamp(1.375rem, 1.2rem + 0.4vw, 1.5rem);
 }
 
+/* Form controls stay 16 px under the calm scale so phones never zoom on focus (UI/UX.v4). Every control rule that reads
+   --text-base (.ux-workspace, .intake-form .field, .receipt-panel .field and any other) lands on 1rem whatever its
+   specificity, because the token is reset on the control itself. Kept outside the token-only block above. */
+html[data-type-scale='v1'] :is(input, select, textarea) {
+  --text-base: 1rem;
+}
+
 /* Customer account v18 tokens (canvas, owner 3 Dec 2026). Defined once here and read by the v18 stylesheets (the shell
    and the Home and My Work rows); a component never writes a px value for these. Unused while CORRIDRA_UX_ACCOUNT_V18 is
    "false", because no stylesheet outside the v18 surfaces reads them. */

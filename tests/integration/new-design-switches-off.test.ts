@@ -352,6 +352,11 @@ describe('calm type scale switch', () => {
     expect(block).not.toContain('--text-display');
     expect(block).toContain('--text-base: 0.9375rem;');
     expect(block).toContain('--text-hero: clamp(2.5rem, 1.6rem + 3vw, 4rem);');
+    // Form controls stay 16 px under the scale (no focus zoom on phones): the token is reset on the control itself, outside the block.
+    expect(css).toContain(
+      "html[data-type-scale='v1'] :is(input, select, textarea) {\n  --text-base: 1rem;\n}",
+    );
+    expect(block).not.toMatch(/\b(input|select|textarea)\b/);
     // The off state: --text-hero is never a :root value, so the hero keeps its --text-display size.
     expect(css.slice(0, css.indexOf("html[data-type-scale='v1'] {"))).not.toMatch(
       /^\s*--text-hero:/m,

@@ -357,6 +357,12 @@ test('the calm type scale is one token-only block keyed on html[data-type-scale]
     'the Home headline reads --text-hero under the calm scale only',
   );
   assert.ok(!/:root[^{]*\{[^}]*--text-hero/.test(css), '--text-hero is not a :root value');
+  // Form controls keep 16 px under the scale: --text-base is reset on the control, in a rule of its own after the token block.
+  assert.match(
+    css,
+    /html\[data-type-scale=(['"])v1\1\]\s*:is\(input, select, textarea\)\s*\{\s*--text-base:\s*1rem;\s*\}/,
+    'controls stay 16 px under the calm scale',
+  );
   // The off state is the :root values, which the test below pins; the block sits after them.
   assert.ok(
     css.indexOf("html[data-type-scale='v1']") > css.indexOf('--guided-body: 1.125rem'),
