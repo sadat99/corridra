@@ -21,6 +21,10 @@
 .guide-doc article {
   scroll-margin-top: var(--space-12);
 }
+/* Notice copy reads at a calm measure (owner, 5 Dec 2026): no line runs wider than 34rem. */
+.privacy-notice #privacy-doc article :is(p, li) {
+  max-inline-size: 34rem;
+}
 @media (max-width: 47.99rem) {
   .guide-doc.guide-contents {
     grid-template-columns: minmax(0, 1fr);
@@ -114,12 +118,6 @@
   .privacy-notice .guide-contents ol {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
-  }
-  .privacy-notice .guide-contents li a {
-    min-height: 1.75rem;
-  }
-  .privacy-notice .privacy-whole-toggle {
-    min-height: 2rem;
   }
   .privacy-notice #privacy-doc {
     margin-bottom: 0;

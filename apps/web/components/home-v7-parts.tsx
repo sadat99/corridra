@@ -34,7 +34,7 @@ export function Hero() {
         <DotMap
           view="60 10 640 250"
           routes={['EU', 'US', 'AU', 'CN', 'AE']}
-          labels={{ EU: {}, US: {}, AU: {}, CN: {}, AE: {}, BD: {} }}
+          labels={{ AU: {}, CN: {}, AE: {}, BD: {} }}
         />
       </div>
       <div className="hv7-hero-text">

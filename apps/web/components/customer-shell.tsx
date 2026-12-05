@@ -280,6 +280,7 @@ function CustomerFrame({
         title={title}
         quietTitle={quietTitle}
         customer
+        className={v18 ? 'ux-account-v18' : undefined}
         above={slots.above}
         lead={slots.lead}
         nav={slots.tabs || undefined}

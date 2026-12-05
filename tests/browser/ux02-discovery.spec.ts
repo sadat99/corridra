@@ -258,7 +258,10 @@ test('saved request receipt uses the shared cards, copies safely, checks replies
   await expect(saved.getByLabel('Private receipt code', { exact: true })).toHaveValue(code);
   for (const width of [1440, 768, 390]) {
     await page.setViewportSize({ width, height: 1000 });
-    await expect(saved).toHaveCSS('padding', '24px');
+    // Owner 5 Dec 2026: the receipt is a flat block under a top divider, not a boxed card: 24 px above, nothing at the sides.
+    await expect(saved).toHaveCSS('padding', '24px 0px 0px');
+    await expect(saved).toHaveCSS('border-top-width', '1px');
+    await expect(saved).toHaveCSS('border-bottom-width', '0px');
     // A card title is 18 px on the UI/UX.v3 type scale (the retired 20 px step is gone).
     await expect(saved.getByRole('heading', { level: 2 })).toHaveCSS('font-size', '18px');
     const input = (await saved.getByLabel('Private receipt code', { exact: true }).boundingBox())!;

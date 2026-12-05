@@ -83,7 +83,7 @@ export function AccountAccess({ title, mode }: { title: string; mode: AccountFor
           </span>
           <Link
             prefetch={false}
-            className="aw-ghost"
+            className="aw-link"
             href={uxSwitchOn('CORRIDRA_UX_START_V13') ? '/start' : '/plan'}
           >
             Start a Request

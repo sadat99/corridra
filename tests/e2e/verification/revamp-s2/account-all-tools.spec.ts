@@ -151,6 +151,11 @@ test.describe('closure block layout (account module on)', () => {
     note: null,
   };
 
+  // Owner, 5 Dec 2026: closing the account and erasure sit in the "This device, close account, erasure" disclosure.
+  async function openDeviceDisclosure(page: Page) {
+    await page.getByText('This device, close account, erasure', { exact: true }).click();
+  }
+
   async function mock(page: Page, state: unknown) {
     await page.route('**/api/customer-account-lifecycle', (route) =>
       route.fulfill({ contentType: 'application/json', body: JSON.stringify(state) }),
@@ -165,6 +170,7 @@ test.describe('closure block layout (account module on)', () => {
     await signInCustomer(context);
     await mock(page, active(null));
     await page.goto('/account?view=more&tab=privacy');
+    await openDeviceDisclosure(page);
     await expect(
       page.getByRole('heading', { name: 'Close Account or Ask for Erasure' }),
     ).toBeVisible();
@@ -191,6 +197,7 @@ test.describe('closure block layout (account module on)', () => {
     await signInCustomer(context);
     await mock(page, active(null));
     await page.goto('/account?view=more&tab=privacy');
+    await openDeviceDisclosure(page);
     const row = page.locator('.ux-account-row', {
       has: page.getByRole('heading', { name: 'Close Account', level: 4 }),
     });
@@ -215,6 +222,7 @@ test.describe('closure block layout (account module on)', () => {
       await signInCustomer(context);
       await mock(page, active(filed));
       await page.goto('/account?view=more&tab=privacy');
+      await openDeviceDisclosure(page);
       await expect(page.locator('dl')).toHaveCount(1);
       const terms = await page.locator('dl dt').allTextContents();
       expect(terms).toEqual(['Reference', 'Sent', 'Staff reply due by', 'Status']);

@@ -4588,10 +4588,8 @@ th {
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
   gap: var(--space-4);
-  padding: var(--space-6);
-  background: var(--surface-1);
-  border: 1px solid var(--line);
-  border-radius: var(--guided-hero-radius);
+  padding: var(--space-6) 0 0;
+  border-block-start: 1px solid var(--line);
 }
 .receipt-panel[hidden] {
   display: none;
@@ -7620,6 +7618,14 @@ th {
     scroll-padding-top: 9rem;
   }
 }
+/* On a tablet a short page still has some body under the header, so the sticky tab row is not pushed half way under
+   the header when the page is scrolled to its end (axe target-size, WCAG 2.5.8). Desktop pages keep their own height,
+   which the page budget measures. */
+@media (min-width: 43.75rem) and (max-width: 63.99rem) {
+  .ux-customer.ux-account-v18 {
+    min-block-size: 55svh;
+  }
+}
 .ux-customer .ux-account-groups > section > h2,
 .ux-customer .ux-account-groups > .guide-area > h2,
 .ux-customer .guide-area.ux-account-groups > h2 {
@@ -9159,13 +9165,24 @@ main
 /* Calm type scale (owner, 3 Dec 2026: text looks zoomed in everywhere). Site-wide, tokens only: the :root values above
    are the off state and stay as they were. Set on <html> by CORRIDRA_UX_TYPE_SCALE_V1 (live by default, off at exactly
    "false"). The Text Size comfort choice scales the root rem and keeps working on top of these. --text-display is
-   deliberately NOT changed: the approved public Home derives its headline sizes from it (owner, 3 Dec 2026). */
+   deliberately NOT changed: the public pages derive their headline sizes from it (owner, 3 Dec 2026). Owner, 5 Dec 2026
+   ("go" after the approved previews): the public base text is 15 px (--text-base, which body already reads) and the Home
+   headline reads its own --text-hero (64 px at 1440 wide, 40 px at 390) in components/home-v7.css. */
 html[data-type-scale='v1'] {
+  --text-base: 0.9375rem;
+  --text-hero: clamp(2.5rem, 1.6rem + 3vw, 4rem);
   --text-2xl: var(--text-h2);
   --text-title: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
   --text-lead: clamp(1rem, 0.9rem + 0.35vw, 1.125rem);
   --guided-body: 1rem;
   --text-compare-h: clamp(1.375rem, 1.2rem + 0.4vw, 1.5rem);
+}
+
+/* Form controls stay 16 px under the calm scale so phones never zoom on focus (UI/UX.v4). Every control rule that reads
+   --text-base (.ux-workspace, .intake-form .field, .receipt-panel .field and any other) lands on 1rem whatever its
+   specificity, because the token is reset on the control itself. Kept outside the token-only block above. */
+html[data-type-scale='v1'] :is(input, select, textarea) {
+  --text-base: 1rem;
 }
 
 /* Customer account v18 tokens (canvas, owner 3 Dec 2026). Defined once here and read by the v18 stylesheets (the shell

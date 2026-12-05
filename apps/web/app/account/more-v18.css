@@ -199,3 +199,33 @@ li.more18-row {
     display: none;
   }
 }
+
+/* "Your details" and "This device, close account, erasure": the long blocks fold into a disclosure (owner, 5 Dec 2026), so
+   the page stays near two and a half phone screens. The summary is a 44 px target and shows a plus or a minus. */
+.more18-details {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.more18-details > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-block-size: 2.75rem;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+.more18-details > summary::-webkit-details-marker {
+  display: none;
+}
+.more18-details > summary::after {
+  content: '+';
+}
+.more18-details[open] > summary::after {
+  content: '−';
+}
+.more18-details[open] > summary {
+  margin-block-end: var(--space-3);
+}
