@@ -6393,3 +6393,9 @@ Checks at f236a8f0, all exit 0:
 - Earlier: 89eccfc all green; 9c4b2f6 failed only the Account Privacy page-length case (2.52 over 2.5), superseded by the one-page More.
 
 **Next action.** Record the fix SHA and its CI result.
+
+## 2026-12-05, Claude Code, More five groups: ec83ef0 CI and the reachability fix
+
+- ec83ef0 CI: 21 of 23 jobs green and Vercel success. `verification` failed one case on all three widths: `customer-shell.spec.ts` "every destination the customer menus reached before is still reachable" ("/privacy is no longer reachable"). The spec read only the Help group of More; the privacy notice is now a row of Privacy and data. The page is still linked; the spec now reads every group of More. More measured 3.06 phone, 2.54 desktop (inside the 3.2 and 2.65 limits). The profile, settings and page-length cases passed.
+
+**Next action.** Record the fix SHA and its CI result.

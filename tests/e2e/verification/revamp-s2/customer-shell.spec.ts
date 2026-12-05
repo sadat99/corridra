@@ -876,9 +876,8 @@ test('CX-02 every destination the customer menus reached before is still reachab
   await page.keyboard.press('Escape');
   // Help moved from the header menu to More (account v18, owner 3 Dec 2026): its rows are links on that page.
   await page.goto('/account?view=more');
-  for (const href of await hrefsOf(
-    page.locator('section[aria-labelledby="more18-help"]').getByRole('link'),
-  ))
+  // Owner, 5 Dec 2026: the privacy notice is a row of Privacy and data, so every group of More is read.
+  for (const href of await hrefsOf(page.locator('.more18 nav').getByRole('link')))
     if (href) reached.add(href);
   // Home, My Work, Account, New Request, the website, the privacy notice and Help's How It Works. Results is a tab inside
   // My Work now (account v18), so it is checked on the tab row below, not on the menus.
