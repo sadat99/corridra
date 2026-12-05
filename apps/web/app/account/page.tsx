@@ -564,134 +564,185 @@ export default async function Page({
       {view === 'more' && (
         <div id="more" tabIndex={-1} className="ux-account-groups ux-account-settings">
           {uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18') && (
-            // One grid item, drawn as a block (more-v18.css), so the empty landing point below adds no row gap.
+            // One grid item, drawn as a block (more-v18.css). Owner, 5 Dec 2026: five groups and Sign Out, with the
+            // profile, this device and closing the account inside their groups, so no second block of tabs follows.
             <div className="more18-wrap">
-              <MoreCards groups={moreGroupRows} whatsappHref={supportWhatsappHref() ?? undefined} />
-              {/* The Account and Privacy card lands here, on the settings below. */}
-              <div id="account-settings" tabIndex={-1} />
+              <MoreCards
+                groups={moreGroupRows}
+                whatsappHref={supportWhatsappHref() ?? undefined}
+                youBlock={
+                  <>
+                    <PersonalProfile
+                      subject={data.user.id}
+                      issuer={customerIssuerFromEnv()}
+                      name={
+                        typeof data.user.name === 'string' ? data.user.name.trim() || null : null
+                      }
+                      email={data.user.email}
+                      nameEditable={accountSecurityCapabilities.updateName}
+                      detailsEnabled={customerWorkspacesEnabled()}
+                      pictureEnabled={profilePictureCapability.profilePicture}
+                    />
+                    <OperatorInvitationHint
+                      key={data.user.id}
+                      headingLevel={3}
+                      className="ux-account-card ux-account-row"
+                    />
+                    {!uxSwitchOn('CORRIDRA_UX_NAV') && <WaysIn />}
+                  </>
+                }
+                privacyBlock={
+                  <>
+                    <ThisDevice />
+                    {customerAccountLifecycleEnabled() && accountIssuer ? (
+                      <AccountClosure subject={data.user.id} issuer={accountIssuer} />
+                    ) : (
+                      <AccountClosureComingSoon />
+                    )}
+                    <p>
+                      Data export is not available yet. To ask for a copy of your data, use the
+                      contact on the{' '}
+                      <Link prefetch={false} className="text-link" href="/privacy#rights">
+                        privacy page
+                      </Link>
+                      .
+                    </p>
+                  </>
+                }
+              />
             </div>
           )}
-          <AccountSettings
-            profile={
-              <section
-                className="ux-account-profile ux-account-card"
-                aria-label="Your verified profile"
-              >
-                <h2>Profile and Identity</h2>
-                <PersonalProfile
-                  subject={data.user.id}
-                  issuer={customerIssuerFromEnv()}
-                  name={typeof data.user.name === 'string' ? data.user.name.trim() || null : null}
-                  email={data.user.email}
-                  nameEditable={accountSecurityCapabilities.updateName}
-                  detailsEnabled={customerWorkspacesEnabled()}
-                  pictureEnabled={profilePictureCapability.profilePicture}
-                />
-              </section>
-            }
-            security={
-              <section aria-label="Sign-in and security" className="ux-account-panel">
-                <h2>Sign-in and Security</h2>
-                {/* Customer account v18: the Sign Out card above is the one Sign Out of this page, so none is drawn twice. */}
-                {!uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18') && (
-                  <div className="ux-account-actions">
-                    <AccountSignout />
-                  </div>
-                )}
-                <p>
-                  <Link prefetch={false} className="text-link ux-action" href="/forgot-password">
-                    Reset Your Password
+          {!uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18') && (
+            <>
+              <AccountSettings
+                profile={
+                  <section
+                    className="ux-account-profile ux-account-card"
+                    aria-label="Your verified profile"
+                  >
+                    <h2>Profile and Identity</h2>
+                    <PersonalProfile
+                      subject={data.user.id}
+                      issuer={customerIssuerFromEnv()}
+                      name={
+                        typeof data.user.name === 'string' ? data.user.name.trim() || null : null
+                      }
+                      email={data.user.email}
+                      nameEditable={accountSecurityCapabilities.updateName}
+                      detailsEnabled={customerWorkspacesEnabled()}
+                      pictureEnabled={profilePictureCapability.profilePicture}
+                    />
+                  </section>
+                }
+                security={
+                  <section aria-label="Sign-in and security" className="ux-account-panel">
+                    <h2>Sign-in and Security</h2>
+                    {/* Customer account v18: the Sign Out card above is the one Sign Out of this page, so none is drawn twice. */}
+                    {!uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18') && (
+                      <div className="ux-account-actions">
+                        <AccountSignout />
+                      </div>
+                    )}
+                    <p>
+                      <Link
+                        prefetch={false}
+                        className="text-link ux-action"
+                        href="/forgot-password"
+                      >
+                        Reset Your Password
+                      </Link>
+                    </p>
+                    <p>We email you a link to choose a new password.</p>
+                    <OperatorInvitationHint
+                      key={data.user.id}
+                      headingLevel={3}
+                      className="ux-account-card ux-account-row"
+                    />
+                    {!uxSwitchOn('CORRIDRA_UX_NAV') && <WaysIn />}
+                  </section>
+                }
+                privacy={
+                  <section aria-label="Privacy and data" className="ux-account-panel">
+                    <h2>Privacy and Data</h2>
+                    <p>Read how we use and keep your data.</p>
+                    <p>
+                      <Link prefetch={false} className="text-link ux-action" href="/privacy">
+                        Read the Privacy Notice
+                      </Link>
+                    </p>
+                    <p>
+                      Data export is not available yet. To ask for a copy of your data, use the
+                      contact on the{' '}
+                      <Link prefetch={false} className="text-link" href="/privacy#rights">
+                        privacy page
+                      </Link>
+                      .
+                    </p>
+                    {customerAccountLifecycleEnabled() && accountIssuer ? (
+                      <AccountClosure subject={data.user.id} issuer={accountIssuer} />
+                    ) : (
+                      <AccountClosureComingSoon />
+                    )}
+                  </section>
+                }
+                preferences={
+                  uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18') ? undefined : (
+                    <section
+                      aria-label="Preferences and notifications"
+                      className="ux-account-panel"
+                    >
+                      <h2>Preferences and Notifications</h2>
+                      {customerNotificationsEnabled() && (
+                        <>
+                          <ul className="ux-link-list">
+                            <li>
+                              <Link prefetch={false} href="/account/notifications">
+                                <strong>Choose what we email you</strong>
+                                <span>Turn each kind of email on or off.</span>
+                              </Link>
+                            </li>
+                          </ul>
+                          <p>Emails sent one at a time have a link to mute that request.</p>
+                        </>
+                      )}
+                      <h3>Reading comfort</h3>
+                      <TextSizeRow label="Text Size" variant="page" />
+                      <ContrastRow label="Stronger Colours" variant="page" />
+                      <LessMovementRow label="Less Movement" variant="page" />
+                      <p>These choices are kept on this device only.</p>
+                      <ThisDevice />
+                    </section>
+                  )
+                }
+                workspaces={
+                  uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18') ? undefined : (
+                    <section aria-label="Workspaces and billing" className="ux-account-panel">
+                      <h2>Workspaces and Billing</h2>
+                      <ManageYourWork />
+                      {customerBillingEnabled() && (
+                        <ul className="ux-link-list">
+                          <li>
+                            <Link prefetch={false} href="/account/billing">
+                              <strong>Plan and billing</strong>
+                              <span>Your current plan and the plans on offer.</span>
+                            </Link>
+                          </li>
+                        </ul>
+                      )}
+                    </section>
+                  )
+                }
+              />
+              {/* All Tools is in the left bar from 1024 px when it carries the link; this row is the way in below that. */}
+              {uxSwitchOn('CORRIDRA_UX_NAV') ? (
+                <div className="ux-account-actions ux-account-alltools">
+                  <Link prefetch={false} className="text-link ux-action" href="/account/all-tools">
+                    All Tools
                   </Link>
-                </p>
-                <p>We email you a link to choose a new password.</p>
-                <OperatorInvitationHint
-                  key={data.user.id}
-                  headingLevel={3}
-                  className="ux-account-card ux-account-row"
-                />
-                {!uxSwitchOn('CORRIDRA_UX_NAV') && <WaysIn />}
-              </section>
-            }
-            privacy={
-              <section aria-label="Privacy and data" className="ux-account-panel">
-                <h2>Privacy and Data</h2>
-                <p>Read how we use and keep your data.</p>
-                <p>
-                  <Link prefetch={false} className="text-link ux-action" href="/privacy">
-                    Read the Privacy Notice
-                  </Link>
-                </p>
-                <p>
-                  Data export is not available yet. To ask for a copy of your data, use the contact
-                  on the{' '}
-                  <Link prefetch={false} className="text-link" href="/privacy#rights">
-                    privacy page
-                  </Link>
-                  .
-                </p>
-                {/* Customer account v18: the Preferences tab is not drawn (email choices and reading comfort are cards of More), so
-                    the one control only it held, forgetting which replies were read on this device, sits here. */}
-                {uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18') && <ThisDevice />}
-                {customerAccountLifecycleEnabled() && accountIssuer ? (
-                  <AccountClosure subject={data.user.id} issuer={accountIssuer} />
-                ) : (
-                  <AccountClosureComingSoon />
-                )}
-              </section>
-            }
-            preferences={
-              uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18') ? undefined : (
-                <section aria-label="Preferences and notifications" className="ux-account-panel">
-                  <h2>Preferences and Notifications</h2>
-                  {customerNotificationsEnabled() && (
-                    <>
-                      <ul className="ux-link-list">
-                        <li>
-                          <Link prefetch={false} href="/account/notifications">
-                            <strong>Choose what we email you</strong>
-                            <span>Turn each kind of email on or off.</span>
-                          </Link>
-                        </li>
-                      </ul>
-                      <p>Emails sent one at a time have a link to mute that request.</p>
-                    </>
-                  )}
-                  <h3>Reading comfort</h3>
-                  <TextSizeRow label="Text Size" variant="page" />
-                  <ContrastRow label="Stronger Colours" variant="page" />
-                  <LessMovementRow label="Less Movement" variant="page" />
-                  <p>These choices are kept on this device only.</p>
-                  <ThisDevice />
-                </section>
-              )
-            }
-            workspaces={
-              uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18') ? undefined : (
-                <section aria-label="Workspaces and billing" className="ux-account-panel">
-                  <h2>Workspaces and Billing</h2>
-                  <ManageYourWork />
-                  {customerBillingEnabled() && (
-                    <ul className="ux-link-list">
-                      <li>
-                        <Link prefetch={false} href="/account/billing">
-                          <strong>Plan and billing</strong>
-                          <span>Your current plan and the plans on offer.</span>
-                        </Link>
-                      </li>
-                    </ul>
-                  )}
-                </section>
-              )
-            }
-          />
-          {/* All Tools is in the left bar from 1024 px when it carries the link; this row is the way in below that. */}
-          {uxSwitchOn('CORRIDRA_UX_NAV') ? (
-            <div className="ux-account-actions ux-account-alltools">
-              <Link prefetch={false} className="text-link ux-action" href="/account/all-tools">
-                All Tools
-              </Link>
-            </div>
-          ) : null}
+                </div>
+              ) : null}
+            </>
+          )}
         </div>
       )}
     </CustomerShell>

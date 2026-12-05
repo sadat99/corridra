@@ -202,7 +202,7 @@ describe('on: v18 with journey modes off', () => {
     const withLinks = render(createElement(MoreCards, { groups: moreGroups(on) }));
     const business = withLinks.slice(
       withLinks.indexOf('id="more18-business"'),
-      withLinks.indexOf('id="more18-account"'),
+      withLinks.indexOf('id="more18-you"'),
     );
     expect(anchors(business).map((l) => [l.href, l.text])).toEqual([
       ['/account/businesses', 'My businesses'],

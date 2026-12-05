@@ -62,9 +62,12 @@ const planLimits: Record<Viewport['name'], Limits> = {
  * More (Recommended)". The numbers are the conductor's estimate and are adjusted to what CI measures, then pinned.
  */
 const moreLimits: Record<Viewport['name'], Limits> = {
-  phone: { target: 2.4, hard: 2.5 },
-  desktop: { target: 1.9, hard: 2.0 },
+  phone: { target: 3.4, hard: 3.5 },
+  desktop: { target: 2.8, hard: 3.0 },
 };
+// 5 December 2026: More became one page of five groups (the profile card, Preferences, Privacy and data and Help inside it,
+// no tabs under it), at the owner's direction ("go build it in the app", after the canvas she approved), so the one page now
+// holds what four tabs held. Provisional limits, to be pinned to what CI measures.
 /**
  * Routes (`/corridors`) shows every section open on one page: the six destination rows, the Another Route block, the
  * route picker with its map and the sample mission (owner choice 2a, 18 November 2026: "every route section open on one page, nothing

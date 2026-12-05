@@ -9,6 +9,7 @@ test.beforeEach(({}, info) => {
   test.skip(info.project.name !== 'w1280', 'Runs once; it switches viewports itself.');
 });
 
+// Customer account v18 (owner, 5 Dec 2026): there are no tabs on More; the loops below find none and check the page once.
 const tabs = ['Profile', 'Security', 'Privacy', 'Preferences', 'Workspaces'];
 const allToolsLinks = (page: Page) => page.locator('a[href="/account/all-tools"]');
 
@@ -54,30 +55,20 @@ test.describe('All Tools (navigation switch on)', () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await signInCustomer(context);
     await page.goto('/account?view=more');
-    for (const name of tabs) {
-      if (!(await openTab(page, name))) continue;
-      expect(await visibleCount(page, 'a[href="/account/all-tools"]')).toBe(1);
-      await expect(page.locator('.ux-account-alltools')).toBeHidden();
-      await expect(page.locator('a.ux-rail-tools')).toBeVisible();
-    }
+    expect(await visibleCount(page, 'a[href="/account/all-tools"]')).toBe(1);
+    await expect(page.locator('.more18-railhidden')).toBeHidden();
+    await expect(page.locator('a.ux-rail-tools')).toBeVisible();
   });
 
-  test('at 390 the row under the tabs is the one visible link, outside the tab panel, on every tab', async ({
-    page,
-    context,
-  }) => {
+  test('at 390 the All Tools row of Help is the one visible link', async ({ page, context }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await signInCustomer(context);
     await page.goto('/account?view=more');
-    for (const name of tabs) {
-      if (!(await openTab(page, name))) continue;
-      expect(await visibleCount(page, 'a[href="/account/all-tools"]')).toBe(1);
-      const row = page.locator('.ux-account-alltools a');
-      await expect(row).toBeVisible();
-      await expect(page.locator('[role=tabpanel] a[href="/account/all-tools"]')).toHaveCount(0);
-      await expect(page.locator('a.ux-rail-tools')).toBeHidden();
-      expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-    }
+    expect(await visibleCount(page, 'a[href="/account/all-tools"]')).toBe(1);
+    const row = page.locator('.more18-railhidden a');
+    await expect(row).toBeVisible();
+    await expect(page.locator('a.ux-rail-tools')).toBeHidden();
+    expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   });
 
   for (const width of [1023, 1024])
@@ -92,13 +83,13 @@ test.describe('All Tools (navigation switch on)', () => {
 test.describe('All Tools (navigation switch off)', () => {
   test.skip(process.env.CORRIDRA_UX_NAV === 'true', 'Runs with the default switches.');
 
-  test('Account has no All Tools link and Other ways in is an h3 in Security', async ({
+  test('Account has no All Tools link and Other ways in is an h3 in You', async ({
     page,
     context,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await signInCustomer(context);
-    await page.goto('/account?view=more&tab=security');
+    await page.goto('/account?view=more');
     await expect(allToolsLinks(page)).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Other ways in', level: 3 })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Other ways in', level: 2 })).toHaveCount(0);

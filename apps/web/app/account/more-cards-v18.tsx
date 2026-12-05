@@ -1,16 +1,15 @@
 'use client';
-// More in customer account v18 (canvas, 3 Dec 2026): Business, Account and Help as cards of 60 px rows (icon, label, quiet
-// value, chevron), then a Sign Out card in the danger colour. Every row opens a page that exists; a row whose page is off is
-// not drawn, never a link that goes nowhere. Language and the three reading choices are controls, so they sit in their
-// rows as controls. Everything the removed bell, Help menu and language menu offered is here: Notifications with its
-// unread count and Language in Account, the help rows (How It Works, WhatsApp, How We Label Facts, Report a Problem, the
-// privacy notice) in Help. English words: the page is shown in English until each language has a native review.
+// More in customer account v18 (canvas, 5 Dec 2026): Your business, You, Preferences, Privacy and data and Help as cards of
+// rows (icon, label, quiet value, chevron), then Sign Out as its own card. Every row opens a page that exists; a row whose
+// page is off is not drawn. You and Privacy and data also hold the blocks the page gives (the profile with its edit rows,
+// this device, closing the account). Owner, 5 Dec 2026: nothing is listed twice, and Stronger Colours and Less Movement are
+// gone. English words: the page is shown in English until each language has a native review.
 import Link from 'next/link';
 import { useEffect, useState, type ReactNode } from 'react';
 import { CorridraIcon } from '../../components/corridra-icon';
 import { useLanguage } from '../../components/language-provider';
 import { useSignOut } from '../../components/use-sign-out';
-import { ContrastRow, LessMovementRow, TextSizeRow } from '../../components/ux/comfort-controls';
+import { TextSizeRow } from '../../components/ux/comfort-controls';
 import { LanguageButton } from '../../components/ux/language-sheet';
 import { useCustomerHelpGroups } from '../../components/ux/utility-menus';
 import { localeMeta } from '../../lib/i18n/locales';
@@ -90,20 +89,18 @@ function LanguageRow({ row }: { row: Extract<MoreRow, { kind: 'language' }> }) {
   );
 }
 
-/** Text Size, Stronger Colours and Less Movement: choices kept in this browser, drawn by their own controls. */
+/** Text Size: a choice kept in this browser, drawn by its own control. */
 function ReadingRow() {
   return (
     <li className="more18-reading">
       <TextSizeRow label="Text Size" variant="page" />
-      <ContrastRow label="Stronger Colours" variant="page" />
-      <LessMovementRow label="Less Movement" variant="page" />
     </li>
   );
 }
 
 function LinkRow({ row }: { row: Extract<MoreRow, { kind: 'link' }> }) {
   return (
-    <li>
+    <li className={row.railHidden ? 'more18-railhidden' : undefined}>
       <Link prefetch={false} className="more18-row" href={row.href} lang="en">
         <RowFace
           icon={row.icon}
@@ -128,18 +125,32 @@ const helpLabels: Record<string, string> = {
 const helpIcons: Record<string, string> = {
   'See How It Works': 'help',
   'Chat on WhatsApp': 'help',
-  'How We Label Facts': 'shield',
   'Report a Problem': 'alert',
   'Corridra Website': 'open',
-  'Privacy Notice': 'lock',
 };
-function HelpRows({ whatsappHref }: { whatsappHref?: string }) {
+/** The footer carries these two, so Help does not list them again. */
+const helpLeftOut = new Set(['How We Label Facts', 'Privacy Notice']);
+function HelpRows({
+  whatsappHref,
+  before,
+}: {
+  whatsappHref?: string;
+  /** Rows of the model that sit before the website row (All Tools). */
+  before: readonly MoreRow[];
+}) {
   const entries = useCustomerHelpGroups(whatsappHref)
     .flatMap((group) => group.items)
-    .filter((entry) => entry.kind === 'link' || entry.kind === 'soon' || entry.kind === 'external');
+    .filter((entry) => entry.kind === 'link' || entry.kind === 'soon' || entry.kind === 'external')
+    .filter((entry) => !helpLeftOut.has(entry.label));
+  const site = entries.filter((entry) => entry.label === 'Corridra Website');
+  const rest = entries.filter((entry) => entry.label !== 'Corridra Website');
   return (
     <>
-      {entries.map((entry) => {
+      {[...rest, 'tools' as const, ...site].map((entry) => {
+        if (entry === 'tools')
+          return before.map((row) =>
+            row.kind === 'link' ? <LinkRow key={row.id} row={row} /> : null,
+          );
         const label = helpLabels[entry.label] ?? entry.label;
         const icon = helpIcons[entry.label] ?? 'help';
         return (
@@ -193,13 +204,35 @@ function SignOutCard() {
   );
 }
 
+function Rows({ group }: { group: MoreGroup }) {
+  return (
+    <>
+      {group.rows.map((row) =>
+        row.kind === 'link' ? (
+          <LinkRow key={row.id} row={row} />
+        ) : row.kind === 'language' ? (
+          <LanguageRow key={row.id} row={row} />
+        ) : (
+          <ReadingRow key={row.id} />
+        ),
+      )}
+    </>
+  );
+}
+
 export function MoreCards({
   groups,
   whatsappHref,
+  youBlock,
+  privacyBlock,
 }: {
   groups: readonly MoreGroup[];
   /** The support WhatsApp link, when the owner has set a number; the help rows use it. */
   whatsappHref?: string;
+  /** The profile card of You: the name, the verified email, About you, Interests and How to reach you. */
+  youBlock?: ReactNode;
+  /** The blocks of Privacy and data: this device, closing the account, erasure and the export note. */
+  privacyBlock?: ReactNode;
 }) {
   return (
     <div className="more18">
@@ -210,21 +243,28 @@ export function MoreCards({
               {group.title}
             </h2>
             <ul className="more18-rows">
-              {group.rows.map((row) =>
-                row.kind === 'link' ? (
-                  <LinkRow key={row.id} row={row} />
-                ) : row.kind === 'language' ? (
-                  <LanguageRow key={row.id} row={row} />
-                ) : (
-                  <ReadingRow key={row.id} />
-                ),
+              {group.id === 'you' && youBlock ? <li className="more18-slot">{youBlock}</li> : null}
+              {group.id === 'help' ? (
+                <HelpRows whatsappHref={whatsappHref} before={group.rows} />
+              ) : (
+                <Rows group={group} />
               )}
-              {group.id === 'help' ? <HelpRows whatsappHref={whatsappHref} /> : null}
+              {group.id === 'privacy' && privacyBlock ? (
+                <li className="more18-slot">{privacyBlock}</li>
+              ) : null}
             </ul>
+            {group.id === 'you' ? (
+              <p className="more18-note" lang="en">
+                {words.youNote}
+              </p>
+            ) : null}
           </section>
         ))}
       </nav>
       <SignOutCard />
+      <p className="more18-note" lang="en">
+        {words.footerNote}
+      </p>
     </div>
   );
 }

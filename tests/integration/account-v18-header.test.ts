@@ -76,9 +76,8 @@ describe('the customer header', () => {
 
 describe('Language and Help are in More', () => {
   const cards = readFileSync(resolve('apps/web/app/account/more-cards-v18.tsx'), 'utf8');
-  it('holds the language, the text size, Stronger Colours and Less Movement on the Language and Reading card', () => {
-    for (const control of ['<TextSizeRow', '<ContrastRow', '<LessMovementRow', '<LanguageButton'])
-      expect(cards).toContain(control);
+  it('holds the language and the text size in Preferences (Stronger Colours and Less Movement were removed by the owner, 5 Dec 2026)', () => {
+    for (const control of ['<TextSizeRow', '<LanguageButton']) expect(cards).toContain(control);
   });
   it('lists the help rows from the one help model, and the unread count from the same endpoint the bell used', () => {
     expect(cards).toContain('useCustomerHelpGroups(whatsappHref)');

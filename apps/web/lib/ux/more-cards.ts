@@ -1,9 +1,7 @@
-// More in customer account v18 (canvas, 3 Dec 2026): three groups of rows, Business and Account from here, Help from the one
-// help model on the page (it knows the WhatsApp number and whether Report a Problem is installed). Pure: the page reads each
-// input and this says which rows exist. A row whose page is off is left out, and no line claims more than its page holds.
-// Everything the bell, the Help menu and the language menu offered is here: Notifications (with the unread count),
-// Language, Text Size, Stronger Colours and Less Movement in Account; How It Works, How We Label Facts, WhatsApp, Report
-// a Problem and the privacy notice in Help.
+// More in customer account v18 (canvas, 5 Dec 2026): five groups, then Sign Out. Your business (three links), You (the profile
+// card, reset password), Preferences (Language, Text Size, Email choices), Privacy and data (the privacy notice, this device,
+// closing the account, erasure) and Help. Pure: the page reads each input and this says which rows exist. A row whose page
+// is off is left out. Owner, 5 Dec 2026: Stronger Colours and Less Movement are gone, and nothing is listed twice.
 import { v18MoreWords as words } from './account-v18-words';
 
 export type MoreCardInputs = {
@@ -30,98 +28,80 @@ export type MoreRow =
       value?: string;
       /** The row carries the unread count, read in the browser. */
       unread?: boolean;
+      /** Hidden from the rail breakpoint up, where the left bar carries the same link. */
+      railHidden?: boolean;
     }
   | { kind: 'language'; id: 'language'; label: string; icon: string }
   | { kind: 'reading'; id: 'reading' };
 
 export type MoreGroup = {
-  id: 'business' | 'account' | 'help';
+  id: 'business' | 'you' | 'preferences' | 'privacy' | 'help';
   title: string;
-  /** Help has no rows here: they come from the help model on the page. */
+  /** You and Privacy also draw a block the page gives; Help also draws the rows of the help model. */
   rows: MoreRow[];
 };
 
 export function moreGroups(input: MoreCardInputs): MoreGroup[] {
+  const link = (id: string, label: string, href: string, icon: string, more = {}): MoreRow => ({
+    kind: 'link',
+    id,
+    label,
+    href,
+    icon,
+    ...more,
+  });
   return [
     {
       id: 'business',
       title: words.business,
       rows: [
         ...(input.businesses
-          ? [
-              {
-                kind: 'link' as const,
-                id: 'businesses',
-                label: words.myBusinesses,
-                href: '/account/businesses',
-                icon: 'companies',
-              },
-            ]
+          ? [link('businesses', words.myBusinesses, '/account/businesses', 'companies')]
           : []),
-        ...(input.billing
-          ? [
-              {
-                kind: 'link' as const,
-                id: 'billing',
-                label: words.plan,
-                href: '/account/billing',
-                icon: 'document',
-              },
-            ]
-          : []),
+        ...(input.billing ? [link('billing', words.plan, '/account/billing', 'document')] : []),
         ...(input.programmes
           ? [
-              {
-                kind: 'link' as const,
-                id: 'templates',
-                label: 'Delegation Templates and Series',
-                href: '/account/delegations/organise',
-                icon: 'mission',
-              },
+              link(
+                'templates',
+                'Delegation Templates and Series',
+                '/account/delegations/organise',
+                'mission',
+              ),
             ]
           : []),
       ],
     },
     {
-      id: 'account',
-      title: words.account,
+      id: 'you',
+      title: words.you,
+      rows: [link('password', words.resetPassword, '/forgot-password', 'lock')],
+    },
+    {
+      id: 'preferences',
+      title: words.preferences,
       rows: [
-        {
-          kind: 'link',
-          id: 'account',
-          label: words.profile,
-          href: '#account-settings',
-          icon: 'people',
-        },
         { kind: 'language', id: 'language', label: words.language, icon: 'globe' },
         { kind: 'reading', id: 'reading' },
         ...(input.notifications
           ? [
-              {
-                kind: 'link' as const,
-                id: 'notifications',
-                // One row for the two things the canvas and the bell each had: the unread count, and the page of email choices.
-                label: words.notifications,
-                value: words.emailChoices,
-                href: '/account/notifications',
-                icon: 'inbox',
+              link('notifications', words.emailChoices, '/account/notifications', 'inbox', {
                 unread: true,
-              },
-            ]
-          : []),
-        ...(input.allTools
-          ? [
-              {
-                kind: 'link' as const,
-                id: 'all-tools',
-                label: 'All Tools',
-                href: '/account/all-tools',
-                icon: 'grid',
-              },
+              }),
             ]
           : []),
       ],
     },
-    { id: 'help', title: words.help, rows: [] },
+    {
+      id: 'privacy',
+      title: words.privacyGroup,
+      rows: [link('privacy', words.privacy, '/privacy', 'lock')],
+    },
+    {
+      id: 'help',
+      title: words.help,
+      rows: input.allTools
+        ? [link('all-tools', 'All Tools', '/account/all-tools', 'grid', { railHidden: true })]
+        : [],
+    },
   ];
 }

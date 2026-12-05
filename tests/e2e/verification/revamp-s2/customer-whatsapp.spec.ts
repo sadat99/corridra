@@ -89,11 +89,11 @@ test.describe('with a support number set (port 3302)', () => {
     const soon = card.locator('.more18-soon', { hasText: 'Report a Problem' });
     await expect(soon).toContainText('Coming soon');
     await expect(soon).not.toHaveAttribute('href', /.*/);
-    // Text Size, Stronger Colours and Less Movement are real controls in the Account card (W7, W10).
-    const account = page.locator('section[aria-labelledby="more18-account"]');
-    await expect(account.getByRole('radiogroup', { name: 'Text Size' })).toBeVisible();
-    await expect(account.getByRole('switch', { name: 'Stronger Colours' })).toBeVisible();
-    await expect(account.getByRole('switch', { name: 'Less Movement' })).toBeVisible();
+    // Text Size is a real control in the Preferences card (W7); Stronger Colours and Less Movement were removed (owner, 5 Dec 2026).
+    const preferences = page.locator('section[aria-labelledby="more18-preferences"]');
+    await expect(preferences.getByRole('radiogroup', { name: 'Text Size' })).toBeVisible();
+    await expect(page.getByRole('switch', { name: 'Stronger Colours' })).toHaveCount(0);
+    await expect(page.getByRole('switch', { name: 'Less Movement' })).toHaveCount(0);
   });
 
   test('the keyboard reaches the row', async ({ page }) => {

@@ -114,7 +114,7 @@ li.more18-row {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
-/* Text Size, Stronger Colours and Less Movement are controls of their own, one under the other in a row of the Account card.
+/* Text Size is a control of its own in a row of the Preferences card.
    The text size keeps its group name for assistive technology and marks the chosen step by its border and tint. */
 .more18-reading {
   display: grid;
@@ -177,5 +177,25 @@ li.more18-row {
 @media (forced-colors: active) {
   .more18-rows {
     border-color: CanvasText;
+  }
+}
+
+/* The blocks the page gives to You and to Privacy and data sit in the card as one row, in the card's own padding. */
+.more18-rows > li.more18-slot {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  padding-block: var(--space-4);
+}
+.more18-note {
+  margin: 0;
+  max-width: var(--more-max-v18);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+/* All Tools: the left bar carries it from the rail breakpoint, so the row shows below it only. */
+@media (min-width: 1024px) {
+  .ux-leftnav-frame:has(.ux-rail-tools) .more18-railhidden {
+    display: none;
   }
 }

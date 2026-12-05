@@ -335,9 +335,10 @@ test('CX-02 Help moved to More: real things are links, the rest is plain text ta
   await expect(help.getByRole('heading', { level: 2, name: 'Help' })).toBeVisible();
   const link = (name: string) => help.getByRole('link', { name, exact: true });
   await expect(link('See How It Works')).toHaveAttribute('href', '/how-it-works');
-  await expect(link('How We Label Facts')).toHaveAttribute('href', '/trust');
+  // The footer carries How We Label Facts and the privacy and request notice (owner, 5 Dec 2026), so Help does not repeat them.
+  await expect(help.getByRole('link', { name: 'How We Label Facts' })).toHaveCount(0);
+  await expect(help.getByRole('link', { name: 'Privacy and request notice' })).toHaveCount(0);
   await expect(link('Corridra Website')).toHaveAttribute('href', '/');
-  await expect(link('Privacy and request notice')).toHaveAttribute('href', '/privacy');
   // This database has no problem report module (only the installer adds it), so Report a Problem is exactly the Coming
   // soon row, and so is Help on WhatsApp (no number is set); neither is a link.
   for (const name of ['Help on WhatsApp', 'Report a Problem']) {
@@ -391,38 +392,7 @@ test('W7 Text Size has three steps in the Language and Reading card of More: eac
   expect(await comfort(page)).toMatchObject({ fontSize: '20px' });
 });
 
-test('W7 Stronger Colours and Less Movement are switches in More: Less Movement stops movement, and the OS setting is never undone by it', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/account?view=more');
-  await expect(page.getByRole('switch', { name: 'Stronger Colours' })).toBeVisible();
-  const toggle = page.getByRole('switch', { name: /Less Movement/ });
-  await expect(toggle).toHaveAttribute('aria-checked', 'false');
-  await expect(toggle).toContainText('Off');
-  await toggle.click();
-  await expect(toggle).toHaveAttribute('aria-checked', 'true');
-  await expect(toggle).toContainText('On');
-  expect(await comfort(page)).toMatchObject({ lessMovement: 'on' });
-  // The same effect as the system setting: no transition time left and no smooth scrolling.
-  expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)).toBe(
-    'auto',
-  );
-  expect(
-    await page.evaluate(() => parseFloat(getComputedStyle(document.body).transitionDuration)),
-  ).toBeLessThan(0.001);
-  await page.reload();
-  expect(await comfort(page)).toMatchObject({ lessMovement: 'on' });
-  await expect(toggle).toHaveAttribute('aria-checked', 'true');
-  await toggle.click();
-  await expect(toggle).toHaveAttribute('aria-checked', 'false');
-  expect(await comfort(page)).toMatchObject({ lessMovement: null });
-  // With the system setting on and Less Movement off, motion is still reduced.
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)).toBe(
-    'auto',
-  );
-});
+// Owner, 5 Dec 2026: Stronger Colours and Less Movement are no longer rows of More, so their More test is removed.
 
 test('W7 the two controls work by keyboard, are at least 44 px, and Escape returns focus to the Help button', async ({
   page,

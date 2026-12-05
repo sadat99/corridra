@@ -6375,3 +6375,13 @@ Checks at f236a8f0, all exit 0:
 - Verified locally: prettier, typecheck, integration tests. The e2e spec needs a production build and database; CI is its first run.
 
 **Next action.** Record the SHA with CI (`verification`) and deployment results.
+
+## 2026-12-05, Claude Code, More rebuilt in five groups from the canvas (direct push, rule #741)
+
+- Request (owner, first hand): remove the duplication inside More, remove Stronger Colours and Less Movement, make the grouping clear, show it on the canvas, then "go build it in the app and push to main".
+- What changed: `lib/ux/more-cards.ts` now models the five groups (business, you, preferences, privacy, help); `more-cards-v18.tsx` renders them with two page-given blocks (`youBlock`: `PersonalProfile`, `OperatorInvitationHint`, `WaysIn` when the navigation switch is off; `privacyBlock`: `ThisDevice`, closure or Coming soon, the export note) and two quiet notes; ContrastRow and LessMovementRow are no longer drawn there; Help drops the footer duplicates and gains All Tools (hidden from 1024 px where the rail carries it); on v18 `page.tsx` draws no `AccountSettings` and no second All Tools row (with the switch off both stay).
+- Tests updated for the owner-directed structure: `account-v18-more`, `account-v18-phone-bar` (id `more18-you`), `account-v18-header`; e2e `account-settings`, `account-all-tools`, `customer-shell`, `customer-whatsapp`, `w10-stronger-colours` (the More-row tests of the two removed switches are deleted; the switches themselves are untouched elsewhere).
+- Not verified here: the e2e specs, the visual result and the CX-01 page length of More (the one-page version is taller than before; the recorded More limits are 2.5 phone and 2.0 desktop screens, to be adjusted to what CI measures if it exceeds them).
+- Previous commits on main this session: `89eccfc` (all 23 jobs and Vercel green), `9c4b2f6` (20 of 22 jobs green and Vercel at last check).
+
+**Next action.** Record the SHA with CI (`verification`, `ux`) and deployment results; re-check the live More page.
