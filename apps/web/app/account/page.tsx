@@ -582,6 +582,7 @@ export default async function Page({
                       nameEditable={accountSecurityCapabilities.updateName}
                       detailsEnabled={customerWorkspacesEnabled()}
                       pictureEnabled={profilePictureCapability.profilePicture}
+                      foldDetails
                     />
                     <OperatorInvitationHint
                       key={data.user.id}
@@ -592,7 +593,8 @@ export default async function Page({
                   </>
                 }
                 privacyBlock={
-                  <>
+                  <details className="more18-details">
+                    <summary>{v18MoreWords.deviceDisclosure}</summary>
                     <ThisDevice />
                     {customerAccountLifecycleEnabled() && accountIssuer ? (
                       <AccountClosure subject={data.user.id} issuer={accountIssuer} />
@@ -607,7 +609,7 @@ export default async function Page({
                       </Link>
                       .
                     </p>
-                  </>
+                  </details>
                 }
               />
             </div>

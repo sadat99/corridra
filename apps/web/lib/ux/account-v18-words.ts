@@ -265,6 +265,7 @@ export const v18MoreWords = {
   you: 'You',
   preferences: 'Preferences',
   privacyGroup: 'Privacy and data',
+  deviceDisclosure: 'This device, close account, erasure',
   help: 'Help',
   myBusinesses: 'My businesses',
   plan: 'Plan and invoices',

@@ -487,3 +487,13 @@
     border-color: CanvasText;
   }
 }
+
+/* Reading rhythm (owner, 5 Dec 2026): body copy breaks lines without a lone last word, headings balance. */
+.hv43 .htv43-hero-text :is(p, li),
+.hv43 :is(.htv43-card, .htv43-phase, .htv43-lede, .htv43-ledger-row) :is(p, li),
+.hv43 :is(.htv43-statements, .htv43-stages, .htv43-outcomes) li {
+  text-wrap: pretty;
+}
+.hv43 :is(.htv43-hero h1, .htv43-lede h2, .htv43-card h3, .htv43-phase h3) {
+  text-wrap: balance;
+}

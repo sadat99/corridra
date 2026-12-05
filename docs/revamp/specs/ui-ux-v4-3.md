@@ -7,6 +7,7 @@ Document status: CURRENT. A design amendment inside UI/UX.v4, named v4.3 after t
 - Owner, 26 November 2026, via the Guardian: "update as per attachment 100% correctly".
 - The attachment is the landing handoff pack, kept as reference only in [landing-handoff](../landing-handoff/README.md) (its prompt, `reference/index.html` and `SHA256SUMS`). The pack is not a deciding source on its own: where it meets a binding rule below, the rule wins and the deviation is listed here.
 - On that word the Guardian (G65) decided: a light hero with the industrial photo, one homepage at `/`, contextual demos (the examples follow the chosen route), the hero headline "Find the right business partners." with the pack lead, and the three studies (Directive, Field, Table) folded into the journeys of that one page. No other owner quote is recorded.
+- Owner, 5 December 2026 (hero lock amendment): the Home hero is as tall as its content, not a fixed 860 px: padding 112 px above and 80 px below (7rem and 5rem), the route map fills the whole hero, the map labels "United States" and "Europe" are not drawn under the hero copy (the map is decorative and hidden from assistive technology, so no information is lost), and "Pause Motion" and the questions rows are 44 px targets.
 
 ## What it amends
 

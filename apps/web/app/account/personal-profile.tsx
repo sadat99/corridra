@@ -47,6 +47,7 @@ const endpoint = '/api/customer-personal-profile';
 const words = {
   emailNote: 'Your email address is verified. This does not verify your company.',
   chip: 'Verified account email',
+  yourDetails: 'Your details',
   notAdded: 'Not added',
   selfDeclared: 'Self-declared: you entered these. Corridra has not checked them.',
   missing: 'Personal details are not available yet.',
@@ -154,6 +155,17 @@ function checkDraft(draft: Draft, section: Section): FieldError[] {
   return errors;
 }
 
+/** The profile's own details, folded into a disclosure on the v18 More page and drawn plainly everywhere else. */
+function DetailsFold({ fold, children }: { fold: boolean; children: ReactNode }) {
+  if (!fold) return <>{children}</>;
+  return (
+    <details className="more18-details">
+      <summary>{words.yourDetails}</summary>
+      {children}
+    </details>
+  );
+}
+
 export function PersonalProfile({
   subject,
   issuer,
@@ -162,6 +174,7 @@ export function PersonalProfile({
   nameEditable,
   detailsEnabled,
   pictureEnabled = false,
+  foldDetails = false,
 }: {
   subject: string;
   issuer: string;
@@ -172,6 +185,8 @@ export function PersonalProfile({
   detailsEnabled: boolean;
   /** ADR-088: the profile picture row, shown only while the reviewed profilePicture capability is on. */
   pictureEnabled?: boolean;
+  /** Customer account v18: About you, Interests, How to reach you and the note sit in one "Your details" disclosure. */
+  foldDetails?: boolean;
 }) {
   const headers = sessionHeaders(subject, issuer);
   const [pictureVersion, setPictureVersion] = useState<number | null>(null);
@@ -629,7 +644,7 @@ export function PersonalProfile({
         </div>
       )}
       {load === 'ready' && (
-        <>
+        <DetailsFold fold={foldDetails}>
           {row(
             'about',
             <p>
@@ -791,7 +806,7 @@ export function PersonalProfile({
             </label>,
           )}
           <p>{words.selfDeclared}</p>
-        </>
+        </DetailsFold>
       )}
       <div role="status" aria-live="polite">
         {status && <p>{status}</p>}

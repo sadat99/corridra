@@ -545,9 +545,8 @@
   justify-content: space-between;
   gap: 16px;
   margin-block: 24px 0;
-  padding: 16px 18px;
-  border: 1.5px dashed var(--cv-line);
-  border-radius: var(--radius-lg);
+  padding: 16px 0 0;
+  border-block-start: 1px solid var(--cv-line);
   color: var(--cv-ink-2);
   font-size: var(--text-sm);
   line-height: 1.4;
@@ -558,16 +557,10 @@
   font-size: var(--text-sm);
   font-weight: 600;
 }
-.aw .aw-ghost {
+.aw .aw-noacc .aw-link {
   flex: none;
-  padding: 11px 20px;
-  background: var(--cv-white);
-  border: 1.5px solid var(--cv-line);
-  border-radius: 99px;
-  color: var(--cv-ink);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  text-decoration: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .aw .aw-off {
   margin-block: 14px 0;
@@ -624,8 +617,7 @@
 .aw .aw-row a,
 .aw .aw-side-link a,
 .aw .aw-link,
-.aw .operator-form .text-link,
-.aw .aw-ghost {
+.aw .operator-form .text-link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
