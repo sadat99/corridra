@@ -629,6 +629,9 @@ export default async function Page({
                   </Link>
                   .
                 </p>
+                {/* Customer account v18: the Preferences tab is not drawn (email choices and reading comfort are cards of More), so
+                    the one control only it held, forgetting which replies were read on this device, sits here. */}
+                {uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18') && <ThisDevice />}
                 {customerAccountLifecycleEnabled() && accountIssuer ? (
                   <AccountClosure subject={data.user.id} issuer={accountIssuer} />
                 ) : (
@@ -637,44 +640,48 @@ export default async function Page({
               </section>
             }
             preferences={
-              <section aria-label="Preferences and notifications" className="ux-account-panel">
-                <h2>Preferences and Notifications</h2>
-                {customerNotificationsEnabled() && (
-                  <>
+              uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18') ? undefined : (
+                <section aria-label="Preferences and notifications" className="ux-account-panel">
+                  <h2>Preferences and Notifications</h2>
+                  {customerNotificationsEnabled() && (
+                    <>
+                      <ul className="ux-link-list">
+                        <li>
+                          <Link prefetch={false} href="/account/notifications">
+                            <strong>Choose what we email you</strong>
+                            <span>Turn each kind of email on or off.</span>
+                          </Link>
+                        </li>
+                      </ul>
+                      <p>Emails sent one at a time have a link to mute that request.</p>
+                    </>
+                  )}
+                  <h3>Reading comfort</h3>
+                  <TextSizeRow label="Text Size" variant="page" />
+                  <ContrastRow label="Stronger Colours" variant="page" />
+                  <LessMovementRow label="Less Movement" variant="page" />
+                  <p>These choices are kept on this device only.</p>
+                  <ThisDevice />
+                </section>
+              )
+            }
+            workspaces={
+              uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18') ? undefined : (
+                <section aria-label="Workspaces and billing" className="ux-account-panel">
+                  <h2>Workspaces and Billing</h2>
+                  <ManageYourWork />
+                  {customerBillingEnabled() && (
                     <ul className="ux-link-list">
                       <li>
-                        <Link prefetch={false} href="/account/notifications">
-                          <strong>Choose what we email you</strong>
-                          <span>Turn each kind of email on or off.</span>
+                        <Link prefetch={false} href="/account/billing">
+                          <strong>Plan and billing</strong>
+                          <span>Your current plan and the plans on offer.</span>
                         </Link>
                       </li>
                     </ul>
-                    <p>Emails sent one at a time have a link to mute that request.</p>
-                  </>
-                )}
-                <h3>Reading comfort</h3>
-                <TextSizeRow label="Text Size" variant="page" />
-                <ContrastRow label="Stronger Colours" variant="page" />
-                <LessMovementRow label="Less Movement" variant="page" />
-                <p>These choices are kept on this device only.</p>
-                <ThisDevice />
-              </section>
-            }
-            workspaces={
-              <section aria-label="Workspaces and billing" className="ux-account-panel">
-                <h2>Workspaces and Billing</h2>
-                <ManageYourWork />
-                {customerBillingEnabled() && (
-                  <ul className="ux-link-list">
-                    <li>
-                      <Link prefetch={false} href="/account/billing">
-                        <strong>Plan and billing</strong>
-                        <span>Your current plan and the plans on offer.</span>
-                      </Link>
-                    </li>
-                  </ul>
-                )}
-              </section>
+                  )}
+                </section>
+              )
             }
           />
           {/* All Tools is in the left bar from 1024 px when it carries the link; this row is the way in below that. */}

@@ -22,7 +22,8 @@ for (const [width, height] of [
     await page.goto('/account?view=more');
     const tabs = page.getByRole('tablist', { name: 'Account sections' }).getByRole('tab');
     const names = await tabs.allTextContents();
-    expect(names).toEqual(['Profile', 'Security', 'Privacy', 'Preferences', 'Workspaces']);
+    // Customer account v18 (owner, 5 Dec 2026): Preferences and Workspaces are not tabs here; their rows are cards of More.
+    expect(names).toEqual(['Profile', 'Security', 'Privacy']);
     await expect(page.getByRole('heading', { name: 'Start something' })).toHaveCount(0);
     await page.getByRole('tab', { name: 'Security', exact: true }).click();
     await expect(page).toHaveURL(/tab=security/);
@@ -36,9 +37,6 @@ for (const [width, height] of [
 
 // CI-U4: old links land on the right group, and the reading comfort controls work on the page.
 const oldLinks: [string, string][] = [
-  ['/account?view=more&tab=notifications', 'Preferences'],
-  ['/account?view=more&tab=billing', 'Workspaces'],
-  ['/account?view=more&tab=team', 'Workspaces'],
   ['/account?view=more&tab=security', 'Security'],
   ['/account?view=more#account-closure', 'Privacy'],
 ];
@@ -60,15 +58,15 @@ for (const [width, height] of [
     await expect(page.getByRole('button', { name: 'Sign Out', exact: true })).toBeVisible();
   });
 
-test('CI-U4 reading comfort on the Preferences page works by keyboard and has no accessibility violations', async ({
+test('CI-U4 reading comfort on the More page works by keyboard and has no accessibility violations', async ({
   page,
   context,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await signInCustomer(context);
-  await page.goto('/account?view=more&tab=preferences');
-  const panel = page.getByRole('tabpanel');
-  await expect(panel.getByRole('heading', { name: 'Reading comfort', level: 3 })).toBeVisible();
+  await page.goto('/account?view=more');
+  // Customer account v18: the reading choices are the card of More (the Preferences tab is not drawn).
+  const panel = page.locator('.more18-reading');
   const colours = panel.getByRole('switch', { name: 'Stronger Colours' });
   await colours.focus();
   await expect(colours).toHaveAttribute('aria-checked', 'false');
@@ -91,22 +89,6 @@ test('CI-U4 reading comfort on the Preferences page works by keyboard and has no
     'aria-checked',
     'true',
   );
-  const left = async (name: string | RegExp, role: 'radiogroup' | 'switch') =>
-    (await panel.getByRole(role, { name }).boundingBox())!.x;
-  // The text size reaches the page one frame after the radio reports it, so the
-  // columns are compared once the layout has settled, never loosened.
-  const headingLeft = async () =>
-    (await panel.getByRole('heading', { name: 'Reading comfort', level: 3 }).boundingBox())!.x;
-  await expect
-    .poll(
-      async () =>
-        (await left('Text Size', 'radiogroup')) - (await left('Stronger Colours', 'switch')),
-    )
-    .toBe(0);
-  await expect
-    .poll(async () => (await headingLeft()) - (await left('Stronger Colours', 'switch')))
-    .toBe(0);
-  await expect(panel.getByText('These choices are kept on this device only.')).toBeVisible();
   const results = await new AxeBuilder({ page }).include('.ux-account-settings').analyze();
   expect(results.violations).toEqual([]);
 });

@@ -6366,3 +6366,12 @@ Checks at f236a8f0, all exit 0:
 - Verified locally: prettier, eslint, typecheck, integration tests. The end-to-end spec needs a production build and database, so CI is its first run.
 
 **Next action.** Record the SHA with CI (especially `ux (2)`) and deployment results.
+
+## 2026-12-05, Claude Code, More: the old Preferences and Workspaces tabs removed (direct push, rule #741)
+
+- Request (owner, first hand, with a screenshot): the Profile / Security / Privacy / Preferences / Workspaces block under Sign Out duplicates More; remove it if everything is already in More.
+- Checked first: Preferences (email choices, Text Size, Stronger Colours, Less Movement) and Workspaces (Workspaces and team, Company profiles, Programmes, Plan and billing, Service requests) are all cards of More, Delegations, Companies, My Businesses or All Tools. Not duplicated: Profile (name, picture), Security (Reset Your Password), Privacy (Privacy and Data, Close Account) and the "forget what I have read on this device" button.
+- What changed: on v18 `AccountSettings` gets no Preferences and no Workspaces panel; `ThisDevice` moved into the Privacy panel; `tests/e2e/verification/revamp-s2/account-settings.spec.ts` now expects three tabs, drops the three old deep links (notifications, billing, team) and runs the reading-comfort keyboard and axe checks on the More card (its heading and column-alignment assertions belonged to the removed tab layout).
+- Verified locally: prettier, typecheck, integration tests. The e2e spec needs a production build and database; CI is its first run.
+
+**Next action.** Record the SHA with CI (`verification`) and deployment results.
