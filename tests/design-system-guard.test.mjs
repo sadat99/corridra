@@ -325,6 +325,8 @@ test('the calm type scale is one token-only block keyed on html[data-type-scale]
   const blocks = [...css.matchAll(/html\[data-type-scale=(['"])v1\1\]\s*\{([^}]*)\}/g)];
   assert.ok(blocks.length >= 1, "a block keyed on html[data-type-scale='v1'] exists");
   const wanted = {
+    '--text-base': '0.9375rem',
+    '--text-hero': 'clamp(2.5rem, 1.6rem + 3vw, 4rem)',
     '--text-2xl': 'var(--text-h2)',
     '--text-title': 'clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem)',
     '--text-lead': 'clamp(1rem, 0.9rem + 0.35vw, 1.125rem)',
@@ -345,8 +347,16 @@ test('the calm type scale is one token-only block keyed on html[data-type-scale]
   for (const [name, value] of Object.entries(wanted)) {
     assert.equal(declared[name], value, `${name} in the calm scale`);
   }
-  // --text-display is not in the calm block: the approved public Home derives its sizes from it.
-  assert.ok(!('--text-display' in declared), 'the display size is left to the Home');
+  // --text-display is not in the calm block: the public pages derive their sizes from it. The Home headline reads
+  // --text-hero, set in the calm block and used only under the calm scale.
+  assert.ok(!('--text-display' in declared), 'the display size is left to the public pages');
+  const home = stripCss(read(join(web, 'components/home-v7.css')));
+  assert.match(
+    home,
+    /\[data-type-scale=(['"])v1\1\]\s*\.hv7-hero h1\s*\{\s*font-size:\s*var\(--text-hero\);/,
+    'the Home headline reads --text-hero under the calm scale only',
+  );
+  assert.ok(!/:root[^{]*\{[^}]*--text-hero/.test(css), '--text-hero is not a :root value');
   // The off state is the :root values, which the test below pins; the block sits after them.
   assert.ok(
     css.indexOf("html[data-type-scale='v1']") > css.indexOf('--guided-body: 1.125rem'),

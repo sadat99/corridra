@@ -345,8 +345,22 @@ describe('calm type scale switch', () => {
     expect(css).toContain('--text-2xl: 1.5rem;');
     expect(css).toContain('--text-display: clamp(1.75rem, 0.9rem + 3.2vw, 3.5rem);');
     expect(css).toContain('--guided-body: 1.125rem;');
-    // The calm block leaves --text-display alone: the approved Home headline sizes derive from it.
+    expect(css).toContain('--text-base: 1rem;');
+    // The calm block leaves --text-display alone and sets the 15 px public base and the Home headline token.
     const calm = css.slice(css.indexOf("html[data-type-scale='v1'] {"));
-    expect(calm.slice(0, calm.indexOf('}'))).not.toContain('--text-display');
+    const block = calm.slice(0, calm.indexOf('}'));
+    expect(block).not.toContain('--text-display');
+    expect(block).toContain('--text-base: 0.9375rem;');
+    expect(block).toContain('--text-hero: clamp(2.5rem, 1.6rem + 3vw, 4rem);');
+    // The off state: --text-hero is never a :root value, so the hero keeps its --text-display size.
+    expect(css.slice(0, css.indexOf("html[data-type-scale='v1'] {"))).not.toMatch(
+      /^\s*--text-hero:/m,
+    );
+    expect(read('apps/web/components/home-v7.css')).toContain(
+      "[data-type-scale='v1'] .hv7-hero h1 {\n  font-size: var(--text-hero);",
+    );
+    // The live (translated) customer shell adds the account class the calm account rules are scoped to.
+    const shell = read('apps/web/components/customer-shell.tsx');
+    expect(shell).toContain("className={v18 ? 'ux-account-v18' : undefined}");
   });
 });

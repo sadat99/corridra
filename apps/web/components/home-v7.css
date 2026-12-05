@@ -172,6 +172,9 @@
   line-height: 1;
   letter-spacing: -0.035em;
 }
+[data-type-scale='v1'] .hv7-hero h1 {
+  font-size: var(--text-hero);
+}
 .hv7-lead {
   max-inline-size: 620px;
   margin: 24px auto 0;

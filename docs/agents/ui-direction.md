@@ -34,7 +34,9 @@ Owner, 28 November 2026, verbatim: "we will always update this way, like live ..
 
 ## Calm type scale (owner decision, 3 December 2026)
 
-Owner, 3 December 2026, first hand: the text looks zoomed in everywhere; "whatever you've shown me, it has to be exactly that" (the approved canvas wins over an older locked row). `CORRIDRA_UX_TYPE_SCALE_V1` is live by default and off only at exactly `"false"`. It sets `data-type-scale="v1"` on `<html>`, and one token-only block in `apps/web/app/globals.css` redefines `--text-2xl` (the section title step, `var(--text-h2)`), `--text-title` (20 to 24 px), `--text-lead` (16 to 18 px), `--guided-body` (16 px) and `--text-compare-h` (22 to 24 px). `--text-display` is NOT changed, because the approved public Home derives its headline sizes from it (92 px hero at desktop). Everything else is unchanged, and with the switch at "false" the `:root` values apply exactly as before. Public pages are touched for type scale only.
+Owner, 3 December 2026, first hand: the text looks zoomed in everywhere; "whatever you've shown me, it has to be exactly that" (the approved canvas wins over an older locked row). `CORRIDRA_UX_TYPE_SCALE_V1` is live by default and off only at exactly `"false"`. It sets `data-type-scale="v1"` on `<html>`, and one token-only block in `apps/web/app/globals.css` redefines `--text-2xl` (the section title step, `var(--text-h2)`), `--text-title` (20 to 24 px), `--text-lead` (16 to 18 px), `--guided-body` (16 px) and `--text-compare-h` (22 to 24 px). `--text-display` itself is NOT changed (the public pages derive sizes from it); the Home hero headline is the one exception, see the 5 December 2026 amendment below. Everything else is unchanged, and with the switch at "false" the `:root` values apply exactly as before. Public pages are touched for type scale only.
+
+Amendment, owner, 5 December 2026 ("go", after approving the previews): under the calm scale (`data-type-scale="v1"`) the public base text, `--text-base`, is 15 px (it was 16; body reads it, and the `:root` value stays 1rem as the off state). The Home hero headline reads a new `--text-hero: clamp(2.5rem, 1.6rem + 3vw, 4rem)` (64 px at 1440 wide, about 48 at 768, 40 at 390), set in the same token-only block and used by `[data-type-scale='v1'] .hv7-hero h1` in `apps/web/components/home-v7.css`; `--text-display` itself is unchanged. The 4 December 15 px and 36 px account rules were scoped to `.ux-account-v18`, which the live (translated) customer shell never added; `customer-shell.tsx` now adds it there too, so the account text and page title caps, and the hidden reload lines, apply live.
 
 ## Home: Needs you shows the top three (owner, 4 December 2026)
 
@@ -681,20 +683,20 @@ The mockups use larger sizes than the current token layer. Add these to the "Des
 
 One scale, set as tokens in `apps/web/app/globals.css`. Do not add a raw size; pick the nearest step. A font size in a stylesheet is a token, never a px or rem value (the design guard fails it).
 
-| Step             | Size                    | Use                                                                       |
-| ---------------- | ----------------------- | ------------------------------------------------------------------------- |
-| `--text-xs`      | 12 px                   | Labels (Geist Mono 500, caps, 0.08em), captions, status words             |
-| `--text-sm`      | 14 px                   | Secondary text, hints, footer bottom row, table cells                     |
-| `--text-base`    | 16 px                   | Body, buttons, links, form controls and labels, navigation rows           |
-| `--text-lg`      | 18 px                   | Card and row titles (Geist 600) and lead paragraphs                       |
-| `--text-stage`   | 20 px                   | Stage heading on the Room ("Step 3 of 6: Quotes", Geist 600)              |
-| `--text-2xl`     | 24 px                   | Key figures and form step titles                                          |
-| `--text-h2`      | 22 px phone, 24 desktop | Section titles (Newsreader 500)                                           |
-| `--text-h1`      | 29 px phone, 40 desktop | Page title (Newsreader 500)                                               |
-| `--text-display` | 34 to 56 px             | Home headline only (Newsreader 500)                                       |
-| `--text-xl`      | 18 px                   | Retired. An alias of `--text-lg`; use `--text-lg` or `--text-2xl` instead |
-| `--weight-*`     | 400, 500, 600           | Regular, medium (links and labels), semibold (titles and buttons)         |
-| `--leading-*`    | 1.15, 1.3, 1.6          | Headings, titles and controls, reading text                               |
+| Step             | Size                               | Use                                                                                       |
+| ---------------- | ---------------------------------- | ----------------------------------------------------------------------------------------- |
+| `--text-xs`      | 12 px                              | Labels (Geist Mono 500, caps, 0.08em), captions, status words                             |
+| `--text-sm`      | 14 px                              | Secondary text, hints, footer bottom row, table cells                                     |
+| `--text-base`    | 16 px (15 px under the calm scale) | Body, buttons, links, form controls and labels, navigation rows                           |
+| `--text-lg`      | 18 px                              | Card and row titles (Geist 600) and lead paragraphs                                       |
+| `--text-stage`   | 20 px                              | Stage heading on the Room ("Step 3 of 6: Quotes", Geist 600)                              |
+| `--text-2xl`     | 24 px                              | Key figures and form step titles                                                          |
+| `--text-h2`      | 22 px phone, 24 desktop            | Section titles (Newsreader 500)                                                           |
+| `--text-h1`      | 29 px phone, 40 desktop            | Page title (Newsreader 500)                                                               |
+| `--text-display` | 34 to 56 px                        | Public headlines (Newsreader 500); the Home hero reads `--text-hero` under the calm scale |
+| `--text-xl`      | 18 px                              | Retired. An alias of `--text-lg`; use `--text-lg` or `--text-2xl` instead                 |
+| `--weight-*`     | 400, 500, 600                      | Regular, medium (links and labels), semibold (titles and buttons)                         |
+| `--leading-*`    | 1.15, 1.3, 1.6                     | Headings, titles and controls, reading text                                               |
 
 Phone headlines use a smaller range so each sentence stays on one line. Form controls stay at 16 px so phones never zoom on focus.
 

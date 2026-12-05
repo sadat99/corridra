@@ -51,6 +51,13 @@ describe('CX PR 1: the customer frame follows the shells switch', () => {
     expect(off).not.toContain('ux-account-v18');
     expect(off).toContain('guide-tabs');
   });
+  it('the translated (live) shell carries ux-account-v18 so the calm account type rules apply; "false" leaves it off', async () => {
+    vi.stubEnv('CORRIDRA_UX_SHELLS_V2', 'true');
+    vi.stubEnv('CORRIDRA_UX_ACCOUNT_V18', '');
+    expect(await render()).toMatch(/<main[^>]*class="[^"]*\bux-account-v18\b/);
+    vi.stubEnv('CORRIDRA_UX_ACCOUNT_V18', 'false');
+    expect(await render()).not.toContain('ux-account-v18');
+  });
   it('with the switch on the left bar replaces the tab row, notice and eyebrow', async () => {
     vi.stubEnv('CORRIDRA_UX_SHELLS_V2', 'true');
     const html = await render();

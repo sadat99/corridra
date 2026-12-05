@@ -9159,8 +9159,12 @@ main
 /* Calm type scale (owner, 3 Dec 2026: text looks zoomed in everywhere). Site-wide, tokens only: the :root values above
    are the off state and stay as they were. Set on <html> by CORRIDRA_UX_TYPE_SCALE_V1 (live by default, off at exactly
    "false"). The Text Size comfort choice scales the root rem and keeps working on top of these. --text-display is
-   deliberately NOT changed: the approved public Home derives its headline sizes from it (owner, 3 Dec 2026). */
+   deliberately NOT changed: the public pages derive their headline sizes from it (owner, 3 Dec 2026). Owner, 5 Dec 2026
+   ("go" after the approved previews): the public base text is 15 px (--text-base, which body already reads) and the Home
+   headline reads its own --text-hero (64 px at 1440 wide, 40 px at 390) in components/home-v7.css. */
 html[data-type-scale='v1'] {
+  --text-base: 0.9375rem;
+  --text-hero: clamp(2.5rem, 1.6rem + 3vw, 4rem);
   --text-2xl: var(--text-h2);
   --text-title: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
   --text-lead: clamp(1rem, 0.9rem + 0.35vw, 1.125rem);
