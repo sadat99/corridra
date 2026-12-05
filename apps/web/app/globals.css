@@ -7619,6 +7619,11 @@ th {
   html:has(.ux-customer.ux-account-v18 > .guide-tabs) {
     scroll-padding-top: 9rem;
   }
+  /* A short page still fills the screen under the header, so the footer sits below it and the sticky tab row is never
+     pushed half way under the header when the page is scrolled to its end (axe target-size, WCAG 2.5.8). */
+  .ux-customer.ux-account-v18 {
+    min-block-size: calc(100svh - 4.5rem);
+  }
 }
 .ux-customer .ux-account-groups > section > h2,
 .ux-customer .ux-account-groups > .guide-area > h2,

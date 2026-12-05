@@ -100,7 +100,8 @@ for (const width of widths)
       .locator('.ux-choice')
       .first()
       .evaluate((el) => getComputedStyle(el).fontSize);
-    expect(font).toBe('16px');
+    // The calm type scale (owner 5 Dec 2026) sets the account and public base to 15 px; the row reads --text-base.
+    expect(font).toBe('15px');
     const found = (await new AxeBuilder({ page }).include('#cr-fixture').analyze()).violations.map(
       (v) => v.id,
     );
