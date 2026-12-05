@@ -280,8 +280,6 @@ export function CustomerSideNav({
         label={label}
         items={items}
         current={customerV18Here(pathname) ?? current}
-        journeyMode={journeyMode}
-        journeyCounts={journeyCounts}
       />
     );
   const groupHere = customerGroupHere(pathname);
@@ -322,23 +320,19 @@ export function CustomerSideNav({
 /**
  * Customer account v18 (canvas artboard 1): the five destinations and nothing under them (My Businesses, Plan and Invoices and Help are cards in More; owner, 4 Dec 2026). Your Journeys and Groups
  * are not drawn (owner, 29 Nov 2026: "update the current site as per the redesign proposal 100% correctly"); their
- * pages stay one tap away (Home and My Work filter by journey, Delegations opens Organise and Participate). With journey
- * modes on, the Journey switcher stays first, as before.
+ * pages stay one tap away (Home and My Work filter by journey, Delegations opens Organise and Participate). The Journey
+ * dropdown is not drawn here either (the canvas has none; owner, 4 Dec 2026).
  */
 function V18SideNav({
   id,
   label,
   items,
   current,
-  journeyMode,
-  journeyCounts,
 }: {
   id: string;
   label: string;
   items: readonly CustomerSideItem[];
   current: string;
-  journeyMode?: JourneyMode;
-  journeyCounts?: Promise<JourneyCounts | null>;
 }) {
   return (
     <nav
@@ -348,7 +342,6 @@ function V18SideNav({
       aria-label={label}
       data-account="v18"
     >
-      {journeyMode ? <SwitchWithTip mode={journeyMode} counts={journeyCounts} /> : null}
       <ul>
         {items.map((item) => (
           <li key={item.key}>

@@ -6357,3 +6357,12 @@ Checks at f236a8f0, all exit 0:
 - Decision for the owner: removing the dropdown means deleting or rewriting the journey-mode end-to-end specs (journey modes are an owner-locked feature); not done without the owner saying so.
 
 **Next action.** Record this commit's SHA with CI and deployment results.
+
+## 2026-12-05, Claude Code, Journey dropdown removed again, with its end-to-end spec rewritten (direct push, rule #741)
+
+- Owner, first hand, confirmed the removal ("yes you already removed the dropdown, why are you asking again"). The earlier revert (ed64e49) was only because `tests/ux/journey-pages.spec.ts` pinned the dropdown.
+- What changed: customer-rail.tsx draws no Journey dropdown in the v18 sidebar (as a710696); `journey-pages.spec.ts` now asserts the dropdown is absent and reaches each journey by address and cookie. `journey-switch.spec.ts` tests the component on its own fixture and is untouched. No assertion about Home, My Work, notes, counts of work or the Switch to line was dropped except those that clicked the dropdown.
+- Also: CI on ed64e49 showed `verification` red (8 cases in revamp-s2 customer-shell and customer-whatsapp) because e54bcd6 removed the rail foot (Help on WhatsApp / All Tools); the foot is restored, the Business group stays out.
+- Verified locally: prettier, eslint, typecheck, integration tests. The end-to-end spec needs a production build and database, so CI is its first run.
+
+**Next action.** Record the SHA with CI (especially `ux (2)`) and deployment results.

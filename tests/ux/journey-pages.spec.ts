@@ -22,18 +22,12 @@ test.afterAll(async () => {
 
 const at = (path: string) => journeyBase + path;
 const nav = (page: Page) => page.locator('#customer-navigation');
-const summary = (page: Page) => nav(page).locator('.ux-journey-switch > summary');
+// The sidebar has no Journey dropdown (owner, 4 Dec 2026: it is not in the redesign). A journey is chosen with the page's own
+// chips and links, and by an address or the cookie they write.
+const dropdown = (page: Page) => nav(page).locator('.ux-journey-switch');
 const mismatch = (page: Page) => page.locator('[data-journey-mismatch]');
 const journeyCookie = async (page: Page) =>
   (await page.context().cookies(at('/account'))).find((c) => c.name === 'corridra_journey')?.value;
-
-async function choose(page: Page, journey: string) {
-  await summary(page).click();
-  await nav(page)
-    .locator('.ux-journey-switch button')
-    .filter({ hasText: new RegExp(`^${journey}`) })
-    .click();
-}
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -75,10 +69,12 @@ test.describe('choosing a journey on each page', () => {
     }) => {
       await signInAs(context, seed.busy);
       await page.goto(at(path));
-      await expect(summary(page)).toHaveAccessibleName(/^Journey, Everything/);
+      await expect(dropdown(page)).toHaveCount(0);
       await expect(page.locator('.ux-journey-note')).toHaveCount(0);
-      await choose(page, 'Sourcing');
-      await expect(summary(page)).toHaveAccessibleName(/^Journey, Sourcing/);
+      // Sourcing is chosen the way a link or the page's own chip chooses it: Home and Requests carry it in their address,
+      // every other page reads the cookie that choice writes.
+      await signInAs(context, seed.busy, 'source');
+      await page.goto(at(lands));
       await expect(page).toHaveURL(at(lands));
       expect(await journeyCookie(page)).toBe('source');
       // The sidebar's Home and My Work (Requests before account v18) now open the chosen journey; Groups are not drawn in
@@ -123,11 +119,8 @@ test('Requests: a journey shows only its own work, and Everything still shows th
   await expect(rows).toHaveCount(1);
   expect(await hrefs()).toEqual([`/account/rooms/${seed.sourcing}`]);
   await expect(page.locator('.ux-journey-note').first()).toContainText('Showing Sourcing.');
-  // The quiet count on the closed switcher: work waiting in the other journeys.
-  await expect(summary(page).locator('[data-journey-count]')).toContainText('2');
   // One way back, which also clears the choice.
   await page.locator('.ux-journey-note').getByRole('button', { name: 'Show Everything' }).click();
-  await expect(summary(page)).toHaveAccessibleName(/^Journey, Everything/);
   await expect(rows).toHaveCount(4);
   expect(await journeyCookie(page)).toBe('all');
 });
@@ -138,7 +131,7 @@ test('a link to Home in Selling wins over a cookie that says Sourcing, on the pa
 }) => {
   await signInAs(context, seed.busy, 'source');
   await page.goto(at('/account/move?journey=sell'));
-  await expect(summary(page)).toHaveAccessibleName(/^Journey, Selling/);
+  await expect(dropdown(page)).toHaveCount(0);
   await expect(nav(page).getByRole('link', { name: 'Home', exact: true })).toHaveAttribute(
     'href',
     '/account/move?journey=sell',
@@ -152,21 +145,17 @@ test('a link to Home in Selling wins over a cookie that says Sourcing, on the pa
   await expect.poll(() => journeyCookie(page)).toBe('sell');
 });
 
-test('a brand-new account still has the switcher, with all three journeys and no counts', async ({
+test('a brand-new account has no Journey dropdown, and a journey link still opens an empty, calm page', async ({
   page,
   context,
 }) => {
   await signInAs(context, seed.fresh);
   await page.goto(at('/account/move'));
-  await expect(summary(page)).toHaveAccessibleName(/^Journey, Everything/);
-  await summary(page).click();
-  const choices = nav(page).locator('.ux-journey-switch button');
-  await expect(choices).toHaveText([/^Everything/, /^Sourcing/, /^Organising/, /^Selling/]);
+  await expect(dropdown(page)).toHaveCount(0);
   await expect(nav(page).locator('[data-journey-count]')).toHaveCount(0);
-  await choices.filter({ hasText: /^Selling/ }).click();
+  await page.goto(at('/account/move?journey=sell'));
   await expect(page).toHaveURL(at('/account/move?journey=sell'));
-  await expect(summary(page)).toHaveAccessibleName(/^Journey, Selling/);
-  await expect(nav(page).locator('[data-journey-count]')).toHaveCount(0);
+  await expect(dropdown(page)).toHaveCount(0);
   await expect(page.locator('main h1')).toBeVisible();
   // Requests in a journey with nothing in it: the page's own empty state, not an error.
   await page.goto(at('/account?view=work'));
@@ -174,26 +163,21 @@ test('a brand-new account still has the switcher, with all three journeys and no
   await expect(page.locator('main [role="alert"]')).toHaveCount(0);
 });
 
-test('an account with work in one journey only still has the switcher, and Home has a way back to Everything', async ({
+test('an account with work in one journey only: Home says which journey is shown and has a way back to Everything', async ({
   page,
   context,
 }) => {
   await signInAs(context, seed.single);
   await page.goto(at('/account/move'));
-  await expect(summary(page)).toHaveAccessibleName(/^Journey, Everything/);
+  await expect(dropdown(page)).toHaveCount(0);
   await expect(page.locator('.ux-journey-note')).toHaveCount(0);
-  await summary(page).click();
-  const choices = nav(page).locator('.ux-journey-switch button');
-  await expect(choices).toHaveText([/^Everything/, /^Sourcing/, /^Organising/, /^Selling/]);
-  await choices.filter({ hasText: /^Selling/ }).click();
+  await page.goto(at('/account/move?journey=sell'));
   await expect(page).toHaveURL(at('/account/move?journey=sell'));
-  await expect(summary(page)).toHaveAccessibleName(/^Journey, Selling/);
   // Home says which journey is shown and offers the one way back, also where the page has no journey chips.
   const note = page.locator('.ux-journey-note');
   await expect(note).toContainText('Showing Selling.');
   await note.getByRole('button', { name: 'Show Everything' }).click();
   await expect(page).toHaveURL(at('/account/move'));
-  await expect(summary(page)).toHaveAccessibleName(/^Journey, Everything/);
   await expect(page.locator('.ux-journey-note')).toHaveCount(0);
   expect(await journeyCookie(page)).toBe('all');
 });
@@ -228,8 +212,7 @@ test.describe('the "Switch to" line', () => {
       expect(await page.evaluate(() => (window as unknown as { kept?: boolean }).kept)).toBe(true);
       await expect(page).toHaveURL(at(`/account/rooms/${seed.sourcing}`));
       await expect(page.locator('.room18-head h1')).toHaveText(title);
-      if (width < 1024) await page.locator('[data-leftnav-opener]').click();
-      await expect(summary(page)).toHaveAccessibleName(/^Journey, Sourcing/);
+      await expect(dropdown(page)).toHaveCount(0);
     });
 
   test('nothing is offered in Everything, when the journeys match, or for a request no journey claims', async ({
@@ -257,7 +240,7 @@ test.describe('the "Switch to" line', () => {
     await expect(mismatch(page)).toHaveText('This request is in Selling. Switch to Selling');
     await mismatch(page).getByRole('button', { name: 'Switch to Selling', exact: true }).click();
     await expect(mismatch(page)).toHaveCount(0);
-    await expect(summary(page)).toHaveAccessibleName(/^Journey, Selling/);
+    await expect(dropdown(page)).toHaveCount(0);
     // Customer v18 (canvas, owner 3 Dec 2026): the saved request page now redirects to the room's Details tab.
     await expect(page).toHaveURL(at(`/account/rooms/${seed.selling}?tab=details`));
   });
@@ -270,7 +253,7 @@ test.describe('the "Switch to" line', () => {
     );
     await mismatch(page).getByRole('button', { name: 'Switch to Organising', exact: true }).click();
     await expect(mismatch(page)).toHaveCount(0);
-    await expect(summary(page)).toHaveAccessibleName(/^Journey, Organising/);
+    await expect(dropdown(page)).toHaveCount(0);
     // Customer account v18 (gap spec 1.4; ui-direction row "Customer sidebar", amended 29 Nov 2026): the sidebar draws no
     // Programmes or Groups link in any journey. Organising keeps its way in through Delegations, which is drawn, so
     // "Organising draws Groups again" becomes: Delegations is visible and Programmes is not drawn.
