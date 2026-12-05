@@ -6385,3 +6385,11 @@ Checks at f236a8f0, all exit 0:
 - Previous commits on main this session: `89eccfc` (all 23 jobs and Vercel green), `9c4b2f6` (20 of 22 jobs green and Vercel at last check).
 
 **Next action.** Record the SHA with CI (`verification`, `ux`) and deployment results; re-check the live More page.
+
+## 2026-12-05, Claude Code, More five groups: CI result of 73d5141 and the follow-up fix
+
+- 73d5141 CI: `integration (2)` failed on a source pin that counts the v18 conditionals in `account/page.tsx` (4 became 5, test updated); `verification` failed on `account-profile.spec.ts` (the old "Profile and Identity" card, now the You group) and twice on `account-settings.spec.ts` (a hidden "Discard your changes?" dialog heading inside the profile; the spec now reads `.more18-h2`). Measured More: 3.16 phone, 2.61 desktop; `moreLimits` pinned to 3.2 and 2.65 (layout-budget.md). Vercel succeeded.
+- Also removed: my own "You" note, because the profile component already says the email is verified and the details are self-declared.
+- Earlier: 89eccfc all green; 9c4b2f6 failed only the Account Privacy page-length case (2.52 over 2.5), superseded by the one-page More.
+
+**Next action.** Record the fix SHA and its CI result.
