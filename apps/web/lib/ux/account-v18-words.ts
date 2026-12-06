@@ -259,7 +259,13 @@ export const v18OrganisingWords = {
     onTrack: 'On track',
     finished: 'Finished',
     unchecked: 'Checking',
+    programmes: 'Your programmes',
   },
+  seeAll: 'See All',
+  showFewer: 'Show Fewer',
+  seeAllFor: (group: string) => `See All, ${group}`,
+  showFewerFor: (group: string) => `Show Fewer, ${group}`,
+  openFor: (name: string) => `Open: ${name}`,
   open: 'Open',
   created: (date: string) => `Created ${date}`,
   datesRange: (from: string, to: string) => `${from} to ${to}`,
@@ -282,7 +288,7 @@ export const v18OrganisingWords = {
   hideArchived: 'Hide Archived Programmes',
   noneTitle: 'No programmes here',
   noneLine: 'Nothing matches this workspace. Choose All Workspaces, or start a new programme.',
-  noneArchivedLine: 'No programme is archived. Hide the archived programmes to see the others.',
+  noneActiveLine: 'Every programme here is archived. Show Archived Programmes to see them.',
 } as const;
 
 /**

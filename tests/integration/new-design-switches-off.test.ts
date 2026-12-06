@@ -65,6 +65,7 @@ const names = [
   'CORRIDRA_UX_START_V13',
   'CORRIDRA_UX_TYPE_SCALE_V1',
   'CORRIDRA_UX_TAKING_PART_V2',
+  'CORRIDRA_UX_ORGANISING_V2',
 ];
 beforeEach(() => {
   for (const key of names) delete process.env[key];
@@ -138,9 +139,8 @@ describe('customer account v18 switch', () => {
     await expect(hub()).rejects.toThrow('notFound');
     await expect(businesses()).rejects.toThrow('notFound');
     delete process.env.CORRIDRA_UX_ACCOUNT_V18;
-    // The canvas title (customer account v18 Delegations, 3 Dec 2026) is the word alone, with the two tab links under it.
+    // The page is named for its tab (owner, 6 Dec 2026): Taking part by default, with the two tab links under it.
     const html = render(await hub());
-    // Canvas 6 Dec 2026: with the Taking part switch unset the page is named for its tab; the tab links keep the word.
     expect(html).toContain('data-title="Taking part"');
     expect(html).toContain('aria-label="Delegations"');
     process.env.CORRIDRA_UX_TAKING_PART_V2 = 'false';
@@ -159,6 +159,22 @@ describe('customer account v18 switch', () => {
     expect(html).toContain('aria-label="Delegations"');
     expect(html).not.toContain('Join a Delegation');
     delete process.env.CORRIDRA_UX_TAKING_PART_V2;
+  });
+  it('Organising v2 off, the Organising tab keeps its earlier lead and button words; unset, it is the grouped list', async () => {
+    const { default: hub } = await load('app/account/delegation-hub/page.tsx');
+    const organising = () => Promise.resolve({ tab: 'organising' });
+    // The page is named for its tab either way (owner, 6 Dec 2026); the switch decides the list, the lead and the button words.
+    expect(render(await hub({ searchParams: organising() }))).toContain('data-title="Organising"');
+    process.env.CORRIDRA_UX_ORGANISING_V2 = 'false';
+    expect(render(await hub({ searchParams: organising() }))).toContain('data-title="Organising"');
+    delete process.env.CORRIDRA_UX_ORGANISING_V2;
+    const page = read('apps/web/app/account/delegation-hub/page.tsx');
+    expect(page).toContain("takingPartV2 && uxSwitchOn('CORRIDRA_UX_ORGANISING_V2')");
+    expect(page).toContain('organisingV2 ? organisingWords.newProgramme : words.organiseAction');
+    expect(page).toContain("organisingV2 && tab === 'organising'");
+    // Off, no organising props reach the list, so the earlier card list is drawn; the button still opens the workspace chooser.
+    expect(page).toContain('organisingV2\n          ? {');
+    expect(page).toContain('href="/account/delegations/organise"');
   });
   it('Request assistance explains the three steps and says plainly that sending is not available yet', async () => {
     const { default: assist } = await load('app/account/delegations/assist/page.tsx');

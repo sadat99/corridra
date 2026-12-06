@@ -1,13 +1,15 @@
 'use client';
 // The list under the Delegations tabs (customer account v18, canvas 3 Dec 2026): the cards of the tab the address names,
 // from the two reads the account already makes. Taking part cards say the step when the registration's own reads do;
-// Organising cards open the programme. No status, places or application count is drawn: nothing here reads one
-// (ADR-096, contract 7). One empty sentence and one action per tab, and one error line with a way to try again.
+// Organising cards open the programme (with the switch on, they are grouped from each programme's own reads, in
+// organising-list.tsx). No status, places or application count is drawn from the rows themselves (ADR-096, contract 7).
+// One empty sentence and one action per tab, and one error line with a way to try again.
 import Link from 'next/link';
 import { v18DelegationWords as words } from '../../../lib/ux/account-v18-words';
 import { delegationHubPath, type DelegationTab } from './delegation-tabs';
 import type { DelegationRow } from './delegation-rows';
 import { TakingPartCard } from './taking-part-card';
+import { OrganisingList, type OrganisingProps } from './organising-list';
 import { TakingPartList } from './taking-part-list';
 import './delegation-hub.css';
 
@@ -49,6 +51,7 @@ export function DelegationList({
   joinHref,
   stepsOn,
   groupedOn = false,
+  organising,
   subject,
   issuer,
 }: {
@@ -65,6 +68,8 @@ export function DelegationList({
   stepsOn: boolean;
   /** Taking part list and programme page (CORRIDRA_UX_TAKING_PART_V2): groups, one next step and the programme page. */
   groupedOn?: boolean;
+  /** Organising list (CORRIDRA_UX_ORGANISING_V2): groups, stage dots and one next step. Absent, the earlier card list. */
+  organising?: OrganisingProps;
   subject: string;
   issuer: string;
 }) {
@@ -94,6 +99,8 @@ export function DelegationList({
             {words.startRequest}
           </Link>
         </div>
+      ) : organising && tab === 'organising' ? (
+        <OrganisingList rows={shown} subject={subject} issuer={issuer} {...organising} />
       ) : groupedOn && tab === 'taking-part' ? (
         <TakingPartList rows={shown} stepsOn={stepsOn} subject={subject} issuer={issuer} />
       ) : (

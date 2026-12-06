@@ -22,6 +22,7 @@ export const scenes = [
   'results',
   'hub',
   'taking-part',
+  'organising',
   'programme',
   'join',
   'organise',
@@ -87,7 +88,7 @@ const business = customerBusinessLinks({ businesses: true, billing: true }).map(
   ...link,
   label: <span lang="en">{link.label}</span>,
 }));
-const hereFor = { home: 'home', work: 'requests', meetings: 'requests', results: 'requests', hub: 'delegations', 'taking-part': 'delegations', programme: 'delegations', join: 'delegations', organise: 'delegations', businesses: 'more', billing: 'more', more: 'more', room: 'requests', companies: 'companies' };
+const hereFor = { home: 'home', work: 'requests', meetings: 'requests', results: 'requests', hub: 'delegations', 'taking-part': 'delegations', organising: 'delegations', programme: 'delegations', join: 'delegations', organise: 'delegations', businesses: 'more', billing: 'more', more: 'more', room: 'requests', companies: 'companies' };
 const words = { navLabel: 'Customer navigation', menuLabel: 'Menu', closeLabel: 'Close menu', collapseLabel: 'Collapse menu', expandLabel: 'Expand menu' };
 const brand = <BrandLockup />;
 
@@ -233,6 +234,40 @@ const scenesNode = {
           ['ended', 'Yiwu Market Visit, September 2026', '2 Jul 2026'],
           ['broken', 'Hanoi Furniture Week, January 2027', '1 Jul 2026'],
         ].map(([id, title, date]) => ({ key: 'registration:' + id, role: 'participate', title, href: '/account/delegation-hub/' + id, date, dateWords: 'Registered' }))}
+      />
+    </div>
+  ),
+  organising: () => (
+    <div className="deleg18">
+      <DelegationTabs tab="organising" takingPartCount="9" />
+      <DelegationList
+        tab="organising"
+        partial={false}
+        unread={false}
+        startHref="/account/request?goal=delegation"
+        stepsOn
+        groupedOn
+        organising={{
+          workspaces: [{ id: 'w1', name: 'Acme Textiles' }, { id: 'w2', name: 'Beta Imports' }],
+          workspace: q.get('workspace') ?? undefined,
+          archived: q.get('archived') === '1',
+          participantsOn: true,
+          projectionsOn: true,
+          pagesOn: true,
+        }}
+        subject={subject}
+        issuer={issuer}
+        rows={[
+          ['p1', 'Guangzhou Buying Trip, March 2027', 'w1', false],
+          ['p2', 'Dhaka Textile Mission, April 2027', 'w2', false],
+          ['p3', 'Istanbul Furniture Visit, May 2027', 'w1', false],
+          ['p4', 'Seoul Medical Fair, June 2027', 'w2', false],
+          ['p5', 'Bangkok Electronics Fair, July 2027', 'w1', false],
+          ['p6', 'Singapore Logistics Forum, August 2027', 'w1', false],
+          ['p7', 'Yiwu Market Visit, September 2026', 'w1', false],
+          ['p8', 'Pilot Visit, 2025', 'w1', true],
+          ['p9', 'Hanoi Furniture Week, January 2027', 'w2', false],
+        ].map(([id, title, ws, archived]) => ({ key: 'programme:' + id, role: 'organise', title, line: ws === 'w1' ? 'Acme Textiles' : 'Beta Imports', href: '/account/delegations/' + ws, workspaceId: ws, programmeId: id, archived, date: '3 Nov 2026', dateWords: 'Created' }))}
       />
     </div>
   ),
@@ -464,6 +499,51 @@ const termsPlaces: Record<string, Record<string, unknown> | undefined> = {
   ended: { enrolment: { status: 'CANCELLED', position: null, reasons: [] } },
 };
 
+const fixtureUuid = (n: number) => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
+/** What each Organising fixture programme's own reads say (people, projection and page counts). */
+type OrganisingFixtureRead = {
+  invitations: number;
+  registered: number;
+  starts: string;
+  ends: string;
+  overlaps: number;
+  applications: number;
+  awaiting: number;
+  people?: 'fails';
+  projection?: 'fails';
+};
+const upcoming = { starts: '2027-03-01T00:00:00Z', ends: '2099-03-05T00:00:00Z' };
+const organisingReads: Record<string, OrganisingFixtureRead | undefined> = {
+  // Needs you: four applications wait; no invitation sent; two activities overlap.
+  p1: { invitations: 1, registered: 1, ...upcoming, overlaps: 0, applications: 4, awaiting: 4 },
+  p2: { invitations: 0, registered: 0, ...upcoming, overlaps: 0, applications: 0, awaiting: 0 },
+  p3: { invitations: 2, registered: 2, ...upcoming, overlaps: 1, applications: 2, awaiting: 0 },
+  // On track.
+  p4: { invitations: 3, registered: 3, ...upcoming, overlaps: 0, applications: 3, awaiting: 0 },
+  p5: { invitations: 1, registered: 1, ...upcoming, overlaps: 0, applications: 1, awaiting: 0 },
+  p6: { invitations: 2, registered: 2, ...upcoming, overlaps: 0, applications: 2, awaiting: 0 },
+  // Finished: the recorded end day has passed.
+  p7: {
+    invitations: 2,
+    registered: 2,
+    starts: '2020-03-01T00:00:00Z',
+    ends: '2020-03-05T00:00:00Z',
+    overlaps: 0,
+    applications: 2,
+    awaiting: 0,
+  },
+  // The people read of this one fails, so it claims nothing.
+  p9: {
+    invitations: 0,
+    registered: 0,
+    ...upcoming,
+    overlaps: 0,
+    applications: 0,
+    awaiting: 0,
+    people: 'fails',
+  },
+};
+
 /** Answers every read the scenes make; any other API call is a 404, so a scene that needs one fails loudly. */
 export async function answerFixtureApis(
   page: Page,
@@ -497,10 +577,73 @@ export async function answerFixtureApis(
       ),
     }),
   );
-  // The registrations list the withdrawal control loads: none, so only its own control is drawn.
-  await page.route('**/api/customer-programme-participants*', (route) =>
-    route.fulfill({ json: { synthetic: true, registrations: [], nextAfter: null } }),
-  );
+  // The registrations list the withdrawal control loads: none, so only its own control is drawn. The Organising scene's
+  // per-programme reads (people, projection, page counts) are answered from `organisingReads` below.
+  await page.route('**/api/customer-programme-participants*', (route) => {
+    const url = new URL(route.request().url());
+    if (url.searchParams.get('view') !== 'manage')
+      return route.fulfill({ json: { synthetic: true, registrations: [], nextAfter: null } });
+    const read = organisingReads[url.searchParams.get('programmeId') ?? ''];
+    if (!read || read.people === 'fails') return route.fulfill({ status: 500, json: {} });
+    return route.fulfill({
+      json: {
+        synthetic: true,
+        workspaceId: url.searchParams.get('workspaceId'),
+        programmeId: url.searchParams.get('programmeId'),
+        invitations: Array.from({ length: read.invitations }, (_, i) => ({
+          id: fixtureUuid(100 + i),
+          label: 'Synthetic invitation ' + (i + 1),
+          expiresAt: soon(),
+          status: 'USED',
+        })),
+        registrations: Array.from({ length: read.registered }, (_, i) => ({
+          id: fixtureUuid(200 + i),
+          status: 'REGISTERED',
+          displayLabel: 'Synthetic participant ' + (i + 1),
+          consentedAt: '2026-11-05T09:00:00Z',
+        })),
+        nextInvitationAfter: null,
+        nextRegistrationAfter: null,
+      },
+    });
+  });
+  await page.route('**/api/customer-programme-projections*', (route) => {
+    const url = new URL(route.request().url());
+    const read = organisingReads[url.searchParams.get('programmeId') ?? ''];
+    if (!read || read.projection === 'fails') return route.fulfill({ status: 500, json: {} });
+    return route.fulfill({
+      json: {
+        workspaceId: url.searchParams.get('workspaceId'),
+        programmeId: url.searchParams.get('programmeId'),
+        expiresAt: soon(),
+        readiness: {
+          activeParticipants: read.registered,
+          readyParticipants: read.registered,
+          definition: 'Sample',
+        },
+        companies: [],
+        context: { version: 1, startsAt: read.starts, endsAt: read.ends, timezone: 'UTC' },
+        agenda: [],
+        conflicts: Array.from({ length: read.overlaps }, () => ({ left: 'a', right: 'b' })),
+        meetings: { state: 'NOT_SHARED', scheduled: null, qualifiedHeld: null },
+        nextAfter: null,
+      },
+    });
+  });
+  await page.route('**/api/customer-programme-pages*', (route) => {
+    const url = new URL(route.request().url());
+    const read = organisingReads[url.searchParams.get('programmeId') ?? ''];
+    if (!read) return route.fulfill({ status: 500, json: {} });
+    return route.fulfill({
+      json: {
+        version: 1,
+        state: 'OPEN',
+        applications: read.applications,
+        awaiting: read.awaiting,
+        sample: true,
+      },
+    });
+  });
   await page.route('**/api/customer-programme-terms*', (route) => {
     const url = new URL(route.request().url());
     const id = url.searchParams.get('registrationId') ?? '';
