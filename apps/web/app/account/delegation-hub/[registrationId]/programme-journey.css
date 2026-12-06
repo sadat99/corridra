@@ -178,3 +178,25 @@
 .takepart-sec .operator-form {
   margin: 0;
 }
+
+/* A phone shows the bar and one line, "Step 5 of 6: name", as the prototype does; wider screens name every step. */
+.takepart-stepline {
+  display: none;
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+@media (max-width: 39.99rem) {
+  .takepart-tracker {
+    flex-wrap: nowrap;
+    gap: var(--space-1);
+  }
+  .takepart-tracker li {
+    flex: 1 1 0;
+    font-size: 0;
+  }
+  .takepart-stepline {
+    display: block;
+  }
+}

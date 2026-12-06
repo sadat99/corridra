@@ -21,6 +21,8 @@ export const scenes = [
   'meetings',
   'results',
   'hub',
+  'taking-part',
+  'programme',
   'join',
   'organise',
   'businesses',
@@ -49,6 +51,7 @@ import { ReportsTabs } from {{reports-tabs}};
 import { MeetingsListV18 } from {{meetings-list-v18}};
 import { DelegationTabs } from {{delegation-tabs}};
 import { DelegationList } from {{delegation-list}};
+import { ProgrammeJourney } from {{programme-journey}};
 import { LinkCard, StartRequestCard, WayInLine } from {{join-cards-v18}};
 import { OrganiseSteps, ReviewChecklist } from {{organise-v18}};
 import { BusinessRows, TeamCard } from {{business-list-v18}};
@@ -84,7 +87,7 @@ const business = customerBusinessLinks({ businesses: true, billing: true }).map(
   ...link,
   label: <span lang="en">{link.label}</span>,
 }));
-const hereFor = { home: 'home', work: 'requests', meetings: 'requests', results: 'requests', hub: 'delegations', join: 'delegations', organise: 'delegations', businesses: 'more', billing: 'more', more: 'more', room: 'requests', companies: 'companies' };
+const hereFor = { home: 'home', work: 'requests', meetings: 'requests', results: 'requests', hub: 'delegations', 'taking-part': 'delegations', programme: 'delegations', join: 'delegations', organise: 'delegations', businesses: 'more', billing: 'more', more: 'more', room: 'requests', companies: 'companies' };
 const words = { navLabel: 'Customer navigation', menuLabel: 'Menu', closeLabel: 'Close menu', collapseLabel: 'Collapse menu', expandLabel: 'Expand menu' };
 const brand = <BrandLockup />;
 
@@ -205,6 +208,42 @@ const scenesNode = {
       />
     </div>
   ),
+  'taking-part': () => (
+    <div className="deleg18">
+      <DelegationTabs tab="taking-part" takingPartCount="9" />
+      <DelegationList
+        tab="taking-part"
+        partial={false}
+        unread={false}
+        startHref="/account/request?goal=delegation"
+        joinHref="/account/delegations?join=1"
+        stepsOn
+        groupedOn
+        subject={subject}
+        issuer={issuer}
+        rows={[
+          ['dhaka', 'Dhaka Buying Mission, March 2027', '4 Nov 2026'],
+          ['canton', 'Canton Fair Delegation, April 2027', '19 Oct 2026'],
+          ['istanbul', long, '30 Sep 2026'],
+          ['seoul', 'Seoul Medical Fair Group, May 2027', '2 Oct 2026'],
+          ['bangkok', 'Bangkok Electronics Fair, July 2027', '1 Sep 2026'],
+          ['singapore', 'Singapore Logistics Forum, August 2027', '27 Aug 2026'],
+          ['guangzhou', 'Guangzhou Sourcing Trip, November 2026', '8 Aug 2026'],
+          ['delhi', 'Delhi Machinery Expo, October 2026', '14 Jul 2026'],
+          ['ended', 'Yiwu Market Visit, September 2026', '2 Jul 2026'],
+          ['broken', 'Hanoi Furniture Week, January 2027', '1 Jul 2026'],
+        ].map(([id, title, date]) => ({ key: 'registration:' + id, role: 'participate', title, href: '/account/delegation-hub/' + id, date, dateWords: 'Registered' }))}
+      />
+    </div>
+  ),
+  programme: () => (
+    <ProgrammeJourney
+      subject={subject}
+      issuer={issuer}
+      registration={{ id: 'canton', name: 'Canton Fair Delegation, April 2027', programmeId: 'p-canton', registeredOn: '19 Oct 2026', displayLabel: 'Procurement lead', labelVersion: 1, labelChangedBy: 'participant', reportingPurpose: 'your company buying plan for April.' }}
+      flags={{ termsEnabled: true, contextEnabled: false, missionSharesEnabled: true, coordinationEnabled: true, projectionsEnabled: false, objectivePathEnabled: false, draftsEnabled: false }}
+    />
+  ),
   join: () => (
     <div className="join18">
       <div className="join18-cards">
@@ -291,6 +330,7 @@ const modules: Record<string, string> = {
   'meetings-list-v18': app('app/account/meetings/meetings-list-v18.tsx'),
   'delegation-tabs': app('app/account/delegation-hub/delegation-tabs.tsx'),
   'delegation-list': app('app/account/delegation-hub/delegation-list.tsx'),
+  'programme-journey': app('app/account/delegation-hub/[registrationId]/programme-journey.tsx'),
   'join-cards-v18': app('app/account/delegations/join-cards-v18.tsx'),
   'organise-v18': app('app/account/delegations/organise-v18.tsx'),
   'business-list-v18': app('app/account/businesses/business-list-v18.tsx'),
@@ -388,6 +428,42 @@ const roomDetail = {
   },
 };
 
+/** A read stays valid for an hour: a far date would overflow the page's expiry timer and end the read at once. */
+const soon = () => new Date(Date.now() + 3_600_000).toISOString();
+const feeTerms = {
+  version: 3,
+  included: 'Sample inclusions',
+  excluded: null,
+  cancellationTerms: 'Sample cancelling',
+  changeTerms: 'Sample changes',
+  feesApply: true,
+  feeNote: null,
+  reason: 'Sample',
+  publishedAt: '2026-11-01T00:00:00Z',
+};
+/** What each fixture registration's place read says (the fee read answers for the ones whose terms say fees apply). */
+const termsPlaces: Record<string, Record<string, unknown> | undefined> = {
+  dhaka: { enrolment: { status: 'NOT_APPLIED', position: null, reasons: [] } },
+  istanbul: { enrolment: { status: 'NOT_APPLIED', position: null, reasons: [] } },
+  canton: {
+    terms: feeTerms,
+    acceptedVersion: 3,
+    termsCurrent: true,
+    enrolment: { status: 'PLACED', position: null, reasons: [] },
+    fees: [{ currency: 'USD', exponent: 2, dueMinor: '240000' }],
+    tasks: [
+      { title: 'Upload your passport copy', dueOn: '2026-12-12' },
+      { title: 'Confirm your arrival flight', dueOn: '2027-03-02' },
+    ],
+  },
+  seoul: { enrolment: { status: 'WAITLISTED', position: 3, reasons: [] } },
+  bangkok: { enrolment: { status: 'WAITLISTED', position: 5, reasons: [] } },
+  singapore: { enrolment: { status: 'WAITLISTED', position: 7, reasons: [] } },
+  guangzhou: { enrolment: { status: 'PLACED', position: null, reasons: [] } },
+  delhi: { enrolment: { status: 'PLACED', position: null, reasons: [] } },
+  ended: { enrolment: { status: 'CANCELLED', position: null, reasons: [] } },
+};
+
 /** Answers every read the scenes make; any other API call is a 404, so a scene that needs one fails loudly. */
 export async function answerFixtureApis(
   page: Page,
@@ -421,6 +497,56 @@ export async function answerFixtureApis(
       ),
     }),
   );
+  // The registrations list the withdrawal control loads: none, so only its own control is drawn.
+  await page.route('**/api/customer-programme-participants*', (route) =>
+    route.fulfill({ json: { synthetic: true, registrations: [], nextAfter: null } }),
+  );
+  await page.route('**/api/customer-programme-terms*', (route) => {
+    const url = new URL(route.request().url());
+    const id = url.searchParams.get('registrationId') ?? '';
+    const view = url.searchParams.get('view');
+    const place = termsPlaces[id];
+    if (!place) return route.fulfill({ status: 500, json: {} });
+    if (view === 'fees')
+      return route.fulfill({
+        json: {
+          registrationId: id,
+          programmeId: 'p-' + id,
+          expiresAt: soon(),
+          provenance: 'ORGANISER_RECORDED',
+          verified: false,
+          collectsPayments: false,
+          amounts: [
+            {
+              currency: 'USD',
+              exponent: 2,
+              dueMinor: '240000',
+              recordedMinor: '0',
+              outstandingMinor: '240000',
+            },
+          ],
+        },
+      });
+    return route.fulfill({
+      json: {
+        registrationId: id,
+        programmeId: 'p-' + id,
+        programmeName: id,
+        expiresAt: soon(),
+        terms: null,
+        acceptedVersion: null,
+        termsCurrent: null,
+        criteria: null,
+        placesAvailable: true,
+        waitlist: false,
+        fees: [],
+        tasks: [],
+        profileChoices: [],
+        sendsMessages: false,
+        ...place,
+      },
+    });
+  });
   await page.route('**' + fixturePath + '*', (route) =>
     route.fulfill({ contentType: 'text/html', body: html }),
   );

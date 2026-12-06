@@ -143,6 +143,19 @@ describe('customer account v18 switch', () => {
     expect(html).toContain('data-title="Delegations"');
     expect(html).toContain('aria-label="Delegations"');
   });
+  it('Taking part v2 off, the programme page does not exist and the hub draws its earlier tabs; unset, the page checks the person', async () => {
+    const { default: programme } = await load(
+      'app/account/delegation-hub/[registrationId]/page.tsx',
+    );
+    const { default: hub } = await load('app/account/delegation-hub/page.tsx');
+    const params = Promise.resolve({ registrationId: '11111111-1111-4111-8111-111111111111' });
+    process.env.CORRIDRA_UX_TAKING_PART_V2 = 'false';
+    await expect(programme({ params })).rejects.toThrow('notFound');
+    const html = render(await hub());
+    expect(html).toContain('aria-label="Delegations"');
+    expect(html).not.toContain('Join a Delegation');
+    delete process.env.CORRIDRA_UX_TAKING_PART_V2;
+  });
   it('Request assistance explains the three steps and says plainly that sending is not available yet', async () => {
     const { default: assist } = await load('app/account/delegations/assist/page.tsx');
     const html = render(assist());

@@ -12,7 +12,7 @@
 .deleg18-head {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   justify-content: space-between;
   gap: var(--space-4);
   min-height: 44px;
@@ -28,9 +28,11 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-.deleg18-see-all.deleg18-see-all {
+.deleg18-head .deleg18-see-all.deleg18-see-all.text-link {
   display: inline-flex;
   align-items: center;
+  flex: 0 0 auto;
+  width: auto;
   min-height: 44px;
   padding: 0 var(--space-1);
   border: 0;
@@ -42,7 +44,7 @@
   text-decoration: none;
   cursor: pointer;
 }
-.deleg18-see-all.deleg18-see-all:hover {
+.deleg18-head .deleg18-see-all.deleg18-see-all.text-link:hover {
   text-decoration: underline;
   text-underline-offset: var(--space-1);
 }
@@ -67,9 +69,6 @@
 .deleg18-compact {
   padding: var(--space-5) var(--space-6);
 }
-.deleg18-groups .deleg18-compact .deleg18-name {
-  font-size: var(--text-h2);
-}
 .deleg18-ended {
   display: grid;
   gap: var(--space-4);
@@ -80,7 +79,7 @@
   align-items: center;
   column-gap: var(--space-2);
 }
-.deleg18-ended-link.deleg18-ended-link {
+.deleg18-ended .deleg18-ended-link.deleg18-ended-link.text-link {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -91,8 +90,8 @@
   font: inherit;
   cursor: pointer;
 }
-.deleg18-groups .deleg18-name {
-  font-size: var(--text-title);
+.deleg18-groups .deleg18-card .deleg18-name {
+  font-size: var(--text-h2);
 }
 .deleg18-groups .deleg18-meta,
 .deleg18-groups .deleg18-step {

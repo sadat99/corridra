@@ -249,6 +249,10 @@ export const excludedPages: readonly ExcludedPage[] = [
     why: 'Needs a workspace. It opens from the plan and billing overview.',
   },
   {
+    route: '/account/delegation-hub/[registrationId]',
+    why: 'Needs one registration. It opens from the Taking part list in Delegations.',
+  },
+  {
     route: '/account/delegations/[workspaceId]',
     why: 'Needs one programme. It opens from the delegation list.',
   },

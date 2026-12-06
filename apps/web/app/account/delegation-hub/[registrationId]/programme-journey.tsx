@@ -7,7 +7,10 @@
 // shown that the registration's own reads do not say.
 import { useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
-import { v18TakingPartWords as words } from '../../../../lib/ux/account-v18-words';
+import {
+  v18DelegationWords,
+  v18TakingPartWords as words,
+} from '../../../../lib/ux/account-v18-words';
 import { formatUtcDay } from '../../../../lib/ux/format';
 import { Fold } from '../../fold';
 import { DelegatePath } from '../../delegations/delegate-path';
@@ -153,6 +156,11 @@ function Journey({
             </li>
           ))}
         </ol>
+      ) : null}
+      {state.way ? (
+        <p className="takepart-stepline" lang="en">
+          {v18DelegationWords.stepOf(state.way.step, wayInSteps.length, state.way.name)}
+        </p>
       ) : null}
       {state.next ? (
         <section className="takepart-next" aria-labelledby="takepart-next-title">
