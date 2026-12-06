@@ -12,6 +12,7 @@ import {
 } from './participant-client';
 import { ParticipantLabelEditor, dropLabelDrafts } from './participant-label';
 import { ProgrammePeopleBoard } from './programme-people-board';
+import { useReadWhenRoomMoves, useRoomV2 } from './programme-room-context';
 import type { ReadState } from './programme-people-board-model';
 type Props = ParticipantScope & {
   workspaceId: string;
@@ -74,6 +75,11 @@ function ScopedParticipants(props: Props) {
   }, []);
   // The people board keeps what it already shows while the list is read again after a saved command.
   const view = useParticipantView(props, clear, saved, props.boardEnabled === true);
+  // In the organising room the list is read again when the person comes back to this view; there is no Reload button.
+  const inRoom = useRoomV2() !== null;
+  const { load: readParticipants } = view;
+  const readAgain = useCallback(() => void readParticipants(), [readParticipants]);
+  useReadWhenRoomMoves(readAgain);
   // The invitation and access disclosure keeps its open state when the list refreshes or expires.
   const [manageOpen, setManageOpen] = useState(false);
   const [labelNote, setLabelNote] = useState('');
@@ -193,8 +199,84 @@ function ScopedParticipants(props: Props) {
     : view.status === 'denied'
       ? 'failed'
       : view.status;
+  const inviteForm = !view.pending && !props.archived && (
+    <form
+      className="operator-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        setError('');
+        if (
+          (!realCustomerInput() && !label.trim().startsWith('Synthetic ')) ||
+          label.trim().length < (realCustomerInput() ? 2 : 11) ||
+          label.trim().length > 120 ||
+          !issueAck
+        ) {
+          setError(
+            realCustomerInput()
+              ? 'Enter a display label and confirm permission to share it.'
+              : 'Use a fictional label beginning with Synthetic and confirm sample use.',
+          );
+          return;
+        }
+        void view.send({
+          action: 'invite',
+          commandId: crypto.randomUUID(),
+          workspaceId: props.workspaceId,
+          programmeId: props.programmeId,
+          label: label.trim(),
+          ...(recipientEmail.trim() ? { recipientEmail: recipientEmail.trim() } : {}),
+          acknowledged: true,
+        });
+        setIssueAck(false);
+      }}
+    >
+      <h4> {realCustomerInput() ? 'Create an invitation code' : 'Create a sample invitation'} </h4>
+      <label className="field">
+        Invitation label
+        <input
+          ref={labelInput}
+          value={label}
+          required
+          minLength={realCustomerInput() ? 2 : 11}
+          maxLength={120}
+          disabled={view.busy}
+          onChange={(e) => setLabel(e.target.value)}
+        />
+      </label>
+      <label className="field">
+        Participant email (optional)
+        <input
+          type="email"
+          autoComplete="off"
+          maxLength={254}
+          value={recipientEmail}
+          disabled={view.busy}
+          onChange={(event) => setRecipientEmail(event.target.value)}
+        />
+      </label>
+      <label className="check-field">
+        <input
+          type="checkbox"
+          checked={issueAck}
+          required
+          disabled={view.busy}
+          onChange={(e) => setIssueAck(e.target.checked)}
+        />
+        {realCustomerInput()
+          ? 'I have permission to share this code with the participant and store their email if I enter it. Email is sent only when I choose Email Invitation.'
+          : 'I have permission to share this sample code and store the participant email if I enter it. Email is sent only when I choose Email Invitation.'}{' '}
+      </label>
+      <button className="primary-link" disabled={view.busy}>
+        {realCustomerInput() ? 'Create Invitation Code' : 'Create Sample Invitation Code'}{' '}
+      </button>
+    </form>
+  );
+  // Invite Participants leads when there is no one yet (CORRIDRA_UX_ROOM_V2): the form comes before the empty lists.
+  const leadInvite =
+    inRoom && !!ready && data.invitations.length === 0 && data.registrations.length === 0;
   const manage = ready ? (
     <>
+      {leadInvite && inviteForm}
       <h4>Invitations</h4>
       <p>
         For your participants&apos; security, a code is shown only once, when you create it. If a
@@ -332,81 +414,7 @@ function ScopedParticipants(props: Props) {
         </button>
       )}
       {props.archived && <p role="status">{archivedProgrammeMessage}</p>}
-      {!view.pending && !props.archived && (
-        <form
-          className="operator-form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            setError('');
-            if (
-              (!realCustomerInput() && !label.trim().startsWith('Synthetic ')) ||
-              label.trim().length < (realCustomerInput() ? 2 : 11) ||
-              label.trim().length > 120 ||
-              !issueAck
-            ) {
-              setError(
-                realCustomerInput()
-                  ? 'Enter a display label and confirm permission to share it.'
-                  : 'Use a fictional label beginning with Synthetic and confirm sample use.',
-              );
-              return;
-            }
-            void view.send({
-              action: 'invite',
-              commandId: crypto.randomUUID(),
-              workspaceId: props.workspaceId,
-              programmeId: props.programmeId,
-              label: label.trim(),
-              ...(recipientEmail.trim() ? { recipientEmail: recipientEmail.trim() } : {}),
-              acknowledged: true,
-            });
-            setIssueAck(false);
-          }}
-        >
-          <h4>
-            {' '}
-            {realCustomerInput() ? 'Create an invitation code' : 'Create a sample invitation'}{' '}
-          </h4>
-          <label className="field">
-            Invitation label
-            <input
-              ref={labelInput}
-              value={label}
-              required
-              minLength={realCustomerInput() ? 2 : 11}
-              maxLength={120}
-              disabled={view.busy}
-              onChange={(e) => setLabel(e.target.value)}
-            />
-          </label>
-          <label className="field">
-            Participant email (optional)
-            <input
-              type="email"
-              autoComplete="off"
-              maxLength={254}
-              value={recipientEmail}
-              disabled={view.busy}
-              onChange={(event) => setRecipientEmail(event.target.value)}
-            />
-          </label>
-          <label className="check-field">
-            <input
-              type="checkbox"
-              checked={issueAck}
-              required
-              disabled={view.busy}
-              onChange={(e) => setIssueAck(e.target.checked)}
-            />
-            {realCustomerInput()
-              ? 'I have permission to share this code with the participant and store their email if I enter it. Email is sent only when I choose Email Invitation.'
-              : 'I have permission to share this sample code and store the participant email if I enter it. Email is sent only when I choose Email Invitation.'}{' '}
-          </label>
-          <button className="primary-link" disabled={view.busy}>
-            {realCustomerInput() ? 'Create Invitation Code' : 'Create Sample Invitation Code'}{' '}
-          </button>
-        </form>
-      )}
+      {!leadInvite && inviteForm}
     </>
   ) : null;
   // What the last email command said, kept on the code it was sent for.
@@ -527,13 +535,15 @@ function ScopedParticipants(props: Props) {
         ? ready && (
             <details
               className="people-board-manage"
-              open={manageOpen}
+              open={manageOpen || leadInvite}
               onToggle={(event) => setManageOpen(event.currentTarget.open)}
             >
               <summary>
-                {realCustomerInput()
-                  ? 'Invite, Edit Labels or Remove Access'
-                  : 'Create Sample Invitations, Edit Labels or Remove Access'}
+                {leadInvite
+                  ? 'Invite Participants'
+                  : realCustomerInput()
+                    ? 'Invite, Edit Labels or Remove Access'
+                    : 'Create Sample Invitations, Edit Labels or Remove Access'}
               </summary>
               {intro}
               {manage}
@@ -554,7 +564,7 @@ function ScopedParticipants(props: Props) {
       {error && <p role="alert">{error}</p>}
       {view.notice && <p role="status">{view.notice}</p>}
       {labelNote && <p role="status">{labelNote}</p>}
-      {view.status !== 'loading' && (
+      {view.status !== 'loading' && !inRoom && (
         <button
           type="button"
           className="text-link"
@@ -562,6 +572,11 @@ function ScopedParticipants(props: Props) {
           onClick={() => void view.load()}
         >
           Reload Programme Participants
+        </button>
+      )}
+      {view.status === 'failed' && inRoom && (
+        <button type="button" className="text-link" onClick={() => void view.load()}>
+          Try Again
         </button>
       )}
     </section>

@@ -15,7 +15,9 @@ import {
   programmeRoadSteps,
   programmeStage,
   roomGroups,
+  roomGroupsV2,
   roomViewLabels,
+  roomViewLabelsV2,
   type ApplicationCounts,
   type BoardingCounts,
   type ChecklistTerms,
@@ -23,9 +25,11 @@ import {
   type ProgrammeGlanceSource,
   type RoomGroupKey,
   type RoomLensKey,
+  type RoomMemberKey,
 } from '../../../lib/programme-room';
 import { useParticipantView, type ParticipantScope } from './participant-client';
 import { useChecklistTerms } from './programme-checklist';
+import { RoomV2Provider } from './programme-room-context';
 import { useApplicationCounts } from './programme-page-client';
 import { useProgrammeGlance } from './programme-projections';
 import { ProgrammeStageRow } from './programme-stage-v18';
@@ -37,7 +41,16 @@ import { ProgrammeStageRow } from './programme-stage-v18';
 // panel the first time it is opened and keeps it mounted afterwards, so anything typed in a panel is still
 // there when the person comes back to it. The room reads nothing the participants panel and the programme
 // projection do not already read, and shows only counts and states, never a participant's own answers.
-type LensKey = RoomLensKey | 'companies' | 'agenda' | 'results' | 'page';
+type LensKey =
+  | RoomLensKey
+  | 'companies'
+  | 'agenda'
+  | 'results'
+  | 'page'
+  | 'eligibility'
+  | 'applications'
+  | 'reminders'
+  | 'report';
 export type RoomPanels = Partial<Record<LensKey, ReactNode>>;
 /** `until`: when the read the counts came from stops being valid (epoch milliseconds), where it set a deadline. */
 type Live = { counts: BoardingCounts | null; notice: string; until?: number | null };
@@ -156,6 +169,24 @@ function Waiting() {
   );
 }
 
+// What a participants read that gave no counts said, with Try Again in the organising room.
+function FailedRead({ live, onRetry }: { live: Live; onRetry?: () => void }) {
+  if (live.counts || !live.notice) return null;
+  return (
+    <span className="programme-note">
+      {live.notice}
+      {onRetry && (
+        <>
+          {' '}
+          <button type="button" className="text-link programme-refresh" onClick={onRetry}>
+            Try Again
+          </button>
+        </>
+      )}
+    </span>
+  );
+}
+
 // The one next step, from the boarding counts. Its line is the boarding line, always out of a total, and
 // "Refresh Counts" reads again.
 function NextStep({
@@ -163,12 +194,15 @@ function NextStep({
   checking = false,
   onOpen,
   onRefresh,
+  onRetry,
 }: {
   live: Live;
   /** True until the first participants read answers: the line then says it is checking, not "Not measured yet". */
   checking?: boolean;
   onOpen: (target: 'people' | 'plan') => (() => void) | undefined;
   onRefresh?: () => void;
+  /** The organising room has no refresh button: a read that failed offers Try Again, and nothing else does. */
+  onRetry?: () => void;
 }) {
   const next = programmeNextStep(live.counts);
   // Until the first read answers, no step is chosen: the card says it is checking and offers no button. The button's
@@ -192,7 +226,7 @@ function NextStep({
             </button>
           )}
         </span>
-        {!live.counts && live.notice ? <span className="programme-note">{live.notice}</span> : null}
+        <FailedRead live={live} onRetry={onRetry} />
       </span>
       <span className="room-next-actions">
         {open ? (
@@ -352,12 +386,14 @@ function Decisions({
   applications,
   onOpen,
   onRefresh,
+  onRetry,
 }: {
   live: Live;
   projection: ProgrammeGlanceSource | null;
   applications: ApplicationCounts | null;
   onOpen: (target: DecisionTarget) => (() => void) | undefined;
   onRefresh?: () => void;
+  onRetry?: () => void;
 }) {
   const [first, ...rest] = programmeDecisions(live.counts, projection, applications);
   const open = onOpen(first!.target);
@@ -369,7 +405,7 @@ function Decisions({
       <span className="room-next-words">
         <small>Your next decision</small>
         <b>{first!.title}</b>
-        {!live.counts && live.notice ? <span className="programme-note">{live.notice}</span> : null}
+        <FailedRead live={live} onRetry={onRetry} />
       </span>
       <span className="room-next-actions">
         {open ? (
@@ -611,6 +647,7 @@ export function ProgrammeRoom({
   decisionsFirst = false,
   boardFirst = false,
   v18 = false,
+  roomV2 = false,
   openLens = null,
 }: {
   programmeId: string;
@@ -633,20 +670,24 @@ export function ProgrammeRoom({
   boardFirst?: boolean;
   /** Customer account v18: the horizontal stage bar and the underlined views. Off, the room is as it was. */
   v18?: boolean;
+  /** CORRIDRA_UX_ROOM_V2: each thing lives in one place, there are no Reload buttons and Try Again shows only after a failed read. */
+  roomV2?: boolean;
   /** v18: the live page asked for this view (its turn counts up, so the same view can be asked again). */
   openLens?: { key: RoomGroupKey; turn: number } | null;
 }) {
   // An old link to one of this programme's sections (#<programme id>-<view>) opens the group that holds it
   // (layout budget L-03); the section is then scrolled to.
+  const groups: typeof roomGroupsV2 = roomV2 ? roomGroupsV2 : roomGroups;
+  const viewLabels: Partial<Record<RoomMemberKey, string>> = roomV2
+    ? roomViewLabelsV2
+    : roomViewLabels;
   const [linked] = useState<RoomGroupKey | null>(() => {
     if (typeof window === 'undefined') return null;
     const prefix = `#${programmeId}-`;
     const hash = window.location.hash;
     if (!hash.startsWith(prefix)) return null;
     const view = hash.slice(prefix.length);
-    return (
-      roomGroups.find((group) => (group.members as readonly string[]).includes(view))?.key ?? null
-    );
+    return groups.find((group) => (group.members as readonly string[]).includes(view))?.key ?? null;
   });
   const [lens, setLens] = useState<RoomGroupKey>(linked ?? openLens?.key ?? 'overview');
   const [opened, setOpened] = useState<ReadonlySet<RoomGroupKey>>(
@@ -666,14 +707,19 @@ export function ProgrammeRoom({
     if (arrived) document.getElementById(`${programmeId}-${arrived}-title`)?.focus();
   }, [arrived, programmeId]);
   const [onScreen, watch] = useOnScreen();
+  // Terms and fees opens with the payments awaiting a check, drawn into this place by the finances panel.
+  const [checkSlot, setCheckSlot] = useState<HTMLElement | null>(null);
   // The room shows five groups. Each group holds the views it always held, mounted under their own section ids
   // (`${programmeId}-<view>`); a view that has no panel is not there, and a group with no view is not offered.
   const panels: Partial<Record<RoomGroupKey, ReactNode>> = {};
-  for (const group of roomGroups) {
+  for (const group of groups) {
     const present = group.members.filter((member) => parts[member]);
     if (present.length === 0) continue;
     panels[group.key] = (
       <>
+        {roomV2 && group.key === 'terms' && parts.money ? (
+          <div ref={setCheckSlot} className="room-check-slot" />
+        ) : null}
         {present.map((member) => {
           const view = (
             <>
@@ -695,11 +741,7 @@ export function ProgrammeRoom({
           return member === group.key ? (
             <div key={member}>{view}</div>
           ) : (
-            <section
-              key={member}
-              id={`${programmeId}-${member}`}
-              aria-label={roomViewLabels[member]}
-            >
+            <section key={member} id={`${programmeId}-${member}`} aria-label={viewLabels[member]}>
               {view}
             </section>
           );
@@ -707,8 +749,7 @@ export function ProgrammeRoom({
       </>
     );
   }
-  const lenses = roomGroups;
-  const available = lenses.filter((item) => item.key === 'overview' || panels[item.key]);
+  const available = groups.filter((item) => item.key === 'overview' || panels[item.key]);
   const [read, setRead] = useState<Live>(nothingRead);
   // Which read last answered (the `reads` count), or null before the first answer. While the newest read is on its
   // way the stage keeps the last step and says it is busy; before any answer it says it is checking.
@@ -825,10 +866,12 @@ export function ProgrammeRoom({
           }
         : undefined;
     if (target !== 'page') return onOpen(target);
-    return panels.people && parts.page
+    // The applications are answered under Participants and eligibility; the earlier room holds them with the public page.
+    const applicationsView = roomV2 ? 'applications' : 'page';
+    return panels.people && parts[applicationsView]
       ? () => {
           choose('people');
-          setGoTo((last) => ({ view: 'page', turn: (last?.turn ?? 0) + 1 }));
+          setGoTo((last) => ({ view: applicationsView, turn: (last?.turn ?? 0) + 1 }));
         }
       : undefined;
   };
@@ -842,7 +885,7 @@ export function ProgrammeRoom({
     setAskedTurn(openLens.turn);
     if (panels[openLens.key]) choose(openLens.key);
   }
-  return (
+  const room = (
     <article
       ref={watch}
       className="room programme-room"
@@ -878,14 +921,16 @@ export function ProgrammeRoom({
           projection={projection}
           applications={applications}
           onOpen={onDecision}
-          onRefresh={reading ? refresh : undefined}
+          onRefresh={reading && !roomV2 ? refresh : undefined}
+          onRetry={reading && roomV2 ? refresh : undefined}
         />
       ) : participantsEnabled ? (
         <NextStep
           live={live}
           checking={checking}
           onOpen={onOpen}
-          onRefresh={reading ? refresh : undefined}
+          onRefresh={reading && !roomV2 ? refresh : undefined}
+          onRetry={reading && roomV2 ? refresh : undefined}
         />
       ) : (
         // Without the participants panel there is nothing to read or do next, so the room says only that.
@@ -981,4 +1026,5 @@ export function ProgrammeRoom({
       )}
     </article>
   );
+  return roomV2 ? <RoomV2Provider value={{ reads, checkSlot }}>{room}</RoomV2Provider> : room;
 }

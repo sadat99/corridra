@@ -96,6 +96,8 @@ export const uxSwitchNames = [
   'CORRIDRA_UX_TAKING_PART_V2',
   // Organising list (owner, 6 Dec 2026): the Delegations Organising tab lists programmes as Needs you, On track and Finished, top two per group with See All, six stage dots, a stage line and one next-step button. Live by default; exactly "false" gives back the earlier Organising card list.
   'CORRIDRA_UX_ORGANISING_V2',
+  // Organising room (owner, 6 Dec 2026): the five views keep their names and each thing lives in one place: the public page in Overview, eligibility and places in Participants and eligibility, reminders under Tasks, the report in Results, awaiting checks first in Terms and fees, one underlined view row, a More menu and no Reload buttons. Live by default; exactly "false" gives back the earlier room.
+  'CORRIDRA_UX_ROOM_V2',
 ] as const;
 export type UxSwitchName = (typeof uxSwitchNames)[number];
 
@@ -115,6 +117,7 @@ export const liveByDefaultSwitches: ReadonlySet<UxSwitchName> = new Set<UxSwitch
   'CORRIDRA_UX_TYPE_SCALE_V1',
   'CORRIDRA_UX_TAKING_PART_V2',
   'CORRIDRA_UX_ORGANISING_V2',
+  'CORRIDRA_UX_ROOM_V2',
 ]);
 
 export function uxSwitchOn(name: UxSwitchName, env: NodeJS.ProcessEnv = process.env): boolean {

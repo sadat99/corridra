@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PlacesReport, TermsState } from '@corridra/auth/customer-programme-terms';
 import { SegmentedFilter } from '../../../components/ux/segmented-filter';
 import { MyReminders } from './my-reminders';
+import { useReadWhenRoomMoves } from './programme-room-context';
 import {
   failureText,
   organiserReason,
@@ -24,6 +25,12 @@ type Props = {
   workspaceId: string;
   programmeId: string;
   coordinationEnabled?: boolean;
+  /**
+   * The organising room (CORRIDRA_UX_ROOM_V2) draws this panel twice, each time with its own part and no sub-tabs: the
+   * terms under Terms and fees, and who can take part and how many places under Participants and eligibility. Without a
+   * part the panel is whole, with its four tabs, as before.
+   */
+  part?: 'terms' | 'eligibility';
 };
 type Phase = 'loading' | 'ready' | 'denied' | 'unavailable' | 'failed';
 const tabs = ['terms', 'eligibility', 'capacity', 'reminders'] as const;
@@ -52,7 +59,14 @@ export function ProgrammeTerms(props: Props) {
   );
 }
 
-function ScopedTerms({ subject, issuer, workspaceId, programmeId, coordinationEnabled }: Props) {
+function ScopedTerms({
+  subject,
+  issuer,
+  workspaceId,
+  programmeId,
+  coordinationEnabled,
+  part,
+}: Props) {
   const [phase, setPhase] = useState<Phase>('loading');
   const [state, setState] = useState<TermsState | null>(null);
   const [report, setReport] = useState<PlacesReport | null>(null);
@@ -192,6 +206,8 @@ function ScopedTerms({ subject, issuer, workspaceId, programmeId, coordinationEn
       if (timer.current) clearTimeout(timer.current);
     };
   }, [load]);
+  const readAgain = useCallback(() => void load(true), [load]);
+  useReadWhenRoomMoves(readAgain);
   useEffect(() => {
     const protect = (event: BeforeUnloadEvent) => {
       if (busy) {
@@ -337,17 +353,28 @@ function ScopedTerms({ subject, issuer, workspaceId, programmeId, coordinationEn
     set(current.includes(value) ? current.filter((x) => x !== value) : [...current, value]);
   const t = state?.terms.current ?? null;
   const e = state?.eligibility.current ?? null;
+  const heading =
+    part === 'terms'
+      ? 'Programme terms'
+      : part === 'eligibility'
+        ? 'Who can take part and how many'
+        : 'Terms, eligibility and places';
+  // With a part, the sections are stacked and the part owns the ones it draws; without one, the tab chooses.
+  const shows = (section: Tab) =>
+    part ? (section === 'terms') === (part === 'terms') : tab === section;
   return (
     <section
       className="detail-card"
-      aria-label="Programme terms, eligibility and places"
+      aria-label={part ? heading : 'Programme terms, eligibility and places'}
       aria-busy={busy || phase === 'loading'}
     >
-      <h4>Terms, eligibility and places</h4>
-      <p>
-        Set what participants agree to, who can take part and how many places there are. This
-        records your decisions only; nothing is sent to anyone.
-      </p>
+      <h4>{heading}</h4>
+      {part !== 'eligibility' && (
+        <p>
+          Set what participants agree to, who can take part and how many places there are. This
+          records your decisions only; nothing is sent to anyone.
+        </p>
+      )}
       {phase === 'loading' && <p role="status">Loading terms and places…</p>}
       {phase === 'unavailable' && <p role="status">{notice}</p>}
       {(phase === 'denied' || phase === 'failed') && (
@@ -355,7 +382,7 @@ function ScopedTerms({ subject, issuer, workspaceId, programmeId, coordinationEn
           <p role="alert">{notice}</p>
           {phase === 'failed' && (
             <button type="button" className="text-link" onClick={() => void load()}>
-              Reload Terms and Places
+              {part ? 'Try Again' : 'Reload Terms and Places'}
             </button>
           )}
         </>
@@ -363,21 +390,23 @@ function ScopedTerms({ subject, issuer, workspaceId, programmeId, coordinationEn
       {phase === 'ready' && state && report && (
         <>
           {/* One tab row per page (UI/UX.v4.1): the page tabs are the only tablist, so these four are a
-              segmented choice. Each section keeps its id. */}
-          <div className="terms-tabs">
-            <SegmentedFilter
-              label="Programme settings"
-              value={tab}
-              options={tabs.map((id) => ({ value: id, label: tabLabel[id] }))}
-              onChange={setTab}
-            />
-          </div>
+              segmented choice. Each section keeps its id. The organising room has no tabs. */}
+          {!part && (
+            <div className="terms-tabs">
+              <SegmentedFilter
+                label="Programme settings"
+                value={tab}
+                options={tabs.map((id) => ({ value: id, label: tabLabel[id] }))}
+                onChange={setTab}
+              />
+            </div>
+          )}
           {notice && <p role="status">{notice}</p>}
           {error && <p role="alert">{error}</p>}
 
-          {tab === 'terms' && (
+          {shows('terms') && (
             <div id={'terms-panel-' + programmeId + '-terms'}>
-              <h5>Programme terms</h5>
+              {!part && <h5>Programme terms</h5>}
               {t ? (
                 <dl>
                   <dt>Version {t.version}</dt>
@@ -503,7 +532,7 @@ function ScopedTerms({ subject, issuer, workspaceId, programmeId, coordinationEn
             </div>
           )}
 
-          {tab === 'eligibility' && (
+          {shows('eligibility') && (
             <div id={'terms-panel-' + programmeId + '-eligibility'}>
               <h5>Who can take part</h5>
               {e ? (
@@ -637,7 +666,7 @@ function ScopedTerms({ subject, issuer, workspaceId, programmeId, coordinationEn
             </div>
           )}
 
-          {tab === 'capacity' && (
+          {shows('capacity') && (
             <div id={'terms-panel-' + programmeId + '-capacity'}>
               <h5>Places</h5>
               <table>
@@ -812,7 +841,7 @@ function ScopedTerms({ subject, issuer, workspaceId, programmeId, coordinationEn
             </div>
           )}
 
-          {tab === 'reminders' && (
+          {!part && tab === 'reminders' && (
             <div id={'terms-panel-' + programmeId + '-reminders'}>
               <h5>Who does what</h5>
               {!coordinationEnabled ? (
@@ -879,9 +908,11 @@ function ScopedTerms({ subject, issuer, workspaceId, programmeId, coordinationEn
               <MyReminders subject={subject} issuer={issuer} />
             </div>
           )}
-          <button type="button" className="text-link" disabled={busy} onClick={() => void load()}>
-            Reload Terms and Places
-          </button>
+          {!part && (
+            <button type="button" className="text-link" disabled={busy} onClick={() => void load()}>
+              Reload Terms and Places
+            </button>
+          )}
         </>
       )}
     </section>

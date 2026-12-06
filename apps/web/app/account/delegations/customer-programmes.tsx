@@ -10,7 +10,7 @@ import { realCustomerInput } from '@corridra/domain/customer-input-mode';
 import { customerProvenanceAllowed } from '@corridra/domain/customer-input-mode';
 import { ProgrammeContext } from './programme-context';
 import { ProgrammeRoom } from './programme-room';
-import { SubTabs, resolveSubTabsAgain } from '../../../components/ux/sub-tabs';
+import { SubTabs, openSubTab, resolveSubTabsAgain } from '../../../components/ux/sub-tabs';
 import { pp } from '../../../lib/i18n/programme-pages';
 import { useCallback, useEffect, useRef, useState, lazy, Suspense } from 'react';
 import { useFormDraft } from '../../../lib/ux/use-form-draft';
@@ -26,6 +26,12 @@ const ProgrammePricing = lazy(() =>
 );
 const ProgrammeCoordination = lazy(() =>
   import('./programme-coordination').then((module) => ({ default: module.ProgrammeCoordination })),
+);
+const ProgrammeReminders = lazy(() =>
+  import('./programme-reminders').then((module) => ({ default: module.ProgrammeReminders })),
+);
+const ProgrammeCharge = lazy(() =>
+  import('./programme-charge').then((module) => ({ default: module.ProgrammeCharge })),
 );
 const ProgrammeTerms = lazy(() =>
   import('./programme-terms').then((module) => ({ default: module.ProgrammeTerms })),
@@ -82,6 +88,8 @@ type Props = {
   framed?: boolean;
   /** Customer account v18 (live by default): the canvas wizard, live page and room look. Off, the page is as it was. */
   v18?: boolean;
+  /** The organising room (CORRIDRA_UX_ROOM_V2, live by default): each thing in one place, a More menu and no Reload buttons. Needs the room. */
+  roomV2?: boolean;
 };
 const uuid = (value: unknown): value is string =>
   typeof value === 'string' &&
@@ -134,11 +142,14 @@ function ScopedProgrammes({
   buyingTripEnabled = false,
   framed = false,
   v18 = false,
+  roomV2 = false,
 }: Props) {
   // The first run ends on Publish, so it needs the public page and the participants module under it.
   const firstRun = firstRunEnabled && pagesEnabled && participantsEnabled;
   // ADR-084 S3: the board and the compact money view are the room's own, so they need the room and the participants.
   const board = boardEnabled && roomEnabled && participantsEnabled;
+  // The organising room: the room's own redesign, so it needs the room (and the programme page frame it draws in).
+  const room2 = roomV2 && roomEnabled;
   const [selectedProgramme, setSelectedProgramme] = useState<string | null>(null);
   // Per programme, how many times its public page was published or taken down in this visit. The people board reads its
   // applications again when its programme's count grows (ADR-084 S3).
@@ -668,6 +679,15 @@ function ScopedProgrammes({
   }
   // With the page frame and the room, the programme's rare actions sit in one "More actions" menu.
   const framedRoom = framed && roomEnabled;
+  // Save as Template in the More menu: the Templates tab opens and captures this programme's plan.
+  const [templateCapture, setTemplateCapture] = useState<{
+    programmeId: string;
+    turn: number;
+  } | null>(null);
+  const saveAsTemplate = (id: string) => {
+    setTemplateCapture((last) => ({ programmeId: id, turn: (last?.turn ?? 0) + 1 }));
+    openSubTab(document.querySelector('.programme-page-tabs'), 'templates');
+  };
   // The archived programme's row is gone from the list, so focus goes to the Undo that appears in its place.
   const undoButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -693,6 +713,9 @@ function ScopedProgrammes({
         headers={headers}
         menu={framedRoom}
         helpHref={framedRoom && serviceRequestsEnabled ? helpLink(p.id) : undefined}
+        onSaveAsTemplate={
+          room2 && framedRoom && templatesEnabled ? () => saveAsTemplate(p.id) : undefined
+        }
         onChanged={applyChange}
         onStale={(note) => {
           if (note) setStaleNote(note);
@@ -796,6 +819,7 @@ function ScopedProgrammes({
                   decisionsFirst={firstRun}
                   boardFirst={board}
                   v18={v18}
+                  roomV2={room2}
                   openLens={roomLens?.programmeId === p.id ? roomLens : null}
                   panels={{
                     companies: projectionsEnabled ? (
@@ -843,9 +867,29 @@ function ScopedProgrammes({
                             programmeId={p.id}
                             programmeName={p.name}
                             queueInBoard={board}
+                            part={room2 ? 'page' : undefined}
                             onChanged={() =>
                               setPageChanges((all) => ({ ...all, [p.id]: (all[p.id] ?? 0) + 1 }))
                             }
+                          />
+                        </Suspense>
+                      ) : null,
+                    // The applications queue of the public page, under Participants and eligibility. With the people
+                    // board on, the board holds the applications and this is not drawn.
+                    applications:
+                      room2 &&
+                      !board &&
+                      participantsEnabled &&
+                      pagesEnabled &&
+                      p.archived !== true ? (
+                        <Suspense fallback={<p role="status">Loading the applications…</p>}>
+                          <ProgrammePage
+                            subject={subject}
+                            issuer={issuer}
+                            workspaceId={workspaceId}
+                            programmeId={p.id}
+                            programmeName={p.name}
+                            part="applications"
                           />
                         </Suspense>
                       ) : null,
@@ -908,10 +952,36 @@ function ScopedProgrammes({
                                 issuer={issuer}
                                 workspaceId={workspaceId}
                                 programmeId={p.id}
+                                part={room2 ? 'plan' : undefined}
                               />
                             </Suspense>
                           )}
                         </>
+                      ) : null,
+                    // Reminders sit under the tasks in Programme and meetings; the programme report is in Results.
+                    reminders:
+                      room2 && participantsEnabled && termsEnabled ? (
+                        <Suspense fallback={<p role="status">Loading reminders…</p>}>
+                          <ProgrammeReminders
+                            subject={subject}
+                            issuer={issuer}
+                            workspaceId={workspaceId}
+                            programmeId={p.id}
+                            coordinationEnabled={coordinationEnabled}
+                          />
+                        </Suspense>
+                      ) : null,
+                    report:
+                      room2 && participantsEnabled && coordinationEnabled ? (
+                        <Suspense fallback={<p role="status">Loading the programme report…</p>}>
+                          <ProgrammeCoordination
+                            subject={subject}
+                            issuer={issuer}
+                            workspaceId={workspaceId}
+                            programmeId={p.id}
+                            part="report"
+                          />
+                        </Suspense>
                       ) : null,
                     terms:
                       participantsEnabled && termsEnabled ? (
@@ -922,29 +992,57 @@ function ScopedProgrammes({
                             workspaceId={workspaceId}
                             programmeId={p.id}
                             coordinationEnabled={coordinationEnabled}
+                            part={room2 ? 'terms' : undefined}
+                          />
+                        </Suspense>
+                      ) : null,
+                    // Who can take part and how many places: the eligibility and places sections of the terms read.
+                    eligibility:
+                      room2 && participantsEnabled && termsEnabled ? (
+                        <Suspense fallback={<p role="status">Loading eligibility and places…</p>}>
+                          <ProgrammeTerms
+                            subject={subject}
+                            issuer={issuer}
+                            workspaceId={workspaceId}
+                            programmeId={p.id}
+                            coordinationEnabled={coordinationEnabled}
+                            part="eligibility"
                           />
                         </Suspense>
                       ) : null,
                     money:
                       participantsEnabled && economicsEnabled ? (
-                        <Suspense
-                          fallback={
-                            <p role="status">
-                              {' '}
-                              {realCustomerInput()
-                                ? 'Loading finance tools…'
-                                : 'Loading sample finance tools…'}{' '}
-                            </p>
-                          }
-                        >
-                          <ProgrammeEconomics
-                            subject={subject}
-                            issuer={issuer}
-                            workspaceId={workspaceId}
-                            programmeId={p.id}
-                            compact={board}
-                          />
-                        </Suspense>
+                        <>
+                          <Suspense
+                            fallback={
+                              <p role="status">
+                                {' '}
+                                {realCustomerInput()
+                                  ? 'Loading finance tools…'
+                                  : 'Loading sample finance tools…'}{' '}
+                              </p>
+                            }
+                          >
+                            <ProgrammeEconomics
+                              subject={subject}
+                              issuer={issuer}
+                              workspaceId={workspaceId}
+                              programmeId={p.id}
+                              compact={board}
+                            />
+                          </Suspense>
+                          {room2 && templatesEnabled && pricingEnabled && p.archived !== true && (
+                            <Suspense fallback={<p role="status">Loading fee schedules…</p>}>
+                              <ProgrammeCharge
+                                subject={subject}
+                                issuer={issuer}
+                                workspaceId={workspaceId}
+                                programme={{ id: p.id, name: p.name }}
+                                onChanged={() => void load()}
+                              />
+                            </Suspense>
+                          )}
+                        </>
                       ) : null,
                   }}
                 />
@@ -1181,6 +1279,7 @@ function ScopedProgrammes({
             issuer={issuer}
             workspaceId={workspaceId}
             buyingTrip={buyingTripEnabled}
+            captureRequest={templateCapture}
             programmes={rows
               .filter((p) => p.archived !== true)
               .map((p) => ({ id: p.id, name: p.name }))}
@@ -1327,7 +1426,7 @@ function ScopedProgrammes({
   // The page's last lines: reload the list, and what programme administration never grants.
   const pageFoot = (
     <>
-      {status !== 'loading' && status !== 'denied' && (
+      {status !== 'loading' && status !== 'denied' && !room2 && (
         <button
           type="button"
           className="text-link reload-v18"
@@ -1424,7 +1523,21 @@ function ScopedProgrammes({
         </p>
       )}
       {status === 'failed' && (
-        <p role="alert">Programmes could not be loaded. Reload to check access and try again.</p>
+        <>
+          <p role="alert">Programmes could not be loaded. Reload to check access and try again.</p>
+          {room2 && (
+            <button
+              type="button"
+              className="text-link"
+              onClick={() => {
+                setStatus('loading');
+                void load();
+              }}
+            >
+              Try Again
+            </button>
+          )}
+        </>
       )}
       {status === 'ready' && !roomEnabled && (
         <>

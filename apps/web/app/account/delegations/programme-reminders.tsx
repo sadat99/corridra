@@ -1,0 +1,233 @@
+'use client';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { TermsState } from '@corridra/auth/customer-programme-terms';
+import { MyReminders } from './my-reminders';
+import { useReadWhenRoomMoves } from './programme-room-context';
+import { failureText, parseState, termsApi, TermsError } from './terms-client';
+
+type Props = {
+  subject: string;
+  issuer: string;
+  workspaceId: string;
+  programmeId: string;
+  coordinationEnabled?: boolean;
+};
+type Phase = 'loading' | 'ready' | 'denied' | 'unavailable' | 'failed';
+
+// Who does what, and the person's own reminders, for one programme. It is the Reminders tab of the terms panel, moved
+// under the tasks in Programme and meetings (CORRIDRA_UX_ROOM_V2): the same read of the terms state, the same owner
+// command and the same reminders, with nothing changed.
+export function ProgrammeReminders(props: Props) {
+  return (
+    <ScopedReminders
+      key={props.issuer + ':' + props.subject + ':' + props.workspaceId + ':' + props.programmeId}
+      {...props}
+    />
+  );
+}
+
+function ScopedReminders({
+  subject,
+  issuer,
+  workspaceId,
+  programmeId,
+  coordinationEnabled,
+}: Props) {
+  const [phase, setPhase] = useState<Phase>('loading');
+  const [state, setState] = useState<TermsState | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+  const [owners, setOwners] = useState<Record<string, { key: string; visible: boolean }>>({});
+  const active = useRef(true);
+  const task = useRef<AbortController | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const writing = useRef(false);
+  const intent = useRef<{ signature: string; commandId: string } | null>(null);
+  const api = useRef(termsApi(subject, issuer));
+
+  const lose = useCallback((to: Phase, message = '') => {
+    if (timer.current) clearTimeout(timer.current);
+    setState(null);
+    setOwners({});
+    intent.current = null;
+    setPhase(to);
+    setNotice(message);
+  }, []);
+  const load = useCallback(
+    async (keepNotice = false) => {
+      task.current?.abort();
+      const controller = new AbortController();
+      task.current = controller;
+      if (!keepNotice) setNotice('');
+      try {
+        const st = parseState(
+          await api.current.get({ view: 'state', workspaceId, programmeId }, controller.signal),
+          workspaceId,
+          programmeId,
+        );
+        if (controller.signal.aborted || !active.current) return;
+        setState(st);
+        setPhase('ready');
+        setOwners(
+          Object.fromEntries(
+            st.tasks.map((x) => [
+              x.id,
+              { key: x.plan.assigneeKey ?? '', visible: x.plan.participantVisible },
+            ]),
+          ),
+        );
+        if (timer.current) clearTimeout(timer.current);
+        timer.current = setTimeout(
+          () => lose('failed', 'This private view expired. Reload to check access again.'),
+          Math.max(Date.parse(st.expiresAt) - Date.now(), 1000),
+        );
+      } catch (e) {
+        if (controller.signal.aborted || !active.current) return;
+        if (e instanceof TermsError && e.kind === 'denied')
+          lose('denied', 'Account or programme access changed. Private details were cleared.');
+        else if (e instanceof TermsError && e.kind === 'unavailable')
+          lose('unavailable', 'Programme terms are unavailable right now.');
+        else lose('failed', 'This could not be loaded. Reload to check access and try again.');
+      }
+    },
+    [workspaceId, programmeId, lose],
+  );
+  useEffect(() => {
+    active.current = true;
+    void Promise.resolve().then(() => {
+      if (active.current) void load();
+    });
+    return () => {
+      active.current = false;
+      task.current?.abort();
+      if (timer.current) clearTimeout(timer.current);
+    };
+  }, [load]);
+  const readAgain = useCallback(() => void load(true), [load]);
+  useReadWhenRoomMoves(readAgain);
+
+  async function saveOwner(t: TermsState['tasks'][number]) {
+    if (writing.current) return;
+    const o = owners[t.id]!;
+    const input = {
+      taskId: t.id,
+      expectedVersion: t.plan.version,
+      assigneeKey: o.key || null,
+      participantVisible: o.visible,
+    };
+    const signature = 'assign' + JSON.stringify(input);
+    if (intent.current?.signature !== signature)
+      intent.current = { signature, commandId: crypto.randomUUID() };
+    writing.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      await api.current.post('assign', {
+        commandId: intent.current.commandId,
+        workspaceId,
+        programmeId,
+        ...input,
+      });
+      intent.current = null;
+      setNotice('Task owner saved.');
+      await load(true);
+    } catch (e) {
+      if (e instanceof TermsError && e.kind === 'denied')
+        lose('denied', 'Account or programme access changed. Private details were cleared.');
+      else setError(failureText(e));
+    } finally {
+      writing.current = false;
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section
+      className="detail-card"
+      aria-label="Programme reminders"
+      aria-busy={busy || phase === 'loading'}
+    >
+      <h4>Reminders</h4>
+      {phase === 'loading' && <p role="status">Loading reminders…</p>}
+      {phase === 'unavailable' && <p role="status">{notice}</p>}
+      {(phase === 'denied' || phase === 'failed') && (
+        <>
+          <p role="alert">{notice}</p>
+          {phase === 'failed' && (
+            <button type="button" className="text-link" onClick={() => void load()}>
+              Try Again
+            </button>
+          )}
+        </>
+      )}
+      {phase === 'ready' && state && (
+        <div id={'terms-panel-' + programmeId + '-reminders'}>
+          {notice && <p role="status">{notice}</p>}
+          {error && <p role="alert">{error}</p>}
+          <h5>Who does what</h5>
+          {!coordinationEnabled ? (
+            <p>Tasks are not switched on for this workspace.</p>
+          ) : state.tasks.length === 0 ? (
+            <p>No tasks yet. Add tasks under Coordinate and report, then give them owners here.</p>
+          ) : (
+            <ul>
+              {state.tasks.map((x) => {
+                const o = owners[x.id] ?? { key: '', visible: false };
+                return (
+                  <li key={x.id}>
+                    <strong>{x.title}</strong>
+                    {x.dueOn ? ' · due ' + x.dueOn : ''} ·{' '}
+                    {x.status.toLowerCase().replace('_', ' ')}
+                    <label className="field">
+                      Owner of {x.title}
+                      <select
+                        value={o.key}
+                        disabled={busy}
+                        onChange={(ev) =>
+                          setOwners({ ...owners, [x.id]: { ...o, key: ev.target.value } })
+                        }
+                      >
+                        <option value="">No one yet</option>
+                        {state.members.map((m) => (
+                          <option key={m.key} value={m.key}>
+                            {m.label}
+                            {m.isYou ? ' (you)' : ''}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="check-field">
+                      <input
+                        type="checkbox"
+                        checked={o.visible}
+                        disabled={busy}
+                        onChange={(ev) =>
+                          setOwners({ ...owners, [x.id]: { ...o, visible: ev.target.checked } })
+                        }
+                      />
+                      Show the title and due date to people with a place
+                    </label>
+                    <button
+                      type="button"
+                      className="text-link"
+                      disabled={
+                        busy ||
+                        (o.key === (x.plan.assigneeKey ?? '') &&
+                          o.visible === x.plan.participantVisible)
+                      }
+                      onClick={() => void saveOwner(x)}
+                    >
+                      Save Owner for {x.title}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <MyReminders subject={subject} issuer={issuer} />
+        </div>
+      )}
+    </section>
+  );
+}

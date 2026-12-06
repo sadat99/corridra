@@ -840,6 +840,13 @@ export const switchRegistry: SwitchEntry[] = [
     kind: 'flagDefaultOn',
   },
   {
+    name: 'CORRIDRA_UX_ROOM_V2',
+    label: 'Organising room',
+    line: 'The programme room keeps its five views (Overview, Participants and eligibility, Programme and meetings, Terms and fees, Results) and puts each thing in one place: the public page and its share links in Overview, who can take part and how many in Participants and eligibility, reminders under Tasks, the programme report in Results, payments awaiting your check at the top of Terms and fees, and a Charge Participants entry for this programme. Views are one underlined row, Rename, Archive, Restore and Save as Template sit in a More menu, and the Reload buttons go; a Try Again appears only when a read fails. Every action, address and payload stays the same. On unless set to false. Setting it to false and redeploying gives back the earlier room.',
+    group: 'Accounts and requests',
+    kind: 'flagDefaultOn',
+  },
+  {
     name: 'CORRIDRA_UX_HOW_TRUST_V43',
     label: 'One job per page: home, How It Works and Trust',
     line: 'While the home page v4.3 is also on, the home keeps a short summary of the process and of trust, each linking to its page, How It Works carries the full process (six steps, four stages by route, fourteen stages, eight roles, process questions) and Trust carries the full proof (five evidence labels, the history ledger, outcome stages, route statuses, Plain Limits, trust questions). Both pages are shown in full, with one Start a Request at the end. Every address and action stays the same. Off by default, and it does nothing unless the home page v4.3 is on. Turn it off by removing the setting in Vercel and redeploying.',
