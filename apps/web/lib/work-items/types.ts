@@ -25,6 +25,8 @@ export type WorkItem = {
   atKind: 'updated' | 'created';
   /** An existing route for this record. */
   href: string;
+  /** A programme only: the programme's own archived flag, read-only. Absent where the lifecycle module is not installed. */
+  archived?: boolean;
   /** A request's short reference (RQ-000001), carried only while journey modes or customer account v18 are on and the list gave one. */
   reference?: string;
   /**

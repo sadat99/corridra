@@ -1,8 +1,10 @@
 // The rows of the Delegations hub list (customer account v18, canvas artboard 6): the delegations a person organises
 // (the work items of kind programme the work list already reads) and the ones they take part in (the registrations the
-// participant read already returns). Pure: it adds no read and invents nothing. A programme has no stage or status in
-// those reads and the people read the programme room uses is one query per programme, so no stage bar, status capsule
-// or places count is drawn; a date is drawn only when the record has one.
+// participant read already returns). Pure: it adds no read and invents nothing. The rows carry no stage or status,
+// because the people read the programme room uses is one query per programme. An organised row does carry its
+// workspace, its programme id and the programme's own archived flag, so the Organising list can filter by them and
+// derive a stage in the browser from that programme's own reads (organising-model.ts); a date is drawn only when the
+// record has one.
 import { formatDate } from '../../../lib/ux/format';
 import { contentLang, workDateWords } from '../../../lib/work-items/view';
 import type { WorkList } from '../../../lib/work-items/types';
@@ -15,6 +17,10 @@ export type DelegationRow = {
   /** The business that organises it (organise), or the name the person registered under (participate). */
   line?: string;
   href: string;
+  /** Organise rows: the workspace and programme the row stands for, and the programme's own archived flag. */
+  workspaceId?: string;
+  programmeId?: string;
+  archived?: boolean;
   date?: string;
   dateWords?: string;
 };
@@ -44,6 +50,9 @@ export function organiseRows(list: WorkList): DelegationRow[] {
         titleLang: contentLang(title),
         line: names.get(item.workspaceId),
         href: item.href,
+        workspaceId: item.workspaceId,
+        programmeId: item.id,
+        archived: item.archived === true,
         date: item.at ? formatDate(item.at) : undefined,
         dateWords: workDateWords(item) || undefined,
       };

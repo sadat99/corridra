@@ -833,6 +833,13 @@ export const switchRegistry: SwitchEntry[] = [
     kind: 'flagDefaultOn',
   },
   {
+    name: 'CORRIDRA_UX_ORGANISING_V2',
+    label: 'Organising list',
+    line: 'Delegations, Organising groups the programmes you run as Needs you, On track and Finished, shows the top two of each group with See All, six stage dots, the stage the records show and one next-step button on each card, and filters by workspace and archived programmes. A card says nothing until its own records have been read. Every action, address and payload stays the same, and New Programme still opens the workspace chooser. On unless set to false. Setting it to false and redeploying gives back the earlier Organising card list.',
+    group: 'Accounts and requests',
+    kind: 'flagDefaultOn',
+  },
+  {
     name: 'CORRIDRA_UX_HOW_TRUST_V43',
     label: 'One job per page: home, How It Works and Trust',
     line: 'While the home page v4.3 is also on, the home keeps a short summary of the process and of trust, each linking to its page, How It Works carries the full process (six steps, four stages by route, fourteen stages, eight roles, process questions) and Trust carries the full proof (five evidence labels, the history ledger, outcome stages, route statuses, Plain Limits, trust questions). Both pages are shown in full, with one Start a Request at the end. Every address and action stays the same. Off by default, and it does nothing unless the home page v4.3 is on. Turn it off by removing the setting in Vercel and redeploying.',

@@ -4,6 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // no registrations, so the pill counts must say "at least" (N+) instead of drawing an exact 0 or N.
 const read = vi.hoisted(() => ({
   own: async (): Promise<unknown> => ({ registrations: [], nextAfter: null }),
+  list: {
+    items: [] as unknown[],
+    unreadable: [] as string[],
+    partial: false,
+    skippedWorkspaces: 0,
+    workspaces: [] as unknown[],
+  },
 }));
 vi.mock('../../apps/web/lib/foundations', () => ({
   foundations: () => ({
@@ -12,13 +19,7 @@ vi.mock('../../apps/web/lib/foundations', () => ({
   }),
 }));
 vi.mock('../../apps/web/lib/work-items/load', () => ({
-  loadWorkItems: async () => ({
-    items: [],
-    unreadable: [],
-    partial: false,
-    skippedWorkspaces: 0,
-    workspaces: [],
-  }),
+  loadWorkItems: async () => read.list,
 }));
 
 const names = [
@@ -67,5 +68,51 @@ describe('readDelegations when the registrations read fails', () => {
     const result = await run();
     expect(result.unread).toBe(false);
     expect(result.participatePartial).toBe(true);
+  });
+});
+
+describe('readDelegations carries what the Organising list filters by', () => {
+  const programme = (id: string, archived?: boolean) => ({
+    key: `programme:${id}`,
+    kind: 'programme',
+    id,
+    workspaceId: 'w1',
+    family: 'ORGANISE',
+    title: `Programme ${id}`,
+    status: '',
+    at: '2026-11-03T09:00:00Z',
+    atKind: 'created',
+    href: '/account/delegations/w1',
+    ...(archived === undefined ? {} : { archived }),
+  });
+  it('keeps the workspace, programme id and archived flag on each organise row, and returns the workspaces', async () => {
+    read.own = async () => ({ registrations: [], nextAfter: null });
+    read.list = {
+      items: [programme('p1', true), programme('p2', false), programme('p3')],
+      unreadable: [],
+      partial: false,
+      skippedWorkspaces: 0,
+      workspaces: [
+        { id: 'w1', name: 'Acme Textiles' },
+        { id: 'w2', name: 'Old Desk', archived: true },
+      ],
+    };
+    const result = await run();
+    expect(result.rows.map((row) => [row.programmeId, row.workspaceId, row.archived])).toEqual([
+      ['p1', 'w1', true],
+      ['p2', 'w1', false],
+      ['p3', 'w1', false],
+    ]);
+    expect(result.workspaces).toEqual([
+      { id: 'w1', name: 'Acme Textiles' },
+      { id: 'w2', name: 'Old Desk', archived: true },
+    ]);
+  });
+  it('keeps failed-read reporting: an unreadable programmes source is still reported as unread', async () => {
+    read.own = async () => ({ registrations: [], nextAfter: null });
+    read.list = { ...read.list, items: [], unreadable: ['programmes'] };
+    const result = await run();
+    expect(result.unread).toBe(true);
+    expect(result.rows).toEqual([]);
   });
 });

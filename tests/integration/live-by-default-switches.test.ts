@@ -14,6 +14,7 @@ const live = [
   'CORRIDRA_UX_START_V13',
   'CORRIDRA_UX_TYPE_SCALE_V1',
   'CORRIDRA_UX_TAKING_PART_V2',
+  'CORRIDRA_UX_ORGANISING_V2',
 ] as const;
 
 describe('live-by-default switches', () => {
