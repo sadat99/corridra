@@ -124,6 +124,12 @@ export default async function Page({
   const startHref = await startRequestHref('delegation');
   // Taking part list and programme page (live by default): exactly "false" gives back the earlier list and Continue buttons.
   const takingPartV2 = uxSwitchOn('CORRIDRA_UX_TAKING_PART_V2');
+  // Canvas 6 Dec 2026: the page is named for the tab it shows. Switch off, it is Delegations, as before.
+  const title = takingPartV2
+    ? tab === 'organising'
+      ? words.organising
+      : words.takingPart
+    : words.title;
   const organise = customerProgrammesEnabled() ? (
     <Link
       prefetch={false}
@@ -137,7 +143,7 @@ export default async function Page({
     <CustomerShell
       tab="delegations"
       eyebrow="DELEGATIONS"
-      title={words.title}
+      title={title}
       frame={{
         helper:
           takingPartV2 && tab === 'taking-part' ? (

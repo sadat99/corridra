@@ -361,7 +361,9 @@ describe('the hub page', () => {
   it('has the canvas title, the lead with its Start a Request link and the Organise a Delegation action, and does not exist with the switch at "false"', () => {
     const page = source('app/account/delegation-hub/page.tsx');
     expect(page).toContain("if (!uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18')) notFound();");
-    expect(page).toContain('title={words.title}');
+    // Canvas 6 Dec 2026: with the Taking part switch on the page is named for its tab; off, it stays words.title.
+    expect(page).toContain('title={title}');
+    expect(page).toContain(': words.title;');
     expect(page).toContain('{words.leadBefore}');
     expect(page).toContain('{words.startRequest}');
     expect(page).toContain('{words.organiseAction}');
