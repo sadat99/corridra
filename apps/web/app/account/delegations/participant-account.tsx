@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { ParticipantProjectionSharing } from './programme-projections';
 import { realCustomerInput } from '@corridra/domain/customer-input-mode';
 import { registrationsBack, registrationsHelper } from '../frame-copy';
@@ -626,9 +627,13 @@ function ScopedAccount(
       {v18?.takingPart && view.result?.action === 'accept' ? (
         <p role="status" lang="en">
           {takingPartWords.join.registered}{' '}
-          <a className="text-link" href="/account/delegation-hub?tab=taking-part">
+          <Link
+            prefetch={false}
+            className="text-link"
+            href="/account/delegation-hub?tab=taking-part"
+          >
             {takingPartWords.join.seeTakingPart}
-          </a>
+          </Link>
         </p>
       ) : null}
       {labelNote && <p role="status">{labelNote}</p>}
