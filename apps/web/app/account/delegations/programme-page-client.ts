@@ -173,16 +173,21 @@ export const shortDay = (iso: string) => formatDate(iso, { timeZone: 'UTC' });
 
 // The two application counts of the organiser's own page read (existing GET, nothing new). Counts only; null while
 // unread, where pages are off for this programme, or when the read fails.
-export function useApplicationCounts(
+type ApplicationCountsRead = { applications: number; awaiting: number };
+/**
+ * The same read, with whether it has answered. A caller that must tell "still reading" from "could not be read" (the
+ * Organising list, which claims nothing for a programme it could not check) uses this; the room uses the counts alone.
+ */
+export function useApplicationRead(
   scope: { subject: string; issuer: string; workspaceId?: string; programmeId?: string },
   on: boolean,
   reads: number,
-): { applications: number; awaiting: number } | null {
+): { counts: ApplicationCountsRead | null; settled: boolean } {
   const { subject, issuer, workspaceId, programmeId } = scope;
   const key = `${workspaceId}:${programmeId}:${reads}`;
   const [state, setState] = useState<{
     key: string;
-    counts: { applications: number; awaiting: number } | null;
+    counts: ApplicationCountsRead | null;
   }>({
     key: '',
     counts: null,
@@ -191,7 +196,7 @@ export function useApplicationCounts(
     if (!on || !workspaceId || !programmeId) return;
     const task = new AbortController();
     void Promise.resolve().then(async () => {
-      let counts: { applications: number; awaiting: number } | null = null;
+      let counts: ApplicationCountsRead | null = null;
       try {
         const r = await fetch(
           `/api/customer-programme-pages?view=page&workspaceId=${workspaceId}&programmeId=${programmeId}`,
@@ -214,5 +219,14 @@ export function useApplicationCounts(
     return () => task.abort();
   }, [on, subject, issuer, workspaceId, programmeId, key]);
   // A refresh keeps the last counts on screen until the new read settles.
-  return on && state.key.startsWith(`${workspaceId}:${programmeId}:`) ? state.counts : null;
+  const settled = on && state.key.startsWith(`${workspaceId}:${programmeId}:`);
+  return { counts: settled ? state.counts : null, settled };
+}
+
+export function useApplicationCounts(
+  scope: { subject: string; issuer: string; workspaceId?: string; programmeId?: string },
+  on: boolean,
+  reads: number,
+): ApplicationCountsRead | null {
+  return useApplicationRead(scope, on, reads).counts;
 }

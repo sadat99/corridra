@@ -573,7 +573,9 @@ describe('the room keeps what it had', () => {
   it('reads the application counts through the page client, counts only', () => {
     expect(room).toContain("import { useApplicationCounts } from './programme-page-client';");
     const client = read('apps/web/app/account/delegations/programme-page-client.ts');
-    const hook = client.slice(client.indexOf('export function useApplicationCounts'));
+    // The read itself lives in useApplicationRead (it also says when the read has settled); the counts hook wraps it.
+    const hook = client.slice(client.indexOf('export function useApplicationRead'));
+    expect(client).toContain('export function useApplicationCounts');
     expect(hook).toContain('/api/customer-programme-pages?view=page');
     expect(hook).toContain(
       'counts = { applications: view.applications, awaiting: view.awaiting };',

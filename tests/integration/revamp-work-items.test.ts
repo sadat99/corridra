@@ -247,6 +247,37 @@ describe('W-05 and W-14 other kinds and stored text', () => {
     expect(items.find((i) => i.kind === 'service_request')?.family).toBe('UNCLASSIFIED');
   });
 
+  it('carries the programme own archived flag, read-only, and nothing where the record has none', async () => {
+    const programme = (n: number, extra: Record<string, unknown>) => ({
+      id: id(n),
+      workspaceId: A,
+      name: `Programme ${n}`,
+      reportingPurpose: 'Source buyers',
+      createdAt: '2026-10-05T00:00:00.000Z',
+      ...extra,
+    });
+    patch({
+      customerProgrammes: {
+        list: async ({ workspaceId }: { workspaceId: string }) => ({
+          programmes:
+            workspaceId === A
+              ? [
+                  programme(10, { archived: true }),
+                  programme(11, { archived: false }),
+                  programme(12, {}),
+                ]
+              : [],
+          nextAfter: null,
+        }),
+      },
+    });
+    const { items } = await run();
+    const flag = (n: number) => items.find((i) => i.id === id(n))?.archived;
+    expect(flag(10)).toBe(true);
+    expect(flag(11)).toBe(false);
+    expect(flag(12)).toBeUndefined();
+  });
+
   it('W-14 passes title and status through as stored', async () => {
     patch({
       customerMissionDrafts: {

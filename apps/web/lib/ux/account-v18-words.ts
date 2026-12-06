@@ -246,6 +246,52 @@ export const v18DelegationWords = {
 } as const;
 
 /**
+ * Organising list (owner, 6 Dec 2026): programmes grouped as Needs you, On track and Finished. English only until native
+ * review. Actions are Title Case; a line states only what the programme's own records say, and a stage with no record
+ * says "Not tracked yet". No money and no participant detail is ever worded here.
+ */
+export const v18OrganisingWords = {
+  lead: 'Programmes you run, with what needs you first.',
+  newProgramme: 'New Programme',
+  library: 'Library',
+  groups: {
+    needs: 'Needs you',
+    onTrack: 'On track',
+    finished: 'Finished',
+    unchecked: 'Checking',
+    programmes: 'Your programmes',
+  },
+  seeAll: 'See All',
+  showFewer: 'Show Fewer',
+  seeAllFor: (group: string) => `See All, ${group}`,
+  showFewerFor: (group: string) => `Show Fewer, ${group}`,
+  openFor: (name: string) => `Open: ${name}`,
+  open: 'Open',
+  created: (date: string) => `Created ${date}`,
+  datesRange: (from: string, to: string) => `${from} to ${to}`,
+  endedOn: (date: string) => `Ended ${date}`,
+  archived: 'Archived',
+  stageOf: (step: number, total: number, name: string) => `Stage ${step} of ${total}: ${name}`,
+  stageNotTracked: (step: number, total: number, name: string) =>
+    `Stage ${step} of ${total}: ${name}. Not tracked yet`,
+  notTracked: 'Not tracked yet',
+  stagesLabel: 'Stages of this programme',
+  registeredCount: (count: number) => `${count} registered`,
+  activitiesScheduled: (scheduled: number, total: number) =>
+    `${scheduled} of ${total} ${total === 1 ? 'activity' : 'activities'} scheduled`,
+  checkingLine: 'Checking the records of this programme.',
+  failedLine: 'The records of this programme could not be read, so nothing is claimed about it.',
+  tryAgain: 'Try Again',
+  workspaceLabel: 'Workspace',
+  allWorkspaces: 'All Workspaces',
+  showArchived: 'Show Archived Programmes',
+  hideArchived: 'Hide Archived Programmes',
+  noneTitle: 'No programmes here',
+  noneLine: 'Nothing matches this workspace. Choose All Workspaces, or start a new programme.',
+  noneActiveLine: 'Every programme here is archived. Show Archived Programmes to see them.',
+} as const;
+
+/**
  * Taking part list and programme page (owner, 6 Dec 2026, "build it exactly like the prototype"). English only until
  * native review. Actions are Title Case; every line states only what the registration's own reads say.
  */

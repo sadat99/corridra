@@ -366,7 +366,8 @@ describe('the hub page', () => {
     expect(page).toContain(': words.title;');
     expect(page).toContain('{words.leadBefore}');
     expect(page).toContain('{words.startRequest}');
-    expect(page).toContain('{words.organiseAction}');
+    // Organise a Delegation keeps its words while the Organising list is off, and is New Programme (same address) while it is on.
+    expect(page).toContain('organisingV2 ? organisingWords.newProgramme : words.organiseAction');
     expect(page).toContain('href="/account/delegations/organise"');
     expect(page).toContain('customerProgrammesEnabled() ?');
     const words = source('lib/ux/account-v18-words.ts');

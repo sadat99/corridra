@@ -10,9 +10,12 @@ import { neonAuth } from '../../../lib/neon-auth';
 import { uxSwitchOn } from '../../../lib/ux-switches';
 import {
   v18DelegationWords as words,
+  v18OrganisingWords as organisingWords,
   v18TakingPartWords as takingPartWords,
 } from '../../../lib/ux/account-v18-words';
 import { startRequestHref } from '../../../lib/ux/start-request-href';
+import { customerProgrammePagesEnabled } from '@corridra/auth/customer-programme-publication';
+import { customerProgrammeProjectionsEnabled } from '@corridra/auth/customer-programme-projections';
 import { DelegationList } from './delegation-list';
 import { registrationIdOf } from './delegation-rows';
 import { RegistrationHashRedirect } from './registration-hash-redirect';
@@ -41,10 +44,17 @@ async function Delegations({
   tab,
   startHref,
   takingPartV2,
+  organisingV2,
+  workspace,
+  archived,
 }: {
   tab: DelegationTab;
   startHref: string;
   takingPartV2: boolean;
+  organisingV2: boolean;
+  /** The workspace the address named (`?workspace=`), for the Organising filter. */
+  workspace?: string;
+  archived: boolean;
 }) {
   // Taking part list and programme page: the Taking part tab says how many registrations there are, once they are read.
   const tabs = (count?: string) =>
@@ -89,6 +99,18 @@ async function Delegations({
       joinHref={customerParticipantsEnabled() ? '/account/delegations' : undefined}
       stepsOn={customerParticipantsEnabled() && customerProgrammeTermsEnabled()}
       groupedOn={takingPartV2}
+      organising={
+        organisingV2
+          ? {
+              workspaces: read.workspaces,
+              workspace,
+              archived,
+              participantsOn: customerParticipantsEnabled(),
+              projectionsOn: customerProgrammeProjectionsEnabled(),
+              pagesOn: customerProgrammePagesEnabled(),
+            }
+          : undefined
+      }
       subject={session.data.user.id}
       issuer={issuer}
     />
@@ -110,20 +132,29 @@ async function Delegations({
 /**
  * Delegations (customer account v18, canvas 3 Dec 2026): one page for the programmes a person takes part in and the ones
  * they organise, as two links (`?tab=`). Start a Request opens New Request with the delegation goal chosen (the address
- * is `lib/ux/new-request-goal.ts`); Organise a Delegation opens the page that already exists. Asking Corridra to run one
+ * is `lib/ux/new-request-goal.ts`); Organise a Delegation opens the page that already exists (named New Programme while the
+ * Organising list is on; the Library link joins it when the Library page exists). Asking Corridra to run one
  * is a request like any other, so the old Request Assistance card is gone from here (its page is unchanged).
  */
 export default async function Page({
   searchParams,
 }: {
-  searchParams?: Promise<{ tab?: string | string[] }>;
+  searchParams?: Promise<{
+    tab?: string | string[];
+    workspace?: string | string[];
+    archived?: string | string[];
+  }>;
 } = {}) {
   // Customer account v18 (live by default); set to "false", this page does not exist, as before.
   if (!uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18')) notFound();
-  const tab = parseDelegationTab((await searchParams)?.tab);
+  const query = await searchParams;
+  const tab = parseDelegationTab(query?.tab);
+  const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
   const startHref = await startRequestHref('delegation');
   // Taking part list and programme page (live by default): exactly "false" gives back the earlier list and Continue buttons.
   const takingPartV2 = uxSwitchOn('CORRIDRA_UX_TAKING_PART_V2');
+  // Organising list (live by default): exactly "false" gives back the earlier Organising card list and its button words.
+  const organisingV2 = takingPartV2 && uxSwitchOn('CORRIDRA_UX_ORGANISING_V2');
   // Canvas 6 Dec 2026: the page is named for the tab it shows. Switch off, it is Delegations, as before.
   const title = takingPartV2
     ? tab === 'organising'
@@ -136,7 +167,7 @@ export default async function Page({
       className="button button-secondary deleg18-organise"
       href="/account/delegations/organise"
     >
-      {words.organiseAction}
+      {organisingV2 ? organisingWords.newProgramme : words.organiseAction}
     </Link>
   ) : undefined;
   return (
@@ -148,6 +179,8 @@ export default async function Page({
         helper:
           takingPartV2 && tab === 'taking-part' ? (
             takingPartWords.lead
+          ) : organisingV2 && tab === 'organising' ? (
+            organisingWords.lead
           ) : (
             <>
               {words.leadBefore}
@@ -186,7 +219,14 @@ export default async function Page({
             </>
           }
         >
-          <Delegations tab={tab} startHref={startHref} takingPartV2={takingPartV2} />
+          <Delegations
+            tab={tab}
+            startHref={startHref}
+            takingPartV2={takingPartV2}
+            organisingV2={organisingV2}
+            workspace={first(query?.workspace)}
+            archived={first(query?.archived) === '1'}
+          />
         </Suspense>
       </div>
     </CustomerShell>

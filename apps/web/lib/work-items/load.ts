@@ -210,6 +210,9 @@ async function readWorkItems(
         at: text(programme.createdAt) ?? '',
         atKind: 'created',
         href: `/account/delegations/${seg(workspaceId)}`,
+        ...(programme.archived === true || programme.archived === false
+          ? { archived: programme.archived }
+          : {}),
       });
     }
   }

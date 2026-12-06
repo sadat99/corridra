@@ -18,6 +18,8 @@ const programmeSources: readonly WorkSource[] = ['account', 'workspaces', 'progr
 
 export type DelegationsRead = {
   rows: DelegationRow[];
+  /** The person's workspaces, for the Organising list's workspace filter. Names label only; they never join or classify. */
+  workspaces: { id: string; name: string; archived?: boolean }[];
   /** The organise list may be longer than what was read, so its count says "N+". */
   organisePartial: boolean;
   /** The registrations list may be longer than what was read. */
@@ -59,6 +61,11 @@ export async function readDelegations(subject: string, issuer: string): Promise<
   }
   return {
     rows: [...(programmes ? organiseRows(list) : []), ...registrations],
+    workspaces: list.workspaces.map(({ id, name, archived }) => ({
+      id,
+      name,
+      ...(archived === undefined ? {} : { archived }),
+    })),
     organisePartial: programmes && incomplete(list),
     participatePartial,
     unread,

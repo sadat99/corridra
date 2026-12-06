@@ -1,0 +1,59 @@
+/* The Organising list (owner prototype, 6 Dec 2026): the filter row above the groups, and the hidden anchor the reads use. Group, card and
+   dot styles are the Taking part list's own (taking-part-list.css), so both tabs look and behave the same. */
+.deleg18-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.deleg18-filter {
+  min-width: 0;
+}
+.deleg18-filter select {
+  min-width: 14rem;
+  max-width: 100%;
+  border-radius: var(--radius-row-v18);
+  border-color: var(--line);
+  background: var(--surface-1);
+}
+.deleg18-filters .deleg18-archived.deleg18-archived.text-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--action);
+  font: 600 var(--text-base) var(--font-ui);
+  cursor: pointer;
+}
+.deleg18-filters .deleg18-archived.deleg18-archived.text-link:hover {
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+}
+.deleg18-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+@media (max-width: 29.99rem) {
+  .deleg18-actions {
+    width: 100%;
+  }
+  .deleg18-actions .deleg18-btn {
+    flex: 1 1 100%;
+  }
+}
+/* Draws nothing and takes no room. Its only job is to be in view, so a programme's projection read can start. */
+.deleg18-readers {
+  display: contents;
+}
+.deleg18-reader {
+  position: fixed;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
