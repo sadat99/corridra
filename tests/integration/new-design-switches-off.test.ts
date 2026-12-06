@@ -140,8 +140,12 @@ describe('customer account v18 switch', () => {
     delete process.env.CORRIDRA_UX_ACCOUNT_V18;
     // The canvas title (customer account v18 Delegations, 3 Dec 2026) is the word alone, with the two tab links under it.
     const html = render(await hub());
-    expect(html).toContain('data-title="Delegations"');
+    // Canvas 6 Dec 2026: with the Taking part switch unset the page is named for its tab; the tab links keep the word.
+    expect(html).toContain('data-title="Taking part"');
     expect(html).toContain('aria-label="Delegations"');
+    process.env.CORRIDRA_UX_TAKING_PART_V2 = 'false';
+    expect(render(await hub())).toContain('data-title="Delegations"');
+    delete process.env.CORRIDRA_UX_TAKING_PART_V2;
   });
   it('Taking part v2 off, the programme page does not exist and the hub draws its earlier tabs; unset, the page checks the person', async () => {
     const { default: programme } = await load(
