@@ -18,9 +18,13 @@ export const useRoomV2 = () => useContext(RoomV2Context);
 export function useReadWhenRoomMoves(read: () => void) {
   const reads = useRoomV2()?.reads ?? 0;
   const seen = useRef(reads);
+  const latest = useRef(read);
+  useEffect(() => {
+    latest.current = read;
+  });
   useEffect(() => {
     if (seen.current === reads) return;
     seen.current = reads;
-    read();
-  }, [reads, read]);
+    latest.current();
+  }, [reads]);
 }

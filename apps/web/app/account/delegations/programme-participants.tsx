@@ -77,9 +77,7 @@ function ScopedParticipants(props: Props) {
   const view = useParticipantView(props, clear, saved, props.boardEnabled === true);
   // In the organising room the list is read again when the person comes back to this view; there is no Reload button.
   const inRoom = useRoomV2() !== null;
-  const { load: readParticipants } = view;
-  const readAgain = useCallback(() => void readParticipants(), [readParticipants]);
-  useReadWhenRoomMoves(readAgain);
+  useReadWhenRoomMoves(() => void view.load());
   // The invitation and access disclosure keeps its open state when the list refreshes or expires.
   const [manageOpen, setManageOpen] = useState(false);
   const [labelNote, setLabelNote] = useState('');

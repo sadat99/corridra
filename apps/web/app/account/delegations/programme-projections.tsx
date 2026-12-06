@@ -294,9 +294,7 @@ function OwnerPanel(
   // In the organising room the programme is read again when the person comes back to this view, so there is no refresh
   // button: only a read that gave no data offers Try Again.
   const inRoom = useRoomV2() !== null;
-  const { load: readProjection } = view;
-  const readAgain = useCallback(() => void readProjection(), [readProjection]);
-  useReadWhenRoomMoves(readAgain);
+  useReadWhenRoomMoves(() => void view.load());
   const d = view.data;
   const task = d?.agenda.find((t) => t.taskId === taskId),
     zone = d?.context?.timezone;
