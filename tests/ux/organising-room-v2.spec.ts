@@ -51,7 +51,7 @@ test.beforeAll(async () => {
             <ProgrammeRoomStyles />
             <CustomerProgrammes subject="synthetic-alice" issuer=${JSON.stringify(issuer)}
               workspaceId=${JSON.stringify(workspaceId)} participantsEnabled coordinationEnabled termsEnabled
-              economicsEnabled templatesEnabled pricingEnabled projectionsEnabled pagesEnabled serviceRequestsEnabled
+              economicsEnabled templatesEnabled pricingEnabled projectionsEnabled pagesEnabled serviceRequestsEnabled contextEnabled
               roomEnabled framed v18 roomV2={!earlier} libraryEnabled={library} />
           </WorkspaceShell>);`,
       loader: 'tsx',
@@ -537,3 +537,98 @@ for (const width of [390, 1440])
       ),
     ).toBe(true);
   });
+
+const pageAnswer = json({
+  version: 1,
+  state: 'OPEN',
+  address: 'qa-test-programme',
+  closesAt: '2027-01-28T23:59:00.000Z',
+  applications: 0,
+  awaiting: 0,
+  sample: true,
+  copy: { title: 'Synthetic commercial delegation' },
+});
+const boxOf = async (locator: ReturnType<Page['locator']>) => (await locator.boundingBox())!;
+const overlaps = (
+  a: { x: number; y: number; width: number; height: number },
+  b: { x: number; y: number; width: number; height: number },
+) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+for (const width of [1440, 1024, 768, 390])
+  test(`11, ${width} px: Overview cards, the More button and the banner do not overlap and the banner is light`, async ({
+    page,
+  }) => {
+    await open(page, { width, answers: { 'view=page': pageAnswer, ...termsAnswers } });
+    const overview = group(page, 'overview');
+    const publicPage = overview.locator('section[aria-label="Public page"]');
+    const dates = overview.getByRole('button', { name: 'Programme Dates and Details' });
+    const glance = overview.locator('section[aria-label="At a glance"]');
+    const checklist = overview.locator('section[aria-label="Programme checklist"]');
+    await expect(publicPage).toBeVisible();
+    await expect(dates).toBeVisible();
+    // The checklist shows its first three facts, and See All opens the rest and Show Top 3 folds them back.
+    await expect(checklist.locator('dl > div')).toHaveCount(3);
+    await checklist.getByRole('button', { name: /^See All \d+$/ }).click();
+    expect(await checklist.locator('dl > div').count()).toBeGreaterThan(3);
+    await checklist.getByRole('button', { name: 'Show Top 3' }).click();
+    await expect(checklist.locator('dl > div')).toHaveCount(3);
+    const cards = [
+      await boxOf(glance),
+      await boxOf(checklist),
+      await boxOf(publicPage),
+      await boxOf(
+        overview
+          .locator('.programme-side-card')
+          .filter({ has: page.getByRole('button', { name: 'Programme Dates and Details' }) }),
+      ),
+    ];
+    for (const [i, a] of cards.entries())
+      for (const b of cards.slice(i + 1)) if (a !== b) expect(overlaps(a, b)).toBe(false);
+    expect(overlaps(await boxOf(publicPage), await boxOf(dates))).toBe(false);
+    // More is a normal button: its word on one line, at least 44 px tall, and inside the window.
+    const more = page.getByRole('button', { name: /^More actions for / });
+    await expect(more).toBeVisible();
+    const moreBox = await boxOf(more);
+    expect(moreBox.height).toBeGreaterThanOrEqual(44);
+    expect(moreBox.x + moreBox.width).toBeLessThanOrEqual(width);
+    const lines = await more.evaluate((node) => {
+      const word = Array.from(node.childNodes).find((child) => child.nodeType === Node.TEXT_NODE)!;
+      const range = document.createRange();
+      range.selectNodeContents(word);
+      return range.getClientRects().length;
+    });
+    expect(lines).toBe(1);
+    // The next-decision banner is the light blue banner, not navy.
+    const banner = page.locator('article.programme-room > .room-next');
+    const [r, g, b] = (await banner.evaluate((node) => getComputedStyle(node).backgroundColor))
+      .match(/\d+(\.\d+)?/g)!
+      .map(Number);
+    expect(0.2126 * r! + 0.7152 * g! + 0.0722 * b!).toBeGreaterThan(200);
+    // Nothing scrolls sideways in any view.
+    for (const name of [
+      'Overview',
+      'Participants and eligibility',
+      'Programme and meetings',
+      'Terms and fees',
+      'Results',
+    ]) {
+      await view(page, name).click();
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+        ),
+      ).toBe(true);
+    }
+  });
+
+test('11: with the switch off the earlier room keeps its navy banner and its closed checklist', async ({
+  page,
+}) => {
+  await open(page, { query: '?room=earlier' });
+  const banner = page.locator('article.programme-room > .room-next');
+  const [r, g, b] = (await banner.evaluate((node) => getComputedStyle(node).backgroundColor))
+    .match(/\d+(\.\d+)?/g)!
+    .map(Number);
+  expect(0.2126 * r! + 0.7152 * g! + 0.0722 * b!).toBeLessThan(80);
+  await expect(page.locator('details.programme-checklist-card')).toHaveCount(1);
+});
