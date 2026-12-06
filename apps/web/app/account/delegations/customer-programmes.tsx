@@ -1028,7 +1028,7 @@ function ScopedProgrammes({
                               issuer={issuer}
                               workspaceId={workspaceId}
                               programmeId={p.id}
-                              compact={board}
+                              compact={board || room2}
                             />
                           </Suspense>
                           {room2 && templatesEnabled && pricingEnabled && p.archived !== true && (

@@ -75,14 +75,22 @@ article.room.programme-room[data-account='v18'] > .room-lenses > .room-lens[aria
 
 /* The organising room (CORRIDRA_UX_ROOM_V2): the payments awaiting a check open Terms and fees, and draw nothing while
    there are none. The "More" menu button reads as a word with its icon. */
-article.room.programme-room .room-check-slot:empty {
+article.room.programme-room[data-account='v18'] .room-check-slot:empty {
   display: none;
 }
 article.room.programme-room[data-account='v18'] .ux-prog-more .ux-menu-button {
   gap: var(--space-1);
 }
-.programme-room .programme-charge {
+article.room.programme-room[data-account='v18'] .programme-charge {
   display: grid;
   gap: var(--space-2);
   justify-items: start;
+}
+article.room.programme-room[data-account='v18'] .programme-fold > summary {
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  color: var(--brand);
+  font-weight: 600;
+  cursor: pointer;
 }

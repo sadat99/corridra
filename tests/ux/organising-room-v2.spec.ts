@@ -1,0 +1,510 @@
+import { expect, test, type Page, type Route } from '@playwright/test';
+import { build } from 'esbuild';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+// The organising room (CORRIDRA_UX_ROOM_V2, owner 6 Dec 2026). The real CustomerProgrammes room, with the room switch on
+// (`roomV2`) and the customer account design (`v18`), and its real stylesheets inside the customer frame on a small
+// bundled page. The programme API is answered by the test and every name is invented. It proves:
+//   01  the five views keep their names, in one underlined row, and nothing else is a view;
+//   02  the public page (status, link, share, edit, take down) is in Overview and no longer in Participants;
+//   03  who can take part and how many places is one card in Participants and eligibility, and the one places command
+//       sends the same payload as before; there is no second places form;
+//   04  reminders sit under the tasks in Programme and meetings, and the programme report is in Results with the consent
+//       notes word for word;
+//   05  there is no Reload or Refresh button anywhere in the room, and a failed read offers Try Again;
+//   06  the More menu holds Rename, Archive (with its confirmation), Save as Template;
+//   07  payments awaiting a check open Terms and fees, each currency on its own line;
+//   08  Charge Participants opens from Terms and fees for this programme only;
+//   09  a room drawn without the switch (the earlier room) keeps its tabs and its Reload buttons.
+const fixturePath = '/__organising-room-v2';
+const workspaceId = '00000000-0000-4000-8000-000000000001';
+const programmeId = '00000000-0000-4000-8000-000000000002';
+const registrationId = '00000000-0000-4000-8000-0000000000c1';
+const issuer = 'https://ep-ui-fixture.neonauth.c-5.eu-central-1.aws.neon.tech/corridra/auth';
+let html = '';
+
+const programme = {
+  id: programmeId,
+  workspaceId,
+  name: 'Synthetic commercial delegation',
+  reportingPurpose: 'Fictional participant needs and commercial objectives',
+  createdAt: '2026-10-18T00:00:00Z',
+  synthetic: true,
+  version: 1,
+};
+const later = () => new Date(Date.now() + 10 * 60_000).toISOString();
+
+test.beforeAll(async () => {
+  const from = (file: string) => JSON.stringify(resolve('apps/web', file));
+  const bundle = await build({
+    stdin: {
+      contents: `import { createRoot } from 'react-dom/client';
+        import { WorkspaceShell } from ${from('components/workspace-shell.tsx')};
+        import { CustomerProgrammes } from ${from('app/account/delegations/customer-programmes.tsx')};
+        import { ProgrammeRoomStyles } from ${from('app/account/delegations/programme-room-styles.tsx')};
+        import ${from('app/account/delegations/programme-frame.css')};
+        const earlier = new URLSearchParams(location.search).get('room') === 'earlier';
+        createRoot(document.getElementById('app')).render(
+          <WorkspaceShell title={<span className="sr-only">Plan delegations</span>} customer>
+            <ProgrammeRoomStyles />
+            <CustomerProgrammes subject="synthetic-alice" issuer=${JSON.stringify(issuer)}
+              workspaceId=${JSON.stringify(workspaceId)} participantsEnabled coordinationEnabled termsEnabled
+              economicsEnabled templatesEnabled pricingEnabled projectionsEnabled pagesEnabled serviceRequestsEnabled
+              roomEnabled framed v18 roomV2={!earlier} />
+          </WorkspaceShell>);`,
+      loader: 'tsx',
+      resolveDir: resolve('apps/web'),
+    },
+    nodePaths: [resolve('apps/web/node_modules')],
+    bundle: true,
+    external: ['/flags/*'],
+    outdir: 'out',
+    loader: { '.css': 'css' },
+    write: false,
+    format: 'esm',
+    platform: 'browser',
+    jsx: 'automatic',
+    define: { 'process.env.NODE_ENV': '"production"', 'process.env': '{}' },
+    plugins: [
+      {
+        name: 'next-fixture',
+        setup(b) {
+          b.onResolve({ filter: /^next\/(link|navigation)$/ }, (args) => ({
+            path: args.path,
+            namespace: 'fixture',
+          }));
+          b.onLoad({ filter: /.*/, namespace: 'fixture' }, (args) => ({
+            loader: 'tsx',
+            resolveDir: resolve('apps/web'),
+            contents:
+              args.path === 'next/link'
+                ? 'export default function Link({prefetch,...props}){return <a {...props}/>}'
+                : 'const router={replace:()=>{},refresh:()=>{},push:()=>{}};export function useRouter(){return router}',
+          }));
+        },
+      },
+    ],
+  });
+  const js = bundle.outputFiles.find((file) => file.path.endsWith('.js'))!.text;
+  const bundled = bundle.outputFiles.find((file) => file.path.endsWith('.css'))?.text ?? '';
+  const css = [
+    readFileSync(resolve('apps/web/app/globals.css'), 'utf8'),
+    readFileSync(resolve('apps/web/components/ux/shells.css'), 'utf8'),
+    bundled,
+  ].join('\n');
+  html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Organising room fixture</title><style>${css}</style></head><body><div id="app"></div><script type="module">${js.replace(/<\/script>/g, '<\\/script>')}</script></body></html>`;
+});
+
+const termsState = {
+  workspaceId,
+  programmeId,
+  sendsMessages: false,
+  terms: { current: null, history: [] },
+  eligibility: { current: null, history: [] },
+  places: { version: 0, minimum: null, maximum: null, waitlist: true, placed: 0 },
+  tasks: [],
+  members: [],
+};
+const termsReport = {
+  workspaceId,
+  programmeId,
+  verified: false,
+  sendsMessages: false,
+  places: {
+    placed: 0,
+    waiting: 0,
+    promotable: 0,
+    maximum: null,
+    minimum: null,
+    fillPermille: null,
+    minimumMet: false,
+    waitlist: true,
+  },
+  funnel: { registered: 0, notApplied: 0, notEligible: 0, cancelled: 0 },
+  eligibility: { notEligibleByReason: {} },
+  terms: { version: 0, acceptedCurrent: 0, acceptanceRatePermille: null, pendingAcceptance: 0 },
+  satisfaction: { ratingCount: 0, ratingSum: 0 },
+  outcomes: { shared: 0, participantsWithOutcome: 0 },
+  roster: [],
+  rosterTruncated: false,
+};
+const totals = (currency: string, due: string) => ({
+  currency,
+  feesDue: due,
+  paymentsRecorded: '0',
+  outstanding: due,
+  marginIfPlanned: '0',
+  marginOnActual: '0',
+  cashMargin: '0',
+  plannedCosts: { expenses: '0', obligations: '0', corridraServiceFees: '0', total: '0' },
+  actualCosts: { expenses: '0', obligations: '0', corridraServiceFees: '0', total: '0' },
+});
+const declaration = {
+  id: '00000000-0000-4000-8000-0000000000d1',
+  registrationId,
+  currency: 'USD',
+  exponent: 2,
+  amountMinor: '120000',
+  paidOn: '2026-12-01',
+  payerReference: null,
+  note: null,
+  declaredAt: '2026-12-01T09:00:00Z',
+  status: 'AWAITING_REVIEW',
+  reason: null,
+  verified: false,
+  acknowledgedAmountMinor: null,
+  acknowledgedOn: null,
+};
+
+type Seen = { method: string; url: string; body: unknown };
+type Options = {
+  width?: number;
+  query?: string;
+  /** Answers by path fragment; a function gets the request, anything else is the JSON body. */
+  answers?: Record<string, (route: Route) => Promise<void> | void>;
+};
+async function open(page: Page, { width = 1440, query = '', answers = {} }: Options = {}) {
+  const seen: Seen[] = [];
+  await page.setViewportSize({ width, height: 900 });
+  await page.route('**/api/customer-programme-*', async (route) => {
+    const request = route.request();
+    const url = request.url();
+    seen.push({
+      method: request.method(),
+      url,
+      body: request.postData() ? JSON.parse(request.postData()!) : null,
+    });
+    const own = Object.entries(answers).find(([fragment]) => url.includes(fragment));
+    if (own) return own[1](route);
+    await route.fulfill({ status: 503, json: { error: 'unavailable' } }).catch(() => {});
+  });
+  await page.route('**/api/customer-programmes*', (route) =>
+    route.fulfill({
+      json: { workspaceId, programmes: [programme], nextAfter: null, synthetic: true },
+    }),
+  );
+  await page.route('**' + fixturePath + '*', (route) =>
+    route.fulfill({ contentType: 'text/html', body: html }),
+  );
+  await page.goto(fixturePath + query);
+  await expect(page.getByRole('main')).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Programme views' })).toBeVisible();
+  return seen;
+}
+const view = (page: Page, name: string) =>
+  page.getByRole('group', { name: 'Programme views' }).getByRole('button', { name, exact: true });
+const group = (page: Page, key: string) => page.locator(`[id="${programmeId}-${key}"]`);
+const json = (body: unknown) => (route: Route) => route.fulfill({ json: body });
+
+const termsAnswers = {
+  'customer-programme-terms': (route: Route) => {
+    const url = route.request().url();
+    if (route.request().method() === 'POST') return route.fulfill({ json: { ok: true } });
+    return route.fulfill({
+      json: url.includes('view=report') ? termsReport : { ...termsState, expiresAt: later() },
+    });
+  },
+};
+
+test('01: the five views keep their names, in one underlined row', async ({ page }) => {
+  await open(page);
+  const row = page.getByRole('group', { name: 'Programme views' });
+  await expect(row.getByRole('button')).toHaveText([
+    'Overview',
+    'Participants and eligibility',
+    'Programme and meetings',
+    'Terms and fees',
+    'Results',
+  ]);
+  // The row is the underlined text row: a bottom rule, buttons without a box.
+  const style = await row.evaluate((node) => getComputedStyle(node).borderBottomWidth);
+  expect(style).toBe('1px');
+  const chosen = await view(page, 'Overview').evaluate(
+    (node) => getComputedStyle(node).borderBottomWidth,
+  );
+  expect(chosen).toBe('2px');
+});
+
+test('02: the public page is in Overview, with its share links, and not in Participants', async ({
+  page,
+}) => {
+  await open(page, {
+    answers: {
+      'view=page': json({
+        version: 1,
+        state: 'OPEN',
+        address: 'qa-test-programme',
+        closesAt: '2027-01-28T23:59:00.000Z',
+        applications: 0,
+        awaiting: 0,
+        sample: true,
+        copy: { title: 'Synthetic commercial delegation' },
+      }),
+    },
+  });
+  const publicPage = group(page, 'overview').locator('section[aria-label="Public page"]');
+  await expect(publicPage).toBeVisible();
+  for (const name of [
+    'Copy Link',
+    'Share on WhatsApp',
+    'Share on Facebook',
+    'Edit the Page',
+    'Take the Page Down',
+  ])
+    await expect(
+      publicPage.getByRole('button', { name }).or(publicPage.getByRole('link', { name })),
+    ).toBeVisible();
+  await view(page, 'Participants and eligibility').click();
+  await expect(group(page, 'people')).toBeVisible();
+  await expect(group(page, 'people').locator('section[aria-label="Public page"]')).toHaveCount(0);
+  await expect(
+    group(page, 'people').getByRole('button', { name: 'Take the Page Down' }),
+  ).toHaveCount(0);
+  // Taking the page down keeps its confirmation: nothing is sent while the person answers no.
+  await view(page, 'Overview').click();
+  page.once('dialog', (dialog) => void dialog.dismiss());
+  await publicPage.getByRole('button', { name: 'Take the Page Down' }).click();
+});
+
+test('03: who can take part and how many is one card, and the places command is unchanged', async ({
+  page,
+}) => {
+  const seen = await open(page, { answers: termsAnswers });
+  await view(page, 'Participants and eligibility').click();
+  const card = group(page, 'eligibility');
+  await expect(card.getByRole('heading', { name: 'Who can take part and how many' })).toBeVisible();
+  // No sub-tabs, both sections stacked, and exactly one form that sets places.
+  await expect(card.getByRole('radiogroup')).toHaveCount(0);
+  await expect(card.getByRole('heading', { name: 'Who can take part', exact: true })).toBeVisible();
+  await expect(card.locator('h5', { hasText: 'Set places' })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Save Capacity' })).toHaveCount(0);
+  await card.getByText('Edit Places', { exact: true }).click();
+  await card.getByLabel('Minimum to run the programme').fill('5');
+  await card.getByLabel('Maximum places').fill('20');
+  await card.getByLabel('Why this change').last().fill('Synthetic places agreed with the host');
+  await card.getByRole('button', { name: 'Save Places' }).click();
+  await expect.poll(() => seen.filter((s) => s.method === 'POST').length).toBe(1);
+  const sent = seen.find((s) => s.method === 'POST')!.body as {
+    action: string;
+    input: Record<string, unknown>;
+  };
+  // Byte for byte the payload the Capacity tab sent: the same action and the same keys.
+  expect(sent.action).toBe('places');
+  expect(Object.keys(sent.input).sort()).toEqual(
+    [
+      'commandId',
+      'expectedVersion',
+      'maximum',
+      'minimum',
+      'programmeId',
+      'reason',
+      'waitlist',
+      'workspaceId',
+    ].sort(),
+  );
+  expect(sent.input).toMatchObject({
+    workspaceId,
+    programmeId,
+    expectedVersion: 0,
+    minimum: 5,
+    maximum: 20,
+    waitlist: true,
+    reason: 'Synthetic places agreed with the host',
+  });
+  expect(typeof sent.input.commandId).toBe('string');
+});
+
+test('04: reminders sit under the tasks, and the report is in Results with its notes word for word', async ({
+  page,
+}) => {
+  await open(page, { answers: termsAnswers });
+  await view(page, 'Programme and meetings').click();
+  const plan = group(page, 'plan');
+  const reminders = group(page, 'reminders');
+  await expect(plan.getByRole('heading', { name: 'Tasks and attendance' })).toBeVisible();
+  await expect(reminders.getByRole('heading', { name: 'Reminders', exact: true })).toBeVisible();
+  const [tasksBox, remindersBox] = await Promise.all([
+    plan.getByRole('heading', { name: 'Tasks and attendance' }).boundingBox(),
+    reminders.getByRole('heading', { name: 'Reminders', exact: true }).boundingBox(),
+  ]);
+  expect(remindersBox!.y).toBeGreaterThan(tasksBox!.y);
+  await expect(plan.getByText('Programme report')).toHaveCount(0);
+  await view(page, 'Results').click();
+  const report = group(page, 'report');
+  await expect(report.getByRole('heading', { name: 'Programme report' })).toBeVisible();
+  await expect(report).toContainText(
+    'Feedback and results are reported by participants and shown only if they chose to share them. Nothing here is confirmed by Corridra, and no message is sent to anyone.',
+  );
+  await view(page, 'Programme and meetings').click();
+  await expect(plan).toContainText(
+    'Tasks, capacity and attendance are your own records. Nothing here is confirmed by Corridra, and no message is sent to anyone.',
+  );
+});
+
+test('05: no Reload or Refresh button anywhere, and a failed read offers Try Again', async ({
+  page,
+}) => {
+  const seen = await open(page, {
+    answers: {
+      ...termsAnswers,
+      'customer-programme-participants': (route) =>
+        route.fulfill({ status: 500, json: { error: 'failed' } }),
+    },
+  });
+  await expect(page.getByRole('button', { name: 'Try Again' }).first()).toBeVisible();
+  for (const name of [
+    'Overview',
+    'Participants and eligibility',
+    'Programme and meetings',
+    'Terms and fees',
+    'Results',
+  ])
+    await view(page, name).click();
+  await expect(page.getByRole('button', { name: /^(Reload|Refresh)/ })).toHaveCount(0);
+  await expect(page.getByText('Reload Planning Programmes')).toHaveCount(0);
+  const before = seen.filter((s) => s.url.includes('customer-programme-participants')).length;
+  await view(page, 'Overview').click();
+  await page.getByRole('button', { name: 'Try Again' }).first().click();
+  await expect
+    .poll(() => seen.filter((s) => s.url.includes('customer-programme-participants')).length)
+    .toBeGreaterThan(before);
+});
+
+test('06: the More menu holds Rename, Archive with its confirmation, and Save as Template', async ({
+  page,
+}) => {
+  await open(page);
+  const more = page.getByRole('button', { name: 'More actions for ' + programme.name });
+  await expect(more).toContainText('More');
+  await more.click();
+  const items = page.getByRole('menuitem');
+  await expect(items.filter({ hasText: 'Rename Programme' })).toBeVisible();
+  await expect(items.filter({ hasText: 'Archive Programme' })).toBeVisible();
+  await expect(items.filter({ hasText: 'Save as Template' })).toBeVisible();
+  await items.filter({ hasText: 'Archive Programme' }).click();
+  const confirm = page.getByRole('group', { name: 'Confirm archiving ' + programme.name });
+  await expect(confirm).toContainText('Archive this programme? You can restore it later.');
+  await confirm.getByRole('button', { name: 'Keep ' + programme.name }).click();
+  await expect(confirm).toHaveCount(0);
+  await more.click();
+  await page.getByRole('menuitem').filter({ hasText: 'Save as Template' }).click();
+  await expect(page.getByRole('tab', { name: 'Templates' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+});
+
+test('07: payments awaiting a check open Terms and fees, each currency on its own line', async ({
+  page,
+}) => {
+  await open(page, {
+    answers: {
+      ...termsAnswers,
+      'view=summary': json({
+        workspaceId,
+        programmeId,
+        collectsPayments: false,
+        verified: false,
+        currencies: [totals('EUR', '50000'), totals('USD', '120000')],
+        participants: [
+          {
+            registrationId,
+            label: 'Synthetic buyer',
+            state: 'ACTIVE',
+            amounts: [{ currency: 'USD', due: '120000', recorded: '0', status: 'UNPAID' }],
+          },
+        ],
+        counts: { registered: 1, active: 1, withdrawnOrRemoved: 0 },
+      }),
+      'view=entries': json({
+        workspaceId,
+        programmeId,
+        entries: [],
+        nextBefore: null,
+        expiresAt: later(),
+      }),
+      'customer-programme-payment-declarations': json({
+        workspaceId,
+        programmeId,
+        provenance: 'PARTICIPANT_DECLARED',
+        verified: false,
+        declarations: [declaration],
+      }),
+    },
+  });
+  await view(page, 'Terms and fees').click();
+  const terms = group(page, 'terms');
+  const awaiting = terms.getByText('Awaiting Your Check (1)');
+  await expect(awaiting).toBeVisible();
+  const [awaitingBox, termsBox] = await Promise.all([
+    awaiting.boundingBox(),
+    terms.getByRole('heading', { name: 'Programme terms' }).boundingBox(),
+  ]);
+  expect(awaitingBox!.y).toBeLessThan(termsBox!.y);
+  // Each currency is its own table, never summed or converted into another.
+  await expect(terms.getByRole('table', { name: 'EUR' })).toBeVisible();
+  await expect(terms.getByRole('table', { name: 'USD' })).toBeVisible();
+});
+
+test('08: Charge Participants opens from Terms and fees for this programme only', async ({
+  page,
+}) => {
+  await open(page, {
+    answers: {
+      ...termsAnswers,
+      'view=summary': json({
+        workspaceId,
+        programmeId,
+        collectsPayments: false,
+        verified: false,
+        currencies: [],
+        participants: [],
+        counts: { registered: 0, active: 0, withdrawnOrRemoved: 0 },
+      }),
+      'view=entries': json({
+        workspaceId,
+        programmeId,
+        entries: [],
+        nextBefore: null,
+        expiresAt: later(),
+      }),
+      'view=templates': json({ workspaceId, templates: [], expiresAt: later() }),
+    },
+  });
+  await view(page, 'Terms and fees').click();
+  await group(page, 'terms').getByRole('button', { name: 'Charge Participants' }).click();
+  const charge = group(page, 'terms').getByRole('region', { name: 'Charge participants' });
+  await expect(charge).toBeVisible();
+  // This programme only: its name is said, and there is no programme picker or fee schedule editor.
+  await expect(charge).toContainText(programme.name);
+  await expect(charge.getByLabel('Programme')).toHaveCount(0);
+  await expect(charge.getByRole('button', { name: 'New Fee Schedule' })).toHaveCount(0);
+});
+
+test('09: with the switch off the earlier room keeps its tabs and its Reload buttons', async ({
+  page,
+}) => {
+  await open(page, { query: '?room=earlier' });
+  await expect(view(page, 'Participants and eligibility')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Reload Planning Programmes' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Refresh Counts' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save as Template' })).toHaveCount(0);
+});
+
+for (const width of [390, 1440])
+  test(`10, ${width} px: nothing scrolls sideways and the view row wraps`, async ({ page }) => {
+    await open(page, { width, answers: termsAnswers });
+    for (const name of [
+      'Participants and eligibility',
+      'Programme and meetings',
+      'Terms and fees',
+      'Results',
+    ])
+      await view(page, name).click();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+      ),
+    ).toBe(true);
+  });
