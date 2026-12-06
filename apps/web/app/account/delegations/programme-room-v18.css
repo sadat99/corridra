@@ -228,38 +228,38 @@ article.room.programme-room[data-account='v18'][data-room='v2'] > .room-next .te
 
 /* The Overview: At a glance and the checklist on the left, the Public page and the dates on the right. The two columns
    wrap under one another where there is no room, so nothing is drawn over anything. */
-article.room.programme-room[data-account='v18'][data-room='v2']
+article.room.programme-room:where([data-account='v18'])[data-room='v2']
   > section.programme-overview.programme-overview--v2:not([hidden]) {
   display: block;
 }
-article.room.programme-room[data-account='v18'][data-room='v2'] .programme-overview-cols {
+article.room.programme-room:where([data-account='v18'])[data-room='v2'] .programme-overview-cols {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-6);
   align-items: flex-start;
   min-width: 0;
 }
-article.room.programme-room[data-account='v18'][data-room='v2'] .programme-overview-main {
+article.room.programme-room:where([data-account='v18'])[data-room='v2'] .programme-overview-main {
   display: grid;
   flex: 999 1 28rem;
   gap: var(--space-4);
   min-width: 0;
 }
-article.room.programme-room[data-account='v18'][data-room='v2'] .programme-overview-side {
+article.room.programme-room:where([data-account='v18'])[data-room='v2'] .programme-overview-side {
   display: grid;
   flex: 1 1 18rem;
   gap: var(--space-4);
   min-width: 0;
   max-width: 23.75rem;
 }
-article.room.programme-room[data-account='v18'][data-room='v2']
+article.room.programme-room:where([data-account='v18'])[data-room='v2']
   .programme-overview-side
   > .programme-side-card {
   display: grid;
   gap: var(--space-2);
   padding-block-end: var(--space-4);
 }
-article.room.programme-room[data-account='v18'][data-room='v2']
+article.room.programme-room:where([data-account='v18'])[data-room='v2']
   .programme-overview-side
   > .programme-side-card
   > :not(.programme-card-title) {
@@ -267,41 +267,42 @@ article.room.programme-room[data-account='v18'][data-room='v2']
   margin-inline: var(--space-4);
   min-width: 0;
 }
-article.room.programme-room[data-account='v18'][data-room='v2']
+article.room.programme-room:where([data-account='v18'])[data-room='v2']
   .programme-side-card
   .programme-page-address {
   margin: 0;
   overflow-wrap: anywhere;
 }
-article.room.programme-room[data-account='v18'][data-room='v2']
+article.room.programme-room:where([data-account='v18'])[data-room='v2']
   .programme-side-card
   .guide-actions-row {
   margin-block: 0;
 }
-article.room.programme-room[data-account='v18'][data-room='v2']
+article.room.programme-room:where([data-account='v18'])[data-room='v2']
   .programme-side-card
   .programme-page-panel {
   display: grid;
   gap: var(--space-2);
 }
-article.room.programme-room[data-account='v18'][data-room='v2']
+article.room.programme-room:where([data-account='v18'])[data-room='v2']
   .programme-side-card
   .programme-page-panel
   > p {
   margin: 0;
 }
 /* Programme checklist: one row per fact, a word on the left and its value on the right, then See All. */
-article.room.programme-room[data-account='v18'][data-room='v2'] section.programme-checklist-card {
+article.room.programme-room:where([data-account='v18'])[data-room='v2']
+  section.programme-checklist-card {
   padding-block-end: var(--space-2);
 }
-article.room.programme-room[data-account='v18'][data-room='v2']
+article.room.programme-room:where([data-account='v18'])[data-room='v2']
   section.programme-checklist-card
   .programme-checklist {
   grid-template-columns: minmax(0, 1fr);
   gap: 0;
   padding: 0;
 }
-article.room.programme-room[data-account='v18'][data-room='v2']
+article.room.programme-room:where([data-account='v18'])[data-room='v2']
   section.programme-checklist-card
   .programme-checklist
   > div {
@@ -318,13 +319,13 @@ article.room.programme-room[data-account='v18'][data-room='v2']
   border-radius: 0;
   background: transparent;
 }
-article.room.programme-room[data-account='v18'][data-room='v2']
+article.room.programme-room:where([data-account='v18'])[data-room='v2']
   section.programme-checklist-card
   .programme-checklist
   > div:first-child {
   border-top: 0;
 }
-article.room.programme-room[data-account='v18'][data-room='v2'] .programme-checklist-more {
+article.room.programme-room:where([data-account='v18'])[data-room='v2'] .programme-checklist-more {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -336,12 +337,12 @@ article.room.programme-room[data-account='v18'][data-room='v2'] .programme-check
   font-size: var(--text-sm);
 }
 /* The Public page leads the right column, the dates follow it (the canvas order). */
-article.room.programme-room[data-account='v18'][data-room='v2']
+article.room.programme-room:where([data-account='v18'])[data-room='v2']
   .programme-overview-side
   > section.programme-side-card {
   order: -1;
 }
 /* Charge Participants keeps room from the finances card above it. */
-article.room.programme-room[data-account='v18'][data-room='v2'] .programme-charge {
+article.room.programme-room:where([data-account='v18'])[data-room='v2'] .programme-charge {
   margin-block-start: var(--space-4);
 }
