@@ -14,8 +14,8 @@ import {
 } from '../../../lib/ux/account-v18-words';
 import { startRequestHref } from '../../../lib/ux/start-request-href';
 import { DelegationList } from './delegation-list';
+import { registrationIdOf } from './delegation-rows';
 import { RegistrationHashRedirect } from './registration-hash-redirect';
-import { registrationIdOf } from './taking-part-reads';
 import {
   DelegationTabs,
   delegationHubPath,

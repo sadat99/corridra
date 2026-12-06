@@ -77,3 +77,6 @@ export function participateRows(
     ];
   });
 }
+
+/** The registration's id, from its row key (`registration:<id>`). A plain module, so the server page and the browser lists share it. */
+export const registrationIdOf = (key: string) => key.slice('registration:'.length);
