@@ -2,6 +2,7 @@
 // The two reads a registration's step comes from (its place, then the recorded fee where the terms say fees apply), as
 // the Taking part list and card already made them. One function for both, so the list groups on exactly what the card said.
 import { useEffect, useState } from 'react';
+import { registrationIdOf } from './delegation-rows';
 import type { OwnFeeStatus, OwnPlace } from '@corridra/auth/customer-programme-terms';
 import {
   parseOwnFeeStatus,
@@ -10,9 +11,6 @@ import {
   TermsError,
 } from '../delegations/terms-client';
 import type { Reads } from './taking-part-model';
-
-/** The registration's id, from its row key (`registration:<id>`). */
-export const registrationIdOf = (key: string) => key.slice('registration:'.length);
 
 export async function readRegistration(
   api: ReturnType<typeof termsApi>,

@@ -9,8 +9,8 @@ import { useEffect, useState } from 'react';
 import { v18DelegationWords } from '../../../lib/ux/account-v18-words';
 import { wayIn, wayInSteps, type WayIn } from '../delegations/participant-home-model';
 import { termsApi } from '../delegations/terms-client';
-import type { DelegationRow } from './delegation-rows';
-import { readRegistration, registrationIdOf } from './taking-part-reads';
+import { registrationIdOf, type DelegationRow } from './delegation-rows';
+import { readRegistration } from './taking-part-reads';
 import './delegation-hub.css';
 
 function useWay(
