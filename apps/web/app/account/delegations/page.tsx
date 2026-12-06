@@ -22,7 +22,10 @@ import { ParticipantAccount } from './participant-account';
 import { joinHelper, joinTitle, registrationsHelper } from '../frame-copy';
 import { startRequestHref } from '../../../lib/ux/start-request-href';
 import { DelegationContext } from './context-line';
+import { v18TakingPartWords } from '../../../lib/ux/account-v18-words';
 import { ProgrammeApplications, type ApplyTarget } from './programme-applications';
+const joinWords = v18TakingPartWords.join;
+const registrationId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const metadata = {
@@ -64,8 +67,20 @@ export default async function Page({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   if (!customerParticipantsEnabled()) return unavailable();
+  const query = await searchParams;
+  // Taking part list and programme page (live by default): this address keeps joining and applying; the Continue list now
+  // lives on the Taking part list and each programme's own page, so every other old link is sent on.
+  const takingPartV2 =
+    uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18') && uxSwitchOn('CORRIDRA_UX_TAKING_PART_V2');
+  if (takingPartV2) {
+    const objective = query.objective;
+    if (typeof objective === 'string' && registrationId.test(objective))
+      redirect(`/account/delegation-hub/${objective}#objectives`);
+    if (query.join === undefined && query.apply === undefined)
+      redirect('/account/delegation-hub?tab=taking-part');
+  }
   const pagesOn = customerProgrammePagesEnabled();
-  const asked = pagesOn ? (await searchParams).apply : undefined;
+  const asked = pagesOn ? query.apply : undefined;
   const address =
     typeof asked === 'string' && programmeAddress.safeParse(asked).success ? asked : null;
   const issuer = readNeonAuthConfig()?.NEON_AUTH_BASE_URL,
@@ -92,10 +107,13 @@ export default async function Page({
     <CustomerShell
       tab={v18 ? 'delegations' : 'work'}
       eyebrow={v18 ? 'DELEGATIONS' : 'REQUESTS'}
-      title={v18 ? joinTitle : 'Delegation registrations'}
+      title={v18 ? (takingPartV2 ? joinWords.title : joinTitle) : 'Delegation registrations'}
       frame={
         v18
-          ? { context: <DelegationContext here="Participate" />, helper: joinHelper }
+          ? {
+              context: <DelegationContext here={takingPartV2 ? 'Taking part' : 'Participate'} />,
+              helper: takingPartV2 ? joinWords.lead : joinHelper,
+            }
           : { helper: registrationsHelper() }
       }
     >
@@ -114,7 +132,13 @@ export default async function Page({
           issuer={issuer}
           framed
           v18={
-            v18 ? { startRequestHref: await startRequestHref(), apply: applications } : undefined
+            v18
+              ? {
+                  startRequestHref: await startRequestHref(),
+                  apply: applications,
+                  takingPart: takingPartV2,
+                }
+              : undefined
           }
         />
         {v18 ? <p className="join18-note">{registrationsHelper()}</p> : null}

@@ -64,6 +64,7 @@ const names = [
   'CORRIDRA_UX_PLAN_V10',
   'CORRIDRA_UX_START_V13',
   'CORRIDRA_UX_TYPE_SCALE_V1',
+  'CORRIDRA_UX_TAKING_PART_V2',
 ];
 beforeEach(() => {
   for (const key of names) delete process.env[key];
@@ -142,6 +143,19 @@ describe('customer account v18 switch', () => {
     expect(html).toContain('data-title="Delegations"');
     expect(html).toContain('aria-label="Delegations"');
   });
+  it('Taking part v2 off, the programme page does not exist and the hub draws its earlier tabs; unset, the page checks the person', async () => {
+    const { default: programme } = await load(
+      'app/account/delegation-hub/[registrationId]/page.tsx',
+    );
+    const { default: hub } = await load('app/account/delegation-hub/page.tsx');
+    const params = Promise.resolve({ registrationId: '11111111-1111-4111-8111-111111111111' });
+    process.env.CORRIDRA_UX_TAKING_PART_V2 = 'false';
+    await expect(programme({ params })).rejects.toThrow('notFound');
+    const html = render(await hub());
+    expect(html).toContain('aria-label="Delegations"');
+    expect(html).not.toContain('Join a Delegation');
+    delete process.env.CORRIDRA_UX_TAKING_PART_V2;
+  });
   it('Request assistance explains the three steps and says plainly that sending is not available yet', async () => {
     const { default: assist } = await load('app/account/delegations/assist/page.tsx');
     const html = render(assist());
@@ -209,7 +223,9 @@ describe('customer account v18 switch', () => {
     // Join or continue (customer account v18, gap spec 10.1): the title, tab and helper are the earlier ones when off.
     const participate = read('apps/web/app/account/delegations/page.tsx');
     expect(participate).toContain("const v18 = uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18');");
-    expect(participate).toContain("title={v18 ? joinTitle : 'Delegation registrations'}");
+    expect(participate).toContain(
+      "title={v18 ? (takingPartV2 ? joinWords.title : joinTitle) : 'Delegation registrations'}",
+    );
     expect(participate).toContain(': { helper: registrationsHelper() }');
   });
   it('off, New Request keeps its earlier address; unset, one workspace opens at once', () => {

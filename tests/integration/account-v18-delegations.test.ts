@@ -309,8 +309,11 @@ describe('the tabs', () => {
 describe('the taking part card', () => {
   it("reads the registration's own place and fee reads for its step, through the same API as the registration list", () => {
     const card = source('app/account/delegation-hub/taking-part-card.tsx');
-    expect(card).toContain("api.get({ view: 'place', registrationId: id }, controller.signal)");
-    expect(card).toContain("api.get({ view: 'fees', registrationId: id }, controller.signal)");
+    // The two reads live in one function that the card and the grouped list share.
+    const reads = source('app/account/delegation-hub/taking-part-reads.ts');
+    expect(reads).toContain("api.get({ view: 'place', registrationId: id }, signal)");
+    expect(reads).toContain("api.get({ view: 'fees', registrationId: id }, signal)");
+    expect(card).toContain('readRegistration(termsApi(subject, issuer)');
     expect(card).toContain('wayIn(place, fees)');
     expect(card).toContain('v18DelegationWords.stepOf(way.step, wayInSteps.length, way.name)');
     // The step is drawn only when known, and the dots are decoration.
@@ -702,12 +705,14 @@ describe('Join or continue, off', () => {
     expect(page).toContain("const v18 = uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18');");
     expect(page).toContain("tab={v18 ? 'delegations' : 'work'}");
     expect(page).toContain("eyebrow={v18 ? 'DELEGATIONS' : 'REQUESTS'}");
-    expect(page).toContain("title={v18 ? joinTitle : 'Delegation registrations'}");
+    // The earlier words are the ones kept when the Taking part switch is off, and the earlier page when v18 is off.
+    expect(page).toContain(
+      "title={v18 ? (takingPartV2 ? joinWords.title : joinTitle) : 'Delegation registrations'}",
+    );
     expect(page).toContain(': { helper: registrationsHelper() }');
     expect(page).toContain('{v18 ? null : applications}');
-    expect(page).toContain(
-      'v18 ? { startRequestHref: await startRequestHref(), apply: applications } : undefined',
-    );
+    expect(page).toContain('apply: applications,');
+    expect(page).toContain('takingPart: takingPartV2,');
     const programmes = source('app/account/delegations/programme-applications.tsx');
     expect(programmes).toContain('{v18 && (\n                <dl className="join18-facts"');
   });
@@ -730,7 +735,7 @@ describe('the Join or continue page, on', () => {
     expect(frame).toContain('context?: ReactNode;');
     expect(frame).toContain('context={frame.context}');
     expect(source('app/account/delegations/page.tsx')).toContain(
-      'context: <DelegationContext here="Participate" />',
+      "<DelegationContext here={takingPartV2 ? 'Taking part' : 'Participate'} />",
     );
   });
 

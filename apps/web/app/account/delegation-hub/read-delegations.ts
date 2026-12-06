@@ -5,6 +5,7 @@
 import { customerParticipantsEnabled } from '@corridra/auth/customer-participants';
 import { customerProgrammesEnabled } from '@corridra/auth/customer-programmes';
 import { foundations } from '../../../lib/foundations';
+import { uxSwitchOn } from '../../../lib/ux-switches';
 import { movePageCap } from '../../../lib/move-constants';
 import { followPages } from '../../../lib/move-pages';
 import { loadWorkItems } from '../../../lib/work-items/load';
@@ -53,7 +54,7 @@ export async function readDelegations(subject: string, issuer: string): Promise<
       participatePartial = true;
     } else {
       participatePartial = !own.complete;
-      registrations = participateRows(own.items);
+      registrations = participateRows(own.items, uxSwitchOn('CORRIDRA_UX_TAKING_PART_V2'));
     }
   }
   return {

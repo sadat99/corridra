@@ -51,7 +51,11 @@ export function organiseRows(list: WorkList): DelegationRow[] {
 }
 
 /** Registrations the person holds. Only a current one carries a programme name; withdrawn and revoked ones are not rows. */
-export function participateRows(registrations: readonly unknown[]): DelegationRow[] {
+export function participateRows(
+  registrations: readonly unknown[],
+  /** Taking part list and programme page: a card opens the programme's own page, not the old list. */
+  programmePage = false,
+): DelegationRow[] {
   return (registrations as Own[]).flatMap((registration) => {
     const id = text(registration.id);
     const title = text(registration.name);
@@ -64,7 +68,9 @@ export function participateRows(registrations: readonly unknown[]): DelegationRo
         title,
         titleLang: contentLang(title),
         line: text(registration.displayLabel) ?? undefined,
-        href: `/account/delegations#registration-${id}`,
+        href: programmePage
+          ? `/account/delegation-hub/${id}`
+          : `/account/delegations#registration-${id}`,
         date: consented ? formatDate(consented) : undefined,
         dateWords: consented ? 'Registered' : undefined,
       },

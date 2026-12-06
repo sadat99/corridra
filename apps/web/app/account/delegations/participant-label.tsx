@@ -28,6 +28,7 @@ export function ParticipantLabelEditor({
   onChanged,
   onNote,
   onDenied,
+  openWords,
 }: {
   registrationId: string;
   label: string;
@@ -39,6 +40,8 @@ export function ParticipantLabelEditor({
   onNote: (message: string) => void;
   // Access was refused (401 or 403): the page clears its private details, exactly as for every other participant action.
   onDenied: () => void;
+  /** The words of the button that opens the editor, where a page says them its own way (the programme page: Change Label). */
+  openWords?: string;
 }) {
   const key = JSON.stringify([
     headers['x-corridra-customer-issuer'],
@@ -170,7 +173,7 @@ export function ParticipantLabelEditor({
               setDraft({ value: label, base: { version, label }, stale: false });
             }}
           >
-            {mine ? 'Edit My Label' : 'Edit Label'}
+            {openWords ?? (mine ? 'Edit My Label' : 'Edit Label')}
           </button>
         </p>
       )}

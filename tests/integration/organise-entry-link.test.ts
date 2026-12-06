@@ -261,11 +261,25 @@ describe('the participant route /account/delegations is unchanged', () => {
       robots: { index: false, follow: false },
     });
     state.session = { data: { user: null } };
-    await expect(
+    const draw = (query: Record<string, string> = {}) =>
       (page.default as (props: unknown) => Promise<unknown>)({
-        searchParams: Promise.resolve({}),
-      }),
-    ).rejects.toThrow('redirect:/signin?next=%2Faccount%2Fdelegations');
+        searchParams: Promise.resolve(query),
+      });
+    // Taking part v2 off, the plain address is the registrations page and asks for sign-in as it always did.
+    process.env.CORRIDRA_UX_TAKING_PART_V2 = 'false';
+    try {
+      await expect(draw()).rejects.toThrow('redirect:/signin?next=%2Faccount%2Fdelegations');
+    } finally {
+      delete process.env.CORRIDRA_UX_TAKING_PART_V2;
+    }
+    // On, the plain address goes to Taking part, and joining and applying keep this page and its sign-in.
+    await expect(draw()).rejects.toThrow('redirect:/account/delegation-hub?tab=taking-part');
+    await expect(draw({ join: '1' })).rejects.toThrow(
+      'redirect:/signin?next=%2Faccount%2Fdelegations',
+    );
+    await expect(draw({ objective: '11111111-1111-4111-8111-111111111111' })).rejects.toThrow(
+      'redirect:/account/delegation-hub/11111111-1111-4111-8111-111111111111#objectives',
+    );
   });
 
   it('is the same file as on the commit before this change', () => {

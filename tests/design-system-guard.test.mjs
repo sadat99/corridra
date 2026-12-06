@@ -916,7 +916,10 @@ test('the programme pages use the shared page frame and the room keeps its rare 
 // page, and the withdrawal form below it is the confirm step and keeps every field.
 test('the registrations row keeps Withdraw From Programme in a More actions menu with its confirm form', () => {
   const source = read(join(web, 'app/account/delegations/participant-account.tsx'));
+  // The withdrawal form is one shared component (also drawn on the programme page); the row still opens it.
+  const form = read(join(web, 'app/account/delegations/participant-withdrawal.tsx'));
   assert.match(source, /<OverflowMenu[\s\S]*?'More actions for '[\s\S]*?Withdraw From Programme/);
-  assert.ok(source.includes('Confirm Withdrawal'), 'the withdrawal confirm step is kept');
-  assert.ok(source.includes('Reason for withdrawal'), 'the reason field is kept');
+  assert.ok(source.includes('<WithdrawalForm'), 'the withdrawal confirm step is kept');
+  assert.ok(form.includes('Confirm Withdrawal'), 'the withdrawal confirm step is kept');
+  assert.ok(form.includes('Reason for withdrawal'), 'the reason field is kept');
 });

@@ -327,7 +327,7 @@ describe('Taking part on Home', () => {
       more: false,
       name: 'Milan delegation',
       consented: true,
-      href: '/account/delegations',
+      href: '/account/delegation-hub?tab=taking-part',
     });
   });
 });
