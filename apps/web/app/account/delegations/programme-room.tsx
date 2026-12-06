@@ -26,10 +26,11 @@ import {
   type RoomGroupKey,
   type RoomLensKey,
   type RoomMemberKey,
+  type ChecklistFact,
 } from '../../../lib/programme-room';
 import { useParticipantView, type ParticipantScope } from './participant-client';
 import { useChecklistTerms } from './programme-checklist';
-import { RoomV2Provider } from './programme-room-context';
+import { RoomV2Provider, useRoomV2 } from './programme-room-context';
 import { useApplicationCounts } from './programme-page-client';
 import { useProgrammeGlance } from './programme-projections';
 import { ProgrammeStageRow } from './programme-stage-v18';
@@ -248,6 +249,66 @@ const boardingTiles = new Set(['registered', 'open']);
 
 // "At a glance" and "Needs your attention" (Overview). The boarding tiles come from the participants read; the
 // readiness, meeting and attention lines come from the programme projection where the projections are on.
+/** How many checklist facts the organising room shows before See All (canvas: the first three). */
+const checklistTop = 3;
+
+// The programme checklist. The earlier room keeps it as a closed disclosure; the organising room shows the first three
+// facts and a See All button that opens the rest and folds them back.
+function Checklist({ rows }: { rows: ChecklistFact[] }) {
+  const inRoomV2 = useRoomV2() !== null;
+  const [all, setAll] = useState(false);
+  const shown = (
+    <dl className="programme-tiles programme-checklist">
+      {(inRoomV2 && !all ? rows.slice(0, checklistTop) : rows).map((row) => (
+        <div key={row.key} data-known={row.known ? undefined : 'false'}>
+          <dt>{row.fact}</dt>
+          <dd>
+            {row.value}
+            {row.note ? <small> {row.note}</small> : null}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+  const note = (
+    <p className="programme-card-note">
+      Facts from this programme&apos;s records. Corridra does not judge whether it is ready.
+    </p>
+  );
+  if (!inRoomV2)
+    return (
+      <details className="programme-card programme-checklist-card" aria-label="Programme checklist">
+        <summary>
+          <h5 className="programme-card-title">Programme checklist ({rows.length})</h5>
+        </summary>
+        {shown}
+        {note}
+      </details>
+    );
+  return (
+    <section className="programme-card programme-checklist-card" aria-label="Programme checklist">
+      <h5 className="programme-card-title">Programme checklist ({rows.length})</h5>
+      {shown}
+      {rows.length > checklistTop ? (
+        <button
+          type="button"
+          className="text-link programme-checklist-more"
+          aria-expanded={all}
+          onClick={() => setAll(!all)}
+        >
+          {all ? 'Show Top 3' : `See All ${rows.length}`}
+        </button>
+      ) : null}
+      {note}
+    </section>
+  );
+}
+
+const overviewCards: Partial<Record<RoomMemberKey, { className: string; title: string }>> = {
+  overview: { className: 'programme-card programme-side-card', title: 'Dates and details' },
+  page: { className: 'programme-card programme-side-card', title: 'Public page' },
+};
+
 function Glance({
   counts,
   projection,
@@ -302,30 +363,7 @@ function Glance({
           Counts only. Participants&apos; quotes, contacts and costs stay private to them.
         </p>
       </section>
-      {checklist.length > 0 ? (
-        <details
-          className="programme-card programme-checklist-card"
-          aria-label="Programme checklist"
-        >
-          <summary>
-            <h5 className="programme-card-title">Programme checklist ({checklist.length})</h5>
-          </summary>
-          <dl className="programme-tiles programme-checklist">
-            {checklist.map((row) => (
-              <div key={row.key} data-known={row.known ? undefined : 'false'}>
-                <dt>{row.fact}</dt>
-                <dd>
-                  {row.value}
-                  {row.note ? <small> {row.note}</small> : null}
-                </dd>
-              </div>
-            ))}
-          </dl>
-          <p className="programme-card-note">
-            Facts from this programme&apos;s records. Corridra does not judge whether it is ready.
-          </p>
-        </details>
-      ) : null}
+      {checklist.length > 0 ? <Checklist rows={checklist} /> : null}
       {projectionsOn ? (
         <section
           className="programme-card programme-attention-card"
@@ -487,30 +525,7 @@ function Facts({
           Counts only. Participants&apos; quotes, contacts and costs stay private to them.
         </p>
       </section>
-      {checklist.length > 0 ? (
-        <details
-          className="programme-card programme-checklist-card"
-          aria-label="Programme checklist"
-        >
-          <summary>
-            <h5 className="programme-card-title">Programme checklist ({checklist.length})</h5>
-          </summary>
-          <dl className="programme-tiles programme-checklist">
-            {checklist.map((row) => (
-              <div key={row.key}>
-                <dt>{row.fact}</dt>
-                <dd>
-                  {row.value}
-                  {row.note ? <small> {row.note}</small> : null}
-                </dd>
-              </div>
-            ))}
-          </dl>
-          <p className="programme-card-note">
-            Facts from this programme&apos;s records. Corridra does not judge whether it is ready.
-          </p>
-        </details>
-      ) : null}
+      {checklist.length > 0 ? <Checklist rows={checklist} /> : null}
     </>
   );
 }
@@ -758,10 +773,21 @@ export function ProgrammeRoom({
               )}
             </>
           );
+          // The organising room draws the public page and the dates as the two cards of the Overview's right column.
+          const card = roomV2 && group.key === 'overview' ? overviewCards[member] : undefined;
           return member === group.key ? (
-            <div key={member}>{view}</div>
+            <div key={member} className={card?.className}>
+              {card ? <h5 className="programme-card-title">{card.title}</h5> : null}
+              {view}
+            </div>
           ) : (
-            <section key={member} id={`${programmeId}-${member}`} aria-label={viewLabels[member]}>
+            <section
+              key={member}
+              id={`${programmeId}-${member}`}
+              aria-label={viewLabels[member]}
+              className={card?.className}
+            >
+              {card ? <h5 className="programme-card-title">{card.title}</h5> : null}
               {view}
             </section>
           );
@@ -905,11 +931,47 @@ export function ProgrammeRoom({
     setAskedTurn(openLens.turn);
     if (panels[openLens.key]) choose(openLens.key);
   }
+  // The Overview's counts and facts: the glance, or the facts of the decisions-first Overview.
+  const glance = glanceOn ? (
+    projectionsEnabled && reading && scope.workspaceId && scope.programmeId ? (
+      <LiveGlance
+        key={reads}
+        scope={scope}
+        counts={live.counts}
+        terms={terms}
+        termsOn={termsOn}
+        last={readProjection}
+        onProjection={onProjection}
+        countsChecking={checking}
+        onOpen={onOpen}
+        facts={decisions ? { applications } : undefined}
+      />
+    ) : decisions ? (
+      <Facts
+        counts={live.counts}
+        projection={null}
+        terms={terms}
+        applications={applications}
+        checklistOn={termsOn}
+      />
+    ) : (
+      <Glance
+        counts={live.counts}
+        projection={null}
+        projectionsOn={projectionsEnabled}
+        terms={terms}
+        termsOn={termsOn}
+        onOpen={onOpen}
+        countsChecking={checking}
+      />
+    )
+  ) : null;
   const room = (
     <article
       ref={watch}
       className="room programme-room"
       data-account={v18 ? 'v18' : undefined}
+      data-room={roomV2 ? 'v2' : undefined}
       aria-label={name}
     >
       <header className="room-head">
@@ -992,7 +1054,13 @@ export function ProgrammeRoom({
               id={`${programmeId}-${item.key}`}
               aria-label={item.label}
               hidden={lens !== item.key}
-              className={item.key === 'overview' && glanceOn ? 'programme-overview' : undefined}
+              className={
+                item.key === 'overview' && glanceOn
+                  ? roomV2
+                    ? 'programme-overview programme-overview--v2'
+                    : 'programme-overview'
+                  : undefined
+              }
             >
               <h4
                 id={`${programmeId}-${item.key}-title`}
@@ -1002,37 +1070,13 @@ export function ProgrammeRoom({
                 {item.label}
               </h4>
               {item.key === 'overview' && glanceOn ? (
-                projectionsEnabled && reading && scope.workspaceId && scope.programmeId ? (
-                  <LiveGlance
-                    key={reads}
-                    scope={scope}
-                    counts={live.counts}
-                    terms={terms}
-                    termsOn={termsOn}
-                    last={readProjection}
-                    onProjection={onProjection}
-                    countsChecking={checking}
-                    onOpen={onOpen}
-                    facts={decisions ? { applications } : undefined}
-                  />
-                ) : decisions ? (
-                  <Facts
-                    counts={live.counts}
-                    projection={null}
-                    terms={terms}
-                    applications={applications}
-                    checklistOn={termsOn}
-                  />
+                roomV2 ? (
+                  <div className="programme-overview-cols">
+                    <div className="programme-overview-main">{glance}</div>
+                    <div className="programme-overview-side">{panels.overview}</div>
+                  </div>
                 ) : (
-                  <Glance
-                    counts={live.counts}
-                    projection={null}
-                    projectionsOn={projectionsEnabled}
-                    terms={terms}
-                    termsOn={termsOn}
-                    onOpen={onOpen}
-                    countsChecking={checking}
-                  />
+                  glance
                 )
               ) : null}
               {item.key === 'overview' && !panels.overview
@@ -1040,7 +1084,9 @@ export function ProgrammeRoom({
                   available.length > 1 && (
                     <p className="programme-note">Choose a view above to work on this programme.</p>
                   )
-                : panels[item.key]}
+                : item.key === 'overview' && roomV2 && glanceOn
+                  ? null
+                  : panels[item.key]}
             </section>
           ),
       )}
