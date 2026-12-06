@@ -85,6 +85,9 @@
     "sentences": 7,
     "words": 66
   },
+  "/account/delegation-hub/library": {
+    "unavailable": true
+  },
   "/account/delegations/assist": {
     "grade": 6,
     "hard": 2,
