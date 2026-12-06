@@ -24,6 +24,7 @@ import { customerOrganisationLinksEnabled } from '@corridra/auth/customer-organi
 import { customerServiceRequestsEnabled } from '@corridra/auth/customer-service-requests';
 import { customerBillingEnabled } from '@corridra/auth/customer-billing';
 import { customerProgrammesEnabled } from '@corridra/auth/customer-programmes';
+import { customerProgrammeTemplatesEnabled } from '@corridra/auth/customer-programme-templates';
 import { customerParticipantsEnabled } from '@corridra/auth/customer-participants';
 import { readNeonAuthConfig } from '@corridra/config';
 import { customerRequestDetailsEnabled } from '@corridra/auth/customer-request-details';
@@ -249,6 +250,7 @@ export default async function Page({
           businesses: customerWorkspacesEnabled(),
           billing: customerBillingEnabled(),
           programmes: customerProgrammesEnabled(),
+          library: uxSwitchOn('CORRIDRA_UX_LIBRARY') && customerProgrammeTemplatesEnabled(),
           notifications: notificationSettingsAvailable(),
           allTools: uxSwitchOn('CORRIDRA_UX_NAV'),
         })

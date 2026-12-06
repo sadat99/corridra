@@ -1303,7 +1303,7 @@
         "api": "POST apps/web/app/api/customer-programme-pricing/route.ts:70 saveTemplate, :72 applySchedule, :76 recordFees",
         "sql": "packages/db/customer-programme-pricing-migrations/0001_pricing_series_and_exports.sql:295,352; packages/db/customer-real-use-migrations/0008_real_note_wording.sql:7",
         "concurrency": "expectedVersion packages/auth/src/customer-programme-pricing.ts:96",
-        "ui": "apps/web/app/account/delegations/programme-pricing.tsx:522,601,663; :1227 \"Record these fees\""
+        "ui": "apps/web/app/account/delegations/programme-pricing.tsx:522,601,663; :1227 \"Record these fees\"; shown since 6 Dec 2026 on the Library page (apps/web/app/account/delegation-hub/library/library-client.tsx, view=fee-schedules) with the same component, command and payload; the workspace page keeps it only while CORRIDRA_UX_LIBRARY is false"
       },
       "readList": {
         "api": "GET",
@@ -1350,7 +1350,7 @@
         "api": "POST apps/web/app/api/customer-programme-pricing/route.ts:78 saveSeries, :80 createEdition",
         "sql": "packages/db/customer-programme-pricing-migrations/0001_pricing_series_and_exports.sql:535,611",
         "concurrency": "expectedVersion packages/auth/src/customer-programme-pricing.ts:143,171",
-        "ui": "apps/web/app/account/delegations/programme-series.tsx:295,340; :425 \"Create the next edition\""
+        "ui": "apps/web/app/account/delegations/programme-series.tsx:295,340; :425 \"Create the next edition\"; shown since 6 Dec 2026 on the Library page (apps/web/app/account/delegation-hub/library/library-client.tsx, view=series) with the same component, command and payload; the workspace page keeps it only while CORRIDRA_UX_LIBRARY is false"
       },
       "readList": {
         "api": "GET",
@@ -1391,7 +1391,7 @@
         "api": "POST apps/web/app/api/customer-programme-templates/route.ts:63 save, :65 apply",
         "sql": "packages/db/customer-programme-templates-migrations/0001_repeatable_programme_templates.sql:111,189",
         "concurrency": "expectedVersion packages/auth/src/customer-programme-templates.ts:70,88",
-        "ui": "apps/web/app/account/delegations/programme-templates.tsx:257; :976 \"Apply template\""
+        "ui": "apps/web/app/account/delegations/programme-templates.tsx:257; :976 \"Apply template\"; shown since 6 Dec 2026 on the Library page (apps/web/app/account/delegation-hub/library/library-client.tsx, view=templates) with the same component, command and payload; the workspace page keeps it only while CORRIDRA_UX_LIBRARY is false"
       },
       "readList": {
         "api": "GET",
@@ -1465,7 +1465,7 @@
       "create": {
         "api": "POST apps/web/app/api/customer-programme-exports/route.ts:25",
         "sql": "packages/db/customer-programme-pricing-migrations/0001_pricing_series_and_exports.sql:695",
-        "ui": "apps/web/app/account/delegations/programme-exports.tsx:151 \"Download CSV\""
+        "ui": "apps/web/app/account/delegations/programme-exports.tsx:151 \"Download CSV\"; shown since 6 Dec 2026 on the Library page (apps/web/app/account/delegation-hub/library/library-client.tsx, view=exports) with the same component, command and payload; the workspace page keeps it only while CORRIDRA_UX_LIBRARY is false"
       },
       "readList": {
         "note": "not found (no list of past exports)"

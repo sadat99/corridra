@@ -45,13 +45,14 @@ test.beforeAll(async () => {
         import { ProgrammeRoomStyles } from ${from('app/account/delegations/programme-room-styles.tsx')};
         import ${from('app/account/delegations/programme-frame.css')};
         const earlier = new URLSearchParams(location.search).get('room') === 'earlier';
+        const library = new URLSearchParams(location.search).get('library') === '1';
         createRoot(document.getElementById('app')).render(
           <WorkspaceShell title={<span className="sr-only">Plan delegations</span>} customer>
             <ProgrammeRoomStyles />
             <CustomerProgrammes subject="synthetic-alice" issuer=${JSON.stringify(issuer)}
               workspaceId=${JSON.stringify(workspaceId)} participantsEnabled coordinationEnabled termsEnabled
               economicsEnabled templatesEnabled pricingEnabled projectionsEnabled pagesEnabled serviceRequestsEnabled
-              roomEnabled framed v18 roomV2={!earlier} />
+              roomEnabled framed v18 roomV2={!earlier} libraryEnabled={library} />
           </WorkspaceShell>);`,
       loader: 'tsx',
       resolveDir: resolve('apps/web'),
@@ -393,6 +394,34 @@ test('06: the More menu holds Rename, Archive with its confirmation, and Save as
     'aria-selected',
     'true',
   );
+});
+
+test('06: with the Library on, Save as Template opens the Library templates view for this workspace and programme', async ({
+  page,
+}) => {
+  await open(page, { query: '?library=1' });
+  await page.route('**/account/delegation-hub/library*', (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Library</title>' }),
+  );
+  await expect(page.getByRole('tab', { name: 'Templates' })).toHaveCount(0);
+  // Results points to the exports view and Terms and fees to the fee schedules view of this workspace.
+  await page.getByRole('button', { name: 'Results', exact: true }).click();
+  await expect(page.getByRole('link', { name: 'Exports', exact: true })).toHaveAttribute(
+    'href',
+    `/account/delegation-hub/library?workspace=${workspaceId}&view=exports`,
+  );
+  await page.getByRole('button', { name: 'Terms and fees', exact: true }).click();
+  await expect(page.getByRole('link', { name: 'Library', exact: true })).toHaveAttribute(
+    'href',
+    `/account/delegation-hub/library?workspace=${workspaceId}&view=fee-schedules`,
+  );
+  await page.getByRole('button', { name: 'More actions for ' + programme.name }).click();
+  await page.getByRole('menuitem').filter({ hasText: 'Save as Template' }).click();
+  await page.waitForURL(/\/account\/delegation-hub\/library\?/);
+  const url = new URL(page.url());
+  expect(url.searchParams.get('workspace')).toBe(workspaceId);
+  expect(url.searchParams.get('view')).toBe('templates');
+  expect(url.searchParams.get('capture')).toBe(programme.id);
 });
 
 test('07: payments awaiting a check open Terms and fees, each currency on its own line', async ({

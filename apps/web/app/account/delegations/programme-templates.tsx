@@ -40,6 +40,8 @@ type Props = {
   buyingTrip?: boolean;
   /** "Save as Template" in a programme's More menu: capture this programme's plan. `turn` counts up so it can be asked again. */
   captureRequest?: { programmeId: string; turn: number } | null;
+  /** On the Library page a failed read offers Try Again, not Reload. */
+  library?: boolean;
   onChanged: () => void;
 };
 
@@ -141,6 +143,7 @@ function ScopedTemplates({
   programmes,
   buyingTrip = false,
   captureRequest = null,
+  library = false,
   onChanged,
 }: Props) {
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed' | 'denied' | 'unavailable'>(
@@ -628,7 +631,7 @@ function ScopedTemplates({
           <p role="alert">{notice}</p>
           {status === 'failed' && (
             <button type="button" className="text-link" onClick={() => void load()}>
-              Reload Templates
+              {library ? 'Try Again' : 'Reload Templates'}
             </button>
           )}
         </>

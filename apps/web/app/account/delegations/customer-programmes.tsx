@@ -15,14 +15,10 @@ import { pp } from '../../../lib/i18n/programme-pages';
 import { useCallback, useEffect, useRef, useState, lazy, Suspense } from 'react';
 import { useFormDraft } from '../../../lib/ux/use-form-draft';
 import { ProgrammeSharedObjectiveCount } from './programme-shared-objective-count';
+import { PricingPanel, TemplatesPanel } from './programme-shared-panels';
+import { libraryHref } from '../delegation-hub/library/library-views';
 const ProgrammeParticipants = lazy(() =>
   import('./programme-participants').then((module) => ({ default: module.ProgrammeParticipants })),
-);
-const ProgrammeTemplates = lazy(() =>
-  import('./programme-templates').then((module) => ({ default: module.ProgrammeTemplates })),
-);
-const ProgrammePricing = lazy(() =>
-  import('./programme-pricing').then((module) => ({ default: module.ProgrammePricing })),
 );
 const ProgrammeCoordination = lazy(() =>
   import('./programme-coordination').then((module) => ({ default: module.ProgrammeCoordination })),
@@ -90,6 +86,8 @@ type Props = {
   v18?: boolean;
   /** The organising room (CORRIDRA_UX_ROOM_V2, live by default): each thing in one place, a More menu and no Reload buttons. Needs the room. */
   roomV2?: boolean;
+  /** The Library page (CORRIDRA_UX_LIBRARY, live by default): Templates and Pricing, Series and Exports are not tabs here. Needs the room. */
+  libraryEnabled?: boolean;
 };
 const uuid = (value: unknown): value is string =>
   typeof value === 'string' &&
@@ -143,6 +141,7 @@ function ScopedProgrammes({
   framed = false,
   v18 = false,
   roomV2 = false,
+  libraryEnabled = false,
 }: Props) {
   // The first run ends on Publish, so it needs the public page and the participants module under it.
   const firstRun = firstRunEnabled && pagesEnabled && participantsEnabled;
@@ -150,6 +149,8 @@ function ScopedProgrammes({
   const board = boardEnabled && roomEnabled && participantsEnabled;
   // The organising room: the room's own redesign, so it needs the room (and the programme page frame it draws in).
   const room2 = roomV2 && roomEnabled;
+  // The Library holds templates, fee schedules, series and exports; this page keeps the programmes only.
+  const library = libraryEnabled && roomEnabled && templatesEnabled;
   const [selectedProgramme, setSelectedProgramme] = useState<string | null>(null);
   // Per programme, how many times its public page was published or taken down in this visit. The people board reads its
   // applications again when its programme's count grows (ADR-084 S3).
@@ -685,6 +686,10 @@ function ScopedProgrammes({
     turn: number;
   } | null>(null);
   const saveAsTemplate = (id: string) => {
+    if (library) {
+      window.location.assign(libraryHref('templates', workspaceId, id));
+      return;
+    }
     setTemplateCapture((last) => ({ programmeId: id, turn: (last?.turn ?? 0) + 1 }));
     openSubTab(document.querySelector('.programme-page-tabs'), 'templates');
   };
@@ -814,6 +819,14 @@ function ScopedProgrammes({
                   scope={{ subject, issuer, workspaceId, programmeId: p.id }}
                   participantsEnabled={participantsEnabled}
                   sharedMoneyNote={templatesEnabled && pricingEnabled}
+                  library={
+                    library
+                      ? {
+                          feeSchedules: libraryHref('fee-schedules', workspaceId),
+                          exports: libraryHref('exports', workspaceId),
+                        }
+                      : undefined
+                  }
                   projectionsEnabled={projectionsEnabled}
                   termsEnabled={termsEnabled}
                   decisionsFirst={firstRun}
@@ -1263,48 +1276,30 @@ function ScopedProgrammes({
       )}
     </>
   );
+  const sharedPrograms = rows
+    .filter((p) => p.archived !== true)
+    .map((p) => ({ id: p.id, name: p.name }));
   const programmeTemplates = (
-    <>
-      {templatesEnabled && (
-        <Suspense
-          fallback={
-            <p role="status">
-              {' '}
-              {realCustomerInput() ? 'Loading templates…' : 'Loading sample templates…'}{' '}
-            </p>
-          }
-        >
-          <ProgrammeTemplates
-            subject={subject}
-            issuer={issuer}
-            workspaceId={workspaceId}
-            buyingTrip={buyingTripEnabled}
-            captureRequest={templateCapture}
-            programmes={rows
-              .filter((p) => p.archived !== true)
-              .map((p) => ({ id: p.id, name: p.name }))}
-            onChanged={() => void load()}
-          />
-        </Suspense>
-      )}
-    </>
+    <TemplatesPanel
+      enabled={templatesEnabled}
+      subject={subject}
+      issuer={issuer}
+      workspaceId={workspaceId}
+      buyingTrip={buyingTripEnabled}
+      captureRequest={templateCapture}
+      programmes={sharedPrograms}
+      onChanged={() => void load()}
+    />
   );
   const programmePricing = (
-    <>
-      {templatesEnabled && pricingEnabled && (
-        <Suspense fallback={<p role="status">Loading pricing and series…</p>}>
-          <ProgrammePricing
-            subject={subject}
-            issuer={issuer}
-            workspaceId={workspaceId}
-            programmes={rows
-              .filter((p) => p.archived !== true)
-              .map((p) => ({ id: p.id, name: p.name }))}
-            onChanged={() => void load()}
-          />
-        </Suspense>
-      )}
-    </>
+    <PricingPanel
+      enabled={templatesEnabled && pricingEnabled}
+      subject={subject}
+      issuer={issuer}
+      workspaceId={workspaceId}
+      programmes={sharedPrograms}
+      onChanged={() => void load()}
+    />
   );
   const morePrograms = (
     <>
@@ -1454,11 +1449,33 @@ function ScopedProgrammes({
   // A workspace with no programme yet opens on the create view. When it also has Templates (or Pricing) to reach,
   // their tabs stay in the page beside it, as they did when creating was a tab: only the person's own choice, or the
   // address, takes the tabs away.
-  const tabsHidden = creating && (newChoice === true || !templatesEnabled);
+  const tabsHidden = creating && (newChoice === true || !templatesEnabled || library);
   // With the tabs beside the create view, the way back to the programmes is the tab row itself, so the Show
   // Programmes button is not drawn. The Programmes tab stays first: without it the Templates panel would be the one
   // open under the create form, and on a phone that page runs past the two-screen budget (del-s0 phone test).
   const tabsBeside = creating && !tabsHidden;
+  const programmesPanel = (
+    <>
+      {visibleRows.length > 1 && (
+        <label className="field programme-picker">
+          Programme
+          <select
+            aria-label="Programme"
+            value={chosenProgramme}
+            onChange={(event) => choose(event.target.value)}
+          >
+            {visibleRows.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {programmeList}
+      {morePrograms}
+    </>
+  );
   const newLabel = realCustomerInput() ? 'New Programme' : 'New Sample Programme';
   const showNew = (open: boolean) => {
     const url = new URL(window.location.href);
@@ -1589,50 +1606,29 @@ function ScopedProgrammes({
             )}
           </section>
           <div className="programme-page-body" hidden={tabsHidden}>
-            <SubTabs
-              label="Delegation planning"
-              className="programme-page-tabs account-compact"
-              tabs={[
-                {
-                  id: 'programmes',
-                  label: 'Programmes',
-                  panel: (
-                    <>
-                      {visibleRows.length > 1 && (
-                        <label className="field programme-picker">
-                          Programme
-                          <select
-                            aria-label="Programme"
-                            value={chosenProgramme}
-                            onChange={(event) => choose(event.target.value)}
-                          >
-                            {visibleRows.map((p) => (
-                              <option key={p.id} value={p.id}>
-                                {p.name}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                      )}
-                      {programmeList}
-                      {morePrograms}
-                    </>
-                  ),
-                },
-                ...(templatesEnabled
-                  ? [{ id: 'templates', label: 'Templates', panel: programmeTemplates }]
-                  : []),
-                ...(templatesEnabled && pricingEnabled
-                  ? [
-                      {
-                        id: 'pricing',
-                        label: 'Pricing, Series and Exports',
-                        panel: programmePricing,
-                      },
-                    ]
-                  : []),
-              ]}
-            />
+            {library ? (
+              <div className="programme-page-tabs account-compact">{programmesPanel}</div>
+            ) : (
+              <SubTabs
+                label="Delegation planning"
+                className="programme-page-tabs account-compact"
+                tabs={[
+                  { id: 'programmes', label: 'Programmes', panel: programmesPanel },
+                  ...(templatesEnabled
+                    ? [{ id: 'templates', label: 'Templates', panel: programmeTemplates }]
+                    : []),
+                  ...(templatesEnabled && pricingEnabled
+                    ? [
+                        {
+                          id: 'pricing',
+                          label: 'Pricing, Series and Exports',
+                          panel: programmePricing,
+                        },
+                      ]
+                    : []),
+                ]}
+              />
+            )}
           </div>
         </>
       )}

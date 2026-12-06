@@ -12,14 +12,14 @@
     "UNKNOWN": "no evidence for that stage"
   },
   "counts": {
-    "routes": 127,
+    "routes": 128,
     "byState": {
-      "IMPLEMENTED": 79,
+      "IMPLEMENTED": 80,
       "GATED": 48
     },
     "byAudience": {
       "public": 21,
-      "customer": 54,
+      "customer": 55,
       "public intake and customer identity": 12,
       "recipient or private link": 9,
       "staff": 27,
@@ -260,6 +260,28 @@
         "tested": "PARTIAL (tests name this address; not proof of every state)",
         "deployed": "UNKNOWN (deployment not observable from the recording environment)",
         "enabled": "n/a (no switch in the route file)",
+        "accepted": "UNKNOWN"
+      },
+      "testReferences": 2
+    },
+    {
+      "route": "/account/delegation-hub/library",
+      "file": "apps/web/app/account/delegation-hub/library/page.tsx",
+      "audience": "customer",
+      "access": "Customer identity and verified invitation; no implicit operator membership",
+      "v3Home": "My Work",
+      "target": "Library: templates, fee schedules, series and exports of a workspace (owner, 6 Dec 2026)",
+      "classification": "Delegation",
+      "priority": "P0/P1",
+      "controls": 0,
+      "handlerBranches": 0,
+      "permissionBoundariesInFile": 0,
+      "state": "IMPLEMENTED",
+      "stages": {
+        "implemented": "IMPLEMENTED (file added on 6 Dec 2026, after the baseline)",
+        "tested": "PARTIAL (tests name this address; not proof of every state)",
+        "deployed": "UNKNOWN (deployment not observable from the recording environment)",
+        "enabled": "PARTIAL (the page and the Library link are live by default; CORRIDRA_UX_LIBRARY set to exactly \"false\" removes the page)",
         "accepted": "UNKNOWN"
       },
       "testReferences": 2

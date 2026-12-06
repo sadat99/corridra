@@ -11,6 +11,8 @@ export type MoreCardInputs = {
   billing: boolean;
   /** The programme pages (Organise) are on, so templates and series can be reached. */
   programmes: boolean;
+  /** The Library page is on (owner, 6 Dec 2026): the templates and series row opens it. Absent means the earlier address. */
+  library?: boolean;
   /** The email choices page exists. */
   notifications: boolean;
   /** All Tools exists (the navigation switch is on). */
@@ -61,12 +63,14 @@ export function moreGroups(input: MoreCardInputs): MoreGroup[] {
         ...(input.billing ? [link('billing', words.plan, '/account/billing', 'document')] : []),
         ...(input.programmes
           ? [
-              link(
-                'templates',
-                'Delegation Templates and Series',
-                '/account/delegations/organise',
-                'mission',
-              ),
+              input.library
+                ? link('templates', 'Library', '/account/delegation-hub/library', 'mission')
+                : link(
+                    'templates',
+                    'Delegation Templates and Series',
+                    '/account/delegations/organise',
+                    'mission',
+                  ),
             ]
           : []),
       ],

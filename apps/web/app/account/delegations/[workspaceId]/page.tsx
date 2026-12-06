@@ -24,6 +24,8 @@ import { actingForView } from '../../../../lib/ux/acting-for-server';
 import './organise-page-v18.css';
 import { JourneyMismatchNote } from '../../../../components/ux/journey-mismatch-note';
 import { ProgrammeRoomStyles } from '../programme-room-styles';
+import { LibraryHashRedirect } from '../../delegation-hub/library/library-hash-redirect';
+import { libraryHref, libraryViewForOldTab } from '../../delegation-hub/library/library-views';
 import '../programme-frame.css';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -61,7 +63,13 @@ async function businessName(workspaceId: string): Promise<string | null> {
     return null;
   }
 }
-export default async function Page({ params }: { params: Promise<{ workspaceId: string }> }) {
+export default async function Page({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ workspaceId: string }>;
+  searchParams?: Promise<{ tab?: string | string[]; section?: string | string[] }>;
+}) {
   if (!customerProgrammesEnabled()) return unavailable();
   const id = z.uuid().safeParse((await params).workspaceId);
   if (!id.success) notFound();
@@ -77,6 +85,16 @@ export default async function Page({ params }: { params: Promise<{ workspaceId: 
   // current in the sidebar, and no frame h1, because the first run's step sentence (or the room) draws the heading.
   // Set to "false", the page is as it was.
   const v18 = uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18');
+  // Library (live by default): templates, fee schedules, series and exports are on their own page, so the old tab addresses
+  // land on the matching view. Set to "false", the tabs and their addresses are as they were.
+  const library = v18 && uxSwitchOn('CORRIDRA_UX_LIBRARY') && customerProgrammeTemplatesEnabled();
+  if (library) {
+    const query = await searchParams;
+    const word = (value: string | string[] | undefined) =>
+      Array.isArray(value) ? value[0] : value;
+    const view = libraryViewForOldTab(word(query?.tab), word(query?.section));
+    if (view) redirect(libraryHref(view, id.data));
+  }
   const business = v18 ? await businessName(id.data) : null;
   return (
     <CustomerShell
@@ -102,6 +120,7 @@ export default async function Page({ params }: { params: Promise<{ workspaceId: 
           : undefined
       }
     >
+      {library && <LibraryHashRedirect workspaceId={id.data} />}
       <JourneyMismatchNote family="ORGANISE" subject="programme" />
       {uxSwitchOn('CORRIDRA_UX_PROGRAMME') && <ProgrammeRoomStyles />}
       <CustomerProgrammes
@@ -126,6 +145,7 @@ export default async function Page({ params }: { params: Promise<{ workspaceId: 
         framed
         v18={v18}
         roomV2={v18 && uxSwitchOn('CORRIDRA_UX_ROOM_V2')}
+        libraryEnabled={library}
       />
     </CustomerShell>
   );

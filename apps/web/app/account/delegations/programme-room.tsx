@@ -642,6 +642,7 @@ export function ProgrammeRoom({
   participantsEnabled,
   panels: parts,
   sharedMoneyNote = false,
+  library,
   projectionsEnabled = false,
   termsEnabled = false,
   decisionsFirst = false,
@@ -660,6 +661,8 @@ export function ProgrammeRoom({
   panels: RoomPanels;
   /** True where fee schedules, pricing templates or series are on: they sit in the page's own tabs. */
   sharedMoneyNote?: boolean;
+  /** The Library page's addresses for this workspace (CORRIDRA_UX_LIBRARY): the shared notes then link there instead of to tabs. */
+  library?: { feeSchedules: string; exports: string };
   /** True where the programme projections are on: the Overview then reads readiness, meetings and flags. */
   projectionsEnabled?: boolean;
   /** True where the terms panel is on: the checklist then reads terms, places and minimum from it. */
@@ -724,13 +727,30 @@ export function ProgrammeRoom({
           const view = (
             <>
               {parts[member]}
-              {member === 'money' && sharedMoneyNote && (
+              {member === 'money' && sharedMoneyNote && library && (
+                <p className="programme-note">
+                  Fee schedules, templates and series are shared across your programmes. Open the{' '}
+                  <a className="text-link" href={library.feeSchedules}>
+                    Library
+                  </a>
+                  .
+                </p>
+              )}
+              {member === 'money' && sharedMoneyNote && !library && (
                 <p className="programme-note">
                   Fee schedules, pricing templates and series are shared across your programmes and
                   are in the Templates and Pricing, Series and Exports tabs of this page.
                 </p>
               )}
-              {member === 'results' && sharedMoneyNote && (
+              {member === 'results' && sharedMoneyNote && library && (
+                <p className="programme-note">
+                  Programme exports are shared across your programmes.{' '}
+                  <a className="text-link" href={library.exports}>
+                    Exports
+                  </a>
+                </p>
+              )}
+              {member === 'results' && sharedMoneyNote && !library && (
                 <p className="programme-note">
                   Programme exports are shared across your programmes and are in the Pricing, Series
                   and Exports tab of this page.
