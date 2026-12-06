@@ -67,6 +67,7 @@ const names = [
   'CORRIDRA_UX_TAKING_PART_V2',
   'CORRIDRA_UX_ORGANISING_V2',
   'CORRIDRA_UX_ROOM_V2',
+  'CORRIDRA_UX_LIBRARY',
 ];
 beforeEach(() => {
   for (const key of names) delete process.env[key];

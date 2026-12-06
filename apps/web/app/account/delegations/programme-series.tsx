@@ -67,6 +67,8 @@ type Props = {
   issuer: string;
   workspaceId: string;
   programmes: { id: string; name: string }[];
+  /** On the Library page a failed read offers Try Again, not Reload. */
+  library?: boolean;
   onChanged: () => void;
 };
 
@@ -123,7 +125,7 @@ export function ProgrammeSeries(props: Props) {
   );
 }
 
-function ScopedSeries({ subject, issuer, workspaceId, onChanged }: Props) {
+function ScopedSeries({ subject, issuer, workspaceId, library, onChanged }: Props) {
   const headers = customerHeaders(subject, issuer);
   const commands = useCommandIds();
   const [list, reloadList] = usePrivateView(
@@ -388,7 +390,7 @@ function ScopedSeries({ subject, issuer, workspaceId, onChanged }: Props) {
           <p role="alert">{list.message}</p>
           {list.status === 'failed' && (
             <button type="button" className="text-link" onClick={reloadList}>
-              Reload Series
+              {library ? 'Try Again' : 'Reload Series'}
             </button>
           )}
         </>

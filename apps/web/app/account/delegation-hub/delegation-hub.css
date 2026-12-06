@@ -30,6 +30,11 @@
     outline-offset: -2px;
   }
 }
+.deleg18-library {
+  min-height: 44px;
+  white-space: normal;
+  text-align: center;
+}
 .deleg18-organise {
   min-height: 44px;
   border-radius: 999px;

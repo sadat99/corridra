@@ -16,6 +16,7 @@ const live = [
   'CORRIDRA_UX_TAKING_PART_V2',
   'CORRIDRA_UX_ORGANISING_V2',
   'CORRIDRA_UX_ROOM_V2',
+  'CORRIDRA_UX_LIBRARY',
 ] as const;
 
 describe('live-by-default switches', () => {

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { customerParticipantsEnabled } from '@corridra/auth/customer-participants';
 import { customerProgrammesEnabled } from '@corridra/auth/customer-programmes';
+import { customerProgrammeTemplatesEnabled } from '@corridra/auth/customer-programme-templates';
 import { customerProgrammeTermsEnabled } from '@corridra/auth/customer-programme-terms';
 import { readNeonAuthConfig } from '@corridra/config';
 import { CustomerShell } from '../../../components/customer-shell';
@@ -25,6 +26,7 @@ import {
   parseDelegationTab,
   type DelegationTab,
 } from './delegation-tabs';
+import { libraryEntryHref } from './library/library-views';
 import { readDelegations } from './read-delegations';
 import './delegation-hub.css';
 import './taking-part-list.css';
@@ -161,14 +163,32 @@ export default async function Page({
       ? words.organising
       : words.takingPart
     : words.title;
+  // Library (live by default): a link beside New Programme on the Organising list. Exactly "false" removes it.
+  const libraryLink =
+    organisingV2 &&
+    tab === 'organising' &&
+    customerProgrammesEnabled() &&
+    customerProgrammeTemplatesEnabled() &&
+    uxSwitchOn('CORRIDRA_UX_LIBRARY') ? (
+      <Link
+        prefetch={false}
+        className="button button-secondary deleg18-library"
+        href={libraryEntryHref(first(query?.workspace))}
+      >
+        {organisingWords.library}
+      </Link>
+    ) : null;
   const organise = customerProgrammesEnabled() ? (
-    <Link
-      prefetch={false}
-      className="button button-secondary deleg18-organise"
-      href="/account/delegations/organise"
-    >
-      {organisingV2 ? organisingWords.newProgramme : words.organiseAction}
-    </Link>
+    <>
+      {libraryLink}
+      <Link
+        prefetch={false}
+        className="button button-secondary deleg18-organise"
+        href="/account/delegations/organise"
+      >
+        {organisingV2 ? organisingWords.newProgramme : words.organiseAction}
+      </Link>
+    </>
   ) : undefined;
   return (
     <CustomerShell

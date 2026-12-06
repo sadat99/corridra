@@ -118,3 +118,20 @@ test('P-07 the home page sends its three jobs to buyers, sourcing and delegation
   for (const href of ['/plan?job=buyers', '/plan?job=sourcing', '/plan?job=delegations'])
     await expect(page.locator(`main a[href="${href}"]`).first(), href).toBeVisible();
 });
+
+// Library (owner, 6 Dec 2026): the Templates and Pricing, Series and Exports tabs of a workspace moved to one Library page.
+// The old tab addresses (and the old #pricing-panel hashes, which only a browser sees) and the new address all answer the
+// way their pages always do for someone who is not signed in: never as a server error.
+const someWorkspace = '11111111-1111-4111-8111-111111111111';
+for (const path of [
+  `/account/delegations/${someWorkspace}?tab=templates`,
+  `/account/delegations/${someWorkspace}?tab=pricing`,
+  `/account/delegations/${someWorkspace}?tab=pricing&section=series`,
+  `/account/delegations/${someWorkspace}?tab=pricing&section=exports`,
+  `/account/delegations/${someWorkspace}#pricing-panel-exports`,
+  `/account/delegation-hub/library?workspace=${someWorkspace}&view=exports`,
+])
+  test(`Library: ${path} answers without a server error`, async ({ page }) => {
+    const response = await page.goto(path);
+    expect(response?.status()).toBeLessThan(500);
+  });

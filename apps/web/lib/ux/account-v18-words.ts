@@ -292,6 +292,29 @@ export const v18OrganisingWords = {
 } as const;
 
 /**
+ * Library (owner, 6 Dec 2026): templates, fee schedules, series and exports of one workspace, on one page under
+ * Delegations, Organising. English only until native review. Actions are Title Case; nothing here is money or a promise.
+ */
+export const v18LibraryWords = {
+  title: 'Library',
+  contextHere: 'Organising',
+  lead: 'Your templates, fee schedules, series and exports. Everything here is a record you keep.',
+  viewsLabel: 'Library views',
+  views: {
+    templates: 'Templates',
+    'fee-schedules': 'Fee Schedules',
+    series: 'Series',
+    exports: 'Exports',
+  },
+  workspaceLabel: 'Workspace',
+  noWorkspaceTitle: 'No workspace to show',
+  noWorkspaceLine: 'The Library belongs to a workspace you organise in. Add a workspace first.',
+  noWorkspaceAction: 'Go to Organising',
+  loadError: 'Your Library could not be read. Nothing has changed.',
+  tryAgain: 'Try Again',
+} as const;
+
+/**
  * Taking part list and programme page (owner, 6 Dec 2026, "build it exactly like the prototype"). English only until
  * native review. Actions are Title Case; every line states only what the registration's own reads say.
  */

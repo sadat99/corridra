@@ -98,6 +98,8 @@ export const uxSwitchNames = [
   'CORRIDRA_UX_ORGANISING_V2',
   // Organising room (owner, 6 Dec 2026): the five views keep their names and each thing lives in one place: the public page in Overview, eligibility and places in Participants and eligibility, reminders under Tasks, the report in Results, awaiting checks first in Terms and fees, one underlined view row, a More menu and no Reload buttons. Live by default; exactly "false" gives back the earlier room.
   'CORRIDRA_UX_ROOM_V2',
+  // Library (owner, 6 Dec 2026): templates, fee schedules, series and exports move to one Library page under Delegations, Organising. Live by default; exactly "false" gives back the earlier Templates and Pricing, Series and Exports tabs and their addresses.
+  'CORRIDRA_UX_LIBRARY',
 ] as const;
 export type UxSwitchName = (typeof uxSwitchNames)[number];
 
@@ -118,6 +120,7 @@ export const liveByDefaultSwitches: ReadonlySet<UxSwitchName> = new Set<UxSwitch
   'CORRIDRA_UX_TAKING_PART_V2',
   'CORRIDRA_UX_ORGANISING_V2',
   'CORRIDRA_UX_ROOM_V2',
+  'CORRIDRA_UX_LIBRARY',
 ]);
 
 export function uxSwitchOn(name: UxSwitchName, env: NodeJS.ProcessEnv = process.env): boolean {

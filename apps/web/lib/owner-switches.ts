@@ -840,6 +840,13 @@ export const switchRegistry: SwitchEntry[] = [
     kind: 'flagDefaultOn',
   },
   {
+    name: 'CORRIDRA_UX_LIBRARY',
+    label: 'Library',
+    line: 'Templates, fee schedules, series and exports move out of the workspace page into one Library page, opened from the Library button on Delegations, Organising. It has four views (Templates, Fee Schedules, Series, Exports) and a workspace choice when you have several. Every action, record and amount stays the same, and the old Templates and Pricing, Series and Exports addresses and links land on the matching Library view. On unless set to false. Setting it to false and redeploying gives back the earlier tabs and addresses.',
+    group: 'Accounts and requests',
+    kind: 'flagDefaultOn',
+  },
+  {
     name: 'CORRIDRA_UX_ROOM_V2',
     label: 'Organising room',
     line: 'The programme room keeps its five views (Overview, Participants and eligibility, Programme and meetings, Terms and fees, Results) and puts each thing in one place: the public page and its share links in Overview, who can take part and how many in Participants and eligibility, reminders under Tasks, the programme report in Results, payments awaiting your check at the top of Terms and fees, and a Charge Participants entry for this programme. Views are one underlined row, Rename, Archive, Restore and Save as Template sit in a More menu, and the Reload buttons go; a Try Again appears only when a read fails. Every action, address and payload stays the same. On unless set to false. Setting it to false and redeploying gives back the earlier room.',

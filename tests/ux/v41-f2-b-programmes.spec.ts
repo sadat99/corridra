@@ -42,7 +42,8 @@ test.beforeAll(async () => {
             <ProgrammeRoomStyles />
             <CustomerProgrammes subject="synthetic-alice" issuer=${JSON.stringify(issuer)}
               workspaceId=${JSON.stringify(workspaceId)} participantsEnabled coordinationEnabled termsEnabled
-              economicsEnabled templatesEnabled pricingEnabled projectionsEnabled roomEnabled framed />
+              economicsEnabled templatesEnabled pricingEnabled projectionsEnabled roomEnabled framed
+              libraryEnabled={new URLSearchParams(location.search).get('library') === '1'} />
           </WorkspaceShell>);`,
       loader: 'tsx',
       resolveDir: resolve('apps/web'),
@@ -150,6 +151,20 @@ for (const width of [390, 1440])
     await expect(page.locator('[role="tablist"]')).toHaveCount(1);
     expect(new URL(page.url()).searchParams.get('tab')).toBe('pricing');
   });
+
+test('01: with the Library on, the page keeps the programmes only: no tab row, and Templates and Pricing live elsewhere', async ({
+  page,
+}) => {
+  await open(page, 390, '?library=1');
+  await expect(page.getByRole('article', { name: programme.name })).toBeVisible();
+  await expect(page.locator('[role="tablist"]')).toHaveCount(0);
+  await expect(page.getByRole('tab')).toHaveCount(0);
+  await expect(page.getByText('Pricing, Series and Exports')).toHaveCount(0);
+  await expect(page.locator('h1')).toHaveCount(1);
+  await expect(
+    page.getByRole('button', { name: 'New Sample Programme', exact: true }),
+  ).toBeVisible();
+});
 
 test('01: the create view opens from the button and from the old ?tab=new address, and nothing typed is lost', async ({
   page,

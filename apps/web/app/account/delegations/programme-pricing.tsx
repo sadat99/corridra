@@ -82,6 +82,13 @@ type Props = {
    */
   chargeFor?: { id: string; name: string };
   onChanged: () => void;
+  /**
+   * The Library page (owner, 6 Dec 2026) shows one section on its own page: only that section is drawn, and a failed
+   * read offers Try Again instead of Reload. Absent, the three sections are as they were.
+   */
+  view?: Section;
+  /** A failed read offers Try Again, not Reload. Set with `view`. */
+  library?: boolean;
 };
 type Section = 'pricing' | 'series' | 'exports';
 
@@ -187,6 +194,7 @@ function ScopedPricing(props: Props) {
         <PricingSection {...props} />
       </section>
     );
+  if (props.view) return <LibrarySection {...props} view={props.view} library />;
   // One tab row per page (UI/UX.v4.1): the page tabs are the only tablist, so the three sections are a
   // segmented choice. The panel keeps its id; the section not chosen is not drawn, as before.
   const sections: SegmentOption<Section>[] = [
@@ -226,7 +234,40 @@ function ScopedPricing(props: Props) {
   );
 }
 
-function PricingSection({ subject, issuer, workspaceId, programmes, chargeFor, onChanged }: Props) {
+// The Library's own view of one section: the section alone, in the same card and under the same panel id as before.
+function LibrarySection(props: Props & { view: Section }) {
+  const { view } = props;
+  return (
+    <section
+      className="detail-card pricing-area"
+      aria-label={view === 'pricing' ? 'Fee schedules' : view === 'series' ? 'Series' : 'Exports'}
+    >
+      <div className="pricing-panel" id={'pricing-panel-' + view}>
+        {view === 'pricing' && <PricingSection {...props} />}
+        {view === 'series' && (
+          <Suspense fallback={<p role="status">Loading series…</p>}>
+            <ProgrammeSeries {...props} />
+          </Suspense>
+        )}
+        {view === 'exports' && (
+          <Suspense fallback={<p role="status">Loading exports…</p>}>
+            <ProgrammeExports {...props} />
+          </Suspense>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function PricingSection({
+  subject,
+  issuer,
+  workspaceId,
+  programmes,
+  chargeFor,
+  onChanged,
+  library,
+}: Props) {
   const headers = customerHeaders(subject, issuer);
   const commands = useCommandIds();
   const templateUrl =
@@ -244,7 +285,7 @@ function PricingSection({ subject, issuer, workspaceId, programmes, chargeFor, o
         throw Error('Invalid list');
       return { expiresAt: v.expiresAt, templates: v.templates.map(checkTemplate) };
     },
-    'Pricing is unavailable.',
+    library ? 'Fee schedules are unavailable.' : 'Pricing is unavailable.',
   );
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
@@ -685,7 +726,7 @@ function PricingSection({ subject, issuer, workspaceId, programmes, chargeFor, o
           <p role="alert">{templates.message}</p>
           {templates.status === 'failed' && (
             <button type="button" className="text-link" onClick={reloadTemplates}>
-              Reload Fee Schedules
+              {library ? 'Try Again' : 'Reload Fee Schedules'}
             </button>
           )}
         </>

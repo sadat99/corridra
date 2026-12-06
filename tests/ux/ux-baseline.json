@@ -41,6 +41,9 @@
   "/account/delegation-hub": {
     "pillControls": 6
   },
+  "/account/delegation-hub/library": {
+    "unavailable": 6
+  },
   "/account/delegations/assist": {},
   "/account/profile": {},
   "/account/service-requests": {},

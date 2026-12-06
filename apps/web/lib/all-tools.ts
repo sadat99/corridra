@@ -185,6 +185,10 @@ export const excludedPages: readonly ExcludedPage[] = [
     why: 'It is the Delegations destination of the account navigation (account v18), so a second link here would repeat the menu. It is a page of the navigation, not a tool behind one.',
   },
   {
+    route: '/account/delegation-hub/library',
+    why: 'It opens from the Library button on the Organising list and from the Library row in More (account v18), so a second link here would repeat them. The page exists only with the Library switch.',
+  },
+  {
     route: '/account/delegations/assist',
     why: 'It opens from the Ask Corridra to Run One row of the Delegations page (account v18), so a second link here would repeat that page.',
   },
