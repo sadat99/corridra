@@ -14,7 +14,13 @@ export function parseDelegationTab(value: string | string[] | undefined): Delega
   return delegationTabs.find((tab) => tab === word) ?? 'taking-part';
 }
 
-export function DelegationTabs({ tab }: { tab: DelegationTab }) {
+export function DelegationTabs({
+  tab,
+  takingPartCount,
+}: {
+  tab: DelegationTab;
+  takingPartCount?: string;
+}) {
   return (
     <div className="deleg18-seg">
       <SegmentLinks
@@ -22,7 +28,9 @@ export function DelegationTabs({ tab }: { tab: DelegationTab }) {
         segments={[
           {
             id: 'taking-part',
-            label: v18DelegationWords.takingPart,
+            label: takingPartCount
+              ? `${v18DelegationWords.takingPart} · ${takingPartCount}`
+              : v18DelegationWords.takingPart,
             href: `${delegationHubPath}?tab=taking-part`,
             current: tab === 'taking-part',
           },

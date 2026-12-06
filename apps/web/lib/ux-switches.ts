@@ -92,6 +92,8 @@ export const uxSwitchNames = [
   'CORRIDRA_UX_START_V13',
   // Site-wide calm type scale (owner, 3 Dec 2026: text looks zoomed in everywhere). Tokens only; exactly "false" gives back today's sizes.
   'CORRIDRA_UX_TYPE_SCALE_V1',
+  // Taking part list and programme page (owner, 6 Dec 2026: "build it exactly like the prototype"): the Delegations Taking part list grouped as Needs you, Waiting and Up to date, one programme page per registration, and /account/delegations kept for joining and applying. Live by default; exactly "false" gives back the earlier list and the Continue list.
+  'CORRIDRA_UX_TAKING_PART_V2',
 ] as const;
 export type UxSwitchName = (typeof uxSwitchNames)[number];
 
@@ -109,6 +111,7 @@ export const liveByDefaultSwitches: ReadonlySet<UxSwitchName> = new Set<UxSwitch
   'CORRIDRA_UX_START_V13',
   // Site-wide calm type scale (owner, 3 Dec 2026: text looks zoomed in everywhere). Tokens only; exactly "false" gives back today's sizes.
   'CORRIDRA_UX_TYPE_SCALE_V1',
+  'CORRIDRA_UX_TAKING_PART_V2',
 ]);
 
 export function uxSwitchOn(name: UxSwitchName, env: NodeJS.ProcessEnv = process.env): boolean {

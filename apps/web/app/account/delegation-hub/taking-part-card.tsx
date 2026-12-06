@@ -6,20 +6,12 @@
 // "No place yet": the words say the step and nothing else.
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import type { OwnFeeStatus, OwnPlace } from '@corridra/auth/customer-programme-terms';
 import { v18DelegationWords } from '../../../lib/ux/account-v18-words';
 import { wayIn, wayInSteps, type WayIn } from '../delegations/participant-home-model';
-import {
-  parseOwnFeeStatus,
-  parseOwnPlace,
-  termsApi,
-  TermsError,
-} from '../delegations/terms-client';
+import { termsApi } from '../delegations/terms-client';
 import type { DelegationRow } from './delegation-rows';
+import { readRegistration, registrationIdOf } from './taking-part-reads';
 import './delegation-hub.css';
-
-/** The registration's id, from its row key (`registration:<id>`). */
-const registrationId = (key: string) => key.slice('registration:'.length);
 
 function useWay(
   row: DelegationRow,
@@ -30,29 +22,14 @@ function useWay(
   const [way, setWay] = useState<WayIn | null>(null);
   useEffect(() => {
     if (!enabled) return;
-    const id = registrationId(row.key);
     const controller = new AbortController();
-    const api = termsApi(subject, issuer);
-    (async () => {
-      const place: OwnPlace = parseOwnPlace(
-        await api.get({ view: 'place', registrationId: id }, controller.signal),
-        id,
-      );
-      let fees: OwnFeeStatus | null = null;
-      if (place.terms?.feesApply) {
-        try {
-          fees = parseOwnFeeStatus(
-            await api.get({ view: 'fees', registrationId: id }, controller.signal),
-            id,
-          );
-        } catch (error) {
-          if (error instanceof TermsError && error.kind === 'denied') throw error;
-        }
-      }
-      if (!controller.signal.aborted) setWay(wayIn(place, fees));
-    })().catch(() => {
-      if (!controller.signal.aborted) setWay(null);
-    });
+    readRegistration(termsApi(subject, issuer), registrationIdOf(row.key), controller.signal)
+      .then(({ place, fees }) => {
+        if (!controller.signal.aborted) setWay(wayIn(place, fees));
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setWay(null);
+      });
     return () => controller.abort();
   }, [row.key, enabled, subject, issuer]);
   return way;

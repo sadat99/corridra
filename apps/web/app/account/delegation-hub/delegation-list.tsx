@@ -8,6 +8,7 @@ import { v18DelegationWords as words } from '../../../lib/ux/account-v18-words';
 import { delegationHubPath, type DelegationTab } from './delegation-tabs';
 import type { DelegationRow } from './delegation-rows';
 import { TakingPartCard } from './taking-part-card';
+import { TakingPartList } from './taking-part-list';
 import './delegation-hub.css';
 
 function OrganisingCard({ row }: { row: DelegationRow }) {
@@ -47,6 +48,7 @@ export function DelegationList({
   startHref,
   joinHref,
   stepsOn,
+  groupedOn = false,
   subject,
   issuer,
 }: {
@@ -61,6 +63,8 @@ export function DelegationList({
   /** The page that takes an invitation code or link, when taking part is on. */
   joinHref?: string;
   stepsOn: boolean;
+  /** Taking part list and programme page (CORRIDRA_UX_TAKING_PART_V2): groups, one next step and the programme page. */
+  groupedOn?: boolean;
   subject: string;
   issuer: string;
 }) {
@@ -90,6 +94,8 @@ export function DelegationList({
             {words.startRequest}
           </Link>
         </div>
+      ) : groupedOn && tab === 'taking-part' ? (
+        <TakingPartList rows={shown} stepsOn={stepsOn} subject={subject} issuer={issuer} />
       ) : (
         <ul className="deleg18-cards">
           {shown.map((row) =>
@@ -115,7 +121,7 @@ export function DelegationList({
           </Link>
         </p>
       ) : null}
-      {tab === 'taking-part' && joinHref ? (
+      {tab === 'taking-part' && joinHref && !groupedOn ? (
         <p className="deleg18-quiet" lang="en">
           <Link prefetch={false} className="text-link" href={joinHref}>
             {words.haveCode}

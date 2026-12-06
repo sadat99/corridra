@@ -1,0 +1,129 @@
+/* The Taking part list (owner prototype, 6 Dec 2026): three groups, each with a heading row, its top two cards and See All. */
+.deleg18-groups {
+  display: grid;
+  gap: var(--space-6);
+  min-width: 0;
+}
+.deleg18-group {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.deleg18-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: 44px;
+}
+/* The raised twin selector beats the customer card heading rule in globals.css, as the Home section labels do. */
+.deleg18-h2,
+.ux-customer :is(section, article, aside):not(.guide-band) .deleg18-h2 {
+  margin: 0;
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.deleg18-see-all.deleg18-see-all {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--action);
+  font: 600 var(--text-base) var(--font-ui);
+  text-decoration: none;
+  cursor: pointer;
+}
+.deleg18-see-all.deleg18-see-all:hover {
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+}
+/* Six segments: done in the action colour, the current one in ink, the rest in the line colour. */
+.deleg18-bar {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-2);
+  max-width: 14rem;
+}
+.deleg18-bar i {
+  height: var(--space-2);
+  border-radius: 999px;
+  background: var(--line);
+}
+.deleg18-bar i[data-state='done'] {
+  background: var(--action);
+}
+.deleg18-bar i[data-state='now'] {
+  background: var(--ink);
+}
+.deleg18-compact {
+  padding: var(--space-5) var(--space-6);
+}
+.deleg18-groups .deleg18-compact .deleg18-name {
+  font-size: var(--text-h2);
+}
+.deleg18-ended {
+  display: grid;
+  gap: var(--space-4);
+}
+.deleg18-ended .deleg18-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-2);
+}
+.deleg18-ended-link.deleg18-ended-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--action);
+  font: inherit;
+  cursor: pointer;
+}
+.deleg18-groups .deleg18-name {
+  font-size: var(--text-title);
+}
+.deleg18-groups .deleg18-meta,
+.deleg18-groups .deleg18-step {
+  font-size: var(--text-base);
+}
+/* On a phone the whole compact card opens the programme: the Open link covers the card and keeps its words for readers. */
+@media (max-width: 29.99rem) {
+  .deleg18-compact {
+    position: relative;
+  }
+  .deleg18-compact .deleg18-open.deleg18-open {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-card-v18);
+    background: transparent;
+    box-shadow: none;
+    color: transparent;
+    font-size: 0;
+  }
+  .deleg18-bar {
+    max-width: none;
+  }
+}
+
+.deleg18-join {
+  min-height: 44px;
+  border-radius: 999px;
+  white-space: normal;
+  text-align: center;
+}

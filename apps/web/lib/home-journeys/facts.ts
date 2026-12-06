@@ -5,6 +5,7 @@
 import type { MissionExperience } from '@corridra/delivery/report';
 import { compareExperienceOffers, isCurrentOffer } from '../experience-offers';
 import { factNameFor } from '../quote-cards';
+import { uxSwitchOn } from '../ux-switches';
 
 /** Sourcing: the offers that answer the current request, and how far each one is backed. */
 export type SourceFacts = {
@@ -180,17 +181,40 @@ export function organiseFacts(
   };
 }
 
-export function participantFacts(own: unknown): ParticipantFacts | null {
-  const registered = list<{ status?: unknown; name?: unknown; consentedAt?: unknown }>(
-    (own as { registrations?: unknown } | null | undefined)?.registrations,
-  ).filter((r) => r.status === 'REGISTERED' && typeof r.name === 'string' && r.name.length > 0);
+/**
+ * Where Home's Taking part card goes (owner prototype, 6 Dec 2026): the one programme's own page when there is exactly one
+ * registration and the list is complete, else the Taking part list. With the switch off it is the earlier registrations page.
+ */
+function takingPartHref(onlyId: string | null, takingPartV2: boolean): string {
+  if (!takingPartV2) return '/account/delegations';
+  return onlyId && /^[0-9a-f-]{36}$/i.test(onlyId)
+    ? `/account/delegation-hub/${onlyId}`
+    : '/account/delegation-hub?tab=taking-part';
+}
+
+export function participantFacts(
+  own: unknown,
+  takingPartV2 = uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18') && uxSwitchOn('CORRIDRA_UX_TAKING_PART_V2'),
+): ParticipantFacts | null {
+  const registered = list<{
+    id?: unknown;
+    status?: unknown;
+    name?: unknown;
+    consentedAt?: unknown;
+  }>((own as { registrations?: unknown } | null | undefined)?.registrations).filter(
+    (r) => r.status === 'REGISTERED' && typeof r.name === 'string' && r.name.length > 0,
+  );
   const first = registered[0];
   if (!first) return null;
+  const more = !!(own as { nextAfter?: unknown }).nextAfter;
   return {
     registered: registered.length,
-    more: !!(own as { nextAfter?: unknown }).nextAfter,
+    more,
     name: first.name as string,
     consented: typeof first.consentedAt === 'string' && first.consentedAt.length > 0,
-    href: '/account/delegations',
+    href: takingPartHref(
+      registered.length === 1 && !more && typeof first.id === 'string' ? first.id : null,
+      takingPartV2,
+    ),
   };
 }

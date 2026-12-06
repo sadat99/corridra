@@ -64,6 +64,7 @@ const names = [
   'CORRIDRA_UX_PLAN_V10',
   'CORRIDRA_UX_START_V13',
   'CORRIDRA_UX_TYPE_SCALE_V1',
+  'CORRIDRA_UX_TAKING_PART_V2',
 ];
 beforeEach(() => {
   for (const key of names) delete process.env[key];
@@ -209,7 +210,9 @@ describe('customer account v18 switch', () => {
     // Join or continue (customer account v18, gap spec 10.1): the title, tab and helper are the earlier ones when off.
     const participate = read('apps/web/app/account/delegations/page.tsx');
     expect(participate).toContain("const v18 = uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18');");
-    expect(participate).toContain("title={v18 ? joinTitle : 'Delegation registrations'}");
+    expect(participate).toContain(
+      "title={v18 ? (takingPartV2 ? joinWords.title : joinTitle) : 'Delegation registrations'}",
+    );
     expect(participate).toContain(': { helper: registrationsHelper() }');
   });
   it('off, New Request keeps its earlier address; unset, one workspace opens at once', () => {

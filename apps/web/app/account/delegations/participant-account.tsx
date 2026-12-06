@@ -20,7 +20,14 @@ import { ParticipantLabelEditor, dropLabelDrafts } from './participant-label';
 import type { OwnFeeStatus, OwnPlace } from '@corridra/auth/customer-programme-terms';
 import { homeLines, placeWords, wayIn } from './participant-home-model';
 import { StatusPill } from '../move/status-pill';
+import { v18TakingPartWords as takingPartWords } from '../../../lib/ux/account-v18-words';
 import { LinkCard, WayInLine } from './join-cards-v18';
+import {
+  WithdrawalForm,
+  withdrawalCommand,
+  withdrawalNeeds,
+  withdrawalReady,
+} from './participant-withdrawal';
 
 /** Customer account v18 (canvas artboard 14): what the page hands in for the two cards and the apply card. */
 export type JoinV18 = {
@@ -28,6 +35,8 @@ export type JoinV18 = {
   apply?: ReactNode;
   /** Where New Request goes for this person: the same address as the sidebar and the header. */
   startRequestHref: string;
+  /** Taking part list and programme page: the registrations are on the Taking part list, so this page draws no Continue list. */
+  takingPart?: boolean;
 };
 
 // The capsule's tone for a place: confirmed is good, a place still to confirm or refused needs the person's care.
@@ -155,71 +164,36 @@ function ScopedAccount(
       setWithdrawTarget(id);
       setReason('');
       setWithdrawAck(false);
-      setWithdrawError('Give a reason and confirm withdrawal before ending programme access.');
+      setWithdrawError(withdrawalNeeds);
       return;
     }
-    if (reason.trim().length < 10 || reason.trim().length > 500 || !withdrawAck) {
-      setWithdrawError('Give a reason and confirm withdrawal before ending programme access.');
+    if (!withdrawalReady(reason, withdrawAck)) {
+      setWithdrawError(withdrawalNeeds);
       return;
     }
-    void view.send({
-      action: 'withdraw',
-      commandId: crypto.randomUUID(),
-      registrationId: id,
-      reason: reason.trim(),
-      acknowledged: true,
-    });
+    void view.send(withdrawalCommand(id, reason));
     setWithdrawAck(false);
   }
   const withdrawalFields = (
-    <div className="operator-form">
-      <h4>Withdraw programme access</h4>
-      {withdrawError && <p role="alert">{withdrawError}</p>}
-      <label className="field">
-        Reason for withdrawal
-        <textarea
-          ref={reasonField}
-          value={reason}
-          minLength={10}
-          maxLength={500}
-          disabled={view.busy}
-          onChange={(e) => setReason(e.target.value)}
-        />
-      </label>
-      <label className="check-field">
-        <input
-          type="checkbox"
-          checked={withdrawAck}
-          disabled={view.busy}
-          onChange={(e) => setWithdrawAck(e.target.checked)}
-        />
-        {realCustomerInput()
-          ? 'I confirm withdrawal. My registration history is retained, and this action does not change separate commercial permissions. Rejoining this programme after withdrawal is not available.'
-          : 'I confirm withdrawal. My registration history is retained, and this action does not change separate commercial permissions. Rejoining this sample programme after withdrawal is not available.'}{' '}
-      </label>
-      <button
-        type="button"
-        className="primary-link"
-        disabled={view.busy || !!view.pending || !withdrawAck || reason.trim().length < 10}
-        onClick={() => {
-          if (withdrawTarget) withdraw(withdrawTarget);
-        }}
-      >
-        Confirm Withdrawal
-      </button>
-      <button
-        type="button"
-        className="text-link"
-        onClick={() => {
-          setWithdrawTarget(null);
-          setReason('');
-          setWithdrawAck(false);
-          setWithdrawError('');
-        }}
-      >
-        Cancel Withdrawal
-      </button>
-    </div>
+    <WithdrawalForm
+      error={withdrawError}
+      reason={reason}
+      acknowledged={withdrawAck}
+      busy={view.busy}
+      pending={!!view.pending}
+      reasonField={reasonField}
+      onReason={setReason}
+      onAcknowledged={setWithdrawAck}
+      onConfirm={() => {
+        if (withdrawTarget) withdraw(withdrawTarget);
+      }}
+      onCancel={() => {
+        setWithdrawTarget(null);
+        setReason('');
+        setWithdrawAck(false);
+        setWithdrawError('');
+      }}
+    />
   );
   const v18 = props.v18;
   // The apply card does its own read, so it is drawn whatever state the registrations are in (it was always on this page).
@@ -609,10 +583,10 @@ function ScopedAccount(
       ) : (
         statusLines
       )}
-      {v18 && (v18.apply || (view.status === 'ready' && view.data)) ? (
+      {v18 && (v18.apply || (!v18.takingPart && view.status === 'ready' && view.data)) ? (
         <div className="join18-lower">
           {v18.apply}
-          {view.status === 'ready' && view.data ? (
+          {!v18.takingPart && view.status === 'ready' && view.data ? (
             <section className="join18-continue" aria-label="Continue">
               {listBody}
             </section>
@@ -649,6 +623,14 @@ function ScopedAccount(
       )}
       {error && <p role="alert">{error}</p>}
       {view.notice && <p role="status">{view.notice}</p>}
+      {v18?.takingPart && view.result?.action === 'accept' ? (
+        <p role="status" lang="en">
+          {takingPartWords.join.registered}{' '}
+          <a className="text-link" href="/account/delegation-hub?tab=taking-part">
+            {takingPartWords.join.seeTakingPart}
+          </a>
+        </p>
+      ) : null}
       {labelNote && <p role="status">{labelNote}</p>}
       {view.status !== 'loading' && (
         <button
