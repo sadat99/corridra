@@ -10,6 +10,7 @@ import { groupAgendaByDay } from '../../../lib/programme-agenda';
 import { DateTimeInput } from '../../../components/ux/date-time-input';
 import { Place } from '../../../components/ux/flag';
 import { placeName } from '../request-words';
+import { useReadWhenRoomMoves, useRoomV2 } from './programme-room-context';
 
 type Identity = { subject: string; issuer: string };
 // What a confirmed save reports back to the form that sent it.
@@ -290,6 +291,10 @@ function OwnerPanel(
     programmeId: props.programmeId,
     ...(after ? { after } : {}),
   });
+  // In the organising room the programme is read again when the person comes back to this view, so there is no refresh
+  // button: only a read that gave no data offers Try Again.
+  const inRoom = useRoomV2() !== null;
+  useReadWhenRoomMoves(() => void view.load());
   const d = view.data;
   const task = d?.agenda.find((t) => t.taskId === taskId),
     zone = d?.context?.timezone;
@@ -397,14 +402,16 @@ function OwnerPanel(
           Retry Same Change
         </button>
       )}
-      <button
-        className="text-link"
-        type="button"
-        disabled={view.busy}
-        onClick={() => void view.load()}
-      >
-        Refresh Programme Projection
-      </button>
+      {(!inRoom || !d) && (
+        <button
+          className="text-link"
+          type="button"
+          disabled={view.busy}
+          onClick={() => void view.load()}
+        >
+          {inRoom ? 'Try Again' : 'Refresh Programme Projection'}
+        </button>
+      )}
       {props.view === 'results' ? (
         <>
           <p>

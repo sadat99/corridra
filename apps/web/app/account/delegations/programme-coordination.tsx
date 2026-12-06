@@ -2,6 +2,7 @@
 import { realCustomerInput } from '@corridra/domain/customer-input-mode';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { outcomeLabels } from './participant-results';
+import { useReadWhenRoomMoves } from './programme-room-context';
 
 type Status = 'OPEN' | 'IN_PROGRESS' | 'DONE' | 'CANCELLED';
 type Task = {
@@ -45,7 +46,18 @@ type Report = {
     attendanceVersion: number;
   }[];
 };
-type Props = { subject: string; issuer: string; workspaceId: string; programmeId: string };
+type Props = {
+  subject: string;
+  issuer: string;
+  workspaceId: string;
+  programmeId: string;
+  /**
+   * The organising room (CORRIDRA_UX_ROOM_V2) draws this panel twice: the attendance and tasks under Programme and
+   * meetings, and the programme report under Results. The places are set in one place only, under Participants and
+   * eligibility, so the plan part has no second form for them. Without a part the panel is whole, as before.
+   */
+  part?: 'plan' | 'report';
+};
 
 const statusLabels: Record<Status, string> = {
   OPEN: 'Open',
@@ -183,7 +195,7 @@ export function ProgrammeCoordination(props: Props) {
 }
 
 function ScopedCoordination(props: Props) {
-  const { subject, issuer, workspaceId, programmeId } = props;
+  const { subject, issuer, workspaceId, programmeId, part } = props;
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed' | 'denied' | 'unavailable'>(
     'loading',
   );
@@ -302,6 +314,8 @@ function ScopedCoordination(props: Props) {
       if (timer.current) clearTimeout(timer.current);
     };
   }, [load]);
+  const readAgain = useCallback(() => void load(true), [load]);
+  useReadWhenRoomMoves(readAgain);
   useEffect(() => {
     const protect = (event: BeforeUnloadEvent) => {
       if (busy || capacity || editing !== null || title.trim() !== 'Synthetic') {
@@ -487,15 +501,39 @@ function ScopedCoordination(props: Props) {
   return (
     <section
       className="detail-card"
-      aria-label={realCustomerInput() ? 'Programme coordination' : 'Sample programme coordination'}
+      aria-label={
+        part === 'report'
+          ? 'Programme report'
+          : realCustomerInput()
+            ? 'Programme coordination'
+            : 'Sample programme coordination'
+      }
       aria-busy={busy || status === 'loading'}
     >
-      <h4>Coordinate and report</h4>
-      <p>
-        Tasks, capacity and attendance are your own records. Feedback and results are reported by
-        participants and shown only if they chose to share them. Nothing here is confirmed by
-        Corridra, and no message is sent to anyone.
-      </p>
+      <h4>
+        {part === 'report'
+          ? 'Programme report'
+          : part === 'plan'
+            ? 'Tasks and attendance'
+            : 'Coordinate and report'}
+      </h4>
+      {part === 'report' ? (
+        <p>
+          Feedback and results are reported by participants and shown only if they chose to share
+          them. Nothing here is confirmed by Corridra, and no message is sent to anyone.
+        </p>
+      ) : part === 'plan' ? (
+        <p>
+          Tasks, capacity and attendance are your own records. Nothing here is confirmed by
+          Corridra, and no message is sent to anyone.
+        </p>
+      ) : (
+        <p>
+          Tasks, capacity and attendance are your own records. Feedback and results are reported by
+          participants and shown only if they chose to share them. Nothing here is confirmed by
+          Corridra, and no message is sent to anyone.
+        </p>
+      )}
       {status === 'loading' && (
         <p role="status">
           {' '}
@@ -508,7 +546,7 @@ function ScopedCoordination(props: Props) {
           <p role="alert">{notice}</p>
           {status === 'failed' && (
             <button type="button" className="text-link" onClick={() => void load()}>
-              Reload Coordination
+              {part ? 'Try Again' : 'Reload Coordination'}
             </button>
           )}
         </>
@@ -517,303 +555,313 @@ function ScopedCoordination(props: Props) {
         <>
           {notice && <p role="status">{notice}</p>}
           {error && <p role="alert">{error}</p>}
-          <h5>Programme report as of {report.asOf}</h5>
-          <table>
-            <caption>Plan and results</caption>
-            <tbody>
-              <tr>
-                <th scope="row">Active participants (you recorded)</th>
-                <td>
-                  {report.activeParticipants}
-                  {report.capacity.capacity !== null
-                    ? ' of ' + report.capacity.capacity + ' places'
-                    : ' (no capacity set)'}
-                  {over ? ' · over capacity' : ''}
-                </td>
-              </tr>
-              <tr>
-                <th scope="row">Attendance (you recorded)</th>
-                <td>
-                  {report.attendance.attended} attended · {report.attendance.absent} absent ·{' '}
-                  {report.attendance.notRecorded} not recorded
-                  {report.attendance.withdrawnOrRemoved
-                    ? ' · ' + report.attendance.withdrawnOrRemoved + ' withdrawn or removed'
-                    : ''}
-                </td>
-              </tr>
-              <tr>
-                <th scope="row">Tasks (you recorded)</th>
-                <td>
-                  {report.tasks.open} open · {report.tasks.inProgress} in progress ·{' '}
-                  {report.tasks.done} done · {report.tasks.cancelled} cancelled ·{' '}
-                  {report.tasks.overdue} overdue
-                </td>
-              </tr>
-              <tr>
-                <th scope="row">Satisfaction (reported by participants)</th>
-                <td>
-                  {avg === null
-                    ? 'No shared ratings yet'
-                    : avg +
-                      ' out of 5 from ' +
-                      report.feedback.ratingCount +
-                      ' shared rating' +
-                      (report.feedback.ratingCount === 1 ? '' : 's')}
-                  {report.feedback.notShared
-                    ? ' · ' + report.feedback.notShared + ' not shared with you'
-                    : ''}
-                </td>
-              </tr>
-              <tr>
-                <th scope="row">Results (reported by participants)</th>
-                <td>
-                  {report.outcomes.shared} shared with you
-                  {report.outcomes.notShared
-                    ? ' · ' + report.outcomes.notShared + ' not shared'
-                    : ''}
-                  {Object.entries(report.outcomes.byKind).map(([k, n]) => (
-                    <span key={k}>
-                      {' '}
-                      · {outcomeLabels[k as keyof typeof outcomeLabels]}: {n}
-                    </span>
-                  ))}
-                </td>
-              </tr>
-              <tr>
-                <th scope="row">Returning participants</th>
-                <td>
-                  {report.repeat.returningParticipants} also registered in another programme of this
-                  workspace
-                </td>
-              </tr>
-            </tbody>
-          </table>
-          {report.feedback.comments.length > 0 && (
+          {part !== 'plan' && (
             <>
-              <h5>Shared comments (names are not shown)</h5>
-              <ul>
-                {report.feedback.comments.map((c, i) => (
-                  <li key={i}>{c}</li>
-                ))}
-              </ul>
+              <h5>Programme report as of {report.asOf}</h5>
+              <table>
+                <caption>Plan and results</caption>
+                <tbody>
+                  <tr>
+                    <th scope="row">Active participants (you recorded)</th>
+                    <td>
+                      {report.activeParticipants}
+                      {report.capacity.capacity !== null
+                        ? ' of ' + report.capacity.capacity + ' places'
+                        : ' (no capacity set)'}
+                      {over ? ' · over capacity' : ''}
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Attendance (you recorded)</th>
+                    <td>
+                      {report.attendance.attended} attended · {report.attendance.absent} absent ·{' '}
+                      {report.attendance.notRecorded} not recorded
+                      {report.attendance.withdrawnOrRemoved
+                        ? ' · ' + report.attendance.withdrawnOrRemoved + ' withdrawn or removed'
+                        : ''}
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Tasks (you recorded)</th>
+                    <td>
+                      {report.tasks.open} open · {report.tasks.inProgress} in progress ·{' '}
+                      {report.tasks.done} done · {report.tasks.cancelled} cancelled ·{' '}
+                      {report.tasks.overdue} overdue
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Satisfaction (reported by participants)</th>
+                    <td>
+                      {avg === null
+                        ? 'No shared ratings yet'
+                        : avg +
+                          ' out of 5 from ' +
+                          report.feedback.ratingCount +
+                          ' shared rating' +
+                          (report.feedback.ratingCount === 1 ? '' : 's')}
+                      {report.feedback.notShared
+                        ? ' · ' + report.feedback.notShared + ' not shared with you'
+                        : ''}
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Results (reported by participants)</th>
+                    <td>
+                      {report.outcomes.shared} shared with you
+                      {report.outcomes.notShared
+                        ? ' · ' + report.outcomes.notShared + ' not shared'
+                        : ''}
+                      {Object.entries(report.outcomes.byKind).map(([k, n]) => (
+                        <span key={k}>
+                          {' '}
+                          · {outcomeLabels[k as keyof typeof outcomeLabels]}: {n}
+                        </span>
+                      ))}
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Returning participants</th>
+                    <td>
+                      {report.repeat.returningParticipants} also registered in another programme of
+                      this workspace
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+              {report.feedback.comments.length > 0 && (
+                <>
+                  <h5>Shared comments (names are not shown)</h5>
+                  <ul>
+                    {report.feedback.comments.map((c, i) => (
+                      <li key={i}>{c}</li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              {report.outcomes.items.length > 0 && (
+                <>
+                  <h5>Shared results</h5>
+                  <ul>
+                    {report.outcomes.items.map((o, i) => (
+                      <li key={i}>
+                        {o.label} · {outcomeLabels[o.outcomeKind as keyof typeof outcomeLabels]} ·{' '}
+                        {o.occurredOn}
+                        {o.note ? ' · ' + o.note : ''}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
             </>
           )}
-          {report.outcomes.items.length > 0 && (
-            <>
-              <h5>Shared results</h5>
-              <ul>
-                {report.outcomes.items.map((o, i) => (
-                  <li key={i}>
-                    {o.label} · {outcomeLabels[o.outcomeKind as keyof typeof outcomeLabels]} ·{' '}
-                    {o.occurredOn}
-                    {o.note ? ' · ' + o.note : ''}
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
 
-          <form
-            className="operator-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              saveCapacity();
-            }}
-          >
-            <h5>Capacity</h5>
-            <label className="field">
-              Places available
-              <input
-                type="text"
-                inputMode="numeric"
-                autoComplete="off"
-                value={capacity}
-                disabled={busy}
-                onChange={(e) => setCapacity(e.target.value)}
-              />
-            </label>
-            <label className="field">
-              {realCustomerInput() ? 'Reason' : 'Reason (start with Synthetic)'}{' '}
-              <input
-                type="text"
-                maxLength={300}
-                value={capacityReason}
-                disabled={busy}
-                onChange={(e) => setCapacityReason(e.target.value)}
-              />
-            </label>
-            <button type="submit" className="primary-link" disabled={busy}>
-              Save Capacity
-            </button>
-          </form>
-
-          <h5>Attendance</h5>
-          {report.participants.length === 0 ? (
-            <p className="ux-empty">No registered participants yet.</p>
-          ) : (
-            <ul>
-              {report.participants.map((p) => (
-                <li key={p.registrationId}>
-                  <strong>{p.label}</strong> ·{' '}
-                  {p.state !== 'ACTIVE'
-                    ? p.state === 'WITHDRAWN'
-                      ? 'withdrawn'
-                      : 'removed'
-                    : p.attendance === 'ATTENDED'
-                      ? 'attended'
-                      : p.attendance === 'ABSENT'
-                        ? 'absent'
-                        : 'not recorded'}
-                  {p.state === 'ACTIVE' && (
-                    <>
-                      {' '}
-                      <button
-                        type="button"
-                        className="text-link"
-                        disabled={busy || p.attendance === 'ATTENDED'}
-                        onClick={() => mark(p.registrationId, p.attendanceVersion, 'ATTENDED')}
-                      >
-                        Mark Attended for {p.label}
-                      </button>{' '}
-                      <button
-                        type="button"
-                        className="text-link"
-                        disabled={busy || p.attendance === 'ABSENT'}
-                        onClick={() => mark(p.registrationId, p.attendanceVersion, 'ABSENT')}
-                      >
-                        Mark Absent for {p.label}
-                      </button>
-                    </>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-
-          <h5>Tasks</h5>
-          {tasks.length === 0 ? (
-            <p className="ux-empty">No tasks yet.</p>
-          ) : (
-            <ul>
-              {tasks.map((t) => (
-                <li key={t.id}>
-                  <strong>{t.title}</strong> · {statusLabels[t.status]}
-                  {t.dueOn ? ' · due ' + t.dueOn : ''}
-                  {t.assigneeLabel ? ' · ' + t.assigneeLabel : ''}
-                  {t.detail ? (
-                    <>
-                      <br />
-                      {t.detail}
-                    </>
-                  ) : null}{' '}
-                  <button
-                    type="button"
-                    className="text-link"
-                    disabled={busy}
-                    onClick={() => startEdit(editing === t.id ? null : t)}
-                  >
-                    {editing === t.id ? 'Cancel Editing' : 'Edit task ' + t.seq}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          {nextAfter !== null && (
-            <button
-              type="button"
-              className="text-link"
-              disabled={busy}
-              onClick={() => void older()}
-            >
-              Show More Tasks
-            </button>
-          )}
-          {editing === null && (
-            <button
-              type="button"
-              className="text-link"
-              disabled={busy}
-              onClick={() => startEdit(null)}
-            >
-              Add a Task
-            </button>
-          )}
-          {editing !== null && (
+          {!part && (
             <form
               className="operator-form"
               onSubmit={(e) => {
                 e.preventDefault();
-                saveTask();
+                saveCapacity();
               }}
             >
-              <h5>{editing === 'new' ? 'New task' : 'Edit task'}</h5>
+              <h5>Capacity</h5>
               <label className="field">
-                {realCustomerInput() ? 'Title' : 'Title (start with Synthetic)'}{' '}
+                Places available
                 <input
                   type="text"
-                  maxLength={160}
-                  value={title}
+                  inputMode="numeric"
+                  autoComplete="off"
+                  value={capacity}
                   disabled={busy}
-                  onChange={(e) => setTitle(e.target.value)}
+                  onChange={(e) => setCapacity(e.target.value)}
                 />
               </label>
               <label className="field">
-                {realCustomerInput()
-                  ? 'Detail (optional)'
-                  : 'Detail (optional, start with Synthetic)'}{' '}
+                {realCustomerInput() ? 'Reason' : 'Reason (start with Synthetic)'}{' '}
                 <input
                   type="text"
-                  maxLength={1000}
-                  value={detail}
+                  maxLength={300}
+                  value={capacityReason}
                   disabled={busy}
-                  onChange={(e) => setDetail(e.target.value)}
-                />
-              </label>
-              {editing !== 'new' && (
-                <label className="field">
-                  Status
-                  <select
-                    value={taskStatus}
-                    disabled={busy}
-                    onChange={(e) => setTaskStatus(e.target.value as Status)}
-                  >
-                    {statuses.map((s) => (
-                      <option key={s} value={s}>
-                        {statusLabels[s]}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
-              <label className="field">
-                Due date (optional)
-                <input
-                  type="date"
-                  value={dueOn}
-                  min="2000-01-01"
-                  max="2100-01-01"
-                  disabled={busy}
-                  onChange={(e) => setDueOn(e.target.value)}
-                />
-              </label>
-              <label className="field">
-                {realCustomerInput()
-                  ? 'Who is responsible (optional)'
-                  : 'Who is responsible (optional, start with Synthetic)'}{' '}
-                <input
-                  type="text"
-                  maxLength={120}
-                  value={assignee}
-                  disabled={busy}
-                  onChange={(e) => setAssignee(e.target.value)}
+                  onChange={(e) => setCapacityReason(e.target.value)}
                 />
               </label>
               <button type="submit" className="primary-link" disabled={busy}>
-                {editing === 'new' ? 'Add Task' : 'Save Task'}
+                Save Capacity
               </button>
             </form>
           )}
-          <p>Messages to participants, schedules and change notices are not available here.</p>
+
+          {part !== 'report' && (
+            <>
+              <h5>Attendance</h5>
+              {report.participants.length === 0 ? (
+                <p className="ux-empty">No registered participants yet.</p>
+              ) : (
+                <ul>
+                  {report.participants.map((p) => (
+                    <li key={p.registrationId}>
+                      <strong>{p.label}</strong> ·{' '}
+                      {p.state !== 'ACTIVE'
+                        ? p.state === 'WITHDRAWN'
+                          ? 'withdrawn'
+                          : 'removed'
+                        : p.attendance === 'ATTENDED'
+                          ? 'attended'
+                          : p.attendance === 'ABSENT'
+                            ? 'absent'
+                            : 'not recorded'}
+                      {p.state === 'ACTIVE' && (
+                        <>
+                          {' '}
+                          <button
+                            type="button"
+                            className="text-link"
+                            disabled={busy || p.attendance === 'ATTENDED'}
+                            onClick={() => mark(p.registrationId, p.attendanceVersion, 'ATTENDED')}
+                          >
+                            Mark Attended for {p.label}
+                          </button>{' '}
+                          <button
+                            type="button"
+                            className="text-link"
+                            disabled={busy || p.attendance === 'ABSENT'}
+                            onClick={() => mark(p.registrationId, p.attendanceVersion, 'ABSENT')}
+                          >
+                            Mark Absent for {p.label}
+                          </button>
+                        </>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              <h5>Tasks</h5>
+              {tasks.length === 0 ? (
+                <p className="ux-empty">No tasks yet.</p>
+              ) : (
+                <ul>
+                  {tasks.map((t) => (
+                    <li key={t.id}>
+                      <strong>{t.title}</strong> · {statusLabels[t.status]}
+                      {t.dueOn ? ' · due ' + t.dueOn : ''}
+                      {t.assigneeLabel ? ' · ' + t.assigneeLabel : ''}
+                      {t.detail ? (
+                        <>
+                          <br />
+                          {t.detail}
+                        </>
+                      ) : null}{' '}
+                      <button
+                        type="button"
+                        className="text-link"
+                        disabled={busy}
+                        onClick={() => startEdit(editing === t.id ? null : t)}
+                      >
+                        {editing === t.id ? 'Cancel Editing' : 'Edit task ' + t.seq}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {nextAfter !== null && (
+                <button
+                  type="button"
+                  className="text-link"
+                  disabled={busy}
+                  onClick={() => void older()}
+                >
+                  Show More Tasks
+                </button>
+              )}
+              {editing === null && (
+                <button
+                  type="button"
+                  className="text-link"
+                  disabled={busy}
+                  onClick={() => startEdit(null)}
+                >
+                  Add a Task
+                </button>
+              )}
+              {editing !== null && (
+                <form
+                  className="operator-form"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    saveTask();
+                  }}
+                >
+                  <h5>{editing === 'new' ? 'New task' : 'Edit task'}</h5>
+                  <label className="field">
+                    {realCustomerInput() ? 'Title' : 'Title (start with Synthetic)'}{' '}
+                    <input
+                      type="text"
+                      maxLength={160}
+                      value={title}
+                      disabled={busy}
+                      onChange={(e) => setTitle(e.target.value)}
+                    />
+                  </label>
+                  <label className="field">
+                    {realCustomerInput()
+                      ? 'Detail (optional)'
+                      : 'Detail (optional, start with Synthetic)'}{' '}
+                    <input
+                      type="text"
+                      maxLength={1000}
+                      value={detail}
+                      disabled={busy}
+                      onChange={(e) => setDetail(e.target.value)}
+                    />
+                  </label>
+                  {editing !== 'new' && (
+                    <label className="field">
+                      Status
+                      <select
+                        value={taskStatus}
+                        disabled={busy}
+                        onChange={(e) => setTaskStatus(e.target.value as Status)}
+                      >
+                        {statuses.map((s) => (
+                          <option key={s} value={s}>
+                            {statusLabels[s]}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  <label className="field">
+                    Due date (optional)
+                    <input
+                      type="date"
+                      value={dueOn}
+                      min="2000-01-01"
+                      max="2100-01-01"
+                      disabled={busy}
+                      onChange={(e) => setDueOn(e.target.value)}
+                    />
+                  </label>
+                  <label className="field">
+                    {realCustomerInput()
+                      ? 'Who is responsible (optional)'
+                      : 'Who is responsible (optional, start with Synthetic)'}{' '}
+                    <input
+                      type="text"
+                      maxLength={120}
+                      value={assignee}
+                      disabled={busy}
+                      onChange={(e) => setAssignee(e.target.value)}
+                    />
+                  </label>
+                  <button type="submit" className="primary-link" disabled={busy}>
+                    {editing === 'new' ? 'Add Task' : 'Save Task'}
+                  </button>
+                </form>
+              )}
+              <p>Messages to participants, schedules and change notices are not available here.</p>
+            </>
+          )}
         </>
       )}
     </section>

@@ -6,6 +6,7 @@ import '../../delegations/[address]/programme-page.css';
 import { pp } from '../../../lib/i18n/programme-pages';
 import { errorAfterChange, type NamedFields } from './form-error';
 import { customerHeaders, useCommandIds } from './pricing-client';
+import { useReadWhenRoomMoves } from './programme-room-context';
 import {
   type Decision,
   decisionLabel,
@@ -35,6 +36,11 @@ type Props = {
   queueInBoard?: boolean;
   /** Called once after the page was published or taken down, so a list built from the page's applications can read again. */
   onChanged?: () => void;
+  /**
+   * The organising room (CORRIDRA_UX_ROOM_V2) draws the panel in two places: the public page itself (status, link, share,
+   * edit, take down) under Overview, and the applications under Participants and eligibility. Without a part it is whole.
+   */
+  part?: 'page' | 'applications';
 };
 // What the organiser types. Lists are typed one item per line; the planned programme marks each line.
 export type Draft = {
@@ -318,6 +324,7 @@ function ScopedPage({
   programmeName,
   queueInBoard,
   onChanged,
+  part,
 }: Props) {
   const headers = customerHeaders(subject, issuer);
   const headersRef = useRef(headers);
@@ -349,7 +356,7 @@ function ScopedPage({
     try {
       // The people board owns the applications read (one read per programme), so this panel reads only the page.
       const [page, list] = await Promise.all(
-        (queueInBoard ? ['page'] : ['page', 'applications']).map((kind) =>
+        (queueInBoard || part === 'page' ? ['page'] : ['page', 'applications']).map((kind) =>
           fetch(`/api/customer-programme-pages?view=${kind}&${scope}`, {
             cache: 'no-store',
             credentials: 'same-origin',
@@ -373,7 +380,7 @@ function ScopedPage({
     } catch {
       setLoad('failed');
     }
-  }, [workspaceId, programmeId, queueInBoard]);
+  }, [workspaceId, programmeId, queueInBoard, part]);
   useEffect(() => {
     // The read starts after this effect returns; state changes only when it settles.
     void Promise.resolve().then(() => {
@@ -381,6 +388,7 @@ function ScopedPage({
       return read();
     });
   }, [read]);
+  useReadWhenRoomMoves(read);
   // Typed words are kept in this browser until they are published, so a reload or a lost connection loses nothing.
   useEffect(() => {
     if (!draft) return;
@@ -597,6 +605,106 @@ function ScopedPage({
 
   const url = view.address && origin ? `${origin}/delegations/${view.address}` : '';
   const shown = view.state === 'OPEN' || view.state === 'CLOSED';
+
+  const applicationsBlock = view.version > 0 && !queueInBoard && (
+    <section aria-label={pp('pp.org.applications.label')} className="programme-page-applications">
+      <h5>
+        {pp('pp.org.applications.count', {
+          awaiting: view.awaiting,
+          total: view.applications,
+        })}
+      </h5>
+      {applications.length === 0 ? (
+        <p className="ux-empty">{pp('pp.org.applications.empty')}</p>
+      ) : (
+        <ul>
+          {applications.map((item) => (
+            <li key={item.id}>
+              <p>
+                <strong>{item.displayLabel}</strong>{' '}
+                <span className="programme-public-state">{statusWords[item.status]}</span>
+              </p>
+              <p>{item.statement}</p>
+              <p className="programme-note">
+                {pp('pp.org.row.applied', { date: shortDay(item.appliedAt) })}
+                {item.status === 'INVITED' && item.invitationExpiresAt
+                  ? pp('pp.org.row.invitationUntil', {
+                      date: shortDay(item.invitationExpiresAt),
+                    })
+                  : ''}
+                {item.note ? pp('pp.org.row.yourNote', { note: item.note }) : ''}
+              </p>
+              {item.status === 'JOINED' && (
+                <p className="programme-note">{pp('pp.org.row.joined')}</p>
+              )}
+              {declining === item.id ? (
+                <div className="programme-page-decline">
+                  <label className="field">
+                    <span>{pp('pp.org.declineReason')}</span>
+                    <textarea
+                      rows={3}
+                      maxLength={500}
+                      value={reason}
+                      onChange={(event) => setReason(event.target.value)}
+                    />
+                  </label>
+                  <div className="guide-actions-row">
+                    <button
+                      type="button"
+                      className="text-link"
+                      disabled={busy}
+                      onClick={() => void decide(item, 'DECLINED')}
+                    >
+                      {pp('pp.org.declineConfirm')}
+                    </button>
+                    <button
+                      type="button"
+                      className="text-link"
+                      onClick={() => {
+                        setDeclining(null);
+                        setRowError(null);
+                      }}
+                    >
+                      {pp('pp.cancel')}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                decisionsFor(item.status).length > 0 && (
+                  <div className="guide-actions-row">
+                    {decisionsFor(item.status).map((decision) => (
+                      <button
+                        key={decision}
+                        type="button"
+                        className="text-link"
+                        disabled={busy}
+                        onClick={() => {
+                          if (decision !== 'DECLINED') return void decide(item, decision);
+                          setDeclining(item.id);
+                          setReason('');
+                          setRowError(null);
+                        }}
+                      >
+                        {decisionLabel(decision, item.status)}
+                      </button>
+                    ))}
+                  </div>
+                )
+              )}
+              {rowError?.id === item.id && <p role="alert">{rowError.message}</p>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {nextAfter && (
+        <button type="button" className="text-link" onClick={() => void more()}>
+          {pp('pp.org.applications.more')}
+        </button>
+      )}
+    </section>
+  );
+  if (part === 'applications')
+    return applicationsBlock || <p className="ux-empty">{pp('pp.org.applications.empty')}</p>;
 
   if (draft) {
     const field = (
@@ -877,106 +985,7 @@ function ScopedPage({
           </button>
         )}
       </div>
-      {view.version > 0 && !queueInBoard && (
-        <section
-          aria-label={pp('pp.org.applications.label')}
-          className="programme-page-applications"
-        >
-          <h5>
-            {pp('pp.org.applications.count', {
-              awaiting: view.awaiting,
-              total: view.applications,
-            })}
-          </h5>
-          {applications.length === 0 ? (
-            <p className="ux-empty">{pp('pp.org.applications.empty')}</p>
-          ) : (
-            <ul>
-              {applications.map((item) => (
-                <li key={item.id}>
-                  <p>
-                    <strong>{item.displayLabel}</strong>{' '}
-                    <span className="programme-public-state">{statusWords[item.status]}</span>
-                  </p>
-                  <p>{item.statement}</p>
-                  <p className="programme-note">
-                    {pp('pp.org.row.applied', { date: shortDay(item.appliedAt) })}
-                    {item.status === 'INVITED' && item.invitationExpiresAt
-                      ? pp('pp.org.row.invitationUntil', {
-                          date: shortDay(item.invitationExpiresAt),
-                        })
-                      : ''}
-                    {item.note ? pp('pp.org.row.yourNote', { note: item.note }) : ''}
-                  </p>
-                  {item.status === 'JOINED' && (
-                    <p className="programme-note">{pp('pp.org.row.joined')}</p>
-                  )}
-                  {declining === item.id ? (
-                    <div className="programme-page-decline">
-                      <label className="field">
-                        <span>{pp('pp.org.declineReason')}</span>
-                        <textarea
-                          rows={3}
-                          maxLength={500}
-                          value={reason}
-                          onChange={(event) => setReason(event.target.value)}
-                        />
-                      </label>
-                      <div className="guide-actions-row">
-                        <button
-                          type="button"
-                          className="text-link"
-                          disabled={busy}
-                          onClick={() => void decide(item, 'DECLINED')}
-                        >
-                          {pp('pp.org.declineConfirm')}
-                        </button>
-                        <button
-                          type="button"
-                          className="text-link"
-                          onClick={() => {
-                            setDeclining(null);
-                            setRowError(null);
-                          }}
-                        >
-                          {pp('pp.cancel')}
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    decisionsFor(item.status).length > 0 && (
-                      <div className="guide-actions-row">
-                        {decisionsFor(item.status).map((decision) => (
-                          <button
-                            key={decision}
-                            type="button"
-                            className="text-link"
-                            disabled={busy}
-                            onClick={() => {
-                              if (decision !== 'DECLINED') return void decide(item, decision);
-                              setDeclining(item.id);
-                              setReason('');
-                              setRowError(null);
-                            }}
-                          >
-                            {decisionLabel(decision, item.status)}
-                          </button>
-                        ))}
-                      </div>
-                    )
-                  )}
-                  {rowError?.id === item.id && <p role="alert">{rowError.message}</p>}
-                </li>
-              ))}
-            </ul>
-          )}
-          {nextAfter && (
-            <button type="button" className="text-link" onClick={() => void more()}>
-              {pp('pp.org.applications.more')}
-            </button>
-          )}
-        </section>
-      )}
+      {part !== 'page' && applicationsBlock}
     </div>
   );
 }

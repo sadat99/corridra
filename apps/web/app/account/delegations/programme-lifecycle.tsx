@@ -113,6 +113,7 @@ export function ProgrammeLifecycle({
   onStale,
   menu = false,
   helpHref,
+  onSaveAsTemplate,
 }: {
   programme: LifecycleProgramme;
   workspaceId: string;
@@ -124,6 +125,8 @@ export function ProgrammeLifecycle({
   menu?: boolean;
   /** The programme's request-help address, shown as the last menu row where service requests are on. */
   helpHref?: string;
+  /** The organising room's "More" menu also holds Save as Template, which opens the template capture of this programme. */
+  onSaveAsTemplate?: () => void;
 }) {
   // The archive confirm belongs to one state of the programme: a rename, a restore or another person's change ends it.
   const [confirmAt, setConfirmAt] = useState<string | null>(null);
@@ -281,7 +284,16 @@ export function ProgrammeLifecycle({
         <>
           <OverflowMenu
             label={'More actions for ' + programme.name}
-            trigger={<CorridraIcon name="more" />}
+            buttonLabel={onSaveAsTemplate ? 'More actions for ' + programme.name : undefined}
+            trigger={
+              onSaveAsTemplate ? (
+                <>
+                  <CorridraIcon name="more" /> More
+                </>
+              ) : (
+                <CorridraIcon name="more" />
+              )
+            }
             className="ux-prog-more"
             align="start"
           >
@@ -303,6 +315,11 @@ export function ProgrammeLifecycle({
                 </MenuButton>
               </>
             )}
+            {onSaveAsTemplate ? (
+              <MenuButton data-menu-close="" disabled={busy} onClick={onSaveAsTemplate}>
+                Save as Template
+              </MenuButton>
+            ) : null}
             {helpHref ? (
               <MenuAnchor href={helpHref}>Request Help With This Programme</MenuAnchor>
             ) : null}

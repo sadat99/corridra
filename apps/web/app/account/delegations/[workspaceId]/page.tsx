@@ -125,6 +125,7 @@ export default async function Page({ params }: { params: Promise<{ workspaceId: 
         buyingTripEnabled={uxSwitchOn('CORRIDRA_DELEGATION_BUYING_TRIP')}
         framed
         v18={v18}
+        roomV2={v18 && uxSwitchOn('CORRIDRA_UX_ROOM_V2')}
       />
     </CustomerShell>
   );

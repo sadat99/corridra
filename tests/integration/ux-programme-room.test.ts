@@ -171,21 +171,19 @@ describe('the programme road', () => {
 describe('the room wraps the same panels', () => {
   const list = read('apps/web/app/account/delegations/customer-programmes.tsx');
   it('uses each original panel twice: once in the room and once as the old toggles', () => {
-    for (const panel of [
-      'ProgrammeContext',
-      'ProgrammeParticipants',
-      'ProgrammeCoordination',
-      'ProgrammeTerms',
-      'ProgrammeEconomics',
-    ])
+    for (const panel of ['ProgrammeContext', 'ProgrammeParticipants', 'ProgrammeEconomics'])
       expect(list.match(new RegExp(`<${panel}\\b`, 'g')), panel).toHaveLength(2);
+    // The organising room (CORRIDRA_UX_ROOM_V2) draws two panels in two places each: the coordination panel as its plan and
+    // its report, and the terms panel as its terms and its eligibility and places. The old toggles draw each once.
+    for (const panel of ['ProgrammeCoordination', 'ProgrammeTerms'])
+      expect(list.match(new RegExp(`<${panel}\\b`, 'g')), panel).toHaveLength(3);
   });
   it('passes the room the same props the old toggles pass the panels', () => {
     // The same scope on every panel, in both branches.
     expect(list.match(/programmeId=\{p\.id\}/g)!.length).toBeGreaterThanOrEqual(10);
     expect(
       list.match(/<ProgrammeTerms[\s\S]*?coordinationEnabled=\{coordinationEnabled\}/g),
-    ).toHaveLength(2);
+    ).toHaveLength(3);
     expect(list.match(/missionSharesEnabled=\{missionSharesEnabled\}/g)).toHaveLength(2);
   });
   it('keeps the old toggles word for word as the switch-off branch', () => {

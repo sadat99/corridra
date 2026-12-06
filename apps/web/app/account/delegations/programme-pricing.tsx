@@ -75,6 +75,12 @@ type Props = {
   issuer: string;
   workspaceId: string;
   programmes: { id: string; name: string }[];
+  /**
+   * "Charge Participants" from one programme's Terms and fees: only the charge steps for that programme, with its fee
+   * schedule picked from the shared ones. The same commands, the same all-or-nothing record; the fee schedules
+   * themselves are not edited here.
+   */
+  chargeFor?: { id: string; name: string };
   onChanged: () => void;
 };
 type Section = 'pricing' | 'series' | 'exports';
@@ -175,6 +181,12 @@ export function ProgrammePricing(props: Props) {
 
 function ScopedPricing(props: Props) {
   const [section, setSection] = useState<Section>('pricing');
+  if (props.chargeFor)
+    return (
+      <section className="detail-card pricing-area" aria-label="Charge participants">
+        <PricingSection {...props} />
+      </section>
+    );
   // One tab row per page (UI/UX.v4.1): the page tabs are the only tablist, so the three sections are a
   // segmented choice. The panel keeps its id; the section not chosen is not drawn, as before.
   const sections: SegmentOption<Section>[] = [
@@ -214,7 +226,7 @@ function ScopedPricing(props: Props) {
   );
 }
 
-function PricingSection({ subject, issuer, workspaceId, programmes, onChanged }: Props) {
+function PricingSection({ subject, issuer, workspaceId, programmes, chargeFor, onChanged }: Props) {
   const headers = customerHeaders(subject, issuer);
   const commands = useCommandIds();
   const templateUrl =
@@ -299,7 +311,7 @@ function PricingSection({ subject, issuer, workspaceId, programmes, onChanged }:
     };
   }, [editing, textDraft.restored, textDraft.draft, draftVersion, restoredEditor]);
 
-  const [programme, setProgramme] = useState('');
+  const [programme, setProgramme] = useState(chargeFor?.id ?? '');
   const [overviewTick, setOverviewTick] = useState(0);
 
   const saveLabel = (kind: string, index: number, value: string, field = 'label') =>
@@ -657,11 +669,15 @@ function PricingSection({ subject, issuer, workspaceId, programmes, onChanged }:
 
   return (
     <div aria-busy={busy || templates.status === 'loading'}>
-      <h4>Fee schedules</h4>
-      <p>
-        A fee schedule is a price list in one currency: named tiers, a reduction for booking early
-        and a reduction for bigger groups. Amounts are exact; nothing is converted.
-      </p>
+      {!chargeFor && (
+        <>
+          <h4>Fee schedules</h4>
+          <p>
+            A fee schedule is a price list in one currency: named tiers, a reduction for booking
+            early and a reduction for bigger groups. Amounts are exact; nothing is converted.
+          </p>
+        </>
+      )}
       {templates.status === 'loading' && <p role="status">Loading fee schedules…</p>}
       {templates.status === 'unavailable' && <p role="status">{templates.message}</p>}
       {(templates.status === 'denied' || templates.status === 'failed') && (
@@ -678,297 +694,305 @@ function PricingSection({ subject, issuer, workspaceId, programmes, onChanged }:
         <>
           {notice && <p role="status">{notice}</p>}
           {error && <p role="alert">{error}</p>}
-          {templates.data.templates.length === 0 ? (
-            <p>
-              No fee schedules yet. Create one to record fees owed by participants (your own
-              bookkeeping; Corridra moves no money).
-            </p>
-          ) : (
-            <ul>
-              {templates.data.templates.map((t) => (
-                <li key={t.id}>
-                  <strong>{t.name}</strong> · version {t.version} · {t.currency} · {t.tierCount}{' '}
-                  tier
-                  {t.tierCount === 1 ? '' : 's'}
-                  {t.retired ? ' · retired' : ''}{' '}
-                  {t.content.tiers.length > 0 && (
-                    <span className="ux-hint">
-                      {' '}
-                      ·{' '}
-                      {t.content.tiers
-                        .map((tier) => `${tier.label}: ${money(tier.amountMinor, t.currency)}`)
-                        .join('; ')}
-                    </span>
-                  )}{' '}
-                  <FeeScheduleActions
-                    name={t.name}
-                    retired={t.retired}
-                    busy={busy}
-                    onEdit={() => startEdit(t)}
-                    onToggleRetired={() => save(!t.retired, t, t)}
-                  />
-                </li>
-              ))}
-            </ul>
-          )}
-          {!editing && (
-            <button
-              type="button"
-              className="primary-link"
-              disabled={busy}
-              onClick={() => startEdit(null)}
-            >
-              New Fee Schedule
-            </button>
-          )}
-          {editing && (!textDraft.restored || restoredEditor !== editing) && (
-            <p role="status">Restoring what you typed for this fee schedule…</p>
-          )}
-          {editing && textDraft.restored && restoredEditor === editing && (
-            <form
-              className="operator-form"
-              onSubmit={(e) => {
-                e.preventDefault();
-                save(false);
-              }}
-            >
-              <h5>{editing === 'new' ? 'New fee schedule' : 'Edit fee schedule'}</h5>
-              <label className="field">
-                {realCustomerInput() ? 'Name' : 'Name (start with Synthetic)'}{' '}
-                <input
-                  type="text"
-                  maxLength={120}
-                  value={name}
-                  disabled={busy || !textDraft.restored}
-                  onChange={(e) => {
-                    setName(e.target.value);
-                    textDraft.save({ ...savedText, name: e.target.value });
+          {!chargeFor && (
+            <>
+              {templates.data.templates.length === 0 ? (
+                <p>
+                  No fee schedules yet. Create one to record fees owed by participants (your own
+                  bookkeeping; Corridra moves no money).
+                </p>
+              ) : (
+                <ul>
+                  {templates.data.templates.map((t) => (
+                    <li key={t.id}>
+                      <strong>{t.name}</strong> · version {t.version} · {t.currency} · {t.tierCount}{' '}
+                      tier
+                      {t.tierCount === 1 ? '' : 's'}
+                      {t.retired ? ' · retired' : ''}{' '}
+                      {t.content.tiers.length > 0 && (
+                        <span className="ux-hint">
+                          {' '}
+                          ·{' '}
+                          {t.content.tiers
+                            .map((tier) => `${tier.label}: ${money(tier.amountMinor, t.currency)}`)
+                            .join('; ')}
+                        </span>
+                      )}{' '}
+                      <FeeScheduleActions
+                        name={t.name}
+                        retired={t.retired}
+                        busy={busy}
+                        onEdit={() => startEdit(t)}
+                        onToggleRetired={() => save(!t.retired, t, t)}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {!editing && (
+                <button
+                  type="button"
+                  className="primary-link"
+                  disabled={busy}
+                  onClick={() => startEdit(null)}
+                >
+                  New Fee Schedule
+                </button>
+              )}
+              {editing && (!textDraft.restored || restoredEditor !== editing) && (
+                <p role="status">Restoring what you typed for this fee schedule…</p>
+              )}
+              {editing && textDraft.restored && restoredEditor === editing && (
+                <form
+                  className="operator-form"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    save(false);
                   }}
-                />
-              </label>
-              <label className="field">
-                {realCustomerInput()
-                  ? 'Description (optional)'
-                  : 'Description (optional, start with Synthetic)'}{' '}
-                <input
-                  type="text"
-                  maxLength={500}
-                  value={description}
-                  disabled={busy || !textDraft.restored}
-                  onChange={(e) => {
-                    setDescription(e.target.value);
-                    textDraft.save({ ...savedText, description: e.target.value });
-                  }}
-                />
-              </label>
-              <CurrencySelect
-                label="Currency"
-                value={currency}
-                disabled={busy}
-                onChange={(code) => {
-                  if (code && code in currencies) setCurrency(code as Code);
-                }}
-              />
-              <h5>Tiers</h5>
-              {tiers.map((t, i) => (
-                <fieldset key={t.draftIndex}>
-                  <legend>Tier {i + 1}</legend>
+                >
+                  <h5>{editing === 'new' ? 'New fee schedule' : 'Edit fee schedule'}</h5>
                   <label className="field">
-                    Tier {i + 1} name
+                    {realCustomerInput() ? 'Name' : 'Name (start with Synthetic)'}{' '}
                     <input
                       type="text"
                       maxLength={120}
-                      value={t.label}
-                      disabled={busy}
+                      value={name}
+                      disabled={busy || !textDraft.restored}
                       onChange={(e) => {
-                        setTiers(
-                          tiers.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)),
-                        );
-                        saveLabel('tier', t.draftIndex, e.target.value);
+                        setName(e.target.value);
+                        textDraft.save({ ...savedText, name: e.target.value });
                       }}
                     />
                   </label>
-                  <MoneyInput
-                    label={`Tier ${i + 1} fee`}
-                    currency={currency}
-                    value={t.amount || null}
-                    disabled={busy}
-                    onChange={(minor) =>
-                      setTiers(tiers.map((x, j) => (j === i ? { ...x, amount: minor ?? '' } : x)))
-                    }
-                  />
-                  {tiers.length > 1 && (
-                    <button
-                      type="button"
-                      className="text-link"
-                      disabled={busy}
-                      onClick={() => {
-                        setTiers(tiers.filter((_, j) => j !== i));
-                        removeLabel('tier', t.draftIndex);
-                      }}
-                    >
-                      Remove Tier {i + 1}
-                    </button>
-                  )}
-                </fieldset>
-              ))}
-              <button
-                type="button"
-                className="text-link"
-                disabled={busy || tiers.length >= 12}
-                onClick={() => setTiers([...tiers, blankTier(nextLabelIndex('tier', tiers))])}
-              >
-                Add a Tier
-              </button>
-              <h5>Early booking reductions</h5>
-              {early.map((t, i) => (
-                <fieldset key={t.draftIndex}>
-                  <legend>Early booking {i + 1}</legend>
                   <label className="field">
-                    Early booking {i + 1} name
+                    {realCustomerInput()
+                      ? 'Description (optional)'
+                      : 'Description (optional, start with Synthetic)'}{' '}
                     <input
                       type="text"
-                      maxLength={120}
-                      value={t.label}
-                      disabled={busy}
+                      maxLength={500}
+                      value={description}
+                      disabled={busy || !textDraft.restored}
                       onChange={(e) => {
-                        setEarly(
-                          early.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)),
-                        );
-                        saveLabel('early', t.draftIndex, e.target.value);
+                        setDescription(e.target.value);
+                        textDraft.save({ ...savedText, description: e.target.value });
                       }}
                     />
                   </label>
-                  <label className="field">
-                    Early booking {i + 1} last day it applies
-                    <input
-                      type="date"
-                      min="2000-01-01"
-                      max="2100-01-01"
-                      value={t.until}
-                      disabled={busy}
-                      onChange={(e) => {
-                        setEarly(
-                          early.map((x, j) => (j === i ? { ...x, until: e.target.value } : x)),
-                        );
-                        saveLabel('early', t.draftIndex, e.target.value, 'until');
-                      }}
-                    />
-                  </label>
-                  <MoneyInput
-                    label={`Early booking ${i + 1} amount taken off each fee`}
-                    currency={currency}
-                    value={t.reduction || null}
+                  <CurrencySelect
+                    label="Currency"
+                    value={currency}
                     disabled={busy}
-                    onChange={(minor) =>
-                      setEarly(
-                        early.map((x, j) => (j === i ? { ...x, reduction: minor ?? '' } : x)),
-                      )
-                    }
+                    onChange={(code) => {
+                      if (code && code in currencies) setCurrency(code as Code);
+                    }}
                   />
+                  <h5>Tiers</h5>
+                  {tiers.map((t, i) => (
+                    <fieldset key={t.draftIndex}>
+                      <legend>Tier {i + 1}</legend>
+                      <label className="field">
+                        Tier {i + 1} name
+                        <input
+                          type="text"
+                          maxLength={120}
+                          value={t.label}
+                          disabled={busy}
+                          onChange={(e) => {
+                            setTiers(
+                              tiers.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)),
+                            );
+                            saveLabel('tier', t.draftIndex, e.target.value);
+                          }}
+                        />
+                      </label>
+                      <MoneyInput
+                        label={`Tier ${i + 1} fee`}
+                        currency={currency}
+                        value={t.amount || null}
+                        disabled={busy}
+                        onChange={(minor) =>
+                          setTiers(
+                            tiers.map((x, j) => (j === i ? { ...x, amount: minor ?? '' } : x)),
+                          )
+                        }
+                      />
+                      {tiers.length > 1 && (
+                        <button
+                          type="button"
+                          className="text-link"
+                          disabled={busy}
+                          onClick={() => {
+                            setTiers(tiers.filter((_, j) => j !== i));
+                            removeLabel('tier', t.draftIndex);
+                          }}
+                        >
+                          Remove Tier {i + 1}
+                        </button>
+                      )}
+                    </fieldset>
+                  ))}
+                  <button
+                    type="button"
+                    className="text-link"
+                    disabled={busy || tiers.length >= 12}
+                    onClick={() => setTiers([...tiers, blankTier(nextLabelIndex('tier', tiers))])}
+                  >
+                    Add a Tier
+                  </button>
+                  <h5>Early booking reductions</h5>
+                  {early.map((t, i) => (
+                    <fieldset key={t.draftIndex}>
+                      <legend>Early booking {i + 1}</legend>
+                      <label className="field">
+                        Early booking {i + 1} name
+                        <input
+                          type="text"
+                          maxLength={120}
+                          value={t.label}
+                          disabled={busy}
+                          onChange={(e) => {
+                            setEarly(
+                              early.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)),
+                            );
+                            saveLabel('early', t.draftIndex, e.target.value);
+                          }}
+                        />
+                      </label>
+                      <label className="field">
+                        Early booking {i + 1} last day it applies
+                        <input
+                          type="date"
+                          min="2000-01-01"
+                          max="2100-01-01"
+                          value={t.until}
+                          disabled={busy}
+                          onChange={(e) => {
+                            setEarly(
+                              early.map((x, j) => (j === i ? { ...x, until: e.target.value } : x)),
+                            );
+                            saveLabel('early', t.draftIndex, e.target.value, 'until');
+                          }}
+                        />
+                      </label>
+                      <MoneyInput
+                        label={`Early booking ${i + 1} amount taken off each fee`}
+                        currency={currency}
+                        value={t.reduction || null}
+                        disabled={busy}
+                        onChange={(minor) =>
+                          setEarly(
+                            early.map((x, j) => (j === i ? { ...x, reduction: minor ?? '' } : x)),
+                          )
+                        }
+                      />
+                      <button
+                        type="button"
+                        className="text-link"
+                        disabled={busy}
+                        onClick={() => {
+                          setEarly(early.filter((_, j) => j !== i));
+                          removeLabel('early', t.draftIndex);
+                        }}
+                      >
+                        Remove Early Booking {i + 1}
+                      </button>
+                    </fieldset>
+                  ))}
+                  <button
+                    type="button"
+                    className="text-link"
+                    disabled={busy || early.length >= 6}
+                    onClick={() => setEarly([...early, blankEarly(nextLabelIndex('early', early))])}
+                  >
+                    Add an Early Booking Reduction
+                  </button>
+                  <h5>Group reductions</h5>
+                  {groups.map((t, i) => (
+                    <fieldset key={t.draftIndex}>
+                      <legend>Group {i + 1}</legend>
+                      <label className="field">
+                        Group {i + 1} name
+                        <input
+                          type="text"
+                          maxLength={120}
+                          value={t.label}
+                          disabled={busy}
+                          onChange={(e) => {
+                            setGroups(
+                              groups.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)),
+                            );
+                            saveLabel('group', t.draftIndex, e.target.value);
+                          }}
+                        />
+                      </label>
+                      <label className="field">
+                        Group {i + 1} applies from this many participants
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          autoComplete="off"
+                          value={t.min}
+                          disabled={busy}
+                          onChange={(e) => {
+                            setGroups(
+                              groups.map((x, j) => (j === i ? { ...x, min: e.target.value } : x)),
+                            );
+                            saveLabel('group', t.draftIndex, e.target.value, 'min');
+                          }}
+                        />
+                      </label>
+                      <MoneyInput
+                        label={`Group ${i + 1} amount taken off each fee`}
+                        currency={currency}
+                        value={t.reduction || null}
+                        disabled={busy}
+                        onChange={(minor) =>
+                          setGroups(
+                            groups.map((x, j) => (j === i ? { ...x, reduction: minor ?? '' } : x)),
+                          )
+                        }
+                      />
+                      <button
+                        type="button"
+                        className="text-link"
+                        disabled={busy}
+                        onClick={() => {
+                          setGroups(groups.filter((_, j) => j !== i));
+                          removeLabel('group', t.draftIndex);
+                        }}
+                      >
+                        Remove Group {i + 1}
+                      </button>
+                    </fieldset>
+                  ))}
+                  <button
+                    type="button"
+                    className="text-link"
+                    disabled={busy || groups.length >= 6}
+                    onClick={() =>
+                      setGroups([...groups, blankGroup(nextLabelIndex('group', groups))])
+                    }
+                  >
+                    Add a Group Reduction
+                  </button>
+                  <button type="submit" className="primary-link" disabled={busy}>
+                    {editing === 'new' ? 'Create Fee Schedule' : 'Save Fee Schedule'}
+                  </button>
                   <button
                     type="button"
                     className="text-link"
                     disabled={busy}
                     onClick={() => {
-                      setEarly(early.filter((_, j) => j !== i));
-                      removeLabel('early', t.draftIndex);
+                      setEditing(null);
+                      setError('');
                     }}
                   >
-                    Remove Early Booking {i + 1}
+                    Cancel
                   </button>
-                </fieldset>
-              ))}
-              <button
-                type="button"
-                className="text-link"
-                disabled={busy || early.length >= 6}
-                onClick={() => setEarly([...early, blankEarly(nextLabelIndex('early', early))])}
-              >
-                Add an Early Booking Reduction
-              </button>
-              <h5>Group reductions</h5>
-              {groups.map((t, i) => (
-                <fieldset key={t.draftIndex}>
-                  <legend>Group {i + 1}</legend>
-                  <label className="field">
-                    Group {i + 1} name
-                    <input
-                      type="text"
-                      maxLength={120}
-                      value={t.label}
-                      disabled={busy}
-                      onChange={(e) => {
-                        setGroups(
-                          groups.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)),
-                        );
-                        saveLabel('group', t.draftIndex, e.target.value);
-                      }}
-                    />
-                  </label>
-                  <label className="field">
-                    Group {i + 1} applies from this many participants
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      autoComplete="off"
-                      value={t.min}
-                      disabled={busy}
-                      onChange={(e) => {
-                        setGroups(
-                          groups.map((x, j) => (j === i ? { ...x, min: e.target.value } : x)),
-                        );
-                        saveLabel('group', t.draftIndex, e.target.value, 'min');
-                      }}
-                    />
-                  </label>
-                  <MoneyInput
-                    label={`Group ${i + 1} amount taken off each fee`}
-                    currency={currency}
-                    value={t.reduction || null}
-                    disabled={busy}
-                    onChange={(minor) =>
-                      setGroups(
-                        groups.map((x, j) => (j === i ? { ...x, reduction: minor ?? '' } : x)),
-                      )
-                    }
-                  />
-                  <button
-                    type="button"
-                    className="text-link"
-                    disabled={busy}
-                    onClick={() => {
-                      setGroups(groups.filter((_, j) => j !== i));
-                      removeLabel('group', t.draftIndex);
-                    }}
-                  >
-                    Remove Group {i + 1}
-                  </button>
-                </fieldset>
-              ))}
-              <button
-                type="button"
-                className="text-link"
-                disabled={busy || groups.length >= 6}
-                onClick={() => setGroups([...groups, blankGroup(nextLabelIndex('group', groups))])}
-              >
-                Add a Group Reduction
-              </button>
-              <button type="submit" className="primary-link" disabled={busy}>
-                {editing === 'new' ? 'Create Fee Schedule' : 'Save Fee Schedule'}
-              </button>
-              <button
-                type="button"
-                className="text-link"
-                disabled={busy}
-                onClick={() => {
-                  setEditing(null);
-                  setError('');
-                }}
-              >
-                Cancel
-              </button>
-            </form>
+                </form>
+              )}
+            </>
           )}
 
           <h4>Charge participants</h4>
@@ -977,28 +1001,34 @@ function PricingSection({ subject, issuer, workspaceId, programmes, onChanged }:
             participants at once. Each fee is worked out from the schedule, and the whole batch is
             saved or none of it.
           </p>
-          <label className="field">
-            Programme
-            <select
-              value={programme}
-              disabled={busy}
-              onChange={(e) => {
-                setProgramme(e.target.value);
-                setPreview(null);
-                setPicked({});
-                setScheduleChoice('');
-                setNotice('');
-                setError('');
-              }}
-            >
-              <option value="">Choose a programme</option>
-              {programmes.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          {chargeFor ? (
+            <p>
+              Programme: <strong>{chargeFor.name}</strong>
+            </p>
+          ) : (
+            <label className="field">
+              Programme
+              <select
+                value={programme}
+                disabled={busy}
+                onChange={(e) => {
+                  setProgramme(e.target.value);
+                  setPreview(null);
+                  setPicked({});
+                  setScheduleChoice('');
+                  setNotice('');
+                  setError('');
+                }}
+              >
+                <option value="">Choose a programme</option>
+                {programmes.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {programme && overview.status === 'loading' && (
             <p role="status">Loading the programme…</p>
           )}

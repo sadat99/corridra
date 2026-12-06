@@ -1,10 +1,12 @@
 'use client';
 import { realCustomerInput } from '@corridra/domain/customer-input-mode';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { currencies, formatMoney, parseMoney } from '@corridra/domain/opportunities';
 import { ProgrammeFeeDisputeReview } from './programme-fee-dispute-review';
 import { ProgrammePaymentReview } from './programme-payment-review';
 import { owesFirst } from './programme-money-model';
+import { useReadWhenRoomMoves, useRoomV2 } from './programme-room-context';
 import './people-board.css';
 
 type Code = keyof typeof currencies;
@@ -335,6 +337,11 @@ function ScopedEconomics(props: Props) {
       if (timer.current) clearTimeout(timer.current);
     };
   }, [load]);
+  // In the organising room the finances are read again when the person comes back to this view, and the payments awaiting
+  // a check are drawn at the top of Terms and fees, not inside this panel.
+  const room = useRoomV2();
+  const readAgain = useCallback(() => void load(true), [load]);
+  useReadWhenRoomMoves(readAgain);
   useEffect(() => {
     const protect = (event: BeforeUnloadEvent) => {
       if (busy || amount || description.trim() !== 'Synthetic') {
@@ -708,6 +715,16 @@ function ScopedEconomics(props: Props) {
     </form>
   );
 
+  const paymentReview = summary && (
+    <ProgrammePaymentReview
+      subject={subject}
+      issuer={issuer}
+      workspaceId={workspaceId}
+      programmeId={programmeId}
+      labels={Object.fromEntries(summary.participants.map((r) => [r.registrationId, r.label]))}
+      onDecided={() => void load(true)}
+    />
+  );
   return (
     <section
       className="detail-card"
@@ -739,7 +756,7 @@ function ScopedEconomics(props: Props) {
           <p role="alert">{notice}</p>
           {status === 'failed' && (
             <button type="button" className="text-link" onClick={() => void load()}>
-              Reload Finances
+              {room ? 'Try Again' : 'Reload Finances'}
             </button>
           )}
         </>
@@ -747,16 +764,7 @@ function ScopedEconomics(props: Props) {
       {status === 'ready' && summary && (
         <>
           {notice && <p role="status">{notice}</p>}
-          <ProgrammePaymentReview
-            subject={subject}
-            issuer={issuer}
-            workspaceId={workspaceId}
-            programmeId={programmeId}
-            labels={Object.fromEntries(
-              summary.participants.map((r) => [r.registrationId, r.label]),
-            )}
-            onDecided={() => void load(true)}
-          />
+          {room ? room.checkSlot && createPortal(paymentReview, room.checkSlot) : paymentReview}
           <ProgrammeFeeDisputeReview
             subject={subject}
             issuer={issuer}

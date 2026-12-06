@@ -633,6 +633,37 @@ export const roomViewLabels = {
   results: 'Results',
 } as const;
 
+/**
+ * The organising room (CORRIDRA_UX_ROOM_V2, owner 6 Dec 2026). The five view names stay; each thing lives in one place.
+ * The public page is the front door, so it opens the Overview; who can take part and how many sits with the people and
+ * their companies; reminders sit under the tasks; the programme report is the Results view. Section ids are the ones
+ * every earlier link used, so an old address still opens the group that now holds its section.
+ */
+export type RoomMemberKey = keyof typeof roomViewLabelsV2;
+export const roomGroupsV2: readonly {
+  key: RoomGroupKey;
+  label: string;
+  members: readonly RoomMemberKey[];
+}[] = [
+  { key: 'overview', label: 'Overview', members: ['overview', 'page'] },
+  {
+    key: 'people',
+    label: 'Participants and eligibility',
+    members: ['people', 'applications', 'eligibility', 'companies'],
+  },
+  { key: 'plan', label: 'Programme and meetings', members: ['plan', 'reminders', 'agenda'] },
+  { key: 'terms', label: 'Terms and fees', members: ['terms', 'money'] },
+  { key: 'results', label: 'Results', members: ['report', 'results'] },
+];
+export const roomViewLabelsV2 = {
+  ...roomViewLabels,
+  page: 'Public page',
+  applications: 'Applications',
+  eligibility: 'Who can take part and how many',
+  reminders: 'Reminders',
+  report: 'Programme report',
+} as const;
+
 /** Optional ADR075 views; the original five views and off path stay unchanged. */
 export const programmeProjectionLenses = [
   { key: 'companies', label: 'Companies' },

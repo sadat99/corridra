@@ -1,9 +1,10 @@
 'use client';
 import { realCustomerInput } from '@corridra/domain/customer-input-mode';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { PlacesReport, TermsState } from '@corridra/auth/customer-programme-terms';
 import { SegmentedFilter } from '../../../components/ux/segmented-filter';
 import { MyReminders } from './my-reminders';
+import { useReadWhenRoomMoves } from './programme-room-context';
 import {
   failureText,
   organiserReason,
@@ -24,6 +25,12 @@ type Props = {
   workspaceId: string;
   programmeId: string;
   coordinationEnabled?: boolean;
+  /**
+   * The organising room (CORRIDRA_UX_ROOM_V2) draws this panel twice, each time with its own part and no sub-tabs: the
+   * terms under Terms and fees, and who can take part and how many places under Participants and eligibility. Without a
+   * part the panel is whole, with its four tabs, as before.
+   */
+  part?: 'terms' | 'eligibility';
 };
 type Phase = 'loading' | 'ready' | 'denied' | 'unavailable' | 'failed';
 const tabs = ['terms', 'eligibility', 'capacity', 'reminders'] as const;
@@ -35,6 +42,19 @@ const tabLabel: Record<Tab, string> = {
   reminders: 'Reminders',
 };
 const roles = Object.keys(roleLabel);
+
+// In the organising room (a part is drawn) each form sits under a closed summary, so the stacked sections stay short;
+// the form inside is the same form, mounted either way so nothing typed is lost when it is closed.
+function Fold({ on, summary, children }: { on: boolean; summary: string; children: ReactNode }) {
+  return on ? (
+    <details className="programme-fold">
+      <summary>{summary}</summary>
+      {children}
+    </details>
+  ) : (
+    <>{children}</>
+  );
+}
 const sizeBands = ['1-10', '11-50', '51-200', '201-1000', '1000+'];
 const list = (v: string) =>
   v
@@ -52,7 +72,14 @@ export function ProgrammeTerms(props: Props) {
   );
 }
 
-function ScopedTerms({ subject, issuer, workspaceId, programmeId, coordinationEnabled }: Props) {
+function ScopedTerms({
+  subject,
+  issuer,
+  workspaceId,
+  programmeId,
+  coordinationEnabled,
+  part,
+}: Props) {
   const [phase, setPhase] = useState<Phase>('loading');
   const [state, setState] = useState<TermsState | null>(null);
   const [report, setReport] = useState<PlacesReport | null>(null);
@@ -192,6 +219,8 @@ function ScopedTerms({ subject, issuer, workspaceId, programmeId, coordinationEn
       if (timer.current) clearTimeout(timer.current);
     };
   }, [load]);
+  const readAgain = useCallback(() => void load(true), [load]);
+  useReadWhenRoomMoves(readAgain);
   useEffect(() => {
     const protect = (event: BeforeUnloadEvent) => {
       if (busy) {
@@ -337,17 +366,28 @@ function ScopedTerms({ subject, issuer, workspaceId, programmeId, coordinationEn
     set(current.includes(value) ? current.filter((x) => x !== value) : [...current, value]);
   const t = state?.terms.current ?? null;
   const e = state?.eligibility.current ?? null;
+  const heading =
+    part === 'terms'
+      ? 'Programme terms'
+      : part === 'eligibility'
+        ? 'Who can take part and how many'
+        : 'Terms, eligibility and places';
+  // With a part, the sections are stacked and the part owns the ones it draws; without one, the tab chooses.
+  const shows = (section: Tab) =>
+    part ? (section === 'terms') === (part === 'terms') : tab === section;
   return (
     <section
       className="detail-card"
-      aria-label="Programme terms, eligibility and places"
+      aria-label={part ? heading : 'Programme terms, eligibility and places'}
       aria-busy={busy || phase === 'loading'}
     >
-      <h4>Terms, eligibility and places</h4>
-      <p>
-        Set what participants agree to, who can take part and how many places there are. This
-        records your decisions only; nothing is sent to anyone.
-      </p>
+      <h4>{heading}</h4>
+      {part !== 'eligibility' && (
+        <p>
+          Set what participants agree to, who can take part and how many places there are. This
+          records your decisions only; nothing is sent to anyone.
+        </p>
+      )}
       {phase === 'loading' && <p role="status">Loading terms and places…</p>}
       {phase === 'unavailable' && <p role="status">{notice}</p>}
       {(phase === 'denied' || phase === 'failed') && (
@@ -355,7 +395,7 @@ function ScopedTerms({ subject, issuer, workspaceId, programmeId, coordinationEn
           <p role="alert">{notice}</p>
           {phase === 'failed' && (
             <button type="button" className="text-link" onClick={() => void load()}>
-              Reload Terms and Places
+              {part ? 'Try Again' : 'Reload Terms and Places'}
             </button>
           )}
         </>
@@ -363,21 +403,23 @@ function ScopedTerms({ subject, issuer, workspaceId, programmeId, coordinationEn
       {phase === 'ready' && state && report && (
         <>
           {/* One tab row per page (UI/UX.v4.1): the page tabs are the only tablist, so these four are a
-              segmented choice. Each section keeps its id. */}
-          <div className="terms-tabs">
-            <SegmentedFilter
-              label="Programme settings"
-              value={tab}
-              options={tabs.map((id) => ({ value: id, label: tabLabel[id] }))}
-              onChange={setTab}
-            />
-          </div>
+              segmented choice. Each section keeps its id. The organising room has no tabs. */}
+          {!part && (
+            <div className="terms-tabs">
+              <SegmentedFilter
+                label="Programme settings"
+                value={tab}
+                options={tabs.map((id) => ({ value: id, label: tabLabel[id] }))}
+                onChange={setTab}
+              />
+            </div>
+          )}
           {notice && <p role="status">{notice}</p>}
           {error && <p role="alert">{error}</p>}
 
-          {tab === 'terms' && (
+          {shows('terms') && (
             <div id={'terms-panel-' + programmeId + '-terms'}>
-              <h5>Programme terms</h5>
+              {!part && <h5>Programme terms</h5>}
               {t ? (
                 <dl>
                   <dt>Version {t.version}</dt>
@@ -408,86 +450,88 @@ function ScopedTerms({ subject, issuer, workspaceId, programmeId, coordinationEn
                   with a place or a waiting spot still need to accept it.
                 </p>
               )}
-              <form
-                className="operator-form"
-                onSubmit={(ev) => {
-                  ev.preventDefault();
-                  saveTerms();
-                }}
-              >
-                <h5>{t ? 'Publish version ' + (t.version + 1) : 'Publish the first version'}</h5>
-                <p>{termsVersionNote()}</p>
-                <label className="field">
-                  What is included
-                  <textarea
-                    value={included}
-                    maxLength={1000}
-                    disabled={busy}
-                    onChange={(ev) => setIncluded(ev.target.value)}
-                  />
-                </label>
-                <label className="field">
-                  What is not included (optional)
-                  <textarea
-                    value={excluded}
-                    maxLength={1000}
-                    disabled={busy}
-                    onChange={(ev) => setExcluded(ev.target.value)}
-                  />
-                </label>
-                <label className="field">
-                  Cancelling
-                  <textarea
-                    value={cancellation}
-                    maxLength={1000}
-                    disabled={busy}
-                    onChange={(ev) => setCancellation(ev.target.value)}
-                  />
-                </label>
-                <label className="field">
-                  If the plan changes
-                  <textarea
-                    value={changes}
-                    maxLength={1000}
-                    disabled={busy}
-                    onChange={(ev) => setChanges(ev.target.value)}
-                  />
-                </label>
-                <label className="check-field">
-                  <input
-                    type="checkbox"
-                    checked={feesApply}
-                    disabled={busy}
-                    onChange={(ev) => setFeesApply(ev.target.checked)}
-                  />
-                  A fee applies. Amounts are recorded under fees and costs, never here.
-                </label>
-                {feesApply && (
+              <Fold on={!!part} summary={t ? 'Publish a New Version' : 'Publish the First Version'}>
+                <form
+                  className="operator-form"
+                  onSubmit={(ev) => {
+                    ev.preventDefault();
+                    saveTerms();
+                  }}
+                >
+                  <h5>{t ? 'Publish version ' + (t.version + 1) : 'Publish the first version'}</h5>
+                  <p>{termsVersionNote()}</p>
                   <label className="field">
-                    Fee note (optional)
-                    <input
-                      type="text"
-                      maxLength={500}
-                      value={feeNote}
+                    What is included
+                    <textarea
+                      value={included}
+                      maxLength={1000}
                       disabled={busy}
-                      onChange={(ev) => setFeeNote(ev.target.value)}
+                      onChange={(ev) => setIncluded(ev.target.value)}
                     />
                   </label>
-                )}
-                <label className="field">
-                  Why this version
-                  <input
-                    type="text"
-                    maxLength={300}
-                    value={termsReason}
-                    disabled={busy}
-                    onChange={(ev) => setTermsReason(ev.target.value)}
-                  />
-                </label>
-                <button type="submit" className="primary-link" disabled={busy}>
-                  {t ? 'Publish New Version' : 'Publish Terms'}
-                </button>
-              </form>
+                  <label className="field">
+                    What is not included (optional)
+                    <textarea
+                      value={excluded}
+                      maxLength={1000}
+                      disabled={busy}
+                      onChange={(ev) => setExcluded(ev.target.value)}
+                    />
+                  </label>
+                  <label className="field">
+                    Cancelling
+                    <textarea
+                      value={cancellation}
+                      maxLength={1000}
+                      disabled={busy}
+                      onChange={(ev) => setCancellation(ev.target.value)}
+                    />
+                  </label>
+                  <label className="field">
+                    If the plan changes
+                    <textarea
+                      value={changes}
+                      maxLength={1000}
+                      disabled={busy}
+                      onChange={(ev) => setChanges(ev.target.value)}
+                    />
+                  </label>
+                  <label className="check-field">
+                    <input
+                      type="checkbox"
+                      checked={feesApply}
+                      disabled={busy}
+                      onChange={(ev) => setFeesApply(ev.target.checked)}
+                    />
+                    A fee applies. Amounts are recorded under fees and costs, never here.
+                  </label>
+                  {feesApply && (
+                    <label className="field">
+                      Fee note (optional)
+                      <input
+                        type="text"
+                        maxLength={500}
+                        value={feeNote}
+                        disabled={busy}
+                        onChange={(ev) => setFeeNote(ev.target.value)}
+                      />
+                    </label>
+                  )}
+                  <label className="field">
+                    Why this version
+                    <input
+                      type="text"
+                      maxLength={300}
+                      value={termsReason}
+                      disabled={busy}
+                      onChange={(ev) => setTermsReason(ev.target.value)}
+                    />
+                  </label>
+                  <button type="submit" className="primary-link" disabled={busy}>
+                    {t ? 'Publish New Version' : 'Publish Terms'}
+                  </button>
+                </form>
+              </Fold>
               {state.terms.history.length > 1 && (
                 <details>
                   <summary>Earlier Versions ({state.terms.history.length - 1})</summary>
@@ -503,7 +547,7 @@ function ScopedTerms({ subject, issuer, workspaceId, programmeId, coordinationEn
             </div>
           )}
 
-          {tab === 'eligibility' && (
+          {shows('eligibility') && (
             <div id={'terms-panel-' + programmeId + '-eligibility'}>
               <h5>Who can take part</h5>
               {e ? (
@@ -539,89 +583,91 @@ function ScopedTerms({ subject, issuer, workspaceId, programmeId, coordinationEn
                   </ul>
                 </>
               )}
-              <form
-                className="operator-form"
-                onSubmit={(ev) => {
-                  ev.preventDefault();
-                  saveCriteria();
-                }}
-              >
-                <h5>{e ? 'Save version ' + (e.version + 1) : 'Set the first criteria'}</h5>
-                <p>Leave a group empty to accept anything in it. Earlier versions are kept.</p>
-                <fieldset>
-                  <legend>Commercial roles</legend>
-                  {roles.map((r) => (
-                    <label key={r} className="check-field">
-                      <input
-                        type="checkbox"
-                        checked={pickRoles.includes(r)}
-                        disabled={busy}
-                        onChange={() => toggle(setPickRoles, pickRoles, r)}
-                      />
-                      {roleLabel[r]}
-                    </label>
-                  ))}
-                </fieldset>
-                <fieldset>
-                  <legend>Company size</legend>
-                  {sizeBands.map((r) => (
-                    <label key={r} className="check-field">
-                      <input
-                        type="checkbox"
-                        checked={pickSizes.includes(r)}
-                        disabled={busy}
-                        onChange={() => toggle(setPickSizes, pickSizes, r)}
-                      />
-                      {r} people
-                    </label>
-                  ))}
-                </fieldset>
-                <label className="field">
-                  Countries (two-letter codes, separated by commas)
-                  <input
-                    type="text"
-                    value={countries}
-                    disabled={busy}
-                    onChange={(ev) => setCountries(ev.target.value)}
-                  />
-                </label>
-                <label className="field">
-                  Sectors (separated by commas)
-                  <input
-                    type="text"
-                    value={sectors}
-                    disabled={busy}
-                    onChange={(ev) => setSectors(ev.target.value)}
-                  />
-                </label>
-                <label className="field">
-                  Profile details filled in, at least (of 7)
-                  <select
-                    value={minFields}
-                    disabled={busy}
-                    onChange={(ev) => setMinFields(ev.target.value)}
-                  >
-                    {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => (
-                      <option key={n} value={n}>
-                        {n}
-                      </option>
+              <Fold on={!!part} summary="Edit Eligibility Criteria">
+                <form
+                  className="operator-form"
+                  onSubmit={(ev) => {
+                    ev.preventDefault();
+                    saveCriteria();
+                  }}
+                >
+                  <h5>{e ? 'Save version ' + (e.version + 1) : 'Set the first criteria'}</h5>
+                  <p>Leave a group empty to accept anything in it. Earlier versions are kept.</p>
+                  <fieldset>
+                    <legend>Commercial roles</legend>
+                    {roles.map((r) => (
+                      <label key={r} className="check-field">
+                        <input
+                          type="checkbox"
+                          checked={pickRoles.includes(r)}
+                          disabled={busy}
+                          onChange={() => toggle(setPickRoles, pickRoles, r)}
+                        />
+                        {roleLabel[r]}
+                      </label>
                     ))}
-                  </select>
-                </label>
-                <label className="field">
-                  Why this change
-                  <input
-                    type="text"
-                    maxLength={300}
-                    value={criteriaReason}
-                    disabled={busy}
-                    onChange={(ev) => setCriteriaReason(ev.target.value)}
-                  />
-                </label>
-                <button type="submit" className="primary-link" disabled={busy}>
-                  Save Criteria
-                </button>
-              </form>
+                  </fieldset>
+                  <fieldset>
+                    <legend>Company size</legend>
+                    {sizeBands.map((r) => (
+                      <label key={r} className="check-field">
+                        <input
+                          type="checkbox"
+                          checked={pickSizes.includes(r)}
+                          disabled={busy}
+                          onChange={() => toggle(setPickSizes, pickSizes, r)}
+                        />
+                        {r} people
+                      </label>
+                    ))}
+                  </fieldset>
+                  <label className="field">
+                    Countries (two-letter codes, separated by commas)
+                    <input
+                      type="text"
+                      value={countries}
+                      disabled={busy}
+                      onChange={(ev) => setCountries(ev.target.value)}
+                    />
+                  </label>
+                  <label className="field">
+                    Sectors (separated by commas)
+                    <input
+                      type="text"
+                      value={sectors}
+                      disabled={busy}
+                      onChange={(ev) => setSectors(ev.target.value)}
+                    />
+                  </label>
+                  <label className="field">
+                    Profile details filled in, at least (of 7)
+                    <select
+                      value={minFields}
+                      disabled={busy}
+                      onChange={(ev) => setMinFields(ev.target.value)}
+                    >
+                      {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => (
+                        <option key={n} value={n}>
+                          {n}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="field">
+                    Why this change
+                    <input
+                      type="text"
+                      maxLength={300}
+                      value={criteriaReason}
+                      disabled={busy}
+                      onChange={(ev) => setCriteriaReason(ev.target.value)}
+                    />
+                  </label>
+                  <button type="submit" className="primary-link" disabled={busy}>
+                    Save Criteria
+                  </button>
+                </form>
+              </Fold>
               {state.eligibility.history.length > 1 && (
                 <details>
                   <summary>Earlier Versions ({state.eligibility.history.length - 1})</summary>
@@ -637,7 +683,7 @@ function ScopedTerms({ subject, issuer, workspaceId, programmeId, coordinationEn
             </div>
           )}
 
-          {tab === 'capacity' && (
+          {shows('capacity') && (
             <div id={'terms-panel-' + programmeId + '-capacity'}>
               <h5>Places</h5>
               <table>
@@ -732,59 +778,61 @@ function ScopedTerms({ subject, issuer, workspaceId, programmeId, coordinationEn
                   </button>
                 </div>
               )}
-              <form
-                className="operator-form"
-                onSubmit={(ev) => {
-                  ev.preventDefault();
-                  savePlaces();
-                }}
-              >
-                <h5>Set places</h5>
-                <label className="field">
-                  Minimum to run the programme
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="off"
-                    value={minimum}
-                    disabled={busy}
-                    onChange={(ev) => setMinimum(ev.target.value)}
-                  />
-                </label>
-                <label className="field">
-                  Maximum places
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="off"
-                    value={maximum}
-                    disabled={busy}
-                    onChange={(ev) => setMaximum(ev.target.value)}
-                  />
-                </label>
-                <label className="check-field">
-                  <input
-                    type="checkbox"
-                    checked={waitlist}
-                    disabled={busy}
-                    onChange={(ev) => setWaitlist(ev.target.checked)}
-                  />
-                  Keep a waiting list. When a place is freed, the next person in line gets it.
-                </label>
-                <label className="field">
-                  Why this change
-                  <input
-                    type="text"
-                    maxLength={300}
-                    value={placesReason}
-                    disabled={busy}
-                    onChange={(ev) => setPlacesReason(ev.target.value)}
-                  />
-                </label>
-                <button type="submit" className="primary-link" disabled={busy}>
-                  Save Places
-                </button>
-              </form>
+              <Fold on={!!part} summary="Edit Places">
+                <form
+                  className="operator-form"
+                  onSubmit={(ev) => {
+                    ev.preventDefault();
+                    savePlaces();
+                  }}
+                >
+                  <h5>Set places</h5>
+                  <label className="field">
+                    Minimum to run the programme
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="off"
+                      value={minimum}
+                      disabled={busy}
+                      onChange={(ev) => setMinimum(ev.target.value)}
+                    />
+                  </label>
+                  <label className="field">
+                    Maximum places
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="off"
+                      value={maximum}
+                      disabled={busy}
+                      onChange={(ev) => setMaximum(ev.target.value)}
+                    />
+                  </label>
+                  <label className="check-field">
+                    <input
+                      type="checkbox"
+                      checked={waitlist}
+                      disabled={busy}
+                      onChange={(ev) => setWaitlist(ev.target.checked)}
+                    />
+                    Keep a waiting list. When a place is freed, the next person in line gets it.
+                  </label>
+                  <label className="field">
+                    Why this change
+                    <input
+                      type="text"
+                      maxLength={300}
+                      value={placesReason}
+                      disabled={busy}
+                      onChange={(ev) => setPlacesReason(ev.target.value)}
+                    />
+                  </label>
+                  <button type="submit" className="primary-link" disabled={busy}>
+                    Save Places
+                  </button>
+                </form>
+              </Fold>
               <h5>People</h5>
               {report.roster.length === 0 ? (
                 <p>No one is registered yet.</p>
@@ -812,7 +860,7 @@ function ScopedTerms({ subject, issuer, workspaceId, programmeId, coordinationEn
             </div>
           )}
 
-          {tab === 'reminders' && (
+          {!part && tab === 'reminders' && (
             <div id={'terms-panel-' + programmeId + '-reminders'}>
               <h5>Who does what</h5>
               {!coordinationEnabled ? (
@@ -879,9 +927,11 @@ function ScopedTerms({ subject, issuer, workspaceId, programmeId, coordinationEn
               <MyReminders subject={subject} issuer={issuer} />
             </div>
           )}
-          <button type="button" className="text-link" disabled={busy} onClick={() => void load()}>
-            Reload Terms and Places
-          </button>
+          {!part && (
+            <button type="button" className="text-link" disabled={busy} onClick={() => void load()}>
+              Reload Terms and Places
+            </button>
+          )}
         </>
       )}
     </section>

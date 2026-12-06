@@ -38,6 +38,8 @@ type Props = {
   programmes: { id: string; name: string }[];
   /** ADR-084 S7 (CORRIDRA_DELEGATION_BUYING_TRIP): the Buying Trip starter is offered as one more row. */
   buyingTrip?: boolean;
+  /** "Save as Template" in a programme's More menu: capture this programme's plan. `turn` counts up so it can be asked again. */
+  captureRequest?: { programmeId: string; turn: number } | null;
   onChanged: () => void;
 };
 
@@ -138,6 +140,7 @@ function ScopedTemplates({
   workspaceId,
   programmes,
   buyingTrip = false,
+  captureRequest = null,
   onChanged,
 }: Props) {
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed' | 'denied' | 'unavailable'>(
@@ -485,15 +488,15 @@ function ScopedTemplates({
   function toggleRetired(t: Template) {
     saveTemplate(!t.retired, t, t.content);
   }
-  function capture() {
+  function capture(from = captureFrom) {
     setError('');
-    if (!captureFrom) return setError('Choose a programme to capture.');
+    if (!from) return setError('Choose a programme to capture.');
     void guard(async () => {
       const r = await fetch(
         '/api/customer-programme-templates?view=capture&workspaceId=' +
           workspaceId +
           '&programmeId=' +
-          captureFrom,
+          from,
         {
           cache: 'no-store',
           credentials: 'same-origin',
@@ -504,7 +507,7 @@ function ScopedTemplates({
         return lose('denied', 'Account or workspace access changed. Private details were cleared.');
       if (!r.ok) return setError('The programme plan could not be read. Try again.');
       const v: unknown = await r.json();
-      if (!object(v) || v.programmeId !== captureFrom || v.workspaceId !== workspaceId)
+      if (!object(v) || v.programmeId !== from || v.workspaceId !== workspaceId)
         throw Error('Wrong scope');
       startEdit(null, parseContent(v.content));
       setNotice(
@@ -512,6 +515,14 @@ function ScopedTemplates({
       );
     });
   }
+  // Save as Template in a programme's More menu: once the list is read, the plan of that programme is captured.
+  const askedTurn = useRef(0);
+  useEffect(() => {
+    if (!captureRequest || status !== 'ready' || askedTurn.current === captureRequest.turn) return;
+    askedTurn.current = captureRequest.turn;
+    setCaptureFrom(captureRequest.programmeId);
+    capture(captureRequest.programmeId);
+  }, [captureRequest, status]); // eslint-disable-line react-hooks/exhaustive-deps
   function startUse(t: Template) {
     setError('');
     setMode('use');
@@ -710,7 +721,12 @@ function ScopedTemplates({
                     ))}
                   </select>
                 </label>
-                <button type="button" className="text-link" disabled={busy} onClick={capture}>
+                <button
+                  type="button"
+                  className="text-link"
+                  disabled={busy}
+                  onClick={() => capture()}
+                >
                   Capture Plan
                 </button>
               </div>
