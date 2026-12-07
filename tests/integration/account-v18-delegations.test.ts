@@ -208,7 +208,7 @@ describe('the hub list', () => {
       ...props,
       tab: 'taking-part',
       rows: await rows(),
-      joinHref: '/account/delegations',
+      joinHref: '/account/delegations?join=1',
     });
     expect(html).toContain('Dhaka buyers programme');
     expect(html).toMatch(/Registration · \d+ Nov 2026/);
@@ -217,7 +217,9 @@ describe('the hub list', () => {
     expectNoForbidden(html, ['Guangzhou buying trip', /\d+ of \d+/, 'No place yet'], seen);
     expect(html).not.toContain('deleg18-dots');
     // The way to an invitation code or link is one quiet link, not a card.
-    expect(html).toMatch(/href="\/account\/delegations"[^>]*>I have an invitation code or a link</);
+    expect(html).toMatch(
+      /href="\/account\/delegations\?join=1"[^>]*>I have an invitation code or a link</,
+    );
     expect(html).not.toMatch(/ — | – /);
   });
 

@@ -34,7 +34,7 @@ test('invitation code is email-only, with a stable provider retry key and no inv
   expect(first.to).toBe(input.recipientEmail);
   expect(first.message.text).toContain(input.token);
   expect(first.message.html).toContain(input.token);
-  expect(first.message.text).toContain('https://app.example.test/account/delegations');
+  expect(first.message.text).toContain('https://app.example.test/account/delegations?join=1');
   expect(first.idempotencyKey).toBe(second.idempotencyKey);
   expect(first.idempotencyKey).not.toContain(input.token);
 });

@@ -102,7 +102,7 @@ async function Delegations({
       partial={tab === 'organising' ? read.organisePartial : read.participatePartial}
       unread={read.unread}
       startHref={startHref}
-      joinHref={customerParticipantsEnabled() ? '/account/delegations' : undefined}
+      joinHref={customerParticipantsEnabled() ? '/account/delegations?join=1' : undefined}
       stepsOn={customerParticipantsEnabled() && customerProgrammeTermsEnabled()}
       groupedOn={takingPartV2}
       organising={
