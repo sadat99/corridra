@@ -11,6 +11,7 @@ import {
   type ApplicationCounts,
   type BoardingCounts,
   type DecisionTarget,
+  type ProgrammeDecision,
   type ProgrammeGlanceSource,
   type ProgrammeStepKey,
 } from '../../../lib/programme-room';
@@ -26,7 +27,13 @@ export type OrganisingReads = {
   applications: ApplicationCounts | null;
 };
 export type OrganisingGroup = 'needs' | 'onTrack' | 'finished' | 'unchecked';
-export type Dot = { key: ProgrammeStepKey; label: string; state: 'done' | 'now' | 'later' };
+export type Dot = {
+  key: ProgrammeStepKey;
+  label: string;
+  state: 'done' | 'now' | 'later';
+  /** False where the programme has no record of this stage: drawn as "Not tracked yet", never as Done or Later. */
+  tracked: boolean;
+};
 export type OrganisingNext = {
   /** Title Case button words. */
   button: string;
@@ -42,6 +49,8 @@ export type OrganisingStanding = {
   /** What the records say. Null while unchecked. */
   line: string | null;
   next: OrganisingNext | null;
+  /** The cause of the next step, in words, only where the decision names one. Null draws no Why line. */
+  why: string | null;
   /** The programme's own dates, as "12 Jul 2027 to 16 Jul 2027", when the projection records them. */
   dates: string | null;
 };
@@ -52,6 +61,7 @@ export const checking: OrganisingStanding = {
   stage: null,
   line: null,
   next: null,
+  why: null,
   dates: null,
 };
 
@@ -73,6 +83,7 @@ function stageOf(reads: OrganisingReads): { dots: Dot[]; stage: string } {
     label: step.label,
     // A stage with no record is drawn as the plain grey segment, never as done.
     state: road[step.key] === 'done' ? 'done' : road[step.key] === 'now' ? 'now' : 'later',
+    tracked: road[step.key] !== 'notTracked',
   }));
   const now = programmeRoadSteps.findIndex((step) => road[step.key] === 'now');
   if (now >= 0)
@@ -85,6 +96,15 @@ function stageOf(reads: OrganisingReads): { dots: Dot[]; stage: string } {
         ? words.stageNotTracked(first + 1, total, programmeRoadSteps[first]!.label)
         : words.notTracked,
   };
+}
+
+/** Why a decision asks for the owner, from its own cause. The boarding decision asks only where no invitation is recorded. */
+function causeOf(key: ProgrammeDecision['key']): string | null {
+  if (key === 'applications') return words.causes.applications;
+  if (key === 'overlaps') return words.causes.overlaps;
+  if (key === 'review') return words.causes.review;
+  if (key === 'boarding') return words.causes.noInvitations;
+  return null;
 }
 
 /** A line for a programme that needs nothing: counts out of the records, never a guess. */
@@ -117,6 +137,7 @@ export function organisingStanding(
           stage: null,
           line: words.archived,
           next: { button: words.open, target: null },
+          why: null,
           dates: null,
         }
       : checking;
@@ -132,6 +153,7 @@ export function organisingStanding(
       stage,
       line: archived ? words.archived : words.endedOn(formatUtcDay(end!)),
       next: { button: words.open, target: null },
+      why: null,
       dates,
     };
   }
@@ -154,6 +176,7 @@ export function organisingStanding(
       stage,
       line: first.title,
       next: { button: first.action, target: first.target },
+      why: causeOf(first.key),
       dates,
     };
   return {
@@ -162,6 +185,7 @@ export function organisingStanding(
     stage,
     line: calmLine(reads),
     next: { button: words.open, target: null },
+    why: null,
     dates,
   };
 }
@@ -169,4 +193,30 @@ export function organisingStanding(
 /** Where a next step leads: the programme's address, with the room's own `#<programme id>-<view>` hash when it names a view. */
 export function nextHref(href: string, programmeId: string, target: DecisionTarget | null): string {
   return target ? `${href}#${programmeId}-${target}` : href;
+}
+
+/**
+ * The one line over the groups: how many programmes need the owner, are on track and have finished, and how many are
+ * still being checked. Programmes not checked are counted only as being checked, never as needing nothing; where some are
+ * unchecked and none is known to need the owner, the line does not say that nothing does. Empty with no programme.
+ */
+export function summaryOf(
+  groups: readonly { group: OrganisingGroup; entries: { length: number } }[],
+): string {
+  const count = (group: OrganisingGroup) =>
+    groups.find((g) => g.group === group)?.entries.length ?? 0;
+  const [needs, onTrack, finished, unchecked] = [
+    count('needs'),
+    count('onTrack'),
+    count('finished'),
+    count('unchecked'),
+  ];
+  if (needs + onTrack + finished + unchecked === 0) return '';
+  const parts: string[] = [];
+  if (needs > 0) parts.push(words.summary.needs(needs));
+  else if (unchecked === 0) parts.push(words.summary.nothingNeeds);
+  if (onTrack > 0) parts.push(words.summary.onTrack(onTrack));
+  if (finished > 0) parts.push(words.summary.finished(finished));
+  if (unchecked > 0) parts.push(words.summary.beingChecked(unchecked));
+  return parts.join(' · ');
 }

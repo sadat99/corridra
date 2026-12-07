@@ -289,6 +289,35 @@ export const v18OrganisingWords = {
   noneTitle: 'No programmes here',
   noneLine: 'Nothing matches this workspace. Choose All Workspaces, or start a new programme.',
   noneActiveLine: 'Every programme here is archived. Show Archived Programmes to see them.',
+  emptyHelp: 'Start one to invite people and keep your plan, terms and records together.',
+  summary: {
+    needs: (count: number) =>
+      count === 1 ? '1 programme needs you' : `${count} programmes need you`,
+    nothingNeeds: 'Nothing needs you right now',
+    onTrack: (count: number) => `${count} on track`,
+    finished: (count: number) => `${count} finished`,
+    beingChecked: (count: number) => `${count} being checked`,
+  },
+  next: (button: string) => `Next: ${button}`,
+  why: (cause: string) => `Why: ${cause}`,
+  causes: {
+    applications: 'People applied and are waiting for your yes or no.',
+    noInvitations: 'No invitations are recorded yet.',
+    overlaps: 'Some activities in your plan overlap.',
+    review: 'Some activities are waiting for your review.',
+  },
+  stageStates: { done: 'Done', now: 'Now', later: 'Later', notTracked: 'Not tracked yet' },
+  howOpen: 'See How It Works',
+  howClose: 'Hide How It Works',
+  howTitle: 'How organising works',
+  howBody:
+    'You run a programme in six stages: Set up, Invite, Register, Plan the days, Run, Report. Each programme below shows where it is and the one thing to do next. Corridra keeps your records and moves no money.',
+  libraryCard: {
+    eyebrow: 'Reuse across programmes',
+    title: 'Library',
+    body: 'Things you reuse in every programme: Templates (a starting plan), Fee Schedules (price lists), Series (repeat editions) and Exports (downloads of your records).',
+    action: 'Open the Library',
+  },
 } as const;
 
 /**

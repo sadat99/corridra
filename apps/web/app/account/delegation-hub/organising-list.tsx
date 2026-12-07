@@ -8,15 +8,18 @@ import Link from 'next/link';
 import { useId, useMemo, useState } from 'react';
 import { v18OrganisingWords as words } from '../../../lib/ux/account-v18-words';
 import type { DelegationRow } from './delegation-rows';
+import { libraryEntryHref } from './library/library-views';
 import {
   nextHref,
   organisingStanding,
+  summaryOf,
   type OrganisingGroup,
   type OrganisingReads,
   type OrganisingStanding,
 } from './organising-model';
 import { useOrganisingReads, type ReadItem } from './organising-reads';
 import { groupShown } from './taking-part-list';
+import '../../../components/mr/stage-bar-row.css';
 import './delegation-hub.css';
 import './taking-part-list.css';
 import './organising-list.css';
@@ -33,17 +36,47 @@ export type OrganisingProps = {
   participantsOn: boolean;
   projectionsOn: boolean;
   pagesOn: boolean;
+  /** The Library is on for this person (its switch, programmes and templates), so the list offers the Library card. */
+  libraryOn?: boolean;
 };
 
 type Entry = { row: DelegationRow; state: OrganisingStanding; failed: boolean };
 
-function Bar({ state }: { state: OrganisingStanding }) {
+/**
+ * The six stages, labelled: the Programme Room's stage bar (its classes and stylesheet). Names and states sit under the
+ * segments from 48rem; below that the stage line says where the programme is. A compact bar is the segments alone.
+ */
+function Bar({ state, compact = false }: { state: OrganisingStanding; compact?: boolean }) {
+  if (state.dots.length === 0) return null;
   return (
-    <span className="deleg18-bar" aria-hidden="true">
-      {state.dots.map((dot) => (
-        <i key={dot.key} data-state={dot.state} />
-      ))}
-    </span>
+    <div
+      className="mr-stage-wrap deleg18-bar deleg18-stages"
+      data-variant="row"
+      data-compact={compact ? 'true' : 'false'}
+    >
+      {/* A group of six plain stages, not six list items: the programme cards are the list here, and each stage says its own state. */}
+      <ol className="mr-stage" role="group" aria-label={words.stagesLabel}>
+        {state.dots.map((dot) => {
+          // A stage with no record is drawn and said as "Not tracked yet", never as Done or Later.
+          const shape = dot.tracked ? dot.state : 'notTracked';
+          const word = words.stageStates[shape];
+          return (
+            <li key={dot.key} data-shape={shape} role="presentation">
+              <i className="mr-stage-shape" aria-hidden="true" />
+              <span className="mr-stage-name" aria-hidden="true">
+                {dot.label}
+              </span>
+              <span className="sr-only">
+                {dot.label}, {word}
+              </span>
+              <span className="mr-stage-state" aria-hidden="true">
+                {word}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
   );
 }
 
@@ -53,6 +86,25 @@ const metaOf = (entry: Entry) =>
   [entry.row.line, entry.state.dates ?? (entry.row.date ? words.created(entry.row.date) : null)]
     .filter(Boolean)
     .join(' · ');
+
+/** What to do next and why, in words: Next only where the button leads to a view, Why only where the decision names a cause. */
+function NextWhy({ state }: { state: OrganisingStanding }) {
+  if (!state.next?.target && !state.why) return null;
+  return (
+    <div className="deleg18-nextwhy">
+      {state.next?.target ? (
+        <p className="deleg18-next" lang="en">
+          {words.next(state.next.button)}
+        </p>
+      ) : null}
+      {state.why ? (
+        <p className="deleg18-why" lang="en">
+          {words.why(state.why)}
+        </p>
+      ) : null}
+    </div>
+  );
+}
 
 /** A programme that needs the owner: the six stages, the stage, what the records say and one primary button. */
 function NeedsCard({ entry }: { entry: Entry }) {
@@ -73,6 +125,7 @@ function NeedsCard({ entry }: { entry: Entry }) {
         <p className="deleg18-meta" lang="en">
           {state.line}
         </p>
+        <NextWhy state={state} />
       </div>
       <Link prefetch={false} className="button deleg18-btn" href={hrefOf(entry)} lang="en">
         {state.next?.button}
@@ -94,6 +147,7 @@ function CompactCard({ entry }: { entry: Entry }) {
         <p className="deleg18-meta" lang="en">
           {meta}
         </p>
+        <Bar state={state} compact />
         <p className="deleg18-meta" lang="en">
           {state.line}
         </p>
@@ -222,6 +276,7 @@ export function OrganisingList({
   participantsOn,
   projectionsOn,
   pagesOn,
+  libraryOn = false,
 }: { rows: readonly DelegationRow[]; subject: string; issuer: string } & OrganisingProps) {
   // Only a workspace that has a programme here can be chosen; an address naming another shows all.
   const offered = useMemo(
@@ -295,6 +350,10 @@ export function OrganisingList({
     window.history.replaceState(window.history.state, '', url);
   };
   const workspaceId = useId();
+  const [howOpen, setHowOpen] = useState(false);
+  const howId = useId();
+  // Counts claim nothing while the reads are off: every programme then stays under one neutral heading.
+  const summary = participantsOn ? summaryOf(groups) : '';
   return (
     <div className="deleg18-groups">
       <div className="deleg18-filters">
@@ -313,15 +372,42 @@ export function OrganisingList({
             </select>
           </div>
         ) : null}
-        <button
-          type="button"
-          className="text-link deleg18-archived"
-          aria-pressed={archived}
-          onClick={() => showArchived(!archived)}
-          lang="en"
-        >
-          {archived ? words.hideArchived : words.showArchived}
-        </button>
+        {summary ? (
+          <p className="deleg18-summary" lang="en">
+            {summary}
+          </p>
+        ) : null}
+        <div className="deleg18-filter-actions">
+          <button
+            type="button"
+            className="text-link deleg18-how"
+            aria-expanded={howOpen}
+            aria-controls={howId}
+            onClick={() => setHowOpen(!howOpen)}
+            lang="en"
+          >
+            {howOpen ? words.howClose : words.howOpen}
+          </button>
+          <button
+            type="button"
+            className="text-link deleg18-archived"
+            aria-pressed={archived}
+            onClick={() => showArchived(!archived)}
+            lang="en"
+          >
+            {archived ? words.hideArchived : words.showArchived}
+          </button>
+        </div>
+      </div>
+      <div id={howId} className="deleg18-card deleg18-how-body" hidden={!howOpen}>
+        <div className="deleg18-words">
+          <h2 className="deleg18-name" lang="en">
+            {words.howTitle}
+          </h2>
+          <p className="deleg18-meta" lang="en">
+            {words.howBody}
+          </p>
+        </div>
       </div>
       {matching.length === 0 ? (
         <div className="deleg18-state">
@@ -351,6 +437,29 @@ export function OrganisingList({
           onRetry={retry}
         />
       ))}
+      {libraryOn ? (
+        <div className="deleg18-card deleg18-library-card">
+          <div className="deleg18-words">
+            <p className="room-tag deleg18-eyebrow" data-journey="organise" lang="en">
+              {words.libraryCard.eyebrow}
+            </p>
+            <h2 className="deleg18-name" lang="en">
+              {words.libraryCard.title}
+            </h2>
+            <p className="deleg18-meta" lang="en">
+              {words.libraryCard.body}
+            </p>
+          </div>
+          <Link
+            prefetch={false}
+            className="button button-secondary deleg18-btn"
+            href={libraryEntryHref(workspace || undefined)}
+            lang="en"
+          >
+            {words.libraryCard.action}
+          </Link>
+        </div>
+      ) : null}
       <div className="deleg18-readers" aria-hidden="true">
         {readers}
       </div>

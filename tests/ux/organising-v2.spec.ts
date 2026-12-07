@@ -147,4 +147,115 @@ test.describe('the Organising list', () => {
     );
     expect(wide).toBe(false);
   });
+
+  test('one line over the groups counts what needs the owner and how many are still being checked', async ({
+    page,
+  }) => {
+    await open(page);
+    await expect(page.locator('.deleg18-summary')).toHaveText(
+      '3 programmes need you · 3 on track · 1 finished · 1 being checked',
+    );
+  });
+
+  test('a card that needs the owner names the six stages under the bar, with Next and Why', async ({
+    page,
+  }) => {
+    await open(page);
+    const card = group(page, 'Needs you').getByRole('listitem').first();
+    for (const name of ['Set up', 'Invite', 'Register', 'Plan the days', 'Run', 'Report'])
+      await expect(card.locator('.mr-stage-name', { hasText: name })).toBeVisible();
+    // A stage with no record says so in words and is drawn hatched, never as Done.
+    await expect(
+      card.locator('.mr-stage-state', { hasText: 'Not tracked yet' }).first(),
+    ).toBeVisible();
+    await expect(card.locator('[data-shape="notTracked"]').first()).toBeVisible();
+    await expect(card.locator('.deleg18-next')).toContainText('Next: ');
+    await expect(card.locator('.deleg18-why')).toContainText('Why: ');
+    // The names carry the stage at this width, so the stage line is left to them.
+    await expect(card.locator('.deleg18-step')).toBeHidden();
+  });
+
+  test('on a phone the segments stand alone above the stage line, and nothing scrolls sideways', async ({
+    page,
+  }) => {
+    await open(page, '', { width: 390, height: 844 });
+    const card = group(page, 'Needs you').getByRole('listitem').first();
+    await expect(card.locator('.mr-stage-name').first()).toBeHidden();
+    await expect(card.locator('.deleg18-step')).toContainText(/^Stage \d of 6: /);
+    await expect(card.locator('.mr-stage li')).toHaveCount(6);
+    // Screen readers still hear each stage and its state.
+    await expect(card.locator('.mr-stage li .sr-only').first()).toHaveText(
+      /, (Done|Now|Later|Not tracked yet)$/,
+    );
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      ),
+    ).toBe(false);
+  });
+
+  test('the other cards carry a compact bar of segments without names', async ({ page }) => {
+    await open(page);
+    const card = group(page, 'On track').getByRole('listitem').first();
+    await expect(card.locator('.mr-stage li')).toHaveCount(6);
+    await expect(card.locator('.mr-stage-name').first()).toBeHidden();
+  });
+
+  test('See How It Works opens and closes the explanation, and the Library card follows the groups', async ({
+    page,
+  }) => {
+    await open(page);
+    const how = page.getByRole('button', { name: 'See How It Works' });
+    await expect(how).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByText('How organising works')).toBeHidden();
+    await how.click();
+    await expect(page.getByRole('button', { name: 'Hide How It Works' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    await expect(page.getByText('Corridra keeps your records and moves no money.')).toBeVisible();
+    await page.getByRole('button', { name: 'Hide How It Works' }).click();
+    await expect(page.getByText('How organising works')).toBeHidden();
+    const library = page.locator('.deleg18-library-card');
+    await expect(library).toContainText('Reuse across programmes');
+    await expect(library.getByRole('link', { name: 'Open the Library' })).toHaveAttribute(
+      'href',
+      '/account/delegation-hub/library',
+    );
+    const last = await page.locator('.deleg18-group').last().boundingBox();
+    const box = await library.boundingBox();
+    expect(box!.y).toBeGreaterThan(last!.y);
+  });
+
+  test('at 1440 and 390 nothing scrolls sideways, with the explanation open and every group expanded', async ({
+    page,
+  }) => {
+    for (const size of [
+      { width: 1440, height: 900 },
+      { width: 390, height: 844 },
+    ]) {
+      await open(page, '', size);
+      await page.getByRole('button', { name: 'See How It Works' }).click();
+      await group(page, 'Needs you').getByRole('button', { name: 'See All' }).click();
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+        ),
+        `${size.width}`,
+      ).toBe(false);
+      const result = await new AxeBuilder({ page }).include('main#main').analyze();
+      expect(result.violations).toEqual([]);
+    }
+  });
+
+  test('the disclosure and the Library button are at least 44 px tall', async ({ page }) => {
+    await open(page);
+    for (const control of [
+      page.getByRole('button', { name: 'See How It Works' }),
+      page.getByRole('link', { name: 'Open the Library' }),
+    ]) {
+      const box = await control.boundingBox();
+      expect(box!.height).toBeGreaterThanOrEqual(43.5);
+    }
+  });
 });

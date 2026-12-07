@@ -407,6 +407,19 @@ describe('the hub page', () => {
     expect(btn).not.toContain('nowrap');
   });
 
+  it('Organising list parts are English-only words, with the Library card gated by the Library switch and the templates module', () => {
+    const page = source('app/account/delegation-hub/page.tsx');
+    expect(page).toMatch(
+      /const libraryOn =\s+organisingV2 &&\s+customerProgrammesEnabled\(\) &&\s+customerProgrammeTemplatesEnabled\(\) &&\s+uxSwitchOn\('CORRIDRA_UX_LIBRARY'\);/,
+    );
+    const words = source('lib/ux/account-v18-words.ts');
+    expect(words).toContain("eyebrow: 'Reuse across programmes',");
+    expect(words).toContain("howOpen: 'See How It Works',");
+    expect(words).toContain("howClose: 'Hide How It Works',");
+    const css = source('app/account/delegation-hub/organising-list.css');
+    expect(css).not.toMatch(/!important|text-transform|#[0-9a-fA-F]{3,8}\b/);
+  });
+
   it('keeps the three-card file only so the catalogue keys stay used, and draws none of it', () => {
     expect(source('app/account/delegation-hub/delegation-cards.tsx')).toContain(
       'RETAINED, NOT DRAWN',

@@ -200,3 +200,94 @@ describe('Organising list', () => {
     expect(store.picked).toEqual([]);
   });
 });
+
+describe('Organising list summary, stages, Next and Why, Library card', () => {
+  const withLibrary = { ...organising, libraryOn: true };
+
+  it('says in one line what needs the owner, and how many are still being checked', async () => {
+    store.reads = {
+      'programme:p1': asking(),
+      'programme:p2': asking(),
+      'programme:p3': calm(),
+    };
+    const out = await html(props([row(1), row(2), row(3), row(4)]));
+    expect(out).toContain('2 programmes need you · 1 on track · 1 being checked');
+    store.reads = { 'programme:p1': asking() };
+    expect(await html(props([row(1)]))).toContain('1 programme needs you');
+  });
+
+  it('claims no count while the reads are off', async () => {
+    const out = await html(
+      props([row(1)], { organising: { ...organising, participantsOn: false } }),
+    );
+    expect(out).not.toMatch(/being checked|needs you|on track/);
+  });
+
+  it('draws the six named stages with their states on a card that needs the owner, and a plain bar on the others', async () => {
+    store.reads = { 'programme:p1': asking(), 'programme:p2': calm() };
+    const out = await html(props([row(1), row(2)]));
+    for (const name of ['Set up', 'Invite', 'Register', 'Plan the days', 'Run', 'Report'])
+      expect(out).toContain(`>${name}</span>`);
+    expect(out).toContain('mr-stage-wrap');
+    expect(out).toContain('data-compact="false"');
+    expect(out).toContain('data-compact="true"');
+    // A stage with no record is Not tracked yet, never Done.
+    expect(out).toContain('data-shape="notTracked"');
+    expect(out).toContain('Plan the days, Not tracked yet');
+    expect(out).toContain('Set up, Done');
+  });
+
+  it('shows Next and Why on a card that needs the owner, and neither on a calm one', async () => {
+    store.reads = { 'programme:p1': asking(), 'programme:p2': calm() };
+    const out = await html(props([row(1), row(2)]));
+    expect(out).toContain('Next: Answer 2 Applications');
+    expect(out).toContain('Why: People applied and are waiting for your yes or no.');
+    expect(out.match(/Next: /g)).toHaveLength(1);
+    expect(out.match(/Why: /g)).toHaveLength(1);
+  });
+
+  it('offers a How It Works disclosure that starts closed', async () => {
+    const out = await html(props([row(1)]));
+    expect(out).toContain('See How It Works');
+    expect(out).toMatch(/aria-expanded="false"/);
+    expect(out).toContain('How organising works');
+    expect(out).toContain('Corridra keeps your records and moves no money.');
+    expect(out).toMatch(/class="[^"]*deleg18-how-body[^"]*" hidden/);
+  });
+
+  it('shows the Library card after the groups when the Library is on, and not otherwise', async () => {
+    store.reads = { 'programme:p1': calm() };
+    const on = await html(props([row(1)], { organising: withLibrary }));
+    expect(on).toContain('Reuse across programmes');
+    expect(on).toContain('Things you reuse in every programme');
+    expect(on).toMatch(/href="\/account\/delegation-hub\/library"[^>]*>Open the Library</);
+    expect(on.indexOf('On track')).toBeLessThan(on.indexOf('Reuse across programmes'));
+    for (const off of [{ ...organising }, { ...organising, libraryOn: false }]) {
+      const out = await html(props([row(1)], { organising: off }));
+      expect(out).not.toContain('Reuse across programmes');
+      expect(out).not.toContain('Open the Library');
+    }
+  });
+
+  it('the Library card follows the workspace the list is filtered to', async () => {
+    store.reads = { 'programme:p1': calm() };
+    const out = await html(
+      props([row(1), row(2)], { organising: { ...withLibrary, workspace: 'w1' } }),
+    );
+    expect(out).toContain('href="/account/delegation-hub/library?workspace=w1"');
+  });
+
+  it('with the switch off (no organising props) there is no summary, bar, disclosure or Library card', async () => {
+    const out = await html(props([row(1)], { organising: undefined }));
+    expect(out).not.toMatch(/How It Works|Reuse across|mr-stage|being checked|Next: |Why: /);
+  });
+
+  it('adds help to the empty Organising tab only while the list is on', async () => {
+    const on = await html(props([], { organising }));
+    expect(on).toContain(
+      'Start one to invite people and keep your plan, terms and records together.',
+    );
+    const off = await html(props([], { organising: undefined }));
+    expect(off).not.toContain('Start one to invite');
+  });
+});

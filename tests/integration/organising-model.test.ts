@@ -3,6 +3,8 @@ import {
   checking,
   nextHref,
   organisingStanding,
+  summaryOf,
+  type OrganisingGroup,
   type OrganisingReads,
 } from '../../apps/web/app/account/delegation-hub/organising-model';
 import { boardingCounts, type ProgrammeGlanceSource } from '../../apps/web/lib/programme-room';
@@ -183,5 +185,86 @@ describe('nextHref', () => {
       '/account/delegations/w1#p1-people',
     );
     expect(nextHref('/account/delegations/w1', 'p1', null)).toBe('/account/delegations/w1');
+  });
+});
+
+describe('organisingStanding why', () => {
+  it('names the cause only where the decision names one', () => {
+    expect(
+      organisingStanding(reads({ applications: { applications: 4, awaiting: 4 } }), today).why,
+    ).toBe('People applied and are waiting for your yes or no.');
+    expect(organisingStanding(reads({ counts: counts([]) }), today).why).toBe(
+      'No invitations are recorded yet.',
+    );
+    expect(
+      organisingStanding(reads({ projection: projection({ conflicts: [{}] }) }), today).why,
+    ).toBe('Some activities in your plan overlap.');
+    expect(
+      organisingStanding(
+        reads({ projection: projection({ agenda: [{ scheduled: true, needsReview: true }] }) }),
+        today,
+      ).why,
+    ).toBe('Some activities are waiting for your review.');
+  });
+
+  it('has no cause, so no Why line, for programmes that need nothing, are finished or are unchecked', () => {
+    expect(organisingStanding(reads(), today).why).toBeNull();
+    expect(organisingStanding(null, today).why).toBeNull();
+    expect(organisingStanding(null, today, true).why).toBeNull();
+    expect(organisingStanding(reads(), today, true).why).toBeNull();
+  });
+});
+
+describe('organisingStanding tracked stages', () => {
+  it('marks a stage with no record as not tracked and the others as tracked', () => {
+    const dots = organisingStanding(reads({ counts: counts(['USED'], 1) }), today).dots;
+    expect(dots.map((dot) => dot.tracked)).toEqual([true, true, true, false, false, false]);
+    // The earlier state is unchanged: an untracked stage is still a later dot.
+    expect(dots.map((dot) => dot.state)).toEqual([
+      'done',
+      'done',
+      'done',
+      'later',
+      'later',
+      'later',
+    ]);
+  });
+
+  it('a stage that is Later because the one before is current is still tracked', () => {
+    const dots = organisingStanding(reads({ counts: counts([]) }), today).dots;
+    expect(dots[1]).toMatchObject({ key: 'invite', state: 'now', tracked: true });
+    expect(dots[2]).toMatchObject({ key: 'register', state: 'later', tracked: true });
+    expect(dots[3]).toMatchObject({ key: 'plan', tracked: false });
+  });
+});
+
+describe('summaryOf', () => {
+  const groups = (n: Partial<Record<OrganisingGroup, number>>) =>
+    (['needs', 'onTrack', 'finished', 'unchecked'] as const).map((group) => ({
+      group,
+      entries: { length: n[group] ?? 0 },
+    }));
+
+  it('counts each group, in singular and plural', () => {
+    expect(summaryOf(groups({ needs: 2, onTrack: 3, finished: 1 }))).toBe(
+      '2 programmes need you · 3 on track · 1 finished',
+    );
+    expect(summaryOf(groups({ needs: 1 }))).toBe('1 programme needs you');
+  });
+
+  it('says nothing needs the owner only when every programme has been checked', () => {
+    expect(summaryOf(groups({ onTrack: 2 }))).toBe('Nothing needs you right now · 2 on track');
+    expect(summaryOf(groups({ onTrack: 2, unchecked: 1 }))).toBe('2 on track · 1 being checked');
+  });
+
+  it('never counts an unchecked programme as needing nothing, and adds how many are being checked', () => {
+    expect(summaryOf(groups({ needs: 1, unchecked: 2 }))).toBe(
+      '1 programme needs you · 2 being checked',
+    );
+    expect(summaryOf(groups({ unchecked: 3 }))).toBe('3 being checked');
+  });
+
+  it('is empty with no programme', () => {
+    expect(summaryOf(groups({}))).toBe('');
   });
 });

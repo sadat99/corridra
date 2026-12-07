@@ -48,6 +48,7 @@ async function Delegations({
   startHref,
   takingPartV2,
   organisingV2,
+  libraryOn,
   workspace,
   archived,
 }: {
@@ -55,6 +56,8 @@ async function Delegations({
   startHref: string;
   takingPartV2: boolean;
   organisingV2: boolean;
+  /** The Library is on, so the Organising list offers its card. */
+  libraryOn: boolean;
   /** The workspace the address named (`?workspace=`), for the Organising filter. */
   workspace?: string;
   archived: boolean;
@@ -111,6 +114,7 @@ async function Delegations({
               participantsOn: customerParticipantsEnabled(),
               projectionsOn: customerProgrammeProjectionsEnabled(),
               pagesOn: customerProgrammePagesEnabled(),
+              libraryOn,
             }
           : undefined
       }
@@ -164,13 +168,14 @@ export default async function Page({
       ? words.organising
       : words.takingPart
     : words.title;
-  // Library (live by default): a link beside New Programme on the Organising list. Exactly "false" removes it.
-  const libraryLink =
+  // Library (live by default): a link beside New Programme and a card after the groups of the Organising list. Exactly "false" removes both.
+  const libraryOn =
     organisingV2 &&
-    tab === 'organising' &&
     customerProgrammesEnabled() &&
     customerProgrammeTemplatesEnabled() &&
-    uxSwitchOn('CORRIDRA_UX_LIBRARY') ? (
+    uxSwitchOn('CORRIDRA_UX_LIBRARY');
+  const libraryLink =
+    libraryOn && tab === 'organising' ? (
       <Link
         prefetch={false}
         className="button button-secondary deleg18-library"
@@ -211,7 +216,9 @@ export default async function Page({
             </>
           ),
         primary:
-          takingPartV2 && customerParticipantsEnabled() ? (
+          takingPartV2 &&
+          customerParticipantsEnabled() &&
+          !(organisingV2 && tab === 'organising') ? (
             <>
               <Link
                 prefetch={false}
@@ -248,6 +255,7 @@ export default async function Page({
             startHref={startHref}
             takingPartV2={takingPartV2}
             organisingV2={organisingV2}
+            libraryOn={libraryOn}
             workspace={first(query?.workspace)}
             archived={first(query?.archived) === '1'}
           />

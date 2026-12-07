@@ -1,6 +1,5 @@
 /* The Organising style set (owner, 7 Dec 2026, StyleRules): the Delegations hub Organising tab, the Library page and the
-   programme room. Newsreader titles, 16 px flat cards, 8 px buttons and fields, round pills and tags, one underlined tab
-   bar, one filter track. Tokens only.
+   programme room. Newsreader titles, 16 px flat cards, 8 px buttons and fields, round pills and tags, one filter track. Tokens only.
    Every rule starts at `[data-surface='organising']`, a marker only those three screens draw (the hub's Organising tab, the
    Library page and a chosen programme's room), or at the account frame that holds one (the page title and the buttons in the
    page header). Nothing is set on :root, so Home, My Work, Businesses, More and Taking part keep their 24 px cards, 20 px
@@ -132,45 +131,4 @@
   min-height: var(--organising-chip-h);
   border: 0;
   border-radius: var(--organising-round);
-}
-
-/* One underlined tab bar (the hub's two tabs and the Library's views): plain words on a quiet line, the current one dark
-   with a 2 px brand underline, every target 44 px. */
-[data-surface='organising'] .deleg18-seg .ux-desk-segments {
-  border-bottom: 1px solid var(--line);
-}
-[data-surface='organising'] .deleg18-seg .ux-desk-segments ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-  width: 100%;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-}
-[data-surface='organising'] .deleg18-seg .ux-desk-segments a {
-  min-height: var(--organising-target-h);
-  padding-inline: var(--space-1);
-  border-radius: 0;
-  background: transparent;
-  box-shadow: inset 0 -2px 0 transparent;
-  color: var(--text-2);
-  font-weight: 600;
-}
-[data-surface='organising'] .deleg18-seg .ux-desk-segments a:hover {
-  background: transparent;
-  color: var(--ink);
-}
-[data-surface='organising'] .deleg18-seg .ux-desk-segments a[aria-current='page'] {
-  background: transparent;
-  box-shadow: inset 0 -2px 0 var(--brand);
-  color: var(--ink);
-}
-@media (forced-colors: active) {
-  [data-surface='organising'] .deleg18-seg .ux-desk-segments a[aria-current='page'] {
-    box-shadow: none;
-    outline: 0;
-    border-bottom: 2px solid Highlight;
-  }
 }

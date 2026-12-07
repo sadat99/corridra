@@ -64,8 +64,8 @@ describe('the Organising style set stays inside its marker', () => {
     expect(css).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i);
     for (const match of css.matchAll(/box-shadow:\s*([^;]+);/g)) {
       const value = match[1]!.trim();
-      // Flat, or the 2 px current-tab underline (an inset line, not a glow).
-      expect(value, value).toMatch(/^(none|inset 0 -2px 0 (transparent|var\(--brand\)))$/);
+      // Flat: no shadow and no glow anywhere in the set. The hub's two tabs keep their shared look.
+      expect(value, value).toBe('none');
     }
   });
 

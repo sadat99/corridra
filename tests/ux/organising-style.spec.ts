@@ -9,7 +9,7 @@ import { answerFixtureApis, fixturePath, widthsFixtureHtml } from './v18-widths-
 // stylesheets and the marker the page puts on them: the Organising tab (the widths fixture), the Library page and the
 // programme room. Nothing here is a baseline of looks: each case reads the computed style of a live element.
 //   01  inside the marker: cards 16 px, buttons 44 px with 8 px corners and 15 px 600 type, fields 48 px with 8 px corners
-//       and 16 px type, pills 28 px, tags 22 px, titles in the serif, one tab bar that is underlined, filter chips centred;
+//       and 16 px type, pills 28 px, tags 22 px, titles in the serif, the hub's two tabs the same shared pill look, filter chips centred;
 //   02  outside the marker the neighbours keep 24 px cards and 20 px rows, and the sidebar New Request stays round;
 //   03  the length of each screen is recorded at 390 x 844 and 1440 x 900 (ORGANISING-LENGTH lines), and none scrolls sideways.
 const roomPath = '/__organising-style-room';
@@ -250,7 +250,7 @@ const style = (page: Page, selector: string) =>
     });
 
 test.describe('01: inside the marker', () => {
-  test('the Organising tab: cards 16 px, buttons 44 px and 8 px, fields 48 px, one underlined tab bar', async ({
+  test('the Organising tab: cards 16 px, buttons 44 px and 8 px, fields 48 px, both hub tabs the same', async ({
     page,
   }) => {
     await openHub(page, sizes[0]);
@@ -268,14 +268,11 @@ test.describe('01: inside the marker', () => {
     });
     const field = await style(page, '[data-surface] .deleg18-filter select');
     expect(field).toMatchObject({ radius: '8px', size: '16px', height: 48 });
+    // Both hub tabs look the same as on Taking part: the shared pill form, not an underline.
     const current = await style(page, '[data-surface] .deleg18-seg a[aria-current="page"]');
-    expect(current.radius).toBe('0px');
-    expect(current.shadow).toMatch(/inset/);
-    expect(
-      await page
-        .locator('[data-surface] .deleg18-seg .ux-desk-segments ul')
-        .evaluate((el) => getComputedStyle(el).backgroundColor),
-    ).toBe('rgba(0, 0, 0, 0)');
+    const other = await style(page, '[data-surface] .deleg18-seg a:not([aria-current])');
+    expect(current.radius).toBe(other.radius);
+    expect(current.radius).not.toBe('0px');
   });
 
   test('a filter chip is 36 px and sits in the middle of its 44 px track', async ({ page }) => {
@@ -342,11 +339,10 @@ test.describe('01: inside the marker', () => {
     expect(button.height).toBeGreaterThanOrEqual(44);
   });
 
-  test('the Library: one underlined tab bar', async ({ page }) => {
+  test('the Library: its views use the same pill tab bar as the hub', async ({ page }) => {
     await openLibrary(page, sizes[0], 'templates');
     const current = await style(page, '[data-surface] .deleg18-seg a[aria-current="page"]');
-    expect(current.radius).toBe('0px');
-    expect(current.shadow).toMatch(/inset/);
+    expect(current.radius).not.toBe('0px');
   });
 });
 

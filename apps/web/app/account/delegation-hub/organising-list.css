@@ -16,7 +16,8 @@
   border-color: var(--line);
   background: var(--surface-1);
 }
-.deleg18-filters .deleg18-archived.deleg18-archived.text-link {
+.deleg18-filters .deleg18-archived.deleg18-archived.text-link,
+.deleg18-filter-actions .deleg18-how.deleg18-how.text-link {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -29,7 +30,8 @@
   font: 600 var(--text-base) var(--font-ui);
   cursor: pointer;
 }
-.deleg18-filters .deleg18-archived.deleg18-archived.text-link:hover {
+.deleg18-filters .deleg18-archived.deleg18-archived.text-link:hover,
+.deleg18-filter-actions .deleg18-how.deleg18-how.text-link:hover {
   text-decoration: underline;
   text-underline-offset: var(--space-1);
 }
@@ -55,4 +57,93 @@
   inset: 0;
   visibility: hidden;
   pointer-events: none;
+}
+
+/* The line over the groups sits in the filter row, beside the How It Works and Archived buttons, so it adds no row of its own. */
+.deleg18-filters .deleg18-summary {
+  flex: 1 1 auto;
+  align-self: center;
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+.deleg18-filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0 var(--space-4);
+}
+.deleg18-how-body[hidden] {
+  display: none;
+}
+/* Next and Why under the stage line of a card that needs the owner, side by side where there is room. */
+.deleg18-nextwhy {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+}
+.deleg18-groups .deleg18-next,
+.deleg18-groups .deleg18-why {
+  margin: 0;
+  font-size: var(--text-base);
+  line-height: var(--leading-reading);
+}
+.deleg18-groups .deleg18-next {
+  color: var(--ink);
+  font-weight: 600;
+}
+.deleg18-groups .deleg18-why {
+  color: var(--text-2);
+}
+/* The Library card after the groups: an eyebrow tag, a title, one sentence and one button. */
+.deleg18-library-card .deleg18-words {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--space-3);
+}
+.deleg18-library-card .deleg18-meta {
+  grid-column: 1 / -1;
+}
+.deleg18-library-card .deleg18-eyebrow {
+  justify-self: start;
+  margin: 0;
+  padding-inline: var(--space-3);
+  background: var(--journey-organise-surface);
+  color: var(--journey-organise-text);
+}
+
+/* The labelled six-stage bar of a card is the Programme Room's own (stage-bar-row.css); here it fills the card's words.
+   From 48rem the names and states sit under the segments and the stage line is left to them; below that the segments
+   stand alone above the stage line. A compact bar is the segments only. */
+.deleg18-card .mr-stage-wrap.deleg18-stages[data-variant='row'] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 40rem;
+}
+.deleg18-card .mr-stage-wrap.deleg18-stages[data-variant='row'] .mr-stage {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.deleg18-card .mr-stage-wrap.deleg18-stages[data-variant='row'] .mr-stage > li {
+  margin: 0;
+  padding: 0;
+}
+.deleg18-card .mr-stage-wrap.deleg18-stages[data-compact='true'] .mr-stage-name,
+.deleg18-card .mr-stage-wrap.deleg18-stages[data-compact='true'] .mr-stage-state {
+  display: none;
+}
+@media (max-width: 47.99rem) {
+  .deleg18-card .mr-stage-wrap.deleg18-stages[data-variant='row'] .mr-stage-name,
+  .deleg18-card .mr-stage-wrap.deleg18-stages[data-variant='row'] .mr-stage-state {
+    display: none;
+  }
+}
+@media (min-width: 48rem) {
+  .deleg18-card .mr-stage-wrap.deleg18-stages[data-compact='false'] ~ .deleg18-step {
+    display: none;
+  }
 }

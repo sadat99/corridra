@@ -178,6 +178,19 @@ describe('customer account v18 switch', () => {
     expect(page).toContain('organisingV2\n          ? {');
     expect(page).toContain('href="/account/delegations/organise"');
   });
+  it('Organising v2 and Library at exactly "false" give back the earlier tab: no summary, bars, disclosure, Library card or Join removal', () => {
+    const page = read('apps/web/app/account/delegation-hub/page.tsx');
+    // The Library link and card share one condition that starts at the Organising list switch and the Library switch.
+    expect(page).toContain("uxSwitchOn('CORRIDRA_UX_LIBRARY');");
+    expect(page).toContain('libraryOn,\n');
+    // Join leaves the Organising tab only while the Organising list is on; Taking part keeps it.
+    expect(page).toContain("!(organisingV2 && tab === 'organising')");
+    // The new list parts are drawn only from the props that are absent when the list is off.
+    const list = read('apps/web/app/account/delegation-hub/delegation-list.tsx');
+    expect(list).toContain(
+      '{organising && tab === \'organising\' ? <p lang="en">{organisingWords.emptyHelp}</p> : null}',
+    );
+  });
   it('Request assistance explains the three steps and says plainly that sending is not available yet', async () => {
     const { default: assist } = await load('app/account/delegations/assist/page.tsx');
     const html = render(assist());
