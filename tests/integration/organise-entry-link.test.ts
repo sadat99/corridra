@@ -154,7 +154,11 @@ describe('the organiser entry on /trade-missions opens the organiser route', () 
     expect(landed.href).toBe('/account/delegations/organise');
     expect(landed.route.metadata.title).toBe('Programmes | Corridra');
     expect(landed.title).toBe('Programmes');
-    expect(landed.chooserProps).toEqual({ kind: 'programmes', enabled: true });
+    expect(landed.chooserProps).toEqual({
+      kind: 'programmes',
+      enabled: true,
+      afterChoice: 'tab=new',
+    });
   });
 
   it('never lands on the participant page', async () => {
@@ -165,7 +169,9 @@ describe('the organiser entry on /trade-missions opens the organiser route', () 
 
   it('an organiser with one workspace goes straight to its programmes', async () => {
     state.list = async () => [workspace(a, 'owner')];
-    await expect((await follow()).render()).rejects.toThrow(`redirect:/account/delegations/${a}`);
+    await expect((await follow()).render()).rejects.toThrow(
+      `redirect:/account/delegations/${a}?tab=new`,
+    );
   });
 
   it('an organiser with several workspaces chooses one', async () => {
@@ -175,7 +181,7 @@ describe('the organiser entry on /trade-missions opens the organiser route', () 
       anchors(html)
         .slice(0, 2)
         .map((link) => link.href),
-    ).toEqual([`/account/delegations/${a}`, `/account/delegations/${b}`]);
+    ).toEqual([`/account/delegations/${a}?tab=new`, `/account/delegations/${b}?tab=new`]);
   });
 
   it('a signed-out visitor is sent to sign in and the return to the organiser page is kept', async () => {

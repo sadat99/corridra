@@ -72,5 +72,10 @@ export function workspacesFor<T extends { role: string; archived?: boolean }>(
     : offered;
 }
 
-export const workspacePath = (kind: WorkspaceKind, workspaceId: string) =>
-  '/account/' + workspaceDestinations[kind].path + '/' + encodeURIComponent(workspaceId);
+/** The address of a workspace's page; `query` (for example `tab=new`) is appended only when given. */
+export const workspacePath = (kind: WorkspaceKind, workspaceId: string, query?: string) =>
+  '/account/' +
+  workspaceDestinations[kind].path +
+  '/' +
+  encodeURIComponent(workspaceId) +
+  (query ? '?' + query : '');

@@ -243,6 +243,24 @@ describe('v18 My Work, Requests', () => {
     expect(html.match(/href="\/account\/drafts\//g)).toHaveLength(1);
   });
 
+  it('draws no stray starts under the list, and no registrations link in the v18 branch of My Work', async () => {
+    const { WorkListV18 } = await load('app/account/work-list-v18');
+    const html = render(WorkListV18, props());
+    for (const words of ['Sell: find buyers', 'Source: find suppliers', 'Organise a delegation'])
+      expect(html).not.toContain(words);
+    expect(html).not.toContain('work-starts');
+    expect(source('app/account/work-list-v18.tsx')).not.toContain('/plan?job=');
+    // Taking part is the Delegations tab; the old paragraph stays only in the branch drawn with v18 off.
+    const account = source('app/account/page.tsx');
+    expect(source('app/account/customer-requests.tsx')).toContain(
+      'A saved request is not an accepted engagement, confirmed meeting or deal.',
+    );
+    expect(account.match(/Delegation registrations/g)).toHaveLength(1);
+    expect(account.indexOf('Delegation registrations')).toBeGreaterThan(
+      account.indexOf('<RequestsTabs'),
+    );
+  });
+
   it('has the status control, the type chips and the search over the rows', async () => {
     const { WorkListV18 } = await load('app/account/work-list-v18');
     const html = render(WorkListV18, props());

@@ -10,7 +10,11 @@ export const metadata = {
 export default function Page() {
   return (
     <CustomerShell tab="work" eyebrow="PROGRAMMES" title="Programmes">
-      <WorkspaceChooser kind="programmes" enabled={customerProgrammesEnabled()} />
+      <WorkspaceChooser
+        kind="programmes"
+        enabled={customerProgrammesEnabled()}
+        afterChoice="tab=new"
+      />
     </CustomerShell>
   );
 }

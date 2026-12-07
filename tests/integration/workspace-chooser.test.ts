@@ -96,13 +96,14 @@ const chooserPath = '../../apps/web/components/workspace-chooser';
 const profilePath = '../../apps/web/app/account/profile/page';
 const companiesPath = '../../apps/web/app/account/companies/page';
 type Kind = 'profile' | 'programmes' | 'services' | 'billing';
-async function chooser(kind: Kind, linksEnabled?: boolean) {
+async function chooser(kind: Kind, linksEnabled?: boolean, afterChoice?: string) {
   const { WorkspaceChooser } = await import(/* @vite-ignore */ chooserPath);
   return renderToStaticMarkup(
     await WorkspaceChooser({
       kind,
       enabled: true,
       ...(linksEnabled === undefined ? {} : { linksEnabled }),
+      ...(afterChoice === undefined ? {} : { afterChoice }),
     }),
   );
 }
@@ -235,6 +236,45 @@ describe('archived workspaces are not offered to start new work', () => {
   it('billing with only an archived workspace still opens it, so money stays reachable', async () => {
     state.workspaces = [archived(a)];
     await expect(chooser('billing')).rejects.toThrow('redirect:/account/billing/' + a);
+  });
+});
+
+describe('the Organise chooser can open the new programme tab', () => {
+  it('links each workspace to its new programme tab when asked, and leaves the default address alone', async () => {
+    state.workspaces = [workspace(a), workspace(b, 'admin')];
+    const asked = anchors(await chooser('programmes', undefined, 'tab=new')).map((l) => l.href);
+    expect(asked.slice(0, 2)).toEqual([
+      '/account/delegations/' + a + '?tab=new',
+      '/account/delegations/' + b + '?tab=new',
+    ]);
+    const plain = anchors(await chooser('programmes')).map((l) => l.href);
+    expect(plain.slice(0, 2)).toEqual(['/account/delegations/' + a, '/account/delegations/' + b]);
+  });
+  it('a single workspace redirects straight to its new programme tab', async () => {
+    state.workspaces = [workspace(a)];
+    await expect(chooser('programmes', undefined, 'tab=new')).rejects.toThrow(
+      'redirect:/account/delegations/' + a + '?tab=new',
+    );
+  });
+  it('a member-only person still hears that only owners and admins can organise', async () => {
+    state.workspaces = [workspace(a, 'member')];
+    const html = await chooser('programmes', undefined, 'tab=new');
+    expect(html).toContain(
+      'Only workspace owners and admins can organise programmes. Create a workspace of your own to organise.',
+    );
+    expect(anchors(html).some((l) => l.href.includes('tab=new'))).toBe(false);
+  });
+  it('the Organise page asks for it, and no other chooser does', () => {
+    const source = (path: string) => readFileSync(resolve(path), 'utf8');
+    expect(source('apps/web/app/account/delegations/organise/page.tsx')).toContain(
+      'afterChoice="tab=new"',
+    );
+    for (const path of [
+      'apps/web/app/account/profile/page.tsx',
+      'apps/web/app/account/billing/page.tsx',
+      'apps/web/app/account/service-requests/page.tsx',
+    ])
+      expect(source(path)).not.toContain('afterChoice');
   });
 });
 

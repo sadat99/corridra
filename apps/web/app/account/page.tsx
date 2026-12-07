@@ -374,17 +374,6 @@ export default async function Page({
                   />
                 </div>
               )}
-              {workspaceIssuer && customerParticipantsEnabled() && (
-                <p>
-                  <Link
-                    prefetch={false}
-                    className="text-link ux-action"
-                    href="/account/delegations"
-                  >
-                    Delegation registrations
-                  </Link>
-                </p>
-              )}
             </>
           ) : (
             <RequestsTabs

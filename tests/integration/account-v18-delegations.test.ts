@@ -383,11 +383,12 @@ describe('the hub page', () => {
     expect(read).toContain('services.customerParticipants.own(');
   });
 
-  it('hides Organise a Delegation under 640 px and keeps the segments, cards and buttons on tokens', () => {
+  it('keeps New Programme visible under 640 px, full width at 44 px, and the segments, cards and buttons on tokens', () => {
     const css = source('app/account/delegation-hub/delegation-hub.css');
     expect(css).toMatch(
-      /@media \(max-width: 39\.99rem\) \{\s*\.deleg18-organise \{\s*display: none;/,
+      /@media \(max-width: 39\.99rem\) \{\s*\.deleg18-organise \{\s*flex: 1 1 100%;\s*min-height: 44px;\s*border-radius: var\(--radius-sm\);\s*\}/,
     );
+    expect(css).not.toMatch(/\.deleg18-organise \{\s*display: none/);
     expect(css).toContain('border-radius: var(--radius-card-v18);');
     expect(css).toContain('border-radius: var(--radius-row-v18);');
     expect(css).toMatch(/\.deleg18-btn \{[^}]*border-radius: 999px;/);

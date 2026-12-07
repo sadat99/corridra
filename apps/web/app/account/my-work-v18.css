@@ -29,6 +29,13 @@
   background: var(--surface-2);
   overflow: visible;
 }
+/* The chip centres its words. The customer rule for a label that wraps a radio (globals.css, `.ux-customer
+   label:has(> input[type='radio'])`, three classes deep) top-aligns the label's content, and it out-ranks
+   `.ux-segment`; this rule is one class deeper, so the words sit at the middle of the 44 px chip. */
+.work18 .work18-pills label.ux-segment {
+  display: inline-flex;
+  align-items: center;
+}
 .work18-pills .ux-segment {
   max-width: 100%;
   overflow-wrap: anywhere;

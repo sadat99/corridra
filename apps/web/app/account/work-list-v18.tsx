@@ -50,25 +50,6 @@ const here = (filter: WorkFilter, status: WorkStatusFilter = 'all') => {
   return query ? `/account?view=work&${query}` : '/account?view=work';
 };
 
-// The three starts reuse the deep links the public plan page already reads.
-const starts = [
-  { label: 'Sell: find buyers', href: '/plan?job=buyers' },
-  { label: 'Source: find suppliers', href: '/plan?job=sourcing' },
-  { label: 'Organise a delegation', href: '/plan?job=delegations' },
-] as const;
-
-function Starts() {
-  return (
-    <p className="work-starts">
-      {starts.map((start) => (
-        <Link key={start.href} prefetch={false} className="text-link" href={start.href}>
-          {start.label}
-        </Link>
-      ))}
-    </p>
-  );
-}
-
 /** The second line of a request row: its reference, its journey and its route, and what kind of record it is when not a request. */
 function Line({ item, business }: { item: WorkItem; business?: string }) {
   const parts = [
@@ -280,7 +261,6 @@ export function WorkListV18({
           ) : null}
         </p>
       )}
-      {state === 'list' || state === 'filtered-empty' || drafts.length > 0 ? <Starts /> : null}
       {business && !emptyBusiness ? <BusinessNote name={business.name} /> : null}
     </section>
   );
