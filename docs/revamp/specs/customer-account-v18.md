@@ -34,6 +34,17 @@ The room keeps its five view names exactly (Overview, Participants and eligibili
 
 Owner, 7 December 2026: the five room view names stay, the workspace chooser stays, the Library page stays, page length is reduced by folding and no baseline is raised, the AC/1 palette is unchanged (the palette revamp was rejected and its boards deleted), and StyleRules board S1 is approved for the Organising screens only. Built on branch claude/serene-ritchie-7onbpx (one PR; PR number and squash SHA are recorded by the next run). The rules are in docs/agents/ui-direction.md ("Organising screens: StyleRules"): page title Newsreader 36/500, section title 24/500, card and row title Geist 18/600; buttons 44 px, 8 px corners, Geist 15/600 Title Case; cards 16 px flat; fields 48 px, 8 px; status pill 13/500 28 px; category tag 12/600 22 px; one filter pill track; scope `[data-surface='organising']` (room styles under `article.room.programme-room[data-account='v18'][data-room='v2']`). The v18 24 px and 20 px tokens stay on every other screen. Switches unchanged: CORRIDRA_UX_ORGANISING_V2, CORRIDRA_UX_ROOM_V2, CORRIDRA_UX_LIBRARY and CORRIDRA_UX_ACCOUNT_V18, live by default, off only at exactly "false"; no new switch.
 
+## Built on 7 December 2026, second branch (journey to the canvas; PR pending)
+
+Owner, 7 December 2026: "build the organising journey exactly like in the canvas and merge when green"; "the redesign should have the same style as the website". PR 751 merged (61bce14e). This branch (claude/serene-ritchie-7onbpx, on 61bce14e, PR not yet opened) adds, with the same commands, payloads and authority checks:
+
+- Invitation mail link is now `/account/delegations?join=1` (the code stays in the text). The ADR-067 return list also keeps `/account/delegations?join=1` and `?apply=<programme address>` (anchored, at most 120 characters).
+- A new programme, after create, opens its own room (not the old one).
+- Removed: the room guide "Your six steps" and the duplicate Library card on the Organising tab. Kept: the header Library button, the Fee Schedules link in Terms and fees, the Exports link in Results.
+- Room: stage bar links, Share and More menu; Participants as cards (counts row, invitation card first, folded lists); Programme and meetings as one task table; Terms and fees as two money cards (each currency its own, never summed); Results as plain rows; focus stays on the owner select.
+- Switches reused (CORRIDRA_UX_ORGANISING_V2, CORRIDRA_UX_ROOM_V2, CORRIDRA_UX_LIBRARY, CORRIDRA_UX_ACCOUNT_V18; off only at exactly "false"); no new switch; no baseline touched.
+- Open: Results at 1440 can be up to 26 px over main in one state; People board not folded; Consented registrations stays its own card; "Email Invitation" here against "Send Invitation" on the canvas; My Work "Saved requests" still mounted; not verified on real devices, screen readers, Safari, Firefox or forced colours; whole-site restyle not applied. Planned next PR: Home See All alignment, New Request chooser, My businesses clean-up.
+
 ## Built in PR 721, by screen
 
 - Shell: the sidebar's five destinations (Home, My Work, Companies, Delegations, More) and a Business group (My Businesses, Plan and Invoices); no Your Journeys or Groups headings; New Request is a capsule. Below 1024 px, with journey modes off, the five places are a bottom bar and there is no drawer; with journey modes on the drawer stays. Acting for sits in the header before Search, Search is a capsule field reading "Search Your Work", and Listen is not in the signed-in header.
