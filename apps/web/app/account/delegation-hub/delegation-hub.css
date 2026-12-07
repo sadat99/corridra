@@ -41,9 +41,10 @@
   white-space: normal;
   text-align: center;
 }
-/* Under 640 px the earlier New Programme button stays hidden; only the Organising tab of the Organising list draws it, full width. */
+/* Under 640 px the earlier New Programme button stays hidden; only the Organising tab of the Organising list draws it, full width.
+   The phone rule for frame buttons in globals.css sets display with a long selector, so the hide repeats its class to outrank it. */
 @media (max-width: 39.99rem) {
-  .deleg18-organise:not(.deleg18-organise--phone) {
+  .ux-frame-primary > a.deleg18-organise.deleg18-organise:not(.deleg18-organise--phone) {
     display: none;
   }
   .deleg18-organise--phone {
