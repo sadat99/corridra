@@ -57,6 +57,17 @@ Owner, 3 December 2026, first hand: "whatever you've shown me, it has to be exac
 | Pocket (phone)                                                                      | No Quick button and no short pocket header on v18: nothing floats over content.                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | Shapes (v4.1 pill amendment of 29 and 30 Nov)                                       | Capsule buttons, filters, search and status pills, plus a 24 px card radius and a 20 px row radius as tokens `--radius-card-v18` and `--radius-row-v18`. The shell sizes are tokens too: `--sidebar-w-v18`, `--rail-w-v18`, `--rail-item-h-v18`, `--rail-new-v18`, `--nav-row-h-v18`, `--search-max-v18`, `--page-max-v18` (all in the "Customer account v18 tokens" block of `apps/web/app/globals.css`). The page column is at most 1160 px and centred.                                         |
 
+## Organising screens: StyleRules (owner decision, 7 December 2026)
+
+Owner, 7 December 2026: StyleRules board S1 approved, for the Organising screens only (the Delegations hub Organising tab, the Library card and page, and the programme room under `/account/delegation-hub` and `/account/delegations/[workspaceId]`). The palette revamp was rejected and its boards deleted: the AC/1 palette is unchanged. Staff and operator pages, public pages and the rest of the customer site are untouched. Where this section differs from the 3 December v18 rows (capsule buttons, 24 px cards, 20 px rows), this section wins on those screens only.
+
+- Page title Newsreader 36/500. Section title Newsreader 24/500. Card and row title Geist 18/600.
+- Buttons 44 px high, 8 px corners, Geist 15/600, Title Case. Cards 16 px corners, flat. Fields 48 px high, 8 px corners, 16 px text (5 December rule).
+- Status pill 13/500, 28 px high. Category tag 12/600, 22 px high. One filter pill track. Pills, tags and the sidebar New Request stay round.
+- Scope: attribute `[data-surface='organising']` (hub Organising tab, Library page, programme room). The room styles are scoped under `article.room.programme-room[data-account='v18'][data-room='v2']` because two pinned tests require that selector. Nothing is set on `:root`.
+- `--radius-card-v18` (24 px) and `--radius-row-v18` (20 px) stay defined and in force on Businesses, Home, My Work, More and everywhere else.
+- Page length: fold, never raise a baseline.
+
 ## UI/UX.v3 version block (superseded, replaced by UI/UX.v4 (18 November 2026))
 
 Kept as written on 13 November 2026, for history. Every UI/UX.v3 rule that UI/UX.v4 does not change is still in force as part of UI/UX.v4.
