@@ -434,6 +434,7 @@ describe('Programme and meetings as one task table, Terms and fees, Results and 
     );
     expect(v18ProgrammeRoomWords.ownerOf('X')).toBe('Owner of X');
     expect(v18ProgrammeRoomWords.cancelEditingTask(3)).toBe('Cancel Editing task 3');
+    expect(coordination).toContain('focusPanelOnOpen.current = true;');
     expect(coordination).toContain("aria-labelledby={'task-title-' + t.id}");
     expect(coordination).toContain("aria-labelledby={'tasks-table-' + programmeId}");
     expect(room).toContain('document.getElementById(`${programmeId}-${key}-purpose`)?.focus()');

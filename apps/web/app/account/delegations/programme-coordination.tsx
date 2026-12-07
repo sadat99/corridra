@@ -499,10 +499,14 @@ function ScopedCoordination(props: Props) {
     );
   }
 
-  // When a row's panel opens, by Edit or by choosing an owner, focus moves into it.
+  // When a row's panel opens by pressing Edit, focus moves into it. Choosing an owner also opens the panel but keeps
+  // focus on the select, so arrowing through the owner list is not interrupted.
   const openTaskId = grid?.openId ?? null;
+  const focusPanelOnOpen = useRef(false);
   useEffect(() => {
-    if (openTaskId) document.getElementById('task-panel-' + openTaskId)?.focus();
+    if (!openTaskId || !focusPanelOnOpen.current) return;
+    focusPanelOnOpen.current = false;
+    document.getElementById('task-panel-' + openTaskId)?.focus();
   }, [openTaskId]);
   const taskForm =
     editing === null ? null : (
@@ -846,6 +850,7 @@ function ScopedCoordination(props: Props) {
                                         grid.open(null);
                                       } else {
                                         startEdit(t);
+                                        focusPanelOnOpen.current = true;
                                         grid.open(t.id);
                                       }
                                     }}

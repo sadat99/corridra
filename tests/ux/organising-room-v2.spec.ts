@@ -1007,8 +1007,12 @@ test('17: Programme and meetings is one task table with the owner list in each r
   await agenda.getByRole('button', { name: 'Cancel Adding' }).click();
   await expect(agenda.getByRole('button', { name: 'Save Activity Schedule' })).toHaveCount(0);
   // Choosing an owner opens the row's panel, where the checkbox and Save Owner keep their words and their command.
-  await table.getByLabel('Owner of ' + coordinationTasks[0]!.title).selectOption(memberKey);
+  const ownerList = table.getByLabel('Owner of ' + coordinationTasks[0]!.title);
+  await ownerList.focus();
+  await ownerList.selectOption(memberKey);
   await expect(plan.getByLabel('Show the title and due date to people with a place')).toBeVisible();
+  // Focus stays on the owner list, so arrowing through the owners is not interrupted.
+  await expect(ownerList).toBeFocused();
   await plan.getByRole('button', { name: 'Save Owner for ' + coordinationTasks[0]!.title }).click();
   await expect
     .poll(() => seen.some((s) => s.method === 'POST' && s.url.includes('terms')))
