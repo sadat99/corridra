@@ -38,6 +38,8 @@ export type OrganisingProps = {
   pagesOn: boolean;
   /** The Library is on for this person (its switch, programmes and templates), so the list offers the Library card. */
   libraryOn?: boolean;
+  /** The organising room is on, so a next step about applications opens the applications view of the room. */
+  roomV2?: boolean;
 };
 
 type Entry = { row: DelegationRow; state: OrganisingStanding; failed: boolean };
@@ -46,7 +48,15 @@ type Entry = { row: DelegationRow; state: OrganisingStanding; failed: boolean };
  * The six stages, labelled: the Programme Room's stage bar (its classes and stylesheet). Names and states sit under the
  * segments from 48rem; below that the stage line says where the programme is. A compact bar is the segments alone.
  */
-function Bar({ state, compact = false }: { state: OrganisingStanding; compact?: boolean }) {
+function Bar({
+  state,
+  title,
+  compact = false,
+}: {
+  state: OrganisingStanding;
+  title: string;
+  compact?: boolean;
+}) {
   if (state.dots.length === 0) return null;
   return (
     <div
@@ -55,7 +65,7 @@ function Bar({ state, compact = false }: { state: OrganisingStanding; compact?: 
       data-compact={compact ? 'true' : 'false'}
     >
       {/* A group of six plain stages, not six list items: the programme cards are the list here, and each stage says its own state. */}
-      <ol className="mr-stage" role="group" aria-label={words.stagesLabel}>
+      <ol className="mr-stage" role="group" aria-label={words.stagesLabelFor(title)}>
         {state.dots.map((dot) => {
           // A stage with no record is drawn and said as "Not tracked yet", never as Done or Later.
           const shape = dot.tracked ? dot.state : 'notTracked';
@@ -80,8 +90,8 @@ function Bar({ state, compact = false }: { state: OrganisingStanding; compact?: 
   );
 }
 
-const hrefOf = (entry: Entry) =>
-  nextHref(entry.row.href, entry.row.programmeId ?? '', entry.state.next?.target ?? null);
+const hrefOf = (entry: Entry, roomV2: boolean) =>
+  nextHref(entry.row.href, entry.row.programmeId ?? '', entry.state.next?.target ?? null, roomV2);
 const metaOf = (entry: Entry) =>
   [entry.row.line, entry.state.dates ?? (entry.row.date ? words.created(entry.row.date) : null)]
     .filter(Boolean)
@@ -107,7 +117,7 @@ function NextWhy({ state }: { state: OrganisingStanding }) {
 }
 
 /** A programme that needs the owner: the six stages, the stage, what the records say and one primary button. */
-function NeedsCard({ entry }: { entry: Entry }) {
+function NeedsCard({ entry, roomV2 }: { entry: Entry; roomV2: boolean }) {
   const { row, state } = entry;
   return (
     <li className="deleg18-card">
@@ -118,7 +128,7 @@ function NeedsCard({ entry }: { entry: Entry }) {
         <p className="deleg18-meta" lang="en">
           {metaOf(entry)}
         </p>
-        <Bar state={state} />
+        <Bar state={state} title={row.title} />
         <p className="deleg18-step" lang="en">
           {state.stage}
         </p>
@@ -127,7 +137,13 @@ function NeedsCard({ entry }: { entry: Entry }) {
         </p>
         <NextWhy state={state} />
       </div>
-      <Link prefetch={false} className="button deleg18-btn" href={hrefOf(entry)} lang="en">
+      <Link
+        prefetch={false}
+        className="button deleg18-btn"
+        href={hrefOf(entry, roomV2)}
+        aria-label={words.nextFor(state.next?.button ?? words.open, row.title)}
+        lang="en"
+      >
         {state.next?.button}
       </Link>
     </li>
@@ -135,7 +151,7 @@ function NeedsCard({ entry }: { entry: Entry }) {
 }
 
 /** A quieter card: the name, what the records say and Open. On a phone the whole card opens the programme. */
-function CompactCard({ entry }: { entry: Entry }) {
+function CompactCard({ entry, roomV2 }: { entry: Entry; roomV2: boolean }) {
   const { row, state } = entry;
   const meta = [metaOf(entry), state.stage].filter(Boolean).join(' · ');
   return (
@@ -147,7 +163,7 @@ function CompactCard({ entry }: { entry: Entry }) {
         <p className="deleg18-meta" lang="en">
           {meta}
         </p>
-        <Bar state={state} compact />
+        <Bar state={state} title={row.title} compact />
         <p className="deleg18-meta" lang="en">
           {state.line}
         </p>
@@ -155,7 +171,7 @@ function CompactCard({ entry }: { entry: Entry }) {
       <Link
         prefetch={false}
         className="button button-secondary deleg18-btn deleg18-open"
-        href={hrefOf(entry)}
+        href={hrefOf(entry, roomV2)}
         aria-label={words.openFor(row.title)}
         lang="en"
       >
@@ -218,6 +234,7 @@ function Group({
   all,
   onToggle,
   onRetry,
+  roomV2,
 }: {
   group: OrganisingGroup;
   heading: string;
@@ -225,6 +242,7 @@ function Group({
   all: boolean;
   onToggle: () => void;
   onRetry: (key: string) => void;
+  roomV2: boolean;
 }) {
   const listId = useId();
   if (entries.length === 0) return null;
@@ -252,11 +270,11 @@ function Group({
       <ul id={listId} className="deleg18-cards">
         {shown.map((entry) =>
           group === 'needs' ? (
-            <NeedsCard key={entry.row.key} entry={entry} />
+            <NeedsCard key={entry.row.key} entry={entry} roomV2={roomV2} />
           ) : group === 'unchecked' ? (
             <CheckingCard key={entry.row.key} entry={entry} onRetry={onRetry} />
           ) : (
-            <CompactCard key={entry.row.key} entry={entry} />
+            <CompactCard key={entry.row.key} entry={entry} roomV2={roomV2} />
           ),
         )}
       </ul>
@@ -277,6 +295,7 @@ export function OrganisingList({
   projectionsOn,
   pagesOn,
   libraryOn = false,
+  roomV2 = false,
 }: { rows: readonly DelegationRow[]; subject: string; issuer: string } & OrganisingProps) {
   // Only a workspace that has a programme here can be chosen; an address naming another shows all.
   const offered = useMemo(
@@ -411,9 +430,9 @@ export function OrganisingList({
       </div>
       {matching.length === 0 ? (
         <div className="deleg18-state">
-          <h3 className="deleg18-name" lang="en">
+          <h2 className="deleg18-name" lang="en">
             {words.noneTitle}
-          </h3>
+          </h2>
           <p lang="en">
             {!archived && rows.every((row) => row.archived) ? words.noneActiveLine : words.noneLine}
           </p>
@@ -435,6 +454,7 @@ export function OrganisingList({
             })
           }
           onRetry={retry}
+          roomV2={roomV2}
         />
       ))}
       {libraryOn ? (

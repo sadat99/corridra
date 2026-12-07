@@ -276,6 +276,8 @@ export const v18OrganisingWords = {
     `Stage ${step} of ${total}: ${name}. Not tracked yet`,
   notTracked: 'Not tracked yet',
   stagesLabel: 'Stages of this programme',
+  stagesLabelFor: (name: string) => `Stages of ${name}`,
+  nextFor: (button: string, name: string) => `${button}: ${name}`,
   registeredCount: (count: number) => `${count} registered`,
   activitiesScheduled: (scheduled: number, total: number) =>
     `${scheduled} of ${total} ${total === 1 ? 'activity' : 'activities'} scheduled`,

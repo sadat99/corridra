@@ -194,7 +194,9 @@ describe('customer account v18 switch', () => {
   it('the organising room switch at exactly "false" gives back the earlier room: no purposes, no six steps, the old checklist, New Programme and the old back line', () => {
     const room = read('apps/web/app/account/delegations/programme-room.tsx');
     // Purposes and steps hang on roomV2 (the room switch with the account design); off, the checklist is drawn.
-    expect(room).toContain('{roomV2 ? (\n                <p className="room-group-purpose">');
+    expect(room).toMatch(
+      /\{roomV2 \? \(\s+<p\s+id=\{`\$\{programmeId\}-\$\{item.key\}-purpose`\}\s+className="room-group-purpose"/,
+    );
     expect(room).toContain('inRoomV2 ? (\n        <SixSteps');
     expect(room).toContain('<Checklist rows={checklist} />');
     const list = read('apps/web/app/account/delegations/customer-programmes.tsx');
@@ -207,6 +209,18 @@ describe('customer account v18 switch', () => {
     expect(page).toContain("const organisingRoom = v18 && uxSwitchOn('CORRIDRA_UX_ROOM_V2');");
     expect(page).toContain("here={business ? `Organise · For ${business}` : 'Organise'}");
     expect(page).toContain("roomV2={v18 && uxSwitchOn('CORRIDRA_UX_ROOM_V2')}");
+    // The way back to the Organising tab is the organising room's only; off, the hub link stays.
+    expect(page).toContain('organisingRoom ? (');
+  });
+  it('the phone New Programme button is drawn only on the Organising tab with the Organising list on', () => {
+    const hub = read('apps/web/app/account/delegation-hub/page.tsx');
+    expect(hub).toContain(
+      "deleg18-organise${organisingV2 && tab === 'organising' ? ' deleg18-organise--phone' : ''}",
+    );
+    const css = read('apps/web/app/account/delegation-hub/delegation-hub.css');
+    // Without the modifier (switch at "false", or Taking part) the button stays hidden on phones, as before.
+    expect(css).toContain('.deleg18-organise:not(.deleg18-organise--phone) {\n    display: none;');
+    expect(css).not.toMatch(/\.deleg18-organise \{[^}]*display: none/);
   });
   it('Request assistance explains the three steps and says plainly that sending is not available yet', async () => {
     const { default: assist } = await load('app/account/delegations/assist/page.tsx');

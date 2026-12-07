@@ -741,9 +741,23 @@ export function ProgrammeRoom({
   const [reads, setReads] = useState(0);
   // Choosing a group moves focus to that group's heading (Wave 6, Q-01), so the person lands on what they chose.
   const [arrived, setArrived] = useState<RoomGroupKey | null>(null);
+  // The organising room names a view by its tab and says its purpose under it, so that line takes the focus (the title is
+  // for assistive technology only and would show no ring).
   useEffect(() => {
-    if (arrived) document.getElementById(`${programmeId}-${arrived}-title`)?.focus();
-  }, [arrived, programmeId]);
+    if (arrived)
+      document.getElementById(`${programmeId}-${arrived}-${roomV2 ? 'purpose' : 'title'}`)?.focus();
+  }, [arrived, programmeId, roomV2]);
+  // In the organising room the address follows the visible view (#<programme id>-<view>), so a reload opens it again.
+  const addressed = useRef(lens);
+  useEffect(() => {
+    if (!roomV2 || addressed.current === lens) return;
+    addressed.current = lens;
+    window.history.replaceState(
+      window.history.state,
+      '',
+      `${window.location.pathname}${window.location.search}#${programmeId}-${lens}`,
+    );
+  }, [lens, roomV2, programmeId]);
   const [onScreen, watch] = useOnScreen();
   // Terms and fees opens with the payments awaiting a check, drawn into this place by the finances panel.
   const [checkSlot, setCheckSlot] = useState<HTMLElement | null>(null);
@@ -882,19 +896,8 @@ export function ProgrammeRoom({
   const projection = reading && projectionsEnabled ? readProjection : null;
   const onInvite = panels.people ? () => choose('people') : undefined;
   const onOpen = (target: 'people' | 'plan') => (panels[target] ? () => choose(target) : undefined);
-  // A step of the Overview opens its view, writes that view's address (#<programme id>-<view>) and, as every choice
-  // does, moves focus to the view's title.
-  const onChoose = (key: RoomGroupKey) =>
-    panels[key]
-      ? () => {
-          choose(key);
-          window.history.replaceState(
-            window.history.state,
-            '',
-            `${window.location.pathname}${window.location.search}#${programmeId}-${key}`,
-          );
-        }
-      : undefined;
+  // A step of the Overview opens its view like any other choice: the address follows and focus moves to the view.
+  const onChoose = (key: RoomGroupKey) => (panels[key] ? () => choose(key) : undefined);
   const glanceOn = participantsEnabled || projectionsEnabled;
   const registered = live.counts?.complete ? live.counts.registered : null;
   // Decisions-first reads the page's two application counts where this programme has a public page panel.
@@ -1107,7 +1110,13 @@ export function ProgrammeRoom({
                 {item.label}
               </h4>
               {roomV2 ? (
-                <p className="room-group-purpose">{v18ProgrammeRoomWords.purposes[item.key]}</p>
+                <p
+                  id={`${programmeId}-${item.key}-purpose`}
+                  className="room-group-purpose"
+                  tabIndex={-1}
+                >
+                  {v18ProgrammeRoomWords.purposes[item.key]}
+                </p>
               ) : null}
               {item.key === 'overview' && glanceOn ? (
                 roomV2 ? (

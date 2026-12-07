@@ -25,7 +25,7 @@ test.beforeAll(async () => {
                 helper="Programmes you organise."
                 primary={<>
                   <a className="button button-secondary deleg18-library" href="/account/delegation-hub/library">Library</a>
-                  <a className="button button-secondary deleg18-organise" href="/account/delegations/organise">New Programme</a>
+                  <a className="button button-secondary deleg18-organise deleg18-organise--phone" href="/account/delegations/organise">New Programme</a>
                 </>} />
             </div>
           </WorkspaceShell>);`,
@@ -104,6 +104,16 @@ test.describe('New Programme on a phone', () => {
     const button = await open(page, 390);
     const column = (await page.locator('.ux-frame-primary').boundingBox())!;
     expect((await button.boundingBox())!.width).toBeGreaterThanOrEqual(column.width - 1);
+  });
+
+  test('stays hidden on a phone where the page does not draw the Organising tab list (switch at "false", Taking part)', async ({
+    page,
+  }) => {
+    const button = await open(page, 390);
+    await button.evaluate((el) => el.classList.remove('deleg18-organise--phone'));
+    await expect(button).toBeHidden();
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await expect(button).toBeVisible();
   });
 
   test('keeps its own width at 1280 px', async ({ page }) => {

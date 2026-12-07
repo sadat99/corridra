@@ -41,8 +41,12 @@
   white-space: normal;
   text-align: center;
 }
+/* Under 640 px the earlier New Programme button stays hidden; only the Organising tab of the Organising list draws it, full width. */
 @media (max-width: 39.99rem) {
-  .deleg18-organise {
+  .deleg18-organise:not(.deleg18-organise--phone) {
+    display: none;
+  }
+  .deleg18-organise--phone {
     flex: 1 1 100%;
     min-height: 44px;
     border-radius: var(--radius-sm);

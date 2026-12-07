@@ -142,6 +142,27 @@ describe('Organising list', () => {
     expect(out).toMatch(/href="\/account\/delegations\/w0"[^>]*>Open</);
   });
 
+  it('with the organising room on, the applications step opens the applications view', async () => {
+    store.reads = { 'programme:p1': asking() };
+    const out = await html(props([row(1)], { organising: { ...organising, roomV2: true } }));
+    expect(out).toContain('href="/account/delegations/w1#p1-applications"');
+    expect(out).not.toContain('#p1-page');
+  });
+
+  it('names the programme in the action link, the stage group and Open, and heads an empty list with an h2', async () => {
+    store.reads = { 'programme:p1': asking(), 'programme:p2': calm() };
+    const out = await html(props([row(1), row(2)]));
+    expect(out).toMatch(
+      /aria-label="Answer 2 Applications: Programme 1"[^>]*>Answer 2 Applications</,
+    );
+    expect(out).toContain('aria-label="Stages of Programme 1"');
+    expect(out).toContain('aria-label="Stages of Programme 2"');
+    expect(out).toContain('aria-label="Open: Programme 2"');
+    const none = await html(props([row(1, { archived: true })]));
+    expect(none).toMatch(/<h2[^>]*>No programmes here<\/h2>/);
+    expect(none).not.toMatch(/<h3[^>]*>No programmes here/);
+  });
+
   it('a programme whose reads have not arrived sits under Checking and claims nothing', async () => {
     const out = await html(props([row(1), row(2)]));
     expect(out).toContain('Checking · 2');

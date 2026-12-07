@@ -115,6 +115,7 @@ async function Delegations({
               projectionsOn: customerProgrammeProjectionsEnabled(),
               pagesOn: customerProgrammePagesEnabled(),
               libraryOn,
+              roomV2: uxSwitchOn('CORRIDRA_UX_ROOM_V2'),
             }
           : undefined
       }
@@ -189,7 +190,7 @@ export default async function Page({
       {libraryLink}
       <Link
         prefetch={false}
-        className="button button-secondary deleg18-organise"
+        className={`button button-secondary deleg18-organise${organisingV2 && tab === 'organising' ? ' deleg18-organise--phone' : ''}`}
         href="/account/delegations/organise"
       >
         {organisingV2 ? organisingWords.newProgramme : words.organiseAction}

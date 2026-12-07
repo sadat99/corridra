@@ -118,7 +118,9 @@ describe('the room guide', () => {
     });
     expect(Object.keys(v18ProgrammeRoomWords.purposes)).toEqual(roomGroupsV2.map((g) => g.key));
     // The purpose is drawn only in the organising room, under the view's own title.
-    expect(room).toContain('{roomV2 ? (\n                <p className="room-group-purpose">');
+    expect(room).toMatch(
+      /\{roomV2 \? \(\s+<p\s+id=\{`\$\{programmeId\}-\$\{item.key\}-purpose`\}\s+className="room-group-purpose"/,
+    );
   });
   it('draws the six steps in the organising room and keeps the checklist for the earlier room', () => {
     expect(room.match(/<SixSteps /g)).toHaveLength(2);
@@ -126,9 +128,14 @@ describe('the room guide', () => {
     expect(room.match(/inRoomV2 \? \(\n\s+<SixSteps/g)).toHaveLength(2);
   });
   it("opens a view with the room's own choose, writes #<programme id>-<view> and keeps the title focus", () => {
-    expect(room).toContain('choose(key);');
-    expect(room).toContain('#${programmeId}-${key}');
-    expect(room).toContain('document.getElementById(`${programmeId}-${arrived}-title`)?.focus()');
+    expect(room).toContain('panels[key] ? () => choose(key) : undefined');
+    // The organising room focuses the visible purpose line (the title is for assistive technology); the earlier room, the title.
+    expect(room).toContain("`${programmeId}-${arrived}-${roomV2 ? 'purpose' : 'title'}`");
+    expect(room).toContain('className="room-group-purpose"');
+    expect(room).toContain('tabIndex={-1}');
+    // The address follows every view choice, tabs and steps alike, in the organising room only.
+    expect(room).toContain('if (!roomV2 || addressed.current === lens) return;');
+    expect(room).toContain('#${programmeId}-${lens}');
   });
   it('gives the planning note under "Planning record only" in the organising room only, and keeps the sample tag', () => {
     const list = source('customer-programmes.tsx');
@@ -153,6 +160,9 @@ describe('the room guide', () => {
     expect(page).toContain("const organisingRoom = v18 && uxSwitchOn('CORRIDRA_UX_ROOM_V2');");
     expect(page).toContain("here={business ? `Organising · For ${business}` : 'Organising'}");
     expect(page).toContain("here={business ? `Organise · For ${business}` : 'Organise'}");
+    // The organising room's way back lands on the Organising tab; the earlier line goes to the hub as pinned.
+    expect(page).toContain('href={`${delegationHubPath}?tab=organising`}');
+    expect(page).toContain('<DelegationContext here={business ? `Organise');
   });
 });
 

@@ -186,6 +186,19 @@ describe('nextHref', () => {
     );
     expect(nextHref('/account/delegations/w1', 'p1', null)).toBe('/account/delegations/w1');
   });
+  it('sends the applications decision to the applications view in the organising room, and to the public page in the earlier one', () => {
+    expect(nextHref('/account/delegations/w1', 'p1', 'page', true)).toBe(
+      '/account/delegations/w1#p1-applications',
+    );
+    expect(nextHref('/account/delegations/w1', 'p1', 'page', false)).toBe(
+      '/account/delegations/w1#p1-page',
+    );
+    // Other targets and Open are the same either way.
+    expect(nextHref('/account/delegations/w1', 'p1', 'plan', true)).toBe(
+      '/account/delegations/w1#p1-plan',
+    );
+    expect(nextHref('/account/delegations/w1', 'p1', null, true)).toBe('/account/delegations/w1');
+  });
 });
 
 describe('organisingStanding why', () => {

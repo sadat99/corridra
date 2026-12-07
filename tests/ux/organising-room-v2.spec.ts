@@ -694,7 +694,26 @@ test('13: the six steps name their state, say when there is no record, and each 
     await steps.getByRole('button', { name, exact: true }).click();
     await expect(view(page, label)).toHaveAttribute('aria-pressed', 'true');
     expect(new URL(page.url()).hash).toBe(`#${programmeId}-${key}`);
-    await expect(page.locator(`[id="${programmeId}-${key}-title"]`)).toBeFocused();
+    // Focus lands on a visible line (the purpose under the view's name), and the heading stays for assistive technology.
+    const focused = page.locator(`[id="${programmeId}-${key}-purpose"]`);
+    await expect(focused).toBeFocused();
+    await expect(focused).toBeVisible();
+    expect((await focused.boundingBox())!.width).toBeGreaterThan(1);
+    await expect(page.getByRole('heading', { name: label, exact: true, level: 4 })).toHaveCount(1);
+  }
+});
+
+test('13: every view tab writes its address, so a reload opens the view that is shown', async ({
+  page,
+}) => {
+  await open(page, { answers: termsAnswers });
+  for (const [label, key] of [
+    ['Participants and eligibility', 'people'],
+    ['Results', 'results'],
+    ['Overview', 'overview'],
+  ] as const) {
+    await view(page, label).click();
+    await expect.poll(() => new URL(page.url()).hash).toBe(`#${programmeId}-${key}`);
   }
 });
 

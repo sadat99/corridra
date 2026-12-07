@@ -386,7 +386,12 @@ describe('the hub page', () => {
   it('keeps New Programme visible under 640 px, full width at 44 px, and the segments, cards and buttons on tokens', () => {
     const css = source('app/account/delegation-hub/delegation-hub.css');
     expect(css).toMatch(
-      /@media \(max-width: 39\.99rem\) \{\s*\.deleg18-organise \{\s*flex: 1 1 100%;\s*min-height: 44px;\s*border-radius: var\(--radius-sm\);\s*\}/,
+      /@media \(max-width: 39\.99rem\) \{\s*\.deleg18-organise:not\(\.deleg18-organise--phone\) \{\s*display: none;\s*\}\s*\.deleg18-organise--phone \{\s*flex: 1 1 100%;\s*min-height: 44px;\s*border-radius: var\(--radius-sm\);\s*\}/,
+    );
+    // Only the Organising tab of the Organising list draws the phone button; the switch at "false" and Taking part keep it hidden.
+    const page = source('app/account/delegation-hub/page.tsx');
+    expect(page).toContain(
+      "deleg18-organise${organisingV2 && tab === 'organising' ? ' deleg18-organise--phone' : ''}",
     );
     expect(css).not.toMatch(/\.deleg18-organise \{\s*display: none/);
     expect(css).toContain('border-radius: var(--radius-card-v18);');

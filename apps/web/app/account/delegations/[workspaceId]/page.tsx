@@ -19,7 +19,8 @@ import { CustomerShell } from '../../../../components/customer-shell';
 import { neonAuth } from '../../../../lib/neon-auth';
 import { uxSwitchOn } from '../../../../lib/ux-switches';
 import { CustomerProgrammes } from '../customer-programmes';
-import { DelegationContext } from '../context-line';
+import { BackContext, DelegationContext } from '../context-line';
+import { delegationHubPath } from '../../delegation-hub/delegation-tabs';
 import { actingForView } from '../../../../lib/ux/acting-for-server';
 import './organise-page-v18.css';
 import { JourneyMismatchNote } from '../../../../components/ux/journey-mismatch-note';
@@ -115,7 +116,10 @@ export default async function Page({
         v18
           ? {
               context: organisingRoom ? (
-                <DelegationContext
+                // The way back lands on the Organising tab, where the person came from.
+                <BackContext
+                  href={`${delegationHubPath}?tab=organising`}
+                  label="Delegations"
                   here={business ? `Organising · For ${business}` : 'Organising'}
                 />
               ) : (

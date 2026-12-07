@@ -190,9 +190,20 @@ export function organisingStanding(
   };
 }
 
-/** Where a next step leads: the programme's address, with the room's own `#<programme id>-<view>` hash when it names a view. */
-export function nextHref(href: string, programmeId: string, target: DecisionTarget | null): string {
-  return target ? `${href}#${programmeId}-${target}` : href;
+/**
+ * Where a next step leads: the programme's address, with the room's own `#<programme id>-<view>` hash when it names a view.
+ * In the organising room the applications are answered under Participants and eligibility, so that decision names the
+ * applications view there (the room's own onDecision does the same); the earlier room holds them with the public page.
+ */
+export function nextHref(
+  href: string,
+  programmeId: string,
+  target: DecisionTarget | null,
+  roomV2 = false,
+): string {
+  if (!target) return href;
+  const view = target === 'page' && roomV2 ? 'applications' : target;
+  return `${href}#${programmeId}-${view}`;
 }
 
 /**
