@@ -329,3 +329,83 @@ describe('the Participants view and the link lines (roomV2)', () => {
     );
   });
 });
+
+describe('Programme and meetings as one task table, Terms and fees, Results and the counts (roomV2)', () => {
+  const coordination = source('programme-coordination.tsx');
+  const reminders = source('programme-reminders.tsx');
+  const projections = source('programme-projections.tsx');
+  const people = source('programme-participants.tsx');
+  const economics = source('programme-economics.tsx');
+  const charge = source('programme-charge.tsx');
+  const context = source('programme-room-context.tsx');
+  const room = source('programme-room.tsx');
+  it('draws one task table whose cells the owner list, the schedule and the edit panel draw into', () => {
+    expect(coordination).toContain("const grid = part === 'plan' ? room?.tasks : undefined;");
+    for (const cell of ['task', 'owner', 'status', 'when', 'edit'])
+      expect(coordination).toContain(`v18ProgrammeRoomWords.tasksTable.${cell}`);
+    expect(coordination).toContain("grid.slotRef('owner', t.id)");
+    expect(coordination).toContain("grid.slotRef('when', t.id)");
+    expect(coordination).toContain("grid.slotRef('panel', t.id)");
+    // The task keeps its own command and its confirmation words.
+    expect(coordination).toContain("existing ? 'Task updated.' : 'Task added.'");
+    expect(coordination).toContain("'Edit task ' + t.seq");
+  });
+  it('keeps the owner command and its words, with the owner list in the row and the rest in the edit panel', () => {
+    expect(reminders).toContain("grid.slot('owner', x.id)");
+    expect(reminders).toContain("grid.slot('panel', x.id)");
+    expect(reminders).toContain('Show the title and due date to people with a place');
+    expect(reminders).toContain('Save Owner for {x.title}');
+    expect(reminders).toContain("setNotice('Task owner saved.')");
+    expect(reminders).toContain('Owner of {x.title}');
+  });
+  it('shows the agenda as the When column, opens the schedule form from the row or from Add an Activity', () => {
+    expect(projections).toContain("grid.slot('when', row.taskId)");
+    expect(projections).toContain('v18ProgrammeRoomWords.tasksTable.addActivity');
+    expect(projections).toContain('Save Activity Schedule');
+    expect(projections).toContain('Remove Schedule');
+    expect(projections).toContain("action: 'schedule'");
+    expect(projections).toContain('{adding && !openId ? scheduleForm : null}');
+    expect(projections).toContain('{openId && panel ? createPortal(scheduleForm, panel) : null}');
+    expect(v18ProgrammeRoomWords.tasksTable.notScheduled).toBe('Not scheduled');
+    expect(v18ProgrammeRoomWords.tasksTable.addActivity).toBe('Add an Activity');
+  });
+  it('keeps the earlier lists with the room off', () => {
+    expect(coordination).toContain('<h5>Tasks</h5>');
+    expect(projections).toContain("'Timed agenda'");
+    expect(projections).toContain('Edit Schedule for {row.title}');
+    expect(reminders).toContain('{!grid && <h5>Who does what</h5>}');
+  });
+  it('moves Charge Participants into the money card, titled Money you record', () => {
+    expect(v18ProgrammeRoomWords.moneyCardTitle).toBe('Money you record');
+    expect(economics).toContain('{room && <div ref={chargeSlot} />}');
+    expect(charge).toContain('createPortal(charge, slot)');
+    expect(economics).toContain("'Programme finances'");
+    expect(context).toContain('setChargeSlot');
+    // Each currency keeps its own table: totals are never summed or converted.
+    expect(economics).toContain('<caption>{c.currency}</caption>');
+  });
+  it('adds Applications to answer and Places to the counts row only when they are known', () => {
+    expect(v18ProgrammeRoomWords.applicationsToAnswer).toBe('Applications to answer');
+    expect(v18ProgrammeRoomWords.noLimit).toBe('No limit');
+    expect(people).toContain('room.known.awaiting !== null');
+    expect(people).toContain('room.known.places !== null');
+    expect(room).toContain('awaiting: applications ? applications.awaiting : null');
+    expect(room).toContain('v18ProgrammeRoomWords.noLimit');
+    expect(room).toContain('terms.maximum === null');
+  });
+  it('folds the note on where the meeting counts come from under one closed line in the organising room', () => {
+    expect(v18ProgrammeRoomWords.meetingCountsSummary).toBe('Where These Counts Come From');
+    expect(projections).toContain('{v18ProgrammeRoomWords.meetingCountsSummary}');
+    expect(projections).toContain(
+      'Counts come only from missions that a participant chose to share',
+    );
+  });
+  it('leaves the readiness card out when nobody is registered, and keeps the report rows labelled', () => {
+    expect(projections).toContain(
+      "props.view === 'companies' && d && d.readiness.activeParticipants === 0",
+    );
+    expect(coordination).toContain('Satisfaction (reported by participants)');
+    expect(coordination).toContain('Results (reported by participants)');
+    expect(coordination).toContain('Active participants (you recorded)');
+  });
+});

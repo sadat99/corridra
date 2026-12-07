@@ -217,6 +217,19 @@ describe('customer account v18 switch', () => {
     // The way back to the Organising tab is the organising room's only; off, the hub link stays.
     expect(page).toContain('organisingRoom ? (');
   });
+  it('the room switch at "false" keeps the three task lists and the earlier finances heading', () => {
+    const dir = 'apps/web/app/account/delegations/';
+    // The table, the owner portals and the agenda portals hang on the slots the room offers, which only the organising room gives.
+    expect(read(dir + 'programme-room.tsx')).toContain('<RoomV2Provider');
+    expect(read(dir + 'programme-room.tsx')).toContain(') : (\n    room\n  );');
+    expect(read(dir + 'programme-coordination.tsx')).toContain("part === 'plan' ? room?.tasks");
+    expect(read(dir + 'programme-reminders.tsx')).toContain('<h5>Who does what</h5>');
+    expect(read(dir + 'programme-projections.tsx')).toContain('Edit Schedule for {row.title}');
+    expect(read(dir + 'programme-economics.tsx')).toContain("? 'Programme finances'");
+    expect(read(dir + 'programme-charge.tsx')).toContain(
+      'return slot ? createPortal(charge, slot) : charge;',
+    );
+  });
   it('the phone New Programme button is drawn only on the Organising tab with the Organising list on', () => {
     const hub = read('apps/web/app/account/delegation-hub/page.tsx');
     expect(hub).toContain(

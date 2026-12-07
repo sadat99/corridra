@@ -6,6 +6,7 @@ import { currencies, formatMoney, parseMoney } from '@corridra/domain/opportunit
 import { ProgrammeFeeDisputeReview } from './programme-fee-dispute-review';
 import { ProgrammePaymentReview } from './programme-payment-review';
 import { owesFirst } from './programme-money-model';
+import { v18ProgrammeRoomWords } from '../../../lib/ux/account-v18-words';
 import { useReadWhenRoomMoves, useRoomV2 } from './programme-room-context';
 import './people-board.css';
 
@@ -340,6 +341,11 @@ function ScopedEconomics(props: Props) {
   // In the organising room the finances are read again when the person comes back to this view, and the payments awaiting
   // a check are drawn at the top of Terms and fees, not inside this panel.
   const room = useRoomV2();
+  const setChargeSlot = room?.setChargeSlot;
+  const chargeSlot = useCallback(
+    (node: HTMLElement | null) => setChargeSlot?.(node),
+    [setChargeSlot],
+  );
   const readAgain = useCallback(() => void load(true), [load]);
   useReadWhenRoomMoves(readAgain);
   useEffect(() => {
@@ -731,7 +737,14 @@ function ScopedEconomics(props: Props) {
       aria-label={realCustomerInput() ? 'Programme finances' : 'Sample programme finances'}
       aria-busy={busy || status === 'loading'}
     >
-      <h4> {realCustomerInput() ? 'Programme finances' : 'Sample programme finances'} </h4>
+      <h4>
+        {' '}
+        {room
+          ? v18ProgrammeRoomWords.moneyCardTitle
+          : realCustomerInput()
+            ? 'Programme finances'
+            : 'Sample programme finances'}{' '}
+      </h4>
       {compact ? (
         <p>
           Recorded by you, not checked by Corridra. Corridra does not collect, hold or send any
@@ -927,6 +940,7 @@ function ScopedEconomics(props: Props) {
           ) : (
             recordForm
           )}
+          {room && <div ref={chargeSlot} />}
 
           <h5>Entries, newest first</h5>
           {entries.length === 0 ? (

@@ -405,3 +405,71 @@ article.room.programme-room[data-account='v18'][data-room='v2']
   color: var(--text-2);
   font-size: var(--text-sm);
 }
+
+/* Programme and meetings as one task table (owner, 7 Dec 2026): a row per task with its owner list, status, when and Edit. The
+   table scrolls sideways inside its own box on a phone, never the page. Scoped to the organising room, tokens only, flat. */
+article.room.programme-room[data-account='v18'][data-room='v2'] .task-table-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+article.room.programme-room[data-account='v18'][data-room='v2'] .task-table-wrap {
+  overflow-x: auto;
+}
+article.room.programme-room[data-account='v18'][data-room='v2'] .task-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+article.room.programme-room[data-account='v18'][data-room='v2'] .task-table :is(th, td) {
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--line);
+  text-align: start;
+  vertical-align: top;
+  font: inherit;
+  font-size: var(--text-sm);
+  letter-spacing: normal;
+}
+article.room.programme-room[data-account='v18'][data-room='v2'] .task-table thead th {
+  border-top: 0;
+  color: var(--text-2);
+  font-weight: 600;
+}
+article.room.programme-room[data-account='v18'][data-room='v2'] .task-table tbody th {
+  color: var(--ink);
+  font-weight: 600;
+}
+article.room.programme-room[data-account='v18'][data-room='v2'] .task-table select {
+  min-inline-size: calc(var(--space-6) * 5);
+}
+article.room.programme-room[data-account='v18'][data-room='v2'] .task-meta {
+  display: block;
+  color: var(--text-2);
+  font-weight: 400;
+}
+
+/* The report and the places read as plain rows: one hairline between rows, the label left, the figure beside it. */
+article.room.programme-room[data-account='v18'][data-room='v2']
+  :is(section[aria-label='Programme report'], section[aria-label='Who can take part and how many'])
+  table
+  :is(th, td) {
+  padding: var(--space-2) var(--space-3) var(--space-2) 0;
+  border-top: 1px solid var(--line);
+  vertical-align: top;
+  font-size: var(--text-sm);
+}
+article.room.programme-room[data-account='v18'][data-room='v2']
+  :is(section[aria-label='Programme report'], section[aria-label='Who can take part and how many'])
+  table
+  tr:first-child
+  :is(th, td) {
+  border-top: 0;
+}
+
+/* The two Results cards use the same inner spacing as the cards of Participants, so the view stays within its length. */
+article.room.programme-room[data-account='v18'][data-room='v2']
+  :is([id$='-report'], [id$='-results'])
+  > section.detail-card {
+  padding: var(--space-4);
+}

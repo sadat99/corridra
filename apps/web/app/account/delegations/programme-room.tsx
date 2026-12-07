@@ -40,7 +40,7 @@ import {
 } from '../../../lib/programme-room';
 import { useParticipantView, type ParticipantScope } from './participant-client';
 import { useChecklistTerms } from './programme-checklist';
-import { RoomV2Provider, useRoomV2 } from './programme-room-context';
+import { RoomV2Provider, useRoomV2, useTaskSlots } from './programme-room-context';
 import { useApplicationCounts } from './programme-page-client';
 import { useProgrammeGlance } from './programme-projections';
 import { ProgrammeStageRow } from './programme-stage-v18';
@@ -779,6 +779,8 @@ export function ProgrammeRoom({
   const [onScreen, watch] = useOnScreen();
   // Terms and fees opens with the payments awaiting a check, drawn into this place by the finances panel.
   const [checkSlot, setCheckSlot] = useState<HTMLElement | null>(null);
+  const tasks = useTaskSlots();
+  const [chargeSlot, setChargeSlot] = useState<HTMLElement | null>(null);
   // The room shows five groups. Each group holds the views it always held, mounted under their own section ids
   // (`${programmeId}-<view>`); a view that has no panel is not there, and a group with no view is not offered.
   const panels: Partial<Record<RoomGroupKey, ReactNode>> = {};
@@ -848,8 +850,12 @@ export function ProgrammeRoom({
             <section
               key={member}
               id={`${programmeId}-${member}`}
-              // The eligibility panel names itself with the same words, so its wrapper does not repeat the landmark.
-              aria-label={roomV2 && member === 'eligibility' ? undefined : viewLabels[member]}
+              // The eligibility panel and the programme report name themselves with the same words, so their wrapper does not repeat the landmark.
+              aria-label={
+                roomV2 && (member === 'eligibility' || member === 'report')
+                  ? undefined
+                  : viewLabels[member]
+              }
               className={card?.className}
             >
               {card ? <h5 className="programme-card-title">{card.title}</h5> : null}
@@ -1194,5 +1200,27 @@ export function ProgrammeRoom({
       )}
     </article>
   );
-  return roomV2 ? <RoomV2Provider value={{ reads, checkSlot }}>{room}</RoomV2Provider> : room;
+  return roomV2 ? (
+    <RoomV2Provider
+      value={{
+        reads,
+        checkSlot,
+        tasks,
+        chargeSlot,
+        setChargeSlot,
+        known: {
+          awaiting: applications ? applications.awaiting : null,
+          places: terms
+            ? terms.maximum === null
+              ? v18ProgrammeRoomWords.noLimit
+              : String(terms.maximum)
+            : null,
+        },
+      }}
+    >
+      {room}
+    </RoomV2Provider>
+  ) : (
+    room
+  );
 }

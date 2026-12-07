@@ -12,6 +12,7 @@ import {
 } from './participant-client';
 import { ParticipantLabelEditor, dropLabelDrafts } from './participant-label';
 import { ProgrammePeopleBoard } from './programme-people-board';
+import { v18ProgrammeRoomWords } from '../../../lib/ux/account-v18-words';
 import { useReadWhenRoomMoves, useRoomV2 } from './programme-room-context';
 import type { ReadState } from './programme-people-board-model';
 type Props = ParticipantScope & {
@@ -76,7 +77,8 @@ function ScopedParticipants(props: Props) {
   // The people board keeps what it already shows while the list is read again after a saved command.
   const view = useParticipantView(props, clear, saved, props.boardEnabled === true);
   // In the organising room the list is read again when the person comes back to this view; there is no Reload button.
-  const inRoom = useRoomV2() !== null;
+  const room = useRoomV2();
+  const inRoom = room !== null;
   useReadWhenRoomMoves(() => void view.load());
   // The invitation and access disclosure keeps its open state when the list refreshes or expires.
   const [manageOpen, setManageOpen] = useState(false);
@@ -348,7 +350,7 @@ function ScopedParticipants(props: Props) {
   ) : null;
   const manage = ready ? (
     <>
-      {inRoom && (
+      {room && (
         <dl className="programme-tiles programme-people-counts" aria-label="Counts">
           {!data.nextInvitationAfter && (
             <div>
@@ -356,10 +358,22 @@ function ScopedParticipants(props: Props) {
               <dd>{data.invitations.length}</dd>
             </div>
           )}
+          {room.known.awaiting !== null && (
+            <div>
+              <dt>{v18ProgrammeRoomWords.applicationsToAnswer}</dt>
+              <dd>{room.known.awaiting}</dd>
+            </div>
+          )}
           {!data.nextRegistrationAfter && (
             <div>
               <dt>Registered</dt>
               <dd>{data.registrations.filter((r) => r.status === 'REGISTERED').length}</dd>
+            </div>
+          )}
+          {room.known.places !== null && (
+            <div>
+              <dt>{v18ProgrammeRoomWords.places}</dt>
+              <dd>{room.known.places}</dd>
             </div>
           )}
         </dl>

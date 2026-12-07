@@ -834,3 +834,318 @@ for (const width of [1440, 390])
     const result = await new AxeBuilder({ page }).analyze();
     expect(result.violations.map((violation) => violation.id)).toEqual([]);
   });
+
+// Programme and meetings, Terms and fees and Results as cards (owner, 7 Dec 2026): one task table, two money cards, plain report rows.
+const taskA = '00000000-0000-4000-8000-0000000000a1';
+const taskB = '00000000-0000-4000-8000-0000000000a2';
+const memberKey = '00000000-0000-4000-8000-0000000000b1';
+const coordinationTasks = [
+  {
+    id: taskA,
+    seq: 1,
+    version: 1,
+    title: 'Synthetic list the hosts to visit',
+    detail: null,
+    status: 'OPEN',
+    dueOn: null,
+    assigneeLabel: null,
+  },
+  {
+    id: taskB,
+    seq: 2,
+    version: 1,
+    title: 'Synthetic agree the visit days',
+    detail: null,
+    status: 'IN_PROGRESS',
+    dueOn: '2027-01-12',
+    assigneeLabel: null,
+  },
+];
+const coordinationReport = {
+  workspaceId,
+  programmeId,
+  verified: false,
+  sendsMessages: false,
+  asOf: '2026-12-07',
+  activeParticipants: 0,
+  capacity: { capacity: null, version: 0, reason: null },
+  attendance: { attended: 0, absent: 0, notRecorded: 0, withdrawnOrRemoved: 0 },
+  tasks: { open: 1, inProgress: 1, done: 0, cancelled: 0, overdue: 0 },
+  feedback: {
+    responses: 0,
+    shared: 0,
+    notShared: 0,
+    ratingCount: 0,
+    ratingSum: 0,
+    distribution: { '1': 0, '2': 0, '3': 0, '4': 0, '5': 0 },
+    comments: [],
+  },
+  outcomes: { total: 0, shared: 0, notShared: 0, byKind: {}, items: [] },
+  repeat: { returningParticipants: 0 },
+  participants: [],
+};
+const agendaRow = (taskId: string, title: string, scheduled: boolean) => ({
+  taskId,
+  title,
+  status: 'OPEN',
+  version: 1,
+  scheduled,
+  startsAt: scheduled ? '2027-01-12T09:00:00.000Z' : null,
+  endsAt: scheduled ? '2027-01-12T10:00:00.000Z' : null,
+  timezone: 'Europe/London',
+  audience: 'ALL',
+  attendees: [],
+  needsReview: false,
+});
+const planAnswers = {
+  'customer-programme-coordination': (route: Route) => {
+    const url = route.request().url();
+    if (route.request().method() === 'POST') return route.fulfill({ json: { ok: true } });
+    return route.fulfill({
+      json: url.includes('view=report')
+        ? coordinationReport
+        : {
+            workspaceId,
+            programmeId,
+            tasks: coordinationTasks,
+            nextAfter: null,
+            expiresAt: later(),
+          },
+    });
+  },
+  'customer-programme-terms': (route: Route) => {
+    if (route.request().method() === 'POST') return route.fulfill({ json: { ok: true } });
+    const url = route.request().url();
+    return route.fulfill({
+      json: url.includes('view=report')
+        ? termsReport
+        : {
+            ...termsState,
+            expiresAt: later(),
+            tasks: coordinationTasks.map((task) => ({
+              id: task.id,
+              seq: task.seq,
+              version: task.version,
+              title: task.title,
+              status: task.status,
+              dueOn: task.dueOn,
+              plan: {
+                version: 0,
+                assigneeKey: null,
+                assigneeLabel: null,
+                assigneeActive: null,
+                participantVisible: false,
+              },
+            })),
+            members: [{ key: memberKey, label: 'Synthetic organiser', role: 'OWNER', isYou: true }],
+          },
+    });
+  },
+  'customer-programme-projections': json({
+    workspaceId,
+    programmeId,
+    expiresAt: later(),
+    sendsMessages: false,
+    readiness: { activeParticipants: 0, readyParticipants: 0, definition: 'Ready' },
+    companies: [],
+    nextAfter: null,
+    context: {
+      version: 1,
+      startsAt: '2027-01-10T00:00:00.000Z',
+      endsAt: '2027-01-20T00:00:00.000Z',
+      timezone: 'Europe/London',
+    },
+    agenda: [
+      agendaRow(taskA, coordinationTasks[0]!.title, true),
+      agendaRow(taskB, coordinationTasks[1]!.title, false),
+    ],
+    conflicts: [],
+    meetings: {
+      state: 'NOT_SHARED',
+      sharedLinks: 0,
+      unavailableLinks: 0,
+      participantsSharing: 0,
+      scheduled: null,
+      qualifiedHeld: null,
+    },
+  }),
+};
+
+test('17: Programme and meetings is one task table with the owner list in each row and the activity form closed', async ({
+  page,
+}) => {
+  const seen = await open(page, { answers: planAnswers });
+  await view(page, 'Programme and meetings').click();
+  const plan = group(page, 'plan');
+  const agenda = group(page, 'agenda');
+  const table = plan.getByRole('table', { name: 'Tasks and schedule' });
+  await expect(table.getByRole('columnheader')).toHaveText([
+    'Task',
+    'Owner',
+    'Status',
+    'When',
+    'Edit',
+  ]);
+  // Every task is a row with its owner list, its status and its schedule; the three earlier lists are gone.
+  const rows = table.locator('tbody > tr');
+  await expect(rows).toHaveCount(2);
+  for (const task of coordinationTasks) {
+    await expect(table.getByRole('rowheader', { name: task.title })).toBeVisible();
+    await expect(table.getByLabel('Owner of ' + task.title)).toBeVisible();
+  }
+  await expect(rows.nth(0)).toContainText('Open');
+  await expect(rows.nth(1)).toContainText('In progress');
+  await expect(rows.nth(1)).toContainText('Not scheduled');
+  await expect(rows.nth(0)).not.toContainText('Not scheduled');
+  await expect(page.getByRole('heading', { name: 'Timed agenda' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Edit Schedule for/ })).toHaveCount(0);
+  // The activity form stays closed until Add an Activity is pressed.
+  await expect(agenda.getByRole('button', { name: 'Save Activity Schedule' })).toHaveCount(0);
+  await agenda.getByRole('button', { name: 'Add an Activity' }).click();
+  await expect(agenda.getByRole('combobox', { name: /^Activity/ })).toBeVisible();
+  await expect(agenda.getByRole('button', { name: 'Save Activity Schedule' })).toBeVisible();
+  await agenda.getByRole('button', { name: 'Cancel Adding' }).click();
+  await expect(agenda.getByRole('button', { name: 'Save Activity Schedule' })).toHaveCount(0);
+  // Choosing an owner opens the row's panel, where the checkbox and Save Owner keep their words and their command.
+  await table.getByLabel('Owner of ' + coordinationTasks[0]!.title).selectOption(memberKey);
+  await expect(plan.getByLabel('Show the title and due date to people with a place')).toBeVisible();
+  await plan.getByRole('button', { name: 'Save Owner for ' + coordinationTasks[0]!.title }).click();
+  await expect
+    .poll(() => seen.some((s) => s.method === 'POST' && s.url.includes('terms')))
+    .toBe(true);
+  const sent = seen.find((s) => s.method === 'POST' && s.url.includes('terms'))!.body as {
+    action: string;
+    input: Record<string, unknown>;
+  };
+  expect(sent.action).toBe('assign');
+  expect(sent.input).toMatchObject({
+    taskId: taskA,
+    assigneeKey: memberKey,
+    participantVisible: false,
+  });
+  await expect(plan.getByText('Task owner saved.')).toBeVisible();
+  // Edit opens the task form and the schedule form in the same row.
+  await table.getByRole('button', { name: 'Edit task 2' }).click();
+  await expect(plan.getByRole('heading', { name: 'Edit task' })).toBeVisible();
+  await expect(plan.getByRole('button', { name: 'Save Activity Schedule' })).toBeVisible();
+  await expect(plan.getByRole('combobox', { name: /^Activity/ })).toHaveValue(taskB);
+  await expect(plan.getByRole('button', { name: 'Save Task' })).toBeVisible();
+});
+
+test('18: Terms and fees is two cards, with Charge Participants in the money card and each currency apart', async ({
+  page,
+}) => {
+  await open(page, {
+    answers: {
+      ...termsAnswers,
+      'view=summary': json({
+        workspaceId,
+        programmeId,
+        collectsPayments: false,
+        verified: false,
+        currencies: [totals('EUR', '50000'), totals('USD', '120000')],
+        participants: [],
+        counts: { registered: 0, active: 0, withdrawnOrRemoved: 0 },
+      }),
+      'view=entries': json({
+        workspaceId,
+        programmeId,
+        entries: [],
+        nextBefore: null,
+        expiresAt: later(),
+      }),
+      'view=templates': json({ workspaceId, templates: [], expiresAt: later() }),
+    },
+  });
+  await view(page, 'Terms and fees').click();
+  const terms = group(page, 'terms');
+  const programmeTerms = terms.getByRole('region', { name: 'Programme terms' });
+  const money = terms.getByRole('region', { name: 'Programme finances' });
+  await expect(
+    programmeTerms.getByText('Publish the First Version', { exact: true }),
+  ).toBeVisible();
+  await expect(money.getByRole('heading', { name: 'Money you record' })).toBeVisible();
+  for (const label of ['Totals by currency', 'Participants', 'Entries, newest first'])
+    await expect(money.getByRole('heading', { name: label })).toBeVisible();
+  await expect(money.getByText('Record an Amount', { exact: true })).toBeVisible();
+  await expect(money.getByRole('button', { name: 'Charge Participants' })).toBeVisible();
+  // Each currency keeps its own table; nothing is summed or converted.
+  await expect(money.getByRole('table', { name: 'EUR' })).toContainText('500.00');
+  await expect(money.getByRole('table', { name: 'USD' })).toContainText('1200.00');
+  await expect(money.getByRole('table')).toHaveCount(2);
+});
+
+test('19: Results is plain rows with every reported-by label, a Meeting results card and the Exports link', async ({
+  page,
+}) => {
+  await open(page, { query: '?library=1', answers: planAnswers });
+  await view(page, 'Results').click();
+  const report = group(page, 'report');
+  for (const label of [
+    'Active participants (you recorded)',
+    'Attendance (you recorded)',
+    'Tasks (you recorded)',
+    'Satisfaction (reported by participants)',
+    'Results (reported by participants)',
+    'Returning participants',
+  ])
+    await expect(report.getByRole('rowheader', { name: label })).toBeVisible();
+  const label = report.getByRole('rowheader').first();
+  expect(await label.evaluate((node) => getComputedStyle(node).textTransform)).toBe('none');
+  expect(await label.evaluate((node) => getComputedStyle(node).fontFamily)).not.toMatch(/mono/i);
+  const meeting = group(page, 'results').getByRole('region', { name: 'Programme results' });
+  await expect(meeting.getByRole('heading', { name: 'Meeting results' })).toBeVisible();
+  await expect(meeting).toContainText('Not shared: no participant has allowed meeting counts yet.');
+  await expect(
+    group(page, 'results').getByRole('link', { name: 'Open Exports in the Library' }),
+  ).toBeVisible();
+});
+
+for (const width of [1440, 390])
+  test(`20, ${width} px: the new views keep the page from scrolling sideways, 44 px targets and no axe violations`, async ({
+    page,
+  }) => {
+    await open(page, { width, answers: planAnswers, query: '?library=1' });
+    for (const name of [
+      'Participants and eligibility',
+      'Programme and meetings',
+      'Terms and fees',
+      'Results',
+    ]) {
+      await view(page, name).click();
+      await expect(page.getByRole('group', { name: 'Programme views' })).toBeVisible();
+      // Axe reads the view once its panels have answered, so a panel still on its way cannot change the heading order.
+      const answered = {
+        'Participants and eligibility': group(page, 'eligibility').getByRole('heading', {
+          name: 'Who can take part and how many',
+        }),
+        'Programme and meetings': group(page, 'plan').getByRole('table', {
+          name: 'Tasks and schedule',
+        }),
+        'Terms and fees': group(page, 'terms').getByRole('heading', { name: 'Programme terms' }),
+        Results: group(page, 'report').getByRole('rowheader', { name: 'Tasks (you recorded)' }),
+      }[name]!;
+      await expect(answered).toBeVisible();
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+        ),
+      ).toBe(true);
+      const result = await new AxeBuilder({ page }).analyze();
+      expect(result.violations.map((violation) => violation.id)).toEqual([]);
+    }
+    await view(page, 'Programme and meetings').click();
+    const plan = group(page, 'plan');
+    for (const target of await plan.getByRole('button').all())
+      expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    for (const target of await plan.getByRole('combobox').all())
+      expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    if (width === 390) {
+      // The five views scroll inside their own strip, and every one can be reached.
+      const strip = page.getByRole('group', { name: 'Programme views' });
+      expect(await strip.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
+      expect(await strip.evaluate((node) => getComputedStyle(node).overflowX)).toBe('auto');
+      await view(page, 'Results').scrollIntoViewIfNeeded();
+      await expect(view(page, 'Results')).toBeVisible();
+    }
+  });

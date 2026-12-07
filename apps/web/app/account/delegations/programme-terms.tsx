@@ -687,7 +687,9 @@ function ScopedTerms({
             <div id={'terms-panel-' + programmeId + '-capacity'}>
               <h5>Places</h5>
               <table>
-                <caption>Capacity, acceptance and satisfaction</caption>
+                <caption className={part ? 'sr-only' : undefined}>
+                  Capacity, acceptance and satisfaction
+                </caption>
                 <tbody>
                   <tr>
                     <th scope="row">Places taken</th>
@@ -833,28 +835,58 @@ function ScopedTerms({
                   </button>
                 </form>
               </Fold>
-              <h5>People</h5>
-              {report.roster.length === 0 ? (
-                <p>No one is registered yet.</p>
+              {part ? null : <h5>People</h5>}
+              {part ? (
+                <details>
+                  <summary>People ({report.roster.length})</summary>
+                  {report.roster.length === 0 ? (
+                    <p>No one is registered yet.</p>
+                  ) : (
+                    <ul>
+                      {report.roster.map((r) => (
+                        <li key={r.registrationId}>
+                          <strong>{r.label}</strong> · {statusLabel[r.status]}
+                          {r.status === 'WAITLISTED' && r.position ? ', number ' + r.position : ''}
+                          {r.reasons.length > 0
+                            ? ' · ' + r.reasons.map((c) => organiserReason[c] ?? c).join('; ')
+                            : ''}
+                          {report.terms.version > 0 &&
+                          r.status !== 'NOT_APPLIED' &&
+                          r.status !== 'NOT_ELIGIBLE'
+                            ? r.termsCurrent
+                              ? ' · accepted the current terms'
+                              : ' · has not accepted the current terms'
+                            : ''}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </details>
               ) : (
-                <ul>
-                  {report.roster.map((r) => (
-                    <li key={r.registrationId}>
-                      <strong>{r.label}</strong> · {statusLabel[r.status]}
-                      {r.status === 'WAITLISTED' && r.position ? ', number ' + r.position : ''}
-                      {r.reasons.length > 0
-                        ? ' · ' + r.reasons.map((c) => organiserReason[c] ?? c).join('; ')
-                        : ''}
-                      {report.terms.version > 0 &&
-                      r.status !== 'NOT_APPLIED' &&
-                      r.status !== 'NOT_ELIGIBLE'
-                        ? r.termsCurrent
-                          ? ' · accepted the current terms'
-                          : ' · has not accepted the current terms'
-                        : ''}
-                    </li>
-                  ))}
-                </ul>
+                <>
+                  {report.roster.length === 0 ? (
+                    <p>No one is registered yet.</p>
+                  ) : (
+                    <ul>
+                      {report.roster.map((r) => (
+                        <li key={r.registrationId}>
+                          <strong>{r.label}</strong> · {statusLabel[r.status]}
+                          {r.status === 'WAITLISTED' && r.position ? ', number ' + r.position : ''}
+                          {r.reasons.length > 0
+                            ? ' · ' + r.reasons.map((c) => organiserReason[c] ?? c).join('; ')
+                            : ''}
+                          {report.terms.version > 0 &&
+                          r.status !== 'NOT_APPLIED' &&
+                          r.status !== 'NOT_ELIGIBLE'
+                            ? r.termsCurrent
+                              ? ' · accepted the current terms'
+                              : ' · has not accepted the current terms'
+                            : ''}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </>
               )}
               {report.rosterTruncated && <p>Only the first 500 people are listed.</p>}
             </div>

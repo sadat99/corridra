@@ -337,6 +337,30 @@ export const v18ProgrammeRoomWords = {
   feeSchedulesLine: 'Fee Schedules are shared across your programmes.',
   feeSchedulesLink: 'Open Fee Schedules in the Library',
   exportsLink: 'Open Exports in the Library',
+  /** Programme and meetings: the one task table that replaces the Tasks, Reminders and Timed agenda lists. */
+  tasksTable: {
+    heading: 'Tasks and schedule',
+    task: 'Task',
+    owner: 'Owner',
+    status: 'Status',
+    when: 'When',
+    edit: 'Edit',
+    notScheduled: 'Not scheduled',
+    noOwner: 'No one yet',
+    addActivityTitle: 'Add an activity',
+    addActivityLine:
+      'Pick a task, set start, end and who attends. Opens only when you press the button.',
+    addActivity: 'Add an Activity',
+    closeActivity: 'Cancel Adding',
+  },
+  /** Terms and fees: the title of the card that holds the money records, Charge Participants and the entries. */
+  moneyCardTitle: 'Money you record',
+  /** Results: the closed line that holds the note on where the meeting counts come from. */
+  meetingCountsSummary: 'Where These Counts Come From',
+  /** Participants and eligibility: the counts row. */
+  applicationsToAnswer: 'Applications to answer',
+  places: 'Places',
+  noLimit: 'No limit',
   /** The accessible name of a stage in the room's stage bar: its name, its state and the view it opens. */
   stageLinkName: (stage: string, state: string, view: string) =>
     `${stage}, ${state}, opens ${view}`,

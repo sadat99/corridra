@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type {
   ProgrammeProjection,
   OwnProgrammeProjection,
@@ -10,6 +11,7 @@ import { groupAgendaByDay } from '../../../lib/programme-agenda';
 import { DateTimeInput } from '../../../components/ux/date-time-input';
 import { Place } from '../../../components/ux/flag';
 import { placeName } from '../request-words';
+import { v18ProgrammeRoomWords } from '../../../lib/ux/account-v18-words';
 import { useReadWhenRoomMoves, useRoomV2 } from './programme-room-context';
 
 type Identity = { subject: string; issuer: string };
@@ -293,7 +295,12 @@ function OwnerPanel(
   });
   // In the organising room the programme is read again when the person comes back to this view, so there is no refresh
   // button: only a read that gave no data offers Try Again.
-  const inRoom = useRoomV2() !== null;
+  const room = useRoomV2();
+  const inRoom = room !== null;
+  // In the organising room the agenda is the When column of the task table, and the form is drawn in the open row (or, for
+  // a new activity, under the button), so it is closed until one is asked for.
+  const grid = props.view === 'agenda' ? room?.tasks : undefined;
+  const [adding, setAdding] = useState(false);
   useReadWhenRoomMoves(() => void view.load());
   const d = view.data;
   const task = d?.agenda.find((t) => t.taskId === taskId),
@@ -316,6 +323,31 @@ function OwnerPanel(
     setAudience(row.audience);
     setAttendees(row.attendees);
   }
+  function startActivity() {
+    view.discard();
+    shownTask.current = '';
+    setTaskId('');
+    setSeenVersion(null);
+    setStart(null);
+    setEnd(null);
+    setAudience('ALL');
+    setAttendees([]);
+  }
+  const latestEdit = useRef(edit);
+  const openedFor = useRef<string | null>(null);
+  const openId = grid?.openId ?? null;
+  const rowKnown = !!d?.agenda.some((t) => t.taskId === openId);
+  useEffect(() => {
+    latestEdit.current = edit;
+  });
+  useEffect(() => {
+    if (openId === null) openedFor.current = null;
+    else if (rowKnown && openedFor.current !== openId) {
+      openedFor.current = openId;
+      latestEdit.current(openId);
+      setAdding(false);
+    }
+  }, [openId, rowKnown]);
   // Only a save of the activity the form shows moves the version the form is checked against.
   const savedByThisForm = (saved: SavedReceipt) => {
     if (saved.resourceId === shownTask.current) setSeenVersion(saved.version);
@@ -372,9 +404,198 @@ function OwnerPanel(
       </button>
     </li>
   );
+  const panel = openId ? (grid?.slot('panel', openId) ?? null) : null;
+  // The form an organiser fills to schedule one activity; the agenda has a row for every task, so it is there whenever a task is.
+  const scheduleForm =
+    d && d.agenda.length > 0 ? (
+      <form
+        className="operator-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!task || !start || !end || seenVersion === null || stale) return;
+          void view.send(
+            {
+              action: 'schedule',
+              workspaceId: props.workspaceId,
+              programmeId: props.programmeId,
+              taskId,
+              expectedVersion: seenVersion,
+              scheduled: true,
+              startsAt: start,
+              endsAt: end,
+              audience,
+              attendees: audience === 'ALL' ? [] : attendees,
+            },
+            savedByThisForm,
+          );
+        }}
+      >
+        <label className="field">
+          Activity
+          <select
+            ref={activitySelect}
+            value={taskId}
+            disabled={view.busy}
+            required
+            onChange={(e) => edit(e.target.value)}
+          >
+            <option value="">Choose an existing coordination task</option>
+            {d.agenda.map((t) => (
+              <option key={t.taskId} value={t.taskId}>
+                {t.title}
+              </option>
+            ))}
+          </select>
+        </label>
+        <DateTimeInput
+          label="Activity starts"
+          value={start}
+          onChange={setStart}
+          timeZone={zone}
+          disabled={view.busy || !zone}
+          required
+        />
+        <DateTimeInput
+          label="Activity ends"
+          value={end}
+          onChange={setEnd}
+          timeZone={zone}
+          disabled={view.busy || !zone}
+          required
+        />
+        <label className="field">
+          Attendees
+          <select
+            value={audience}
+            disabled={view.busy}
+            onChange={(e) => {
+              setAudience(e.target.value as 'ALL' | 'SELECTED');
+              setAttendees([]);
+            }}
+          >
+            <option value="ALL">All active participants</option>
+            <option value="SELECTED">Selected active participants</option>
+          </select>
+        </label>
+        {audience === 'SELECTED' && (
+          <fieldset>
+            <legend>Select participants ({attendees.length} selected across pages)</legend>
+            {d.companies.map((row) => (
+              <label className="check-field" key={row.registrationId}>
+                <input
+                  type="checkbox"
+                  checked={attendees.includes(row.registrationId)}
+                  disabled={view.busy}
+                  onChange={(e) =>
+                    setAttendees((a) =>
+                      e.target.checked
+                        ? [...a, row.registrationId]
+                        : a.filter((x) => x !== row.registrationId),
+                    )
+                  }
+                />
+                {row.label}
+              </label>
+            ))}
+            {paging}
+          </fieldset>
+        )}
+        {stale && (
+          <>
+            <p role="status" id={staleNotice}>
+              This activity changed after you opened it. That can be another organiser, or your own
+              earlier save that could not be confirmed. Reloading replaces the entries currently
+              typed with the latest saved schedule.
+            </p>
+            <button
+              className="text-link"
+              type="button"
+              onClick={() => {
+                edit(taskId);
+                activitySelect.current?.focus();
+              }}
+            >
+              Reload This Activity
+            </button>
+          </>
+        )}
+        <button
+          className="primary-link"
+          type="submit"
+          aria-describedby={stale ? staleNotice : undefined}
+          disabled={
+            view.busy ||
+            stale ||
+            !zone ||
+            !task ||
+            task.status === 'CANCELLED' ||
+            (audience === 'SELECTED' && !attendees.length)
+          }
+        >
+          Save Activity Schedule
+        </button>
+        {task?.scheduled && (
+          <button
+            className="text-link"
+            type="button"
+            aria-describedby={stale ? staleNotice : undefined}
+            disabled={view.busy || stale || seenVersion === null}
+            onClick={() =>
+              void view.send(
+                {
+                  action: 'schedule',
+                  workspaceId: props.workspaceId,
+                  programmeId: props.programmeId,
+                  taskId,
+                  expectedVersion: seenVersion,
+                  scheduled: false,
+                },
+                savedByThisForm,
+              )
+            }
+          >
+            Remove Schedule
+          </button>
+        )}
+      </form>
+    ) : null;
+  const countsNote = (
+    <p>
+      Counts come only from missions that a participant chose to share and separately allowed to be
+      counted. A participant&apos;s own report of a meeting never counts as qualified.
+    </p>
+  );
+  const overlaps = new Map<string, string[]>();
+  for (const { row, overlapsWith } of grouped.days.flatMap((day) => day.items))
+    overlaps.set(row.taskId, overlapsWith);
+  const whenCell = (row: ProgrammeProjection['agenda'][number]) => (
+    <>
+      {row.scheduled ? agendaTimes(row, zone) : v18ProgrammeRoomWords.tasksTable.notScheduled}
+      {row.needsReview && (
+        <>
+          {' · '}
+          <strong>Needs review</strong>
+        </>
+      )}
+      {(overlaps.get(row.taskId) ?? []).length > 0 && (
+        <span className="task-meta">
+          <strong>Overlaps with {overlaps.get(row.taskId)!.join(', ')}</strong>
+        </span>
+      )}
+      {row.needsReview && (
+        <span className="task-meta" role="status">
+          Programme dates changed. Review this activity.
+        </span>
+      )}
+    </>
+  );
+  // With nobody registered the readiness card would only say 0 of 0, so the organising room leaves it out.
+  if (inRoom && props.view === 'companies' && d && d.readiness.activeParticipants === 0)
+    return <section ref={host} aria-label="Programme companies and readiness" hidden />;
   return (
     <section
       ref={host}
+      className={inRoom && props.view === 'results' ? 'detail-card' : undefined}
       aria-label={
         props.view === 'results'
           ? 'Programme results'
@@ -389,7 +610,9 @@ function OwnerPanel(
           ? 'Meeting results'
           : props.view === 'companies'
             ? 'Companies and readiness'
-            : 'Timed agenda'}
+            : grid
+              ? v18ProgrammeRoomWords.tasksTable.addActivityTitle
+              : 'Timed agenda'}
       </h4>
       {view.notice && <p role="alert">{view.notice}</p>}
       {view.canRetry && (
@@ -414,10 +637,14 @@ function OwnerPanel(
       )}
       {props.view === 'results' ? (
         <>
-          <p>
-            Counts come only from missions that a participant chose to share and separately allowed
-            to be counted. A participant&apos;s own report of a meeting never counts as qualified.
-          </p>
+          {inRoom ? (
+            <details>
+              <summary>{v18ProgrammeRoomWords.meetingCountsSummary}</summary>
+              {countsNote}
+            </details>
+          ) : (
+            countsNote
+          )}
           {!d ? (
             <p role="status">
               Not measured yet: programme data is loading or has expired. Refresh to read it again.
@@ -545,179 +772,77 @@ function OwnerPanel(
               been saved. Check its schedule in the list before changing it again.
             </p>
           )}
-          {grouped.days.map((day) => (
-            <section key={day.zone + day.dayKey} aria-labelledby={'agenda-day-' + day.dayKey}>
-              <h5 id={'agenda-day-' + day.dayKey}>
-                {formatDate(day.headingAt, { timeZone: day.zone })}
-              </h5>
-              <ul>{day.items.map(({ row, overlapsWith }) => agendaRow(row, overlapsWith))}</ul>
-            </section>
-          ))}
-          {grouped.zoneMissing.length > 0 && (
-            <section aria-labelledby="agenda-zone-missing">
-              <h5 id="agenda-zone-missing">Time zone not recorded</h5>
-              <ul>{grouped.zoneMissing.map((row) => agendaRow(row, []))}</ul>
-            </section>
-          )}
-          {grouped.unscheduled.length > 0 && (
-            <section aria-labelledby="agenda-unscheduled">
-              <h5 id="agenda-unscheduled">Not scheduled yet</h5>
-              <ul>{grouped.unscheduled.map((row) => agendaRow(row, []))}</ul>
-            </section>
-          )}
-          {d.agenda.length === 0 ? (
-            <p>Create a coordination task in Plan and report, then return here to schedule it.</p>
-          ) : (
-            <form
-              className="operator-form"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!task || !start || !end || seenVersion === null || stale) return;
-                void view.send(
-                  {
-                    action: 'schedule',
-                    workspaceId: props.workspaceId,
-                    programmeId: props.programmeId,
-                    taskId,
-                    expectedVersion: seenVersion,
-                    scheduled: true,
-                    startsAt: start,
-                    endsAt: end,
-                    audience,
-                    attendees: audience === 'ALL' ? [] : attendees,
-                  },
-                  savedByThisForm,
-                );
-              }}
-            >
-              <label className="field">
-                Activity
-                <select
-                  ref={activitySelect}
-                  value={taskId}
-                  disabled={view.busy}
-                  required
-                  onChange={(e) => edit(e.target.value)}
-                >
-                  <option value="">Choose an existing coordination task</option>
-                  {d.agenda.map((t) => (
-                    <option key={t.taskId} value={t.taskId}>
-                      {t.title}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <DateTimeInput
-                label="Activity starts"
-                value={start}
-                onChange={setStart}
-                timeZone={zone}
-                disabled={view.busy || !zone}
-                required
-              />
-              <DateTimeInput
-                label="Activity ends"
-                value={end}
-                onChange={setEnd}
-                timeZone={zone}
-                disabled={view.busy || !zone}
-                required
-              />
-              <label className="field">
-                Attendees
-                <select
-                  value={audience}
-                  disabled={view.busy}
-                  onChange={(e) => {
-                    setAudience(e.target.value as 'ALL' | 'SELECTED');
-                    setAttendees([]);
-                  }}
-                >
-                  <option value="ALL">All active participants</option>
-                  <option value="SELECTED">Selected active participants</option>
-                </select>
-              </label>
-              {audience === 'SELECTED' && (
-                <fieldset>
-                  <legend>Select participants ({attendees.length} selected across pages)</legend>
-                  {d.companies.map((row) => (
-                    <label className="check-field" key={row.registrationId}>
-                      <input
-                        type="checkbox"
-                        checked={attendees.includes(row.registrationId)}
-                        disabled={view.busy}
-                        onChange={(e) =>
-                          setAttendees((a) =>
-                            e.target.checked
-                              ? [...a, row.registrationId]
-                              : a.filter((x) => x !== row.registrationId),
-                          )
-                        }
-                      />
-                      {row.label}
-                    </label>
-                  ))}
-                  {paging}
-                </fieldset>
-              )}
-              {stale && (
+          {grid ? (
+            <>
+              {d.agenda.map((row) => {
+                const cell = grid.slot('when', row.taskId);
+                return cell ? createPortal(whenCell(row), cell, row.taskId) : null;
+              })}
+              {d.agenda.length === 0 ? (
+                <p>
+                  Create a coordination task in Plan and report, then return here to schedule it.
+                </p>
+              ) : (
                 <>
-                  <p role="status" id={staleNotice}>
-                    This activity changed after you opened it. That can be another organiser, or
-                    your own earlier save that could not be confirmed. Reloading replaces the
-                    entries currently typed with the latest saved schedule.
-                  </p>
-                  <button
-                    className="text-link"
-                    type="button"
-                    onClick={() => {
-                      edit(taskId);
-                      activitySelect.current?.focus();
-                    }}
-                  >
-                    Reload This Activity
-                  </button>
+                  <p>{v18ProgrammeRoomWords.tasksTable.addActivityLine}</p>
+                  {adding ? (
+                    <button
+                      className="text-link"
+                      type="button"
+                      disabled={view.busy}
+                      onClick={() => setAdding(false)}
+                    >
+                      {v18ProgrammeRoomWords.tasksTable.closeActivity}
+                    </button>
+                  ) : (
+                    <button
+                      className="text-link"
+                      type="button"
+                      disabled={view.busy}
+                      onClick={() => {
+                        grid.open(null);
+                        startActivity();
+                        setAdding(true);
+                      }}
+                    >
+                      {v18ProgrammeRoomWords.tasksTable.addActivity}
+                    </button>
+                  )}
+                  {adding && !openId ? scheduleForm : null}
+                  {openId && panel ? createPortal(scheduleForm, panel) : null}
                 </>
               )}
-              <button
-                className="primary-link"
-                type="submit"
-                aria-describedby={stale ? staleNotice : undefined}
-                disabled={
-                  view.busy ||
-                  stale ||
-                  !zone ||
-                  !task ||
-                  task.status === 'CANCELLED' ||
-                  (audience === 'SELECTED' && !attendees.length)
-                }
-              >
-                Save Activity Schedule
-              </button>
-              {task?.scheduled && (
-                <button
-                  className="text-link"
-                  type="button"
-                  aria-describedby={stale ? staleNotice : undefined}
-                  disabled={view.busy || stale || seenVersion === null}
-                  onClick={() =>
-                    void view.send(
-                      {
-                        action: 'schedule',
-                        workspaceId: props.workspaceId,
-                        programmeId: props.programmeId,
-                        taskId,
-                        expectedVersion: seenVersion,
-                        scheduled: false,
-                      },
-                      savedByThisForm,
-                    )
-                  }
-                >
-                  Remove Schedule
-                </button>
+            </>
+          ) : (
+            <>
+              {grouped.days.map((day) => (
+                <section key={day.zone + day.dayKey} aria-labelledby={'agenda-day-' + day.dayKey}>
+                  <h5 id={'agenda-day-' + day.dayKey}>
+                    {formatDate(day.headingAt, { timeZone: day.zone })}
+                  </h5>
+                  <ul>{day.items.map(({ row, overlapsWith }) => agendaRow(row, overlapsWith))}</ul>
+                </section>
+              ))}
+              {grouped.zoneMissing.length > 0 && (
+                <section aria-labelledby="agenda-zone-missing">
+                  <h5 id="agenda-zone-missing">Time zone not recorded</h5>
+                  <ul>{grouped.zoneMissing.map((row) => agendaRow(row, []))}</ul>
+                </section>
               )}
-            </form>
+              {grouped.unscheduled.length > 0 && (
+                <section aria-labelledby="agenda-unscheduled">
+                  <h5 id="agenda-unscheduled">Not scheduled yet</h5>
+                  <ul>{grouped.unscheduled.map((row) => agendaRow(row, []))}</ul>
+                </section>
+              )}
+              {d.agenda.length === 0 ? (
+                <p>
+                  Create a coordination task in Plan and report, then return here to schedule it.
+                </p>
+              ) : (
+                scheduleForm
+              )}
+            </>
           )}
         </>
       )}

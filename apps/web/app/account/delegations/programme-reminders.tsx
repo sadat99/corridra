@@ -1,8 +1,10 @@
 'use client';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import type { TermsState } from '@corridra/auth/customer-programme-terms';
 import { MyReminders } from './my-reminders';
-import { useReadWhenRoomMoves } from './programme-room-context';
+import { createPortal } from 'react-dom';
+import { v18ProgrammeRoomWords } from '../../../lib/ux/account-v18-words';
+import { useReadWhenRoomMoves, useRoomV2 } from './programme-room-context';
 import { failureText, parseState, termsApi, TermsError } from './terms-client';
 
 type Props = {
@@ -45,6 +47,8 @@ function ScopedReminders({
   const writing = useRef(false);
   const intent = useRef<{ signature: string; commandId: string } | null>(null);
   const api = useRef(termsApi(subject, issuer));
+  // In the organising room each task's owner is a list in its row of the task table, and the rest of the owner command sits in the row's edit panel.
+  const grid = useRoomV2()?.tasks;
 
   const lose = useCallback((to: Phase, message = '') => {
     if (timer.current) clearTimeout(timer.current);
@@ -165,9 +169,71 @@ function ScopedReminders({
         <div id={'terms-panel-' + programmeId + '-reminders'}>
           {notice && <p role="status">{notice}</p>}
           {error && <p role="alert">{error}</p>}
-          <h5>Who does what</h5>
+          {!grid && <h5>Who does what</h5>}
           {!coordinationEnabled ? (
             <p>Tasks are not switched on for this workspace.</p>
+          ) : grid ? (
+            state.tasks.map((x) => {
+              const o = owners[x.id] ?? { key: '', visible: false };
+              const ownerCell = grid.slot('owner', x.id);
+              const panel = grid.openId === x.id ? grid.slot('panel', x.id) : null;
+              return (
+                <Fragment key={x.id}>
+                  {ownerCell &&
+                    createPortal(
+                      <label className="field">
+                        <span className="sr-only">Owner of {x.title}</span>
+                        <select
+                          value={o.key}
+                          disabled={busy}
+                          onChange={(ev) => {
+                            setOwners({ ...owners, [x.id]: { ...o, key: ev.target.value } });
+                            grid.open(x.id);
+                          }}
+                        >
+                          <option value="">{v18ProgrammeRoomWords.tasksTable.noOwner}</option>
+                          {state.members.map((m) => (
+                            <option key={m.key} value={m.key}>
+                              {m.label}
+                              {m.isYou ? ' (you)' : ''}
+                            </option>
+                          ))}
+                        </select>
+                      </label>,
+                      ownerCell,
+                    )}
+                  {panel &&
+                    createPortal(
+                      <div className="task-owner-panel">
+                        <label className="check-field">
+                          <input
+                            type="checkbox"
+                            checked={o.visible}
+                            disabled={busy}
+                            onChange={(ev) =>
+                              setOwners({ ...owners, [x.id]: { ...o, visible: ev.target.checked } })
+                            }
+                          />
+                          Show the title and due date to people with a place
+                        </label>
+                        <button
+                          type="button"
+                          className="text-link"
+                          disabled={
+                            busy ||
+                            (o.key === (x.plan.assigneeKey ?? '') &&
+                              o.visible === x.plan.participantVisible)
+                          }
+                          onClick={() => void saveOwner(x)}
+                        >
+                          Save Owner for {x.title}
+                        </button>
+                      </div>,
+                      panel,
+                    )}
+                </Fragment>
+              );
+            })
           ) : state.tasks.length === 0 ? (
             <p>No tasks yet. Add tasks under Coordinate and report, then give them owners here.</p>
           ) : (
