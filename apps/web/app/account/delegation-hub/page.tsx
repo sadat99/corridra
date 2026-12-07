@@ -30,6 +30,7 @@ import { libraryEntryHref } from './library/library-views';
 import { readDelegations } from './read-delegations';
 import './delegation-hub.css';
 import './taking-part-list.css';
+import './organising-style.css';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -227,7 +228,10 @@ export default async function Page({
           ),
       }}
     >
-      <div className="deleg18">
+      <div
+        className="deleg18"
+        data-surface={organisingV2 && tab === 'organising' ? 'organising' : undefined}
+      >
         {takingPartV2 ? null : <DelegationTabs tab={tab} />}
         <Suspense
           fallback={

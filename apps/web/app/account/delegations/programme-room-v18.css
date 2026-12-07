@@ -118,10 +118,7 @@ article.room.programme-room[data-account='v18'][data-room='v2'] > .room-head > .
 article.room.programme-room[data-account='v18'][data-room='v2'] > .room-head .programme-notes > p {
   grid-column: 1;
   justify-self: start;
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-sm);
   background: var(--surface-2);
-  font-weight: 600;
 }
 article.room.programme-room[data-account='v18'][data-room='v2']
   > .room-head
@@ -169,10 +166,7 @@ article.room.programme-room[data-account='v18'][data-room='v2'] .ux-prog-more .u
 article.room.programme-room[data-account='v18'][data-room='v2'] > .room-next {
   gap: var(--space-4) var(--space-6);
   padding: var(--space-6);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-card-v18);
   background: var(--selected-surface);
-  box-shadow: none;
   color: var(--ink);
 }
 article.room.programme-room[data-account='v18'][data-room='v2'] > .room-next .room-next-mark {

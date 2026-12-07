@@ -17,6 +17,7 @@ import { delegationHubPath } from '../delegation-tabs';
 import '../delegation-hub.css';
 import '../organising-list.css';
 import './library.css';
+import '../organising-style.css';
 import { LibraryClient } from './library-client';
 import { libraryHref, libraryViews, parseLibraryView } from './library-views';
 
@@ -138,7 +139,7 @@ export default async function Page({ searchParams }: { searchParams?: Promise<Qu
         helper: words.lead,
       }}
     >
-      <div className="deleg18">
+      <div className="deleg18" data-surface="organising">
         <Suspense
           fallback={
             <p role="status" aria-busy="true">

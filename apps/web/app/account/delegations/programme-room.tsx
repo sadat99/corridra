@@ -972,6 +972,7 @@ export function ProgrammeRoom({
       className="room programme-room"
       data-account={v18 ? 'v18' : undefined}
       data-room={roomV2 ? 'v2' : undefined}
+      data-surface={roomV2 ? 'organising' : undefined}
       aria-label={name}
     >
       <header className="room-head">

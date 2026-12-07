@@ -1,0 +1,176 @@
+/* The Organising style set (owner, 7 Dec 2026, StyleRules): the Delegations hub Organising tab, the Library page and the
+   programme room. Newsreader titles, 16 px flat cards, 8 px buttons and fields, round pills and tags, one underlined tab
+   bar, one filter track. Tokens only.
+   Every rule starts at `[data-surface='organising']`, a marker only those three screens draw (the hub's Organising tab, the
+   Library page and a chosen programme's room), or at the account frame that holds one (the page title and the buttons in the
+   page header). Nothing is set on :root, so Home, My Work, Businesses, More and Taking part keep their 24 px cards, 20 px
+   rows and capsule buttons (--radius-card-v18 and --radius-row-v18 are untouched). No shadow, no glow and no text-transform.
+   The room's selectors repeat their classes where the earlier room rule is more specific; no rule uses !important. */
+[data-surface='organising'] {
+  /* Sizes the scale has no step for, named once here (13 px pill words, the 28 px pill, the 22 px tag, the 36 px chip). */
+  --organising-text-pill: 0.8125rem;
+  --organising-pill-h: 1.75rem;
+  --organising-tag-h: 1.375rem;
+  --organising-chip-h: 2.25rem;
+  --organising-target-h: 2.75rem;
+  --organising-field-h: 3rem;
+  --organising-round: 100vmax;
+}
+
+/* Page title: the shell heading, in the serif. */
+.ux-account-v18:has([data-surface='organising']) .ux-page-heading h1 {
+  font-family: var(--serif);
+  font-size: var(--text-h1);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+/* The page header's buttons (New Programme, Library): 44 px, 8 px corners, no lift. */
+.ux-account-v18:has([data-surface='organising']) .ux-frame-primary :is(.button, .button-secondary) {
+  min-height: var(--organising-target-h);
+  border-radius: var(--radius-sm);
+  box-shadow: none;
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+.ux-account-v18:has([data-surface='organising'])
+  .ux-frame-primary
+  :is(.button, .button-secondary):hover {
+  box-shadow: none;
+  transform: none;
+}
+
+/* Section titles. */
+[data-surface='organising'] .room-group-title,
+[data-surface='organising'] .programme-card-title,
+[data-surface='organising'] .deleg18-state h2 {
+  font-family: var(--serif);
+  font-size: var(--text-h2);
+  font-weight: 500;
+  line-height: var(--leading-heading);
+}
+/* Card and row titles. */
+[data-surface='organising'] .deleg18-name,
+[data-surface='organising'] .deleg18-groups .deleg18-card .deleg18-name {
+  font-family: var(--font-ui);
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+/* Cards: 16 px corners, a flat 1 px line, shadow only for what floats. */
+[data-surface='organising'] .deleg18-card,
+[data-surface='organising'].room .programme-card.programme-card,
+[data-surface='organising'].room > .room-next.room-next {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: none;
+}
+@media (max-width: 29.99rem) {
+  [data-surface='organising'] .deleg18-compact .deleg18-open.deleg18-open {
+    border-radius: var(--radius-lg);
+  }
+}
+
+/* Buttons: 44 px, 8 px corners, 15 px 600 type, Title Case from the text, colour change only on hover. */
+[data-surface='organising']
+  :is(.button, .primary-link, .button-secondary, .secondary-link, .deleg18-btn):not(.text-link) {
+  min-height: var(--organising-target-h);
+  border-radius: var(--radius-sm);
+  box-shadow: none;
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+[data-surface='organising']
+  :is(.button, .primary-link, .button-secondary, .secondary-link, .deleg18-btn):not(.text-link):is(
+    :hover,
+    :active
+  ) {
+  box-shadow: none;
+  transform: none;
+}
+
+/* Fields: 48 px, 8 px corners, 16 px text (the 5 Dec rule that a control never drops below 16 px). */
+[data-surface='organising']
+  :is(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea) {
+  min-height: var(--organising-field-h);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-base);
+}
+
+/* Status pill: 28 px high, 13 px 500, round. The planning record label of the room is one. */
+[data-surface='organising'] :is(.ux-status, .ux-kit-chip),
+[data-surface='organising'].room > .room-head .programme-notes > p {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--organising-pill-h);
+  padding-block: 0;
+  padding-inline: var(--space-3);
+  border-radius: var(--organising-round);
+  font-size: var(--organising-text-pill);
+  font-weight: 500;
+}
+/* Category tag: 22 px high, 12 px 600, round. */
+[data-surface='organising'] .room-tag {
+  min-height: var(--organising-tag-h);
+  border-radius: var(--organising-round);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+/* One filter pill track: the chip is 36 px and sits in the middle of a 44 px track. */
+[data-surface='organising'] .ux-segments-row {
+  align-items: center;
+  min-height: var(--organising-target-h);
+  padding-inline: var(--space-1);
+  border-radius: var(--organising-round);
+  overflow: visible;
+}
+/* The customer rule for a label that wraps a radio top-aligns its words and out-ranks `.ux-segment`; this one is a class deeper. */
+[data-surface='organising'] .ux-segments-row .ux-segment.ux-segment,
+[data-surface='organising'] .ux-segments-row .ux-segment.ux-segment + .ux-segment {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--organising-chip-h);
+  border: 0;
+  border-radius: var(--organising-round);
+}
+
+/* One underlined tab bar (the hub's two tabs and the Library's views): plain words on a quiet line, the current one dark
+   with a 2 px brand underline, every target 44 px. */
+[data-surface='organising'] .deleg18-seg .ux-desk-segments {
+  border-bottom: 1px solid var(--line);
+}
+[data-surface='organising'] .deleg18-seg .ux-desk-segments ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+[data-surface='organising'] .deleg18-seg .ux-desk-segments a {
+  min-height: var(--organising-target-h);
+  padding-inline: var(--space-1);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: inset 0 -2px 0 transparent;
+  color: var(--text-2);
+  font-weight: 600;
+}
+[data-surface='organising'] .deleg18-seg .ux-desk-segments a:hover {
+  background: transparent;
+  color: var(--ink);
+}
+[data-surface='organising'] .deleg18-seg .ux-desk-segments a[aria-current='page'] {
+  background: transparent;
+  box-shadow: inset 0 -2px 0 var(--brand);
+  color: var(--ink);
+}
+@media (forced-colors: active) {
+  [data-surface='organising'] .deleg18-seg .ux-desk-segments a[aria-current='page'] {
+    box-shadow: none;
+    outline: 0;
+    border-bottom: 2px solid Highlight;
+  }
+}

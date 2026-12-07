@@ -20,6 +20,7 @@ import { groupShown } from './taking-part-list';
 import './delegation-hub.css';
 import './taking-part-list.css';
 import './organising-list.css';
+import './organising-style.css';
 
 export type OrganisingProps = {
   /** The person's workspaces, for the filter. */
