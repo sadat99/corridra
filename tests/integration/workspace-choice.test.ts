@@ -71,6 +71,9 @@ test('each destination is one account path under the workspace and encodes the i
   expect(workspacePath('services', id)).toBe('/account/service-requests/' + id);
   expect(workspacePath('billing', id)).toBe('/account/billing/' + id);
   expect(workspacePath('services', 'a/b?c')).toBe('/account/service-requests/a%2Fb%3Fc');
+  expect(workspacePath('programmes', id, 'tab=new')).toBe(
+    '/account/delegations/' + id + '?tab=new',
+  );
   expect(Object.keys(workspaceDestinations).sort()).toEqual([
     'billing',
     'profile',

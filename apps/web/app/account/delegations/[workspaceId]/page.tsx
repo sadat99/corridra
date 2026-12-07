@@ -19,7 +19,8 @@ import { CustomerShell } from '../../../../components/customer-shell';
 import { neonAuth } from '../../../../lib/neon-auth';
 import { uxSwitchOn } from '../../../../lib/ux-switches';
 import { CustomerProgrammes } from '../customer-programmes';
-import { DelegationContext } from '../context-line';
+import { BackContext, DelegationContext } from '../context-line';
+import { delegationHubPath } from '../../delegation-hub/delegation-tabs';
 import { actingForView } from '../../../../lib/ux/acting-for-server';
 import './organise-page-v18.css';
 import { JourneyMismatchNote } from '../../../../components/ux/journey-mismatch-note';
@@ -95,6 +96,7 @@ export default async function Page({
     const view = libraryViewForOldTab(word(query?.tab), word(query?.section));
     if (view) redirect(libraryHref(view, id.data));
   }
+  const organisingRoom = v18 && uxSwitchOn('CORRIDRA_UX_ROOM_V2');
   const business = v18 ? await businessName(id.data) : null;
   return (
     <CustomerShell
@@ -113,7 +115,14 @@ export default async function Page({
       frame={
         v18
           ? {
-              context: (
+              context: organisingRoom ? (
+                // The way back lands on the Organising tab, where the person came from.
+                <BackContext
+                  href={`${delegationHubPath}?tab=organising`}
+                  label="Delegations"
+                  here={business ? `Organising · For ${business}` : 'Organising'}
+                />
+              ) : (
                 <DelegationContext here={business ? `Organise · For ${business}` : 'Organise'} />
               ),
             }

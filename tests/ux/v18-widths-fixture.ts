@@ -254,6 +254,7 @@ const scenesNode = {
           participantsOn: true,
           projectionsOn: true,
           pagesOn: true,
+          libraryOn: true,
         }}
         subject={subject}
         issuer={issuer}

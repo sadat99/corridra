@@ -17,11 +17,14 @@ export async function WorkspaceChooser({
   kind,
   enabled,
   linksEnabled = false,
+  afterChoice,
 }: {
   kind: WorkspaceKind;
   enabled: boolean;
   /** Whether company links are on; the profile description mentions them only then. */
   linksEnabled?: boolean;
+  /** A query added to the chosen workspace's address (for example `tab=new`); the default address has none. */
+  afterChoice?: string;
 }) {
   if (!enabled)
     return (
@@ -77,7 +80,7 @@ export async function WorkspaceChooser({
   // Organising needs a workspace the person owns or manages; membership alone does not give one.
   const memberOnly = kind === 'programmes' && eligible.length === 0 && workspaces.length > 0;
   // One workspace leaves nothing to choose: go straight to it.
-  if (visible.length === 1) redirect(workspacePath(kind, visible[0]!.id));
+  if (visible.length === 1) redirect(workspacePath(kind, visible[0]!.id, afterChoice));
   return (
     <section aria-labelledby="workspace-choice-title">
       <h2 id="workspace-choice-title">
@@ -92,7 +95,7 @@ export async function WorkspaceChooser({
         <ul className="ux-quick-links">
           {visible.map((workspace) => (
             <li key={workspace.id}>
-              <Link prefetch={false} href={workspacePath(kind, workspace.id)}>
+              <Link prefetch={false} href={workspacePath(kind, workspace.id, afterChoice)}>
                 <strong>{workspace.name}</strong>
                 {workspace.archived ? (
                   <>

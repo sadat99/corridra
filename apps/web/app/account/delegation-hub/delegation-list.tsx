@@ -5,7 +5,10 @@
 // organising-list.tsx). No status, places or application count is drawn from the rows themselves (ADR-096, contract 7).
 // One empty sentence and one action per tab, and one error line with a way to try again.
 import Link from 'next/link';
-import { v18DelegationWords as words } from '../../../lib/ux/account-v18-words';
+import {
+  v18DelegationWords as words,
+  v18OrganisingWords as organisingWords,
+} from '../../../lib/ux/account-v18-words';
 import { delegationHubPath, type DelegationTab } from './delegation-tabs';
 import type { DelegationRow } from './delegation-rows';
 import { TakingPartCard } from './taking-part-card';
@@ -95,6 +98,7 @@ export function DelegationList({
       {shown.length === 0 ? (
         <div className="deleg18-state">
           <p lang="en">{tab === 'organising' ? words.emptyOrganising : words.emptyTakingPart}</p>
+          {organising && tab === 'organising' ? <p lang="en">{organisingWords.emptyHelp}</p> : null}
           <Link prefetch={false} className="button deleg18-btn" href={startHref} lang="en">
             {words.startRequest}
           </Link>

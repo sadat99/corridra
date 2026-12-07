@@ -17,6 +17,7 @@ import { useFormDraft } from '../../../lib/ux/use-form-draft';
 import { ProgrammeSharedObjectiveCount } from './programme-shared-objective-count';
 import { PricingPanel, TemplatesPanel } from './programme-shared-panels';
 import { libraryHref } from '../delegation-hub/library/library-views';
+import { v18ProgrammeRoomWords } from '../../../lib/ux/account-v18-words';
 const ProgrammeParticipants = lazy(() =>
   import('./programme-participants').then((module) => ({ default: module.ProgrammeParticipants })),
 );
@@ -736,7 +737,8 @@ function ScopedProgrammes({
       <h2 className={roomEnabled && visibleRows.length > 0 ? 'sr-only' : undefined}>
         Your planning programmes
       </h2>
-      {lifecycleReady && (
+      {/* In an organising room the archive is reached from the Organising list (?archived=1), not from the room. */}
+      {lifecycleReady && !(room2 && chosenProgramme) && (
         <p>
           <button
             type="button"
@@ -806,6 +808,11 @@ function ScopedProgrammes({
                           ? 'Planning record only'
                           : 'Planning record only · Sample data'}
                       </p>
+                      {room2 && (
+                        <p className="programme-planning-note">
+                          {v18ProgrammeRoomWords.planningNote}
+                        </p>
+                      )}
                       {lifecycleFor(p)}
                       {serviceRequestsEnabled && !(framedRoom && typeof p.version === 'number') && (
                         <p>
@@ -1567,7 +1574,8 @@ function ScopedProgrammes({
       )}
       {status === 'ready' && roomEnabled && (
         <>
-          {!tabsBeside && (
+          {/* An organising room has no loose New Programme: it is on the Organising list. */}
+          {!tabsBeside && !(room2 && chosenProgramme && !creating) && (
             <div className="programme-page-lead">
               {creating ? (
                 <button

@@ -401,6 +401,8 @@ describe('the stylesheets of the teaching layer', () => {
       'app/account/delegations/programme-room.tsx',
       // Customer account v18: the Programme Room's horizontal stage bar reads the request Room's row look.
       'app/account/delegations/programme-stage-v18.tsx',
+      // Organising list (owner, 6 Dec 2026): each programme card draws the labelled six-stage bar with the same row look.
+      'app/account/delegation-hub/organising-list.tsx',
       'app/account/delegations/programme-room-styles.tsx',
       'app/operator/view-as/[role]/sample-screens.tsx',
       'app/about/page.tsx',

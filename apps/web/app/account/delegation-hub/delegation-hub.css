@@ -1,7 +1,7 @@
 /* The Delegations page in customer account v18 (canvas, owner 3 Dec 2026: "exactly that"). Tokens only. A two segment control
    made of links, then one card per delegation. The cards take the canvas card radius; the buttons are capsules; the
    segments take the row radius, which at 44 px is the capsule to the eye while the gate keeps counting only the capsule
-   buttons. "Organise a Delegation" is hidden under 640 px, as in the canvas. */
+   buttons. The New Programme button stays visible under 640 px: full width, 44 px tall, 8 px corners (7 Dec 2026). */
 .deleg18 {
   container: deleg18 / inline-size;
   display: grid;
@@ -41,9 +41,17 @@
   white-space: normal;
   text-align: center;
 }
+/* Under 640 px the earlier New Programme button stays hidden; only the Organising tab of the Organising list draws it, full width.
+   The phone rule for frame buttons in globals.css sets display with a long selector, so the hide repeats its class twice more to outrank it. */
 @media (max-width: 39.99rem) {
-  .deleg18-organise {
+  .ux-frame-primary
+    > a.deleg18-organise.deleg18-organise.deleg18-organise:not(.deleg18-organise--phone) {
     display: none;
+  }
+  .deleg18-organise--phone {
+    flex: 1 1 100%;
+    min-height: 44px;
+    border-radius: var(--radius-sm);
   }
 }
 

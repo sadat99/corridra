@@ -383,11 +383,17 @@ describe('the hub page', () => {
     expect(read).toContain('services.customerParticipants.own(');
   });
 
-  it('hides Organise a Delegation under 640 px and keeps the segments, cards and buttons on tokens', () => {
+  it('keeps New Programme visible under 640 px, full width at 44 px, and the segments, cards and buttons on tokens', () => {
     const css = source('app/account/delegation-hub/delegation-hub.css');
     expect(css).toMatch(
-      /@media \(max-width: 39\.99rem\) \{\s*\.deleg18-organise \{\s*display: none;/,
+      /@media \(max-width: 39\.99rem\) \{\s*\.ux-frame-primary\s+> a\.deleg18-organise\.deleg18-organise\.deleg18-organise:not\(\.deleg18-organise--phone\) \{\s*display: none;\s*\}\s*\.deleg18-organise--phone \{\s*flex: 1 1 100%;\s*min-height: 44px;\s*border-radius: var\(--radius-sm\);\s*\}/,
     );
+    // Only the Organising tab of the Organising list draws the phone button; the switch at "false" and Taking part keep it hidden.
+    const page = source('app/account/delegation-hub/page.tsx');
+    expect(page).toContain(
+      "deleg18-organise${organisingV2 && tab === 'organising' ? ' deleg18-organise--phone' : ''}",
+    );
+    expect(css).not.toMatch(/\.deleg18-organise \{\s*display: none/);
     expect(css).toContain('border-radius: var(--radius-card-v18);');
     expect(css).toContain('border-radius: var(--radius-row-v18);');
     expect(css).toMatch(/\.deleg18-btn \{[^}]*border-radius: 999px;/);
@@ -404,6 +410,33 @@ describe('the hub page', () => {
     expect(btn).toContain('white-space: normal;');
     expect(btn).toContain('text-align: center;');
     expect(btn).not.toContain('nowrap');
+  });
+
+  it('Organising list parts are English-only words, with the Library card gated by the Library switch and the templates module', () => {
+    const page = source('app/account/delegation-hub/page.tsx');
+    expect(page).toMatch(
+      /const libraryOn =\s+organisingV2 &&\s+customerProgrammesEnabled\(\) &&\s+customerProgrammeTemplatesEnabled\(\) &&\s+uxSwitchOn\('CORRIDRA_UX_LIBRARY'\);/,
+    );
+    const words = source('lib/ux/account-v18-words.ts');
+    expect(words).toContain("eyebrow: 'Reuse across programmes',");
+    expect(words).toContain("howOpen: 'See How It Works',");
+    expect(words).toContain("howClose: 'Hide How It Works',");
+    const css = source('app/account/delegation-hub/organising-list.css');
+    expect(css).not.toMatch(/!important|text-transform|#[0-9a-fA-F]{3,8}\b/);
+  });
+
+  it('the room guide is English-only words, and its styles are scoped, flat and token-only', () => {
+    const words = source('lib/ux/account-v18-words.ts');
+    expect(words).toContain('export const v18ProgrammeRoomWords = {');
+    expect(words).toContain("noRecord: 'Corridra has no record of this stage.',");
+    expect(words).toContain("stepsTitle: 'Your six steps',");
+    const css = source('app/account/delegations/programme-room-v18.css');
+    const guide = css.slice(css.indexOf("/* The organising room's guide"));
+    expect(guide).toContain("[data-room='v2'] .programme-steps-list");
+    expect(guide).not.toMatch(/!important|text-transform|box-shadow|#[0-9a-fA-F]{3,8}\b|rgba?\(/);
+    expect(guide).not.toMatch(/\d+px\b(?<!\b[12]px)/);
+    const budget = source('app/account/delegations/programme-room-budget.css');
+    expect(budget).not.toMatch(/!important|#[0-9a-fA-F]{3,8}\b/);
   });
 
   it('keeps the three-card file only so the catalogue keys stay used, and draws none of it', () => {
