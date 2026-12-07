@@ -191,6 +191,23 @@ describe('customer account v18 switch', () => {
       '{organising && tab === \'organising\' ? <p lang="en">{organisingWords.emptyHelp}</p> : null}',
     );
   });
+  it('the organising room switch at exactly "false" gives back the earlier room: no purposes, no six steps, the old checklist, New Programme and the old back line', () => {
+    const room = read('apps/web/app/account/delegations/programme-room.tsx');
+    // Purposes and steps hang on roomV2 (the room switch with the account design); off, the checklist is drawn.
+    expect(room).toContain('{roomV2 ? (\n                <p className="room-group-purpose">');
+    expect(room).toContain('inRoomV2 ? (\n        <SixSteps');
+    expect(room).toContain('<Checklist rows={checklist} />');
+    const list = read('apps/web/app/account/delegations/customer-programmes.tsx');
+    expect(list).toContain(
+      '{room2 && (\n                        <p className="programme-planning-note">',
+    );
+    expect(list).toContain('!(room2 && chosenProgramme && !creating)');
+    expect(list).toContain('!(room2 && chosenProgramme)');
+    const page = read('apps/web/app/account/delegations/[workspaceId]/page.tsx');
+    expect(page).toContain("const organisingRoom = v18 && uxSwitchOn('CORRIDRA_UX_ROOM_V2');");
+    expect(page).toContain("here={business ? `Organise · For ${business}` : 'Organise'}");
+    expect(page).toContain("roomV2={v18 && uxSwitchOn('CORRIDRA_UX_ROOM_V2')}");
+  });
   it('Request assistance explains the three steps and says plainly that sending is not available yet', async () => {
     const { default: assist } = await load('app/account/delegations/assist/page.tsx');
     const html = render(assist());

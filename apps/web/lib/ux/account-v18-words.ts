@@ -321,6 +321,57 @@ export const v18OrganisingWords = {
 } as const;
 
 /**
+ * The programme room on the Organising side (owner, 6 and 7 Dec 2026), English only until native review: one line of purpose
+ * under each of the five view names, the six steps of the Overview and the planning note. Actions are Title Case. Nothing
+ * here claims a record Corridra does not hold, and Corridra moves no money.
+ */
+export const v18ProgrammeRoomWords = {
+  purposes: {
+    overview: 'The programme at a glance: where you are, the public page and the dates.',
+    people:
+      'Invite people, answer applications, and set who may take part and how many places there are.',
+    plan: 'Your own plan for the days: tasks, a timed agenda and attendance.',
+    terms: 'What participants agree to, and the money you record. Corridra moves no money.',
+    results:
+      'What came out of the programme, as reported by you and by participants who chose to share.',
+  },
+  stepsTitle: 'Your six steps',
+  stepsIntro:
+    'Each step names where to do it. Corridra shows “Not tracked yet” when it has no record of a step.',
+  noRecord: 'Corridra has no record of this stage.',
+  seeAllSteps: 'See All 6 Steps',
+  showCurrentStep: 'Show Current Step',
+  termsFact: 'Terms',
+  registeredFact: 'Registered',
+  stepName: (visible: string, step: number, name: string) => `${visible}, step ${step}: ${name}`,
+  steps: {
+    setup: {
+      action: 'Open Terms and Fees',
+      hint: 'Name, dates and the public page are on this view. Terms are in Terms and fees.',
+    },
+    invite: {
+      action: 'Invite Participants',
+      hint: 'Send invitation codes and share the public page link.',
+    },
+    register: {
+      action: 'Open Participants',
+      hint: 'People apply; you answer and set the number of places.',
+    },
+    plan: { action: 'Open Programme and Meetings', hint: 'Tasks, a timed agenda and attendance.' },
+    run: {
+      action: 'Open Programme and Meetings',
+      hint: 'The programme happens. You record attendance.',
+    },
+    report: {
+      action: 'Open Results',
+      hint: 'What came out of it, as reported by you and by participants who chose to share.',
+    },
+  },
+  planningNote:
+    'This page is for planning. These are your own records. Corridra does not collect, hold or send money.',
+} as const;
+
+/**
  * Library (owner, 6 Dec 2026): templates, fee schedules, series and exports of one workspace, on one page under
  * Delegations, Organising. English only until native review. Actions are Title Case; nothing here is money or a promise.
  */

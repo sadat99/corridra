@@ -519,3 +519,31 @@ describe('the plan stage and the checklist (GAP-039)', () => {
     );
   });
 });
+
+// The six steps of the organising room's Overview (owner, 6 Dec 2026) read the same checklist facts and the same terms read.
+describe("the six steps read the room's own records", () => {
+  const room = read('apps/web/app/account/delegations/programme-room.tsx');
+  const steps = read('apps/web/app/account/delegations/programme-six-steps.tsx');
+  it('take their states from the road the stage bar reads, never from a guess', () => {
+    expect(steps).toContain('programmeRoadStates(counts, projection)');
+    expect(steps).toContain('programmeChecklist(counts, projection, terms)');
+    expect(steps).not.toMatch(/Math\.random|Date\.now|new Date/);
+  });
+  it('are fed by the terms read the checklist used, and a failed read stays Not measured yet', () => {
+    expect(room).toContain('const terms = useChecklistTerms(scope, termsOn && reading, reads);');
+    expect(
+      room.match(/<SixSteps counts=\{counts\} projection=\{projection\} terms=\{terms\}/g),
+    ).toHaveLength(2);
+    const failed = programmeChecklist(null, null, null);
+    expect(failed.find((row) => row.key === 'terms')!.value).toBe('Not measured yet');
+  });
+  it("leave the earlier room's closed checklist disclosure as it was", () => {
+    expect(room).toContain('<details className="programme-card programme-checklist-card"');
+    expect(room).toContain('if (!inRoomV2)');
+  });
+  it('have no button that is not a secondary one, so the next decision keeps the one primary', () => {
+    expect(steps).toContain('className="button button-secondary"');
+    expect(steps).not.toMatch(/className="button"/);
+    expect(steps).not.toContain('primary-link');
+  });
+});

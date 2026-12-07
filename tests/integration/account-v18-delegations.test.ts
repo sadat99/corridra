@@ -420,6 +420,20 @@ describe('the hub page', () => {
     expect(css).not.toMatch(/!important|text-transform|#[0-9a-fA-F]{3,8}\b/);
   });
 
+  it('the room guide is English-only words, and its styles are scoped, flat and token-only', () => {
+    const words = source('lib/ux/account-v18-words.ts');
+    expect(words).toContain('export const v18ProgrammeRoomWords = {');
+    expect(words).toContain("noRecord: 'Corridra has no record of this stage.',");
+    expect(words).toContain("stepsTitle: 'Your six steps',");
+    const css = source('app/account/delegations/programme-room-v18.css');
+    const guide = css.slice(css.indexOf("/* The organising room's guide"));
+    expect(guide).toContain("[data-room='v2'] .programme-steps-list");
+    expect(guide).not.toMatch(/!important|text-transform|box-shadow|#[0-9a-fA-F]{3,8}\b|rgba?\(/);
+    expect(guide).not.toMatch(/\d+px\b(?<!\b[12]px)/);
+    const budget = source('app/account/delegations/programme-room-budget.css');
+    expect(budget).not.toMatch(/!important|#[0-9a-fA-F]{3,8}\b/);
+  });
+
   it('keeps the three-card file only so the catalogue keys stay used, and draws none of it', () => {
     expect(source('app/account/delegation-hub/delegation-cards.tsx')).toContain(
       'RETAINED, NOT DRAWN',

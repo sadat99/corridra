@@ -95,6 +95,7 @@ export default async function Page({
     const view = libraryViewForOldTab(word(query?.tab), word(query?.section));
     if (view) redirect(libraryHref(view, id.data));
   }
+  const organisingRoom = v18 && uxSwitchOn('CORRIDRA_UX_ROOM_V2');
   const business = v18 ? await businessName(id.data) : null;
   return (
     <CustomerShell
@@ -113,7 +114,11 @@ export default async function Page({
       frame={
         v18
           ? {
-              context: (
+              context: organisingRoom ? (
+                <DelegationContext
+                  here={business ? `Organising · For ${business}` : 'Organising'}
+                />
+              ) : (
                 <DelegationContext here={business ? `Organise · For ${business}` : 'Organise'} />
               ),
             }

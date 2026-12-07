@@ -33,7 +33,9 @@ import { useChecklistTerms } from './programme-checklist';
 import { RoomV2Provider, useRoomV2 } from './programme-room-context';
 import { useApplicationCounts } from './programme-page-client';
 import { useProgrammeGlance } from './programme-projections';
+import { SixSteps } from './programme-six-steps';
 import { ProgrammeStageRow } from './programme-stage-v18';
+import { v18ProgrammeRoomWords } from '../../../lib/ux/account-v18-words';
 
 // The Programme Room (Lane 10; the Organise work room, owner-approved mockups of 5 Nov 2026): one programme in
 // one place. Its styles come from programme-room-styles.tsx, which the page mounts with the switch, so this file
@@ -316,6 +318,7 @@ function Glance({
   terms,
   termsOn,
   onOpen,
+  onChoose,
   host,
   checking = false,
   countsChecking = false,
@@ -327,6 +330,8 @@ function Glance({
   terms: ChecklistTerms | null;
   termsOn: boolean;
   onOpen: (target: 'people' | 'plan') => (() => void) | undefined;
+  /** Opens any of the five views; the organising room's six steps use it. */
+  onChoose: (key: RoomGroupKey) => (() => void) | undefined;
   /** Where the projection read watches whether the Overview is on screen. */
   host?: (node: HTMLElement | null) => void;
   /** True while the first projection read is on its way and nothing is known yet. */
@@ -334,6 +339,7 @@ function Glance({
   /** True until the first participants read answers; the boarding tiles then say they are checking. */
   countsChecking?: boolean;
 }) {
+  const inRoomV2 = useRoomV2() !== null;
   // A tile not known yet waits while its read is still on its way, and says "Not measured yet" only after it.
   const tiles = programmeGlance(counts, projection, projectionsOn).map((tile) => ({
     ...tile,
@@ -363,7 +369,11 @@ function Glance({
           Counts only. Participants&apos; quotes, contacts and costs stay private to them.
         </p>
       </section>
-      {checklist.length > 0 ? <Checklist rows={checklist} /> : null}
+      {inRoomV2 ? (
+        <SixSteps counts={counts} projection={projection} terms={terms} onChoose={onChoose} />
+      ) : checklist.length > 0 ? (
+        <Checklist rows={checklist} />
+      ) : null}
       {projectionsOn ? (
         <section
           className="programme-card programme-attention-card"
@@ -485,6 +495,7 @@ function Facts({
   terms,
   applications,
   checklistOn,
+  onChoose,
   host,
 }: {
   counts: BoardingCounts | null;
@@ -492,8 +503,10 @@ function Facts({
   terms: ChecklistTerms | null;
   applications: ApplicationCounts | null;
   checklistOn: boolean;
+  onChoose: (key: RoomGroupKey) => (() => void) | undefined;
   host?: (node: HTMLElement | null) => void;
 }) {
+  const inRoomV2 = useRoomV2() !== null;
   const tiles = programmeFacts(counts, projection, terms, applications);
   const coverage = meetingCoverage(projection);
   // Only facts that were read: a row whose record is not loaded is left out, not called unknown.
@@ -525,7 +538,11 @@ function Facts({
           Counts only. Participants&apos; quotes, contacts and costs stay private to them.
         </p>
       </section>
-      {checklist.length > 0 ? <Checklist rows={checklist} /> : null}
+      {inRoomV2 ? (
+        <SixSteps counts={counts} projection={projection} terms={terms} onChoose={onChoose} />
+      ) : checklist.length > 0 ? (
+        <Checklist rows={checklist} />
+      ) : null}
     </>
   );
 }
@@ -542,6 +559,7 @@ function LiveGlance(props: {
   /** True until the first participants read answers. */
   countsChecking: boolean;
   onOpen: (target: 'people' | 'plan') => (() => void) | undefined;
+  onChoose: (key: RoomGroupKey) => (() => void) | undefined;
   /** Decisions-first: the facts replace the glance and attention cards. */
   facts?: { applications: ApplicationCounts | null };
 }) {
@@ -574,6 +592,7 @@ function LiveGlance(props: {
           terms={props.terms}
           applications={props.facts.applications}
           checklistOn
+          onChoose={props.onChoose}
           host={host}
         />
       ) : (
@@ -584,6 +603,7 @@ function LiveGlance(props: {
           terms={props.terms}
           termsOn={props.termsOn}
           onOpen={props.onOpen}
+          onChoose={props.onChoose}
           host={host}
           checking={checking}
           countsChecking={props.countsChecking}
@@ -862,6 +882,19 @@ export function ProgrammeRoom({
   const projection = reading && projectionsEnabled ? readProjection : null;
   const onInvite = panels.people ? () => choose('people') : undefined;
   const onOpen = (target: 'people' | 'plan') => (panels[target] ? () => choose(target) : undefined);
+  // A step of the Overview opens its view, writes that view's address (#<programme id>-<view>) and, as every choice
+  // does, moves focus to the view's title.
+  const onChoose = (key: RoomGroupKey) =>
+    panels[key]
+      ? () => {
+          choose(key);
+          window.history.replaceState(
+            window.history.state,
+            '',
+            `${window.location.pathname}${window.location.search}#${programmeId}-${key}`,
+          );
+        }
+      : undefined;
   const glanceOn = participantsEnabled || projectionsEnabled;
   const registered = live.counts?.complete ? live.counts.registered : null;
   // Decisions-first reads the page's two application counts where this programme has a public page panel.
@@ -944,6 +977,7 @@ export function ProgrammeRoom({
         onProjection={onProjection}
         countsChecking={checking}
         onOpen={onOpen}
+        onChoose={onChoose}
         facts={decisions ? { applications } : undefined}
       />
     ) : decisions ? (
@@ -953,6 +987,7 @@ export function ProgrammeRoom({
         terms={terms}
         applications={applications}
         checklistOn={termsOn}
+        onChoose={onChoose}
       />
     ) : (
       <Glance
@@ -962,6 +997,7 @@ export function ProgrammeRoom({
         terms={terms}
         termsOn={termsOn}
         onOpen={onOpen}
+        onChoose={onChoose}
         countsChecking={checking}
       />
     )
@@ -1065,11 +1101,14 @@ export function ProgrammeRoom({
             >
               <h4
                 id={`${programmeId}-${item.key}-title`}
-                className="room-group-title"
+                className={roomV2 ? 'room-group-title sr-only' : 'room-group-title'}
                 tabIndex={-1}
               >
                 {item.label}
               </h4>
+              {roomV2 ? (
+                <p className="room-group-purpose">{v18ProgrammeRoomWords.purposes[item.key]}</p>
+              ) : null}
               {item.key === 'overview' && glanceOn ? (
                 roomV2 ? (
                   <div className="programme-overview-cols">

@@ -340,3 +340,109 @@ article.room.programme-room:where([data-account='v18'])[data-room='v2']
 article.room.programme-room:where([data-account='v18'])[data-room='v2'] .programme-charge {
   margin-block-start: var(--space-4);
 }
+
+/* The organising room's guide (owner, 6 and 7 Dec 2026): one line of purpose under each view name, the six steps of the
+   Overview and the planning note. Scoped to the organising room (`[data-account='v18'][data-room='v2']`, the room that carries the Organising marker), tokens only, flat. */
+article.room.programme-room[data-account='v18'][data-room='v2'] .room-group-purpose {
+  margin: 0 0 var(--space-2);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+article.room.programme-room[data-account='v18'][data-room='v2']
+  > .room-head
+  .programme-notes
+  > p.programme-planning-note {
+  grid-column: 1 / -1;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+article.room.programme-room[data-account='v18'][data-room='v2'] .programme-steps-intro {
+  margin: 0;
+  padding: var(--space-2) var(--space-4) 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+article.room.programme-room[data-account='v18'][data-room='v2'] .programme-steps-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+article.room.programme-room[data-account='v18'][data-room='v2']
+  .programme-steps-list
+  > li:not([hidden]) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  align-items: start;
+  padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--line);
+}
+article.room.programme-room[data-account='v18'][data-room='v2'] .programme-steps-number {
+  display: grid;
+  place-items: center;
+  width: var(--space-6);
+  height: var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+article.room.programme-room[data-account='v18'][data-room='v2']
+  .programme-steps-list
+  > li[data-state='now']
+  .programme-steps-number {
+  border-color: var(--brand);
+  color: var(--brand);
+}
+article.room.programme-room[data-account='v18'][data-room='v2'] .programme-steps-words {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  min-width: 0;
+  font-size: var(--text-sm);
+}
+article.room.programme-room[data-account='v18'][data-room='v2']
+  .programme-steps-words
+  > :where(small) {
+  flex-basis: 100%;
+  color: var(--text-2);
+  font-size: var(--text-xs);
+}
+article.room.programme-room[data-account='v18'][data-room='v2'] .programme-steps-state {
+  color: var(--text-2);
+  font-weight: 600;
+}
+article.room.programme-room[data-account='v18'][data-room='v2']
+  .programme-steps-list
+  > li[data-state='now']
+  .programme-steps-state {
+  color: var(--brand);
+}
+article.room.programme-room[data-account='v18'][data-room='v2']
+  .programme-steps-list
+  > li
+  > .button {
+  grid-column: 2;
+  justify-self: start;
+}
+@media (min-width: 48rem) {
+  article.room.programme-room[data-account='v18'][data-room='v2']
+    .programme-steps-list
+    > li:not([hidden]) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  article.room.programme-room[data-account='v18'][data-room='v2']
+    .programme-steps-list
+    > li
+    > .button {
+    grid-column: 3;
+  }
+}

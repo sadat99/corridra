@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { build } from 'esbuild';
 import { readFileSync } from 'node:fs';
@@ -47,7 +48,7 @@ test.beforeAll(async () => {
         const earlier = new URLSearchParams(location.search).get('room') === 'earlier';
         const library = new URLSearchParams(location.search).get('library') === '1';
         createRoot(document.getElementById('app')).render(
-          <WorkspaceShell title={<span className="sr-only">Plan delegations</span>} customer>
+          <WorkspaceShell title={<span className="sr-only">Plan delegations</span>} quietTitle customer>
             <ProgrammeRoomStyles />
             <CustomerProgrammes subject="synthetic-alice" issuer=${JSON.stringify(issuer)}
               workspaceId=${JSON.stringify(workspaceId)} participantsEnabled coordinationEnabled termsEnabled
@@ -563,15 +564,15 @@ for (const width of [1440, 1024, 768, 390])
     const publicPage = overview.locator('section[aria-label="Public page"]');
     const dates = overview.getByRole('button', { name: 'Programme Dates and Details' });
     const glance = overview.locator('section[aria-label="At a glance"]');
-    const checklist = overview.locator('section[aria-label="Programme checklist"]');
+    // Your six steps take the checklist's place in the left column (owner, 6 Dec 2026).
+    const checklist = overview.getByRole('region', { name: 'Your six steps' });
     await expect(publicPage).toBeVisible();
     await expect(dates).toBeVisible();
-    // The checklist shows its first three facts, and See All opens the rest and Show Top 3 folds them back.
-    await expect(checklist.locator('dl > div')).toHaveCount(3);
-    await checklist.getByRole('button', { name: /^See All \d+$/ }).click();
-    expect(await checklist.locator('dl > div').count()).toBeGreaterThan(3);
-    await checklist.getByRole('button', { name: 'Show Top 3' }).click();
-    await expect(checklist.locator('dl > div')).toHaveCount(3);
+    // The step the programme is at shows, See All 6 Steps opens the other five, and the old checklist is not drawn beside them.
+    await expect(checklist.getByRole('listitem')).toHaveCount(1);
+    await checklist.getByRole('button', { name: 'See All 6 Steps' }).click();
+    await expect(checklist.getByRole('listitem')).toHaveCount(6);
+    await expect(overview.locator('section[aria-label="Programme checklist"]')).toHaveCount(0);
     const cards = [
       await boxOf(glance),
       await boxOf(checklist),
@@ -632,3 +633,132 @@ test('11: with the switch off the earlier room keeps its navy banner and its clo
   expect(0.2126 * r! + 0.7152 * g! + 0.0722 * b!).toBeLessThan(80);
   await expect(page.locator('details.programme-checklist-card')).toHaveCount(1);
 });
+
+// The room's guide (owner, 6 and 7 Dec 2026): a purpose under each view name, "Your six steps" and a header with nothing loose.
+const purposes: Record<string, string> = {
+  Overview: 'The programme at a glance: where you are, the public page and the dates.',
+  'Participants and eligibility':
+    'Invite people, answer applications, and set who may take part and how many places there are.',
+  'Programme and meetings': 'Your own plan for the days: tasks, a timed agenda and attendance.',
+  'Terms and fees':
+    'What participants agree to, and the money you record. Corridra moves no money.',
+  Results:
+    'What came out of the programme, as reported by you and by participants who chose to share.',
+};
+
+test('12: each of the five views says its purpose under its name, and the names are unchanged', async ({
+  page,
+}) => {
+  await open(page, { answers: termsAnswers });
+  for (const [name, purpose] of Object.entries(purposes)) {
+    await view(page, name).click();
+    await expect(page.getByText(purpose, { exact: true })).toBeVisible();
+    await expect(view(page, name)).toHaveAttribute('aria-pressed', 'true');
+  }
+});
+
+test('13: the six steps name their state, say when there is no record, and each opens its view with the address and focus', async ({
+  page,
+}) => {
+  await open(page, { answers: termsAnswers });
+  const steps = page.getByRole('region', { name: 'Your six steps' });
+  await expect(steps).toBeVisible();
+  await expect(page.getByText('Programme checklist')).toHaveCount(0);
+  // The step the programme is at is shown; See All 6 Steps opens the other five and Show Current Step folds them back.
+  await expect(steps.getByRole('listitem')).toHaveCount(1);
+  await expect(steps.getByText('Invite', { exact: true })).toBeVisible();
+  await steps.getByRole('button', { name: 'See All 6 Steps' }).click();
+  await expect(steps.getByRole('button', { name: 'Show Current Step' })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
+  const rows = steps.getByRole('listitem');
+  await expect(rows).toHaveCount(6);
+  await expect(rows.nth(0)).toContainText('Set up');
+  await expect(rows.nth(0)).toContainText('Done');
+  // With no participants read answered, nothing is claimed about the other stages, and the terms read says so.
+  await expect(rows.nth(1)).toContainText('Not tracked yet');
+  await expect(steps.getByText('Corridra has no record of this stage.').first()).toBeVisible();
+  await expect(steps.getByText('Not Done')).toHaveCount(0);
+  const targets: [string, string, string][] = [
+    ['Open Terms and Fees, step 1: Set up', 'Terms and fees', 'terms'],
+    ['Invite Participants, step 2: Invite', 'Participants and eligibility', 'people'],
+    ['Open Programme and Meetings, step 4: Plan the days', 'Programme and meetings', 'plan'],
+    ['Open Results, step 6: Report', 'Results', 'results'],
+  ];
+  for (const [name, label, key] of targets) {
+    await view(page, 'Overview').click();
+    // Coming back to the Overview draws the steps folded again, so open them each time.
+    const fold = steps.getByRole('button', { name: 'See All 6 Steps' });
+    if (await fold.isVisible()) await fold.click();
+    await steps.getByRole('button', { name, exact: true }).click();
+    await expect(view(page, label)).toHaveAttribute('aria-pressed', 'true');
+    expect(new URL(page.url()).hash).toBe(`#${programmeId}-${key}`);
+    await expect(page.locator(`[id="${programmeId}-${key}-title"]`)).toBeFocused();
+  }
+});
+
+test('13: a step button is secondary and the next decision keeps the one primary', async ({
+  page,
+}) => {
+  await open(page);
+  const steps = page.getByRole('region', { name: 'Your six steps' });
+  await steps.getByRole('button', { name: 'See All 6 Steps' }).click();
+  const buttons = steps.locator('li > button');
+  await expect(buttons).toHaveCount(6);
+  for (const button of await buttons.all()) await expect(button).toHaveClass(/button-secondary/);
+});
+
+test('14: the room header has one h1, no loose New Programme, no Show Archived and no repeated Plan delegations', async ({
+  page,
+}) => {
+  await open(page);
+  await expect(page.locator('h1')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'New Programme' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Show Archived Programmes' })).toHaveCount(0);
+  const visible = await page.evaluate(
+    () =>
+      [...document.querySelectorAll('body *')].filter(
+        (node) =>
+          node.children.length === 0 &&
+          /Plan delegations/.test(node.textContent ?? '') &&
+          node.getBoundingClientRect().width > 1,
+      ).length,
+  );
+  expect(visible).toBe(0);
+  await expect(page.getByText(/^Planning record only/)).toBeVisible();
+  await expect(
+    page.getByText(
+      'This page is for planning. These are your own records. Corridra does not collect, hold or send money.',
+      { exact: true },
+    ),
+  ).toBeVisible();
+  await expect(page.getByText(/Programme administration does not grant access/)).toHaveCount(1);
+  // More keeps Rename, Archive and Save as Template.
+  await page.getByRole('button', { name: /More/ }).click();
+  await expect(page.getByRole('menuitem', { name: /Rename/ })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: /Archive/ })).toBeVisible();
+});
+
+for (const width of [390, 1440])
+  test(`15, ${width} px: the guide does not scroll sideways, targets are 44 px and axe finds nothing`, async ({
+    page,
+  }) => {
+    await open(page, { width, answers: termsAnswers });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+      ),
+    ).toBe(true);
+    const steps = page.getByRole('region', { name: 'Your six steps' });
+    await steps.getByRole('button', { name: 'See All 6 Steps' }).click();
+    const targets = [
+      ...(await steps.getByRole('button').all()),
+      ...(await page.getByRole('group', { name: 'Programme views' }).getByRole('button').all()),
+    ];
+    expect(targets.length).toBeGreaterThanOrEqual(12);
+    for (const target of targets)
+      expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    const result = await new AxeBuilder({ page }).analyze();
+    expect(result.violations.map((violation) => violation.id)).toEqual([]);
+  });
