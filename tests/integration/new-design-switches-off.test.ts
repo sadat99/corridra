@@ -220,7 +220,7 @@ describe('customer account v18 switch', () => {
     const css = read('apps/web/app/account/delegation-hub/delegation-hub.css');
     // Without the modifier (switch at "false", or Taking part) the button stays hidden on phones, as before.
     expect(css).toContain(
-      'a.deleg18-organise.deleg18-organise:not(.deleg18-organise--phone) {\n    display: none;',
+      'a.deleg18-organise.deleg18-organise.deleg18-organise:not(.deleg18-organise--phone) {\n    display: none;',
     );
     expect(css).not.toMatch(/\.deleg18-organise \{[^}]*display: none/);
   });
