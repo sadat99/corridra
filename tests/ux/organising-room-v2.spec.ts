@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page, type Route } from '@playwright/test';
+import { expect, test, type Locator, type Page, type Route } from '@playwright/test';
 import { build } from 'esbuild';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -414,12 +414,16 @@ test('06: with the Library on, Save as Template opens the Library templates view
   await expect(page.getByRole('tab', { name: 'Templates' })).toHaveCount(0);
   // Results points to the exports view and Terms and fees to the fee schedules view of this workspace.
   await page.getByRole('button', { name: 'Results', exact: true }).click();
-  await expect(page.getByRole('link', { name: 'Exports', exact: true })).toHaveAttribute(
+  await expect(
+    page.getByRole('link', { name: 'Open Exports in the Library', exact: true }),
+  ).toHaveAttribute(
     'href',
     `/account/delegation-hub/library?workspace=${workspaceId}&view=exports`,
   );
   await page.getByRole('button', { name: 'Terms and fees', exact: true }).click();
-  await expect(page.getByRole('link', { name: 'Library', exact: true })).toHaveAttribute(
+  await expect(
+    page.getByRole('link', { name: 'Open Fee Schedules in the Library', exact: true }),
+  ).toHaveAttribute(
     'href',
     `/account/delegation-hub/library?workspace=${workspaceId}&view=fee-schedules`,
   );
@@ -765,6 +769,67 @@ for (const width of [390, 1440])
     ];
     expect(targets.length).toBeGreaterThanOrEqual(11);
     for (const target of targets)
+      expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    const result = await new AxeBuilder({ page }).analyze();
+    expect(result.violations.map((violation) => violation.id)).toEqual([]);
+  });
+
+// Participants and eligibility as cards (owner, 7 Dec 2026): the invitation card comes first, the two lists are cards that fold to
+// one line when empty, the counts head the view and the capacity rows are plain text.
+const peopleAnswers = {
+  ...termsAnswers,
+  'customer-programme-participants': json({
+    synthetic: true,
+    workspaceId,
+    programmeId,
+    invitations: [],
+    registrations: [],
+    nextInvitationAfter: null,
+    nextRegistrationAfter: null,
+    expiresAt: later(),
+  }),
+};
+for (const width of [1440, 390])
+  test(`16, ${width} px: Participants shows the counts, the invitation card first and folded empty lists`, async ({
+    page,
+  }) => {
+    await open(page, { width, answers: peopleAnswers });
+    await view(page, 'Participants and eligibility').click();
+    const people = group(page, 'people');
+    const counts = people
+      .getByRole('list', { name: 'Counts' })
+      .or(people.locator('dl[aria-label="Counts"]'));
+    await expect(counts).toContainText('Invitations');
+    await expect(counts).toContainText('Registered');
+    const invite = people.getByRole('region', { name: 'Invite a participant' });
+    await expect(invite).toBeVisible();
+    // Same form, same consent box, same action.
+    await expect(invite.getByLabel('Invitation label')).toBeVisible();
+    await expect(invite.getByLabel(/I have permission to share this/)).toBeVisible();
+    await expect(
+      invite.getByRole('button', { name: /^Create (Sample )?Invitation Code/ }),
+    ).toBeVisible();
+    const lists = [
+      people.getByRole('region', { name: 'Invitations' }),
+      people.getByRole('region', { name: 'Consented registrations' }),
+    ];
+    const top = async (locator: Locator) => (await locator.boundingBox())!.y;
+    for (const list of lists) {
+      await expect(list).toBeVisible();
+      expect(await top(invite)).toBeLessThan(await top(list));
+    }
+    await expect(lists[0]).toContainText(/No (sample )?invitations yet\./);
+    await expect(lists[1]).toContainText('No consented registrations yet.');
+    // The capacity rows are plain text, not capital letters.
+    const rows = people.locator('th[scope="row"]').first();
+    if (await rows.count())
+      expect(await rows.evaluate((node) => getComputedStyle(node).textTransform)).toBe('none');
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+      ),
+    ).toBe(true);
+    for (const target of await invite.getByRole('button').all())
       expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     const result = await new AxeBuilder({ page }).analyze();
     expect(result.violations.map((violation) => violation.id)).toEqual([]);

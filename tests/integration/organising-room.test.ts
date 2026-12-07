@@ -297,3 +297,35 @@ describe('the Organising list has one Library entry', () => {
     expect(hub).toContain('className="button button-secondary deleg18-library"');
   });
 });
+
+describe('the Participants view and the link lines (roomV2)', () => {
+  const room = source('programme-room.tsx');
+  const people = source('programme-participants.tsx');
+  it('leads with the invitation card in the organising room, with the same form, consent box and actions', () => {
+    expect(people).toContain('const leadInvite = inRoom && !!ready;');
+    expect(people).toContain("'Invite a participant'");
+    expect(people).toContain('Create Invitation Code');
+    expect(people).toContain('Email Invitation');
+    expect(people).toContain('I have permission to share this code with the participant');
+    expect(people).toContain("card(\n        'Invitations'");
+    expect(people).toContain('Consented registrations');
+    // The earlier room keeps its order: the form after the lists, inside the closed disclosure.
+    expect(people).toContain('{!leadInvite && inviteForm}');
+    expect(people).toContain('people-board-manage');
+  });
+  it('shows no code, count or list as zero when the lists are only a sample', () => {
+    expect(people).toContain('!data.nextInvitationAfter &&');
+    expect(people).toContain('!data.nextRegistrationAfter &&');
+  });
+  it('words the two link lines from the room words, and keeps the earlier sentences with the room off', () => {
+    expect(v18ProgrammeRoomWords.feeSchedulesLine).toBe(
+      'Fee Schedules are shared across your programmes.',
+    );
+    expect(v18ProgrammeRoomWords.feeSchedulesLink).toBe('Open Fee Schedules in the Library');
+    expect(v18ProgrammeRoomWords.exportsLink).toBe('Open Exports in the Library');
+    expect(room).toContain('v18ProgrammeRoomWords.feeSchedulesLink');
+    expect(room).toContain(
+      'Fee schedules, templates and series are shared across your programmes.',
+    );
+  });
+});

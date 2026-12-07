@@ -174,6 +174,18 @@ article.room.programme-room[data-account='v18'][data-room='v2'] > .room-next {
   background: var(--selected-surface);
   color: var(--ink);
 }
+/* On a phone the banner and the stage bar take less height, so the views below them are reached sooner. */
+@media (max-width: 40rem) {
+  article.room.programme-room[data-account='v18'][data-room='v2'] > .room-next {
+    gap: var(--space-3);
+    padding: var(--space-4);
+  }
+  article.room.programme-room[data-account='v18'][data-room='v2']
+    .mr-stage-wrap[data-variant='row']
+    .mr-stage {
+    row-gap: var(--space-2);
+  }
+}
 article.room.programme-room[data-account='v18'][data-room='v2'] > .room-next .room-next-mark {
   background: var(--surface-1);
   color: var(--brand);
@@ -344,6 +356,35 @@ article.room.programme-room:where([data-account='v18'])[data-room='v2']
 /* Charge Participants keeps room from the finances card above it. */
 article.room.programme-room:where([data-account='v18'])[data-room='v2'] .programme-charge {
   margin-block-start: var(--space-4);
+}
+
+/* Participants view as cards (owner, 7 Dec 2026): the invitation card first, each list a card that folds to one line when it is
+   empty, and the capacity rows in plain Geist like every other card. Scoped to the organising room, tokens only, flat. */
+article.room.programme-room[data-account='v18'][data-room='v2'] .programme-people-card {
+  margin-block-start: var(--space-4);
+  border-radius: var(--radius-card-v18);
+  box-shadow: none;
+}
+article.room.programme-room[data-account='v18'][data-room='v2'] .programme-people-body {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+article.room.programme-room[data-account='v18'][data-room='v2'] .programme-people-body > * {
+  margin: 0;
+}
+article.room.programme-room[data-account='v18'][data-room='v2'] .programme-people-counts {
+  margin-block-end: var(--space-2);
+}
+article.room.programme-room[data-account='v18'][data-room='v2']
+  :is(.delivery-view, .detail-card)
+  table
+  th {
+  color: var(--text-2);
+  font: 600 var(--text-sm) var(--font-ui);
+  letter-spacing: normal;
+  text-transform: none;
+  text-align: start;
 }
 
 /* The organising room's guide (owner, 6 and 7 Dec 2026): one line of purpose under each view name and the planning note. Scoped to the organising room (`[data-account='v18'][data-room='v2']`, the room that carries the Organising marker), tokens only, flat. */

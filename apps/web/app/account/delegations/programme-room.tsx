@@ -796,11 +796,23 @@ export function ProgrammeRoom({
               {parts[member]}
               {member === 'money' && sharedMoneyNote && library && (
                 <p className="programme-note">
-                  Fee schedules, templates and series are shared across your programmes. Open the{' '}
-                  <a className="text-link" href={library.feeSchedules}>
-                    Library
-                  </a>
-                  .
+                  {roomV2 ? (
+                    <>
+                      {v18ProgrammeRoomWords.feeSchedulesLine}{' '}
+                      <a className="text-link" href={library.feeSchedules}>
+                        {v18ProgrammeRoomWords.feeSchedulesLink}
+                      </a>
+                    </>
+                  ) : (
+                    <>
+                      Fee schedules, templates and series are shared across your programmes. Open
+                      the{' '}
+                      <a className="text-link" href={library.feeSchedules}>
+                        Library
+                      </a>
+                      .
+                    </>
+                  )}
                 </p>
               )}
               {member === 'money' && sharedMoneyNote && !library && (
@@ -813,7 +825,7 @@ export function ProgrammeRoom({
                 <p className="programme-note">
                   Programme exports are shared across your programmes.{' '}
                   <a className="text-link" href={library.exports}>
-                    Exports
+                    {roomV2 ? v18ProgrammeRoomWords.exportsLink : 'Exports'}
                   </a>
                 </p>
               )}
@@ -836,7 +848,8 @@ export function ProgrammeRoom({
             <section
               key={member}
               id={`${programmeId}-${member}`}
-              aria-label={viewLabels[member]}
+              // The eligibility panel names itself with the same words, so its wrapper does not repeat the landmark.
+              aria-label={roomV2 && member === 'eligibility' ? undefined : viewLabels[member]}
               className={card?.className}
             >
               {card ? <h5 className="programme-card-title">{card.title}</h5> : null}

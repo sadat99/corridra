@@ -1,7 +1,7 @@
 'use client';
 import { realCustomerInput } from '@corridra/domain/customer-input-mode';
 import { ProgrammeObjectives } from './programme-objectives';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { formatDateTime } from '../../../lib/ux/format';
 import Link from 'next/link';
 import { CopyButton } from '../../../components/ux/copy-button';
@@ -228,7 +228,10 @@ function ScopedParticipants(props: Props) {
         setIssueAck(false);
       }}
     >
-      <h4> {realCustomerInput() ? 'Create an invitation code' : 'Create a sample invitation'} </h4>
+      <h4 className={inRoom ? 'sr-only' : undefined}>
+        {' '}
+        {realCustomerInput() ? 'Create an invitation code' : 'Create a sample invitation'}{' '}
+      </h4>
       <label className="field">
         Invitation label
         <input
@@ -270,151 +273,20 @@ function ScopedParticipants(props: Props) {
     </form>
   );
   // Invite Participants leads when there is no one yet (CORRIDRA_UX_ROOM_V2): the form comes before the empty lists.
-  const leadInvite =
-    inRoom && !!ready && data.invitations.length === 0 && data.registrations.length === 0;
-  const manage = ready ? (
-    <>
-      {leadInvite && inviteForm}
-      <h4>Invitations</h4>
-      <p>
-        For your participants&apos; security, a code is shown only once, when you create it. If a
-        code is lost or has expired, create a replacement code.
-      </p>
-      {data.invitations.length === 0 ? (
-        <p className="ux-empty">
-          {' '}
-          {realCustomerInput() ? 'No invitations yet.' : 'No sample invitations yet.'}{' '}
-        </p>
-      ) : (
-        <ul>
-          {data.invitations.map((i) => (
-            <li key={i.id}>
-              <strong>{i.label}</strong>
-              <p>
-                {i.status === 'ISSUED'
-                  ? 'Invitation available'
-                  : i.status === 'USED'
-                    ? 'Invitation used'
-                    : 'Invitation unavailable'}{' '}
-                · Expires {formatDateTime(i.expiresAt)}
-              </p>
-              {!view.pending && !props.archived && (
-                <button
-                  type="button"
-                  className="text-link"
-                  disabled={view.busy}
-                  onClick={() => {
-                    setLabel(i.label);
-                    setIssueAck(false);
-                    labelInput.current?.focus();
-                  }}
-                >
-                  Create Replacement Code<span className="sr-only"> for {i.label}</span>
-                </button>
-              )}
-              {i.status === 'ISSUED' && (
-                <button
-                  data-intent="destructive"
-                  type="button"
-                  className="text-link"
-                  disabled={view.busy || !!view.pending}
-                  onClick={() => revoke(i.id, 'invitation')}
-                >
-                  Revoke Invitation
-                </button>
-              )}
-              {!view.pending &&
-                changeTarget?.id === i.id &&
-                changeTarget.kind === 'invitation' &&
-                accessFields}
-            </li>
-          ))}
-        </ul>
-      )}
-      {data.nextInvitationAfter && (
-        <button
-          type="button"
-          className="text-link"
-          disabled={view.busy}
-          onClick={() => void view.load('invitations', data.nextInvitationAfter!)}
-        >
-          Load More Invitations
-        </button>
-      )}
-      <h4>Consented registrations</h4>
-      {data.registrations.length === 0 ? (
-        <p className="ux-empty">No consented registrations yet.</p>
-      ) : (
-        <ul>
-          {data.registrations.map((r) => (
-            <li key={r.id}>
-              <strong>{r.displayLabel}</strong>
-              <p>
-                {r.status === 'REGISTERED'
-                  ? 'Registered · Self-declared'
-                  : r.status === 'WITHDRAWN'
-                    ? 'Participant withdrew'
-                    : 'Programme access revoked'}
-              </p>
-              {r.status === 'REGISTERED' &&
-                typeof r.labelVersion === 'number' &&
-                r.displayLabel && (
-                  <ParticipantLabelEditor
-                    key={r.id}
-                    registrationId={r.id}
-                    label={r.displayLabel}
-                    version={r.labelVersion}
-                    headers={{
-                      'x-corridra-customer-subject': props.subject,
-                      'x-corridra-customer-issuer': props.issuer,
-                    }}
-                    mine={false}
-                    onChanged={() => void view.load()}
-                    onNote={setLabelNote}
-                    onDenied={view.deny}
-                  />
-                )}
-              {props.missionSharesEnabled && r.status === 'REGISTERED' && (
-                <ProgrammeObjectives
-                  subject={props.subject}
-                  issuer={props.issuer}
-                  registrationId={r.id}
-                  view="manage"
-                />
-              )}
-              {r.status === 'REGISTERED' && (
-                <button
-                  data-intent="destructive"
-                  type="button"
-                  className="text-link"
-                  disabled={view.busy || !!view.pending}
-                  onClick={() => revoke(r.id, 'registration')}
-                >
-                  Revoke Programme Access
-                </button>
-              )}
-              {!view.pending &&
-                changeTarget?.id === r.id &&
-                changeTarget.kind === 'registration' &&
-                accessFields}
-            </li>
-          ))}
-        </ul>
-      )}
-      {data.nextRegistrationAfter && (
-        <button
-          type="button"
-          className="text-link"
-          disabled={view.busy}
-          onClick={() => void view.load('registrations', data.nextRegistrationAfter!)}
-        >
-          Load More Registrations
-        </button>
-      )}
-      {props.archived && <p role="status">{archivedProgrammeMessage}</p>}
-      {!leadInvite && inviteForm}
-    </>
-  ) : null;
+  // In the organising room the invitation card always comes first (owner, 7 Dec 2026); the earlier room keeps the earlier order.
+  const leadInvite = inRoom && !!ready;
+  const card = (title: string, body: ReactNode) =>
+    inRoom ? (
+      <section className="programme-card programme-people-card" aria-label={title}>
+        <h4 className="programme-card-title">{title}</h4>
+        <div className="programme-people-body">{body}</div>
+      </section>
+    ) : (
+      <>
+        <h4>{title}</h4>
+        {body}
+      </>
+    );
   // What the last email command said, kept on the code it was sent for.
   const emailNote = typeof view.result?.emailNote === 'string' ? view.result.emailNote : '';
   const codeResult = ready ? (
@@ -474,6 +346,183 @@ function ScopedParticipants(props: Props) {
       )}
     </>
   ) : null;
+  const manage = ready ? (
+    <>
+      {inRoom && (
+        <dl className="programme-tiles programme-people-counts" aria-label="Counts">
+          {!data.nextInvitationAfter && (
+            <div>
+              <dt>Invitations</dt>
+              <dd>{data.invitations.length}</dd>
+            </div>
+          )}
+          {!data.nextRegistrationAfter && (
+            <div>
+              <dt>Registered</dt>
+              <dd>{data.registrations.filter((r) => r.status === 'REGISTERED').length}</dd>
+            </div>
+          )}
+        </dl>
+      )}
+      {leadInvite &&
+        card(
+          'Invite a participant',
+          <>
+            {intro}
+            {inviteForm}
+            {codeResult}
+          </>,
+        )}
+      {card(
+        'Invitations',
+        <>
+          {!inRoom || data.invitations.length > 0 ? (
+            <p>
+              For your participants&apos; security, a code is shown only once, when you create it.
+              If a code is lost or has expired, create a replacement code.
+            </p>
+          ) : null}
+          {data.invitations.length === 0 ? (
+            <p className="ux-empty">
+              {' '}
+              {realCustomerInput() ? 'No invitations yet.' : 'No sample invitations yet.'}{' '}
+            </p>
+          ) : (
+            <ul>
+              {data.invitations.map((i) => (
+                <li key={i.id}>
+                  <strong>{i.label}</strong>
+                  <p>
+                    {i.status === 'ISSUED'
+                      ? 'Invitation available'
+                      : i.status === 'USED'
+                        ? 'Invitation used'
+                        : 'Invitation unavailable'}{' '}
+                    · Expires {formatDateTime(i.expiresAt)}
+                  </p>
+                  {!view.pending && !props.archived && (
+                    <button
+                      type="button"
+                      className="text-link"
+                      disabled={view.busy}
+                      onClick={() => {
+                        setLabel(i.label);
+                        setIssueAck(false);
+                        labelInput.current?.focus();
+                      }}
+                    >
+                      Create Replacement Code<span className="sr-only"> for {i.label}</span>
+                    </button>
+                  )}
+                  {i.status === 'ISSUED' && (
+                    <button
+                      data-intent="destructive"
+                      type="button"
+                      className="text-link"
+                      disabled={view.busy || !!view.pending}
+                      onClick={() => revoke(i.id, 'invitation')}
+                    >
+                      Revoke Invitation
+                    </button>
+                  )}
+                  {!view.pending &&
+                    changeTarget?.id === i.id &&
+                    changeTarget.kind === 'invitation' &&
+                    accessFields}
+                </li>
+              ))}
+            </ul>
+          )}
+          {data.nextInvitationAfter && (
+            <button
+              type="button"
+              className="text-link"
+              disabled={view.busy}
+              onClick={() => void view.load('invitations', data.nextInvitationAfter!)}
+            >
+              Load More Invitations
+            </button>
+          )}
+        </>,
+      )}
+      {card(
+        'Consented registrations',
+        <>
+          {data.registrations.length === 0 ? (
+            <p className="ux-empty">No consented registrations yet.</p>
+          ) : (
+            <ul>
+              {data.registrations.map((r) => (
+                <li key={r.id}>
+                  <strong>{r.displayLabel}</strong>
+                  <p>
+                    {r.status === 'REGISTERED'
+                      ? 'Registered · Self-declared'
+                      : r.status === 'WITHDRAWN'
+                        ? 'Participant withdrew'
+                        : 'Programme access revoked'}
+                  </p>
+                  {r.status === 'REGISTERED' &&
+                    typeof r.labelVersion === 'number' &&
+                    r.displayLabel && (
+                      <ParticipantLabelEditor
+                        key={r.id}
+                        registrationId={r.id}
+                        label={r.displayLabel}
+                        version={r.labelVersion}
+                        headers={{
+                          'x-corridra-customer-subject': props.subject,
+                          'x-corridra-customer-issuer': props.issuer,
+                        }}
+                        mine={false}
+                        onChanged={() => void view.load()}
+                        onNote={setLabelNote}
+                        onDenied={view.deny}
+                      />
+                    )}
+                  {props.missionSharesEnabled && r.status === 'REGISTERED' && (
+                    <ProgrammeObjectives
+                      subject={props.subject}
+                      issuer={props.issuer}
+                      registrationId={r.id}
+                      view="manage"
+                    />
+                  )}
+                  {r.status === 'REGISTERED' && (
+                    <button
+                      data-intent="destructive"
+                      type="button"
+                      className="text-link"
+                      disabled={view.busy || !!view.pending}
+                      onClick={() => revoke(r.id, 'registration')}
+                    >
+                      Revoke Programme Access
+                    </button>
+                  )}
+                  {!view.pending &&
+                    changeTarget?.id === r.id &&
+                    changeTarget.kind === 'registration' &&
+                    accessFields}
+                </li>
+              ))}
+            </ul>
+          )}
+          {data.nextRegistrationAfter && (
+            <button
+              type="button"
+              className="text-link"
+              disabled={view.busy}
+              onClick={() => void view.load('registrations', data.nextRegistrationAfter!)}
+            >
+              Load More Registrations
+            </button>
+          )}
+        </>,
+      )}
+      {props.archived && <p role="status">{archivedProgrammeMessage}</p>}
+      {!leadInvite && inviteForm}
+    </>
+  ) : null;
   const hidden = hiddenView;
   // The board is not part of the private participant details: its applications come from their own read, so it
   // stays mounted (and keeps a typed decline reason) while the participant details are hidden.
@@ -487,7 +536,7 @@ function ScopedParticipants(props: Props) {
       aria-label={realCustomerInput() ? 'Programme participants' : 'Sample programme participants'}
     >
       <h3> {realCustomerInput() ? 'Participants' : 'Sample participants'} </h3>
-      {!boardOn && intro}
+      {!boardOn && !inRoom && intro}
       {hidden && (
         <p role="status">Participant details are hidden. Access will be checked when you return.</p>
       )}
@@ -530,7 +579,10 @@ function ScopedParticipants(props: Props) {
         />
       )}
       {boardOn
-        ? ready && (
+        ? ready &&
+          (inRoom ? (
+            manage
+          ) : (
             <details
               className="people-board-manage"
               open={manageOpen || leadInvite}
@@ -546,9 +598,9 @@ function ScopedParticipants(props: Props) {
               {intro}
               {manage}
             </details>
-          )
+          ))
         : manage}
-      {codeResult}
+      {leadInvite ? null : codeResult}
       {view.pending && view.status === 'ready' && (
         <button
           type="button"

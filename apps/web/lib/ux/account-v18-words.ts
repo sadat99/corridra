@@ -333,6 +333,10 @@ export const v18ProgrammeRoomWords = {
   },
   /** The one menu on the public page card that holds Share on WhatsApp, Share on Facebook and Take the Page Down. */
   shareAndMore: 'Share and More',
+  /** Terms and fees and Results: one line each that names the only Library part that belongs there. */
+  feeSchedulesLine: 'Fee Schedules are shared across your programmes.',
+  feeSchedulesLink: 'Open Fee Schedules in the Library',
+  exportsLink: 'Open Exports in the Library',
   /** The accessible name of a stage in the room's stage bar: its name, its state and the view it opens. */
   stageLinkName: (stage: string, state: string, view: string) =>
     `${stage}, ${state}, opens ${view}`,
