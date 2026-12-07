@@ -1,4 +1,5 @@
 'use client';
+import { chooseProgramme, isChosenLoading } from './choose-programme';
 import {
   ProgrammeLifecycle,
   changeProgramme,
@@ -160,6 +161,8 @@ function ScopedProgrammes({
   // An old link to one programme's section (#<programme id>-<view>) still opens that programme (layout budget L-03).
   // Only a programme in this workspace's own list can be chosen; anything else shows the first one.
   const [visited, setVisited] = useState<ReadonlySet<string>>(() => new Set());
+  // The programme the first run just published, until the reload that brings it into the list has finished.
+  const [justPublished, setJustPublished] = useState<string | null>(null);
   const [chosenId, setChosenId] = useState<string | null>(() => {
     if (typeof window === 'undefined') return null;
     const asked = new URLSearchParams(window.location.search).get('programme');
@@ -528,7 +531,18 @@ function ScopedProgrammes({
   const visibleRows = rows.filter((p) =>
     archivedView ? p.archived === true : p.archived !== true,
   );
-  const chosenProgramme = visibleRows.find((p) => p.id === chosenId)?.id ?? visibleRows[0]?.id;
+  // A programme just made or linked is not in the list until it has loaded: the room waits (loading line below) and never shows
+  // the first, older programme in its place. Once loading ends without it, the "not in this workspace" line speaks.
+  const choice = {
+    chosenId,
+    allIds: rows.map((p) => p.id),
+    visibleIds: visibleRows.map((p) => p.id),
+    status,
+    hasMorePages: next !== null,
+    justPublished,
+  };
+  const chosenLoading = isChosenLoading(choice);
+  const chosenProgramme = chooseProgramme(choice);
   // A programme once opened stays mounted, hidden, so anything typed in its panels survives a switch and back;
   // a hidden room is off screen, so it reads nothing until it is shown again.
   // The Archived filter only changes which room is shown: rooms already opened stay mounted (hidden), so typed text and the
@@ -612,7 +626,8 @@ function ScopedProgrammes({
     if (!v18) setMessage(pp('pp.first.published'));
     setNewChoice(v18);
     if (roomEnabled) resolveSubTabsAgain();
-    void load();
+    setJustPublished(id);
+    void load().finally(() => setJustPublished((now) => (now === id ? null : now)));
   };
   // v18: "Open the Organiser Room" and "Create Invitation Code" on the live page. The room opens on its Overview or on
   // its Participants view, where invitation codes are made.
@@ -779,6 +794,7 @@ function ScopedProgrammes({
         </p>
       )}
       {linkMissing && <p role="status">That programme is not in this workspace.</p>}
+      {chosenLoading && visibleRows.length > 0 && <p role="status">Loading more programmes…</p>}
       {visibleRows.length === 0 &&
         (next ? (
           <p role="status">Loading more programmes…</p>

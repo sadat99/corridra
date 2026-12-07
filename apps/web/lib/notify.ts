@@ -117,7 +117,8 @@ export async function notifyParticipantInvitation(input: {
       locale: 'en',
       emailOnly: {
         lines: ['Your private invitation code: ' + input.token],
-        link: '/account/delegations',
+        // The code box opens from this address; the code itself stays in the text above and never in the link.
+        link: '/account/delegations?join=1',
         invitation: {
           programme: input.programme,
           organiser: input.organiser,

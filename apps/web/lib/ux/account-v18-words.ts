@@ -314,17 +314,11 @@ export const v18OrganisingWords = {
   howTitle: 'How organising works',
   howBody:
     'You run a programme in six stages: Set up, Invite, Register, Plan the days, Run, Report. Each programme below shows where it is and the one thing to do next. Corridra keeps your records and moves no money.',
-  libraryCard: {
-    eyebrow: 'Reuse across programmes',
-    title: 'Library',
-    body: 'Things you reuse in every programme: Templates (a starting plan), Fee Schedules (price lists), Series (repeat editions) and Exports (downloads of your records).',
-    action: 'Open the Library',
-  },
 } as const;
 
 /**
  * The programme room on the Organising side (owner, 6 and 7 Dec 2026), English only until native review: one line of purpose
- * under each of the five view names, the six steps of the Overview and the planning note. Actions are Title Case. Nothing
+ * under each of the five view names, the stage links and the planning note. Actions are Title Case. Nothing
  * here claims a record Corridra does not hold, and Corridra moves no money.
  */
 export const v18ProgrammeRoomWords = {
@@ -337,38 +331,50 @@ export const v18ProgrammeRoomWords = {
     results:
       'What came out of the programme, as reported by you and by participants who chose to share.',
   },
-  stepsTitle: 'Your six steps',
-  stepsIntro:
-    'Each step names where to do it. Corridra shows “Not tracked yet” when it has no record of a step.',
-  noRecord: 'Corridra has no record of this stage.',
-  seeAllSteps: 'See All 6 Steps',
-  showCurrentStep: 'Show Current Step',
-  termsFact: 'Terms',
-  registeredFact: 'Registered',
-  stepName: (visible: string, step: number, name: string) => `${visible}, step ${step}: ${name}`,
-  steps: {
-    setup: {
-      action: 'Open Terms and Fees',
-      hint: 'Name, dates and the public page are on this view. Terms are in Terms and fees.',
-    },
-    invite: {
-      action: 'Invite Participants',
-      hint: 'Send invitation codes and share the public page link.',
-    },
-    register: {
-      action: 'Open Participants',
-      hint: 'People apply; you answer and set the number of places.',
-    },
-    plan: { action: 'Open Programme and Meetings', hint: 'Tasks, a timed agenda and attendance.' },
-    run: {
-      action: 'Open Programme and Meetings',
-      hint: 'The programme happens. You record attendance.',
-    },
-    report: {
-      action: 'Open Results',
-      hint: 'What came out of it, as reported by you and by participants who chose to share.',
-    },
+  /** The one menu on the public page card that holds Share on WhatsApp, Share on Facebook and Take the Page Down. */
+  shareAndMore: 'Share and More',
+  /** Terms and fees and Results: one line each that names the only Library part that belongs there. */
+  feeSchedulesLine: 'Fee Schedules are shared across your programmes.',
+  feeSchedulesLink: 'Open Fee Schedules in the Library',
+  exportsLink: 'Open Exports in the Library',
+  /** Programme and meetings: the one task table that replaces the Tasks, Reminders and Timed agenda lists. */
+  tasksTable: {
+    heading: 'Tasks and schedule',
+    task: 'Task',
+    owner: 'Owner',
+    status: 'Status',
+    when: 'When',
+    edit: 'Edit',
+    notScheduled: 'Not scheduled',
+    noOwner: 'No one yet',
+    addActivityTitle: 'Add an activity',
+    addActivityLine:
+      'Pick a task, set start, end and who attends. Opens only when you press the button.',
+    addActivity: 'Add an Activity',
+    closeActivity: 'Cancel Adding',
   },
+  /** Programme and meetings: the accessible name of a task's owner list. */
+  ownerOf: (title: string) => `Owner of ${title}`,
+  /** Participants and eligibility: the counts row and the invitation card. */
+  counts: 'Counts',
+  inviteCard: 'Invite a participant',
+  /** Programme and meetings: in place of "create a task in Plan and report", which is not a view of the organising room. */
+  noTasksToSchedule: 'Add a Task on this view, then return here to schedule it.',
+  /** Programme and meetings: the accessible names of a task's row controls. */
+  cancelEditingTask: (seq: number) => `Cancel Editing task ${seq}`,
+  /** Programme and meetings: the heading of the list that holds tasks the table does not show yet. */
+  moreTasksHeading: 'Tasks not in the table yet',
+  /** Terms and fees: the title of the card that holds the money records, Charge Participants and the entries. */
+  moneyCardTitle: 'Money you record',
+  /** Results: the closed line that holds the note on where the meeting counts come from. */
+  meetingCountsSummary: 'Where These Counts Come From',
+  /** Participants and eligibility: the counts row. */
+  applicationsToAnswer: 'Applications to answer',
+  places: 'Places',
+  noLimit: 'No limit',
+  /** The accessible name of a stage in the room's stage bar: its name, its state and the view it opens. */
+  stageLinkName: (stage: string, state: string, view: string) =>
+    `${stage}, ${state}, opens ${view}`,
   planningNote:
     'This page is for planning. These are your own records. Corridra does not collect, hold or send money.',
 } as const;

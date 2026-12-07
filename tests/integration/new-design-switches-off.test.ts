@@ -178,11 +178,12 @@ describe('customer account v18 switch', () => {
     expect(page).toContain('organisingV2\n          ? {');
     expect(page).toContain('href="/account/delegations/organise"');
   });
-  it('Organising v2 and Library at exactly "false" give back the earlier tab: no summary, bars, disclosure, Library card or Join removal', () => {
+  it('Organising v2 and Library at exactly "false" give back the earlier tab: no summary, bars, disclosure or Join removal, and only the one header Library link', () => {
     const page = read('apps/web/app/account/delegation-hub/page.tsx');
-    // The Library link and card share one condition that starts at the Organising list switch and the Library switch.
+    // The Library link has one condition that starts at the Organising list switch and the Library switch.
     expect(page).toContain("uxSwitchOn('CORRIDRA_UX_LIBRARY');");
-    expect(page).toContain('libraryOn,\n');
+    expect(page).toContain("libraryOn && tab === 'organising' ? (");
+    expect(page).not.toContain('libraryOn={libraryOn}');
     // Join leaves the Organising tab only while the Organising list is on; Taking part keeps it.
     expect(page).toContain("!(organisingV2 && tab === 'organising')");
     // The new list parts are drawn only from the props that are absent when the list is off.
@@ -197,7 +198,11 @@ describe('customer account v18 switch', () => {
     expect(room).toMatch(
       /\{roomV2 \? \(\s+<p\s+id=\{`\$\{programmeId\}-\$\{item.key\}-purpose`\}\s+className="room-group-purpose"/,
     );
-    expect(room).toContain('inRoomV2 ? (\n        <SixSteps');
+    expect(room).not.toContain('SixSteps');
+    expect(room).toContain(
+      '!inRoomV2 && checklist.length > 0 ? <Checklist rows={checklist} /> : null',
+    );
+    expect(room).toContain('links={stageLinks}');
     expect(room).toContain('<Checklist rows={checklist} />');
     const list = read('apps/web/app/account/delegations/customer-programmes.tsx');
     expect(list).toContain(
@@ -211,6 +216,19 @@ describe('customer account v18 switch', () => {
     expect(page).toContain("roomV2={v18 && uxSwitchOn('CORRIDRA_UX_ROOM_V2')}");
     // The way back to the Organising tab is the organising room's only; off, the hub link stays.
     expect(page).toContain('organisingRoom ? (');
+  });
+  it('the room switch at "false" keeps the three task lists and the earlier finances heading', () => {
+    const dir = 'apps/web/app/account/delegations/';
+    // The table, the owner portals and the agenda portals hang on the slots the room offers, which only the organising room gives.
+    expect(read(dir + 'programme-room.tsx')).toContain('<RoomV2Provider');
+    expect(read(dir + 'programme-room.tsx')).toContain(') : (\n    room\n  );');
+    expect(read(dir + 'programme-coordination.tsx')).toContain("part === 'plan' ? room?.tasks");
+    expect(read(dir + 'programme-reminders.tsx')).toContain('<h5>Who does what</h5>');
+    expect(read(dir + 'programme-projections.tsx')).toContain('Edit Schedule for {row.title}');
+    expect(read(dir + 'programme-economics.tsx')).toContain("? 'Programme finances'");
+    expect(read(dir + 'programme-charge.tsx')).toContain(
+      'return slot ? createPortal(charge, slot) : charge;',
+    );
   });
   it('the phone New Programme button is drawn only on the Organising tab with the Organising list on', () => {
     const hub = read('apps/web/app/account/delegation-hub/page.tsx');

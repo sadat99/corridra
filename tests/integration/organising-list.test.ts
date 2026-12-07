@@ -222,9 +222,7 @@ describe('Organising list', () => {
   });
 });
 
-describe('Organising list summary, stages, Next and Why, Library card', () => {
-  const withLibrary = { ...organising, libraryOn: true };
-
+describe('Organising list summary, stages, Next and Why', () => {
   it('says in one line what needs the owner, and how many are still being checked', async () => {
     store.reads = {
       'programme:p1': asking(),
@@ -276,29 +274,17 @@ describe('Organising list summary, stages, Next and Why, Library card', () => {
     expect(out).toMatch(/class="[^"]*deleg18-how-body[^"]*" hidden/);
   });
 
-  it('shows the Library card after the groups when the Library is on, and not otherwise', async () => {
+  it('has no Library card in the list: the Library is reached from the header button only', async () => {
     store.reads = { 'programme:p1': calm() };
-    const on = await html(props([row(1)], { organising: withLibrary }));
-    expect(on).toContain('Reuse across programmes');
-    expect(on).toContain('Things you reuse in every programme');
-    expect(on).toMatch(/href="\/account\/delegation-hub\/library"[^>]*>Open the Library</);
-    expect(on.indexOf('On track')).toBeLessThan(on.indexOf('Reuse across programmes'));
-    for (const off of [{ ...organising }, { ...organising, libraryOn: false }]) {
-      const out = await html(props([row(1)], { organising: off }));
+    for (const given of [organising, { ...organising, workspace: 'w1' }]) {
+      const out = await html(props([row(1), row(2)], { organising: given }));
       expect(out).not.toContain('Reuse across programmes');
       expect(out).not.toContain('Open the Library');
+      expect(out).not.toContain('deleg18-library-card');
     }
   });
 
-  it('the Library card follows the workspace the list is filtered to', async () => {
-    store.reads = { 'programme:p1': calm() };
-    const out = await html(
-      props([row(1), row(2)], { organising: { ...withLibrary, workspace: 'w1' } }),
-    );
-    expect(out).toContain('href="/account/delegation-hub/library?workspace=w1"');
-  });
-
-  it('with the switch off (no organising props) there is no summary, bar, disclosure or Library card', async () => {
+  it('with the switch off (no organising props) there is no summary, bar or disclosure', async () => {
     const out = await html(props([row(1)], { organising: undefined }));
     expect(out).not.toMatch(/How It Works|Reuse across|mr-stage|being checked|Next: |Why: /);
   });

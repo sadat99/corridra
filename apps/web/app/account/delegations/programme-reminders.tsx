@@ -1,8 +1,10 @@
 'use client';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import type { TermsState } from '@corridra/auth/customer-programme-terms';
 import { MyReminders } from './my-reminders';
-import { useReadWhenRoomMoves } from './programme-room-context';
+import { createPortal } from 'react-dom';
+import { v18ProgrammeRoomWords } from '../../../lib/ux/account-v18-words';
+import { useReadWhenRoomMoves, useRoomV2 } from './programme-room-context';
 import { failureText, parseState, termsApi, TermsError } from './terms-client';
 
 type Props = {
@@ -45,6 +47,8 @@ function ScopedReminders({
   const writing = useRef(false);
   const intent = useRef<{ signature: string; commandId: string } | null>(null);
   const api = useRef(termsApi(subject, issuer));
+  // In the organising room each task's owner is a list in its row of the task table, and the rest of the owner command sits in the row's edit panel.
+  const grid = useRoomV2()?.tasks;
 
   const lose = useCallback((to: Phase, message = '') => {
     if (timer.current) clearTimeout(timer.current);
@@ -142,6 +146,60 @@ function ScopedReminders({
     }
   }
 
+  const ownerSelect = (
+    x: TermsState['tasks'][number],
+    o: { key: string; visible: boolean },
+    onPick: (() => void) | undefined,
+    quiet: boolean,
+  ) => (
+    <label className="field">
+      {quiet ? (
+        <span className="sr-only">{v18ProgrammeRoomWords.ownerOf(x.title)}</span>
+      ) : (
+        v18ProgrammeRoomWords.ownerOf(x.title)
+      )}
+      <select
+        value={o.key}
+        disabled={busy}
+        onChange={(ev) => {
+          setOwners({ ...owners, [x.id]: { ...o, key: ev.target.value } });
+          onPick?.();
+        }}
+      >
+        <option value="">{v18ProgrammeRoomWords.tasksTable.noOwner}</option>
+        {state?.members.map((m) => (
+          <option key={m.key} value={m.key}>
+            {m.label}
+            {m.isYou ? ' (you)' : ''}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+  const visibleBox = (x: TermsState['tasks'][number], o: { key: string; visible: boolean }) => (
+    <label className="check-field">
+      <input
+        type="checkbox"
+        checked={o.visible}
+        disabled={busy}
+        onChange={(ev) => setOwners({ ...owners, [x.id]: { ...o, visible: ev.target.checked } })}
+      />
+      Show the title and due date to people with a place
+    </label>
+  );
+  const saveButton = (x: TermsState['tasks'][number], o: { key: string; visible: boolean }) => (
+    <button
+      type="button"
+      className="text-link"
+      disabled={
+        busy || (o.key === (x.plan.assigneeKey ?? '') && o.visible === x.plan.participantVisible)
+      }
+      onClick={() => void saveOwner(x)}
+    >
+      Save Owner for {x.title}
+    </button>
+  );
+
   return (
     <section
       className="detail-card"
@@ -165,9 +223,54 @@ function ScopedReminders({
         <div id={'terms-panel-' + programmeId + '-reminders'}>
           {notice && <p role="status">{notice}</p>}
           {error && <p role="alert">{error}</p>}
-          <h5>Who does what</h5>
+          {!grid && <h5>Who does what</h5>}
           {!coordinationEnabled ? (
             <p>Tasks are not switched on for this workspace.</p>
+          ) : grid ? (
+            <>
+              {state.tasks.map((x) => {
+                const o = owners[x.id] ?? { key: '', visible: false };
+                const ownerCell = grid.slot('owner', x.id);
+                const panel = grid.openId === x.id ? grid.slot('panel', x.id) : null;
+                return (
+                  <Fragment key={x.id}>
+                    {ownerCell &&
+                      createPortal(
+                        ownerSelect(x, o, () => grid.open(x.id), true),
+                        ownerCell,
+                      )}
+                    {panel &&
+                      createPortal(
+                        <div className="task-owner-panel">
+                          {visibleBox(x, o)}
+                          {saveButton(x, o)}
+                        </div>,
+                        panel,
+                      )}
+                  </Fragment>
+                );
+              })}
+              {/* A task the table does not show yet (more tasks than its first page) keeps its controls here. */}
+              {state.tasks.some((x) => !grid.slot('owner', x.id)) && (
+                <ul>
+                  {state.tasks
+                    .filter((x) => !grid.slot('owner', x.id))
+                    .map((x) => {
+                      const o = owners[x.id] ?? { key: '', visible: false };
+                      return (
+                        <li key={x.id}>
+                          <strong>{x.title}</strong>
+                          {x.dueOn ? ' · due ' + x.dueOn : ''} ·{' '}
+                          {x.status.toLowerCase().replace('_', ' ')}
+                          {ownerSelect(x, o, undefined, false)}
+                          {visibleBox(x, o)}
+                          {saveButton(x, o)}
+                        </li>
+                      );
+                    })}
+                </ul>
+              )}
+            </>
           ) : state.tasks.length === 0 ? (
             <p>No tasks yet. Add tasks under Coordinate and report, then give them owners here.</p>
           ) : (

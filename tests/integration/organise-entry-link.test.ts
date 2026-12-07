@@ -292,9 +292,8 @@ describe('the participant route /account/delegations is unchanged', () => {
     // The link fix touches the entry only. These lines are the participant page's identity and are read from source.
     const source = readFileSync(resolve('apps/web/app/account/delegations/page.tsx'), 'utf8');
     expect(source).toContain("title: 'Delegation registrations | Corridra'");
-    expect(source).toContain(
-      "redirect(`/signin?next=${encodeURIComponent('/account/delegations')}`)",
-    );
+    // Changed with the invitation link fix: the signed-out redirect now keeps ?join=1 (see invitation-link-and-new-programme.test.ts).
+    expect(source).toContain('redirect(`/signin?next=${encodeURIComponent(back)}`)');
     expect(source).toContain('<ParticipantAccount');
     expect(source).not.toContain('WorkspaceChooser');
   });

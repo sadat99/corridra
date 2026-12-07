@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page, type Route } from '@playwright/test';
+import { expect, test, type Locator, type Page, type Route } from '@playwright/test';
 import { build } from 'esbuild';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -247,16 +247,22 @@ test('02: the public page is in Overview, with its share links, and not in Parti
   });
   const publicPage = group(page, 'overview').locator('section[aria-label="Public page"]');
   await expect(publicPage).toBeVisible();
-  for (const name of [
-    'Copy Link',
-    'Share on WhatsApp',
-    'Share on Facebook',
-    'Edit the Page',
-    'Take the Page Down',
-  ])
-    await expect(
-      publicPage.getByRole('button', { name }).or(publicPage.getByRole('link', { name })),
-    ).toBeVisible();
+  // Copy Link and Edit the Page stay in view; the rest sit in one Share and More menu and none is lost.
+  for (const name of ['Copy Link', 'Edit the Page'])
+    await expect(publicPage.getByRole('button', { name })).toBeVisible();
+  await expect(publicPage.getByRole('button', { name: 'Take the Page Down' })).toHaveCount(0);
+  const more = publicPage.getByRole('button', { name: 'Share and More' });
+  await expect(more).toHaveAttribute('aria-haspopup', 'menu');
+  await expect(more).toHaveAttribute('aria-expanded', 'false');
+  expect((await more.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await more.click();
+  await expect(more).toHaveAttribute('aria-expanded', 'true');
+  for (const name of ['Share on WhatsApp', 'Share on Facebook', 'Take the Page Down'])
+    await expect(publicPage.getByRole('menuitem', { name })).toBeVisible();
+  // Escape closes the menu and puts focus back on its button.
+  await page.keyboard.press('Escape');
+  await expect(more).toHaveAttribute('aria-expanded', 'false');
+  await expect(more).toBeFocused();
   await view(page, 'Participants and eligibility').click();
   await expect(group(page, 'people')).toBeVisible();
   await expect(group(page, 'people').locator('section[aria-label="Public page"]')).toHaveCount(0);
@@ -266,7 +272,8 @@ test('02: the public page is in Overview, with its share links, and not in Parti
   // Taking the page down keeps its confirmation: nothing is sent while the person answers no.
   await view(page, 'Overview').click();
   page.once('dialog', (dialog) => void dialog.dismiss());
-  await publicPage.getByRole('button', { name: 'Take the Page Down' }).click();
+  await publicPage.getByRole('button', { name: 'Share and More' }).click();
+  await publicPage.getByRole('menuitem', { name: 'Take the Page Down' }).click();
 });
 
 test('03: who can take part and how many is one card, and the places command is unchanged', async ({
@@ -407,12 +414,16 @@ test('06: with the Library on, Save as Template opens the Library templates view
   await expect(page.getByRole('tab', { name: 'Templates' })).toHaveCount(0);
   // Results points to the exports view and Terms and fees to the fee schedules view of this workspace.
   await page.getByRole('button', { name: 'Results', exact: true }).click();
-  await expect(page.getByRole('link', { name: 'Exports', exact: true })).toHaveAttribute(
+  await expect(
+    page.getByRole('link', { name: 'Open Exports in the Library', exact: true }),
+  ).toHaveAttribute(
     'href',
     `/account/delegation-hub/library?workspace=${workspaceId}&view=exports`,
   );
   await page.getByRole('button', { name: 'Terms and fees', exact: true }).click();
-  await expect(page.getByRole('link', { name: 'Library', exact: true })).toHaveAttribute(
+  await expect(
+    page.getByRole('link', { name: 'Open Fee Schedules in the Library', exact: true }),
+  ).toHaveAttribute(
     'href',
     `/account/delegation-hub/library?workspace=${workspaceId}&view=fee-schedules`,
   );
@@ -564,18 +575,13 @@ for (const width of [1440, 1024, 768, 390])
     const publicPage = overview.locator('section[aria-label="Public page"]');
     const dates = overview.getByRole('button', { name: 'Programme Dates and Details' });
     const glance = overview.locator('section[aria-label="At a glance"]');
-    // Your six steps take the checklist's place in the left column (owner, 6 Dec 2026).
-    const checklist = overview.getByRole('region', { name: 'Your six steps' });
     await expect(publicPage).toBeVisible();
     await expect(dates).toBeVisible();
-    // The step the programme is at shows, See All 6 Steps opens the other five, and the old checklist is not drawn beside them.
-    await expect(checklist.getByRole('listitem')).toHaveCount(1);
-    await checklist.getByRole('button', { name: 'See All 6 Steps' }).click();
-    await expect(checklist.getByRole('listitem')).toHaveCount(6);
+    // "Your six steps" is gone (owner, 7 Dec 2026): the stage bar carries the stages, and the old checklist is not drawn either.
+    await expect(page.getByRole('region', { name: 'Your six steps' })).toHaveCount(0);
     await expect(overview.locator('section[aria-label="Programme checklist"]')).toHaveCount(0);
     const cards = [
       await boxOf(glance),
-      await boxOf(checklist),
       await boxOf(publicPage),
       await boxOf(
         overview
@@ -634,7 +640,7 @@ test('11: with the switch off the earlier room keeps its navy banner and its clo
   await expect(page.locator('details.programme-checklist-card')).toHaveCount(1);
 });
 
-// The room's guide (owner, 6 and 7 Dec 2026): a purpose under each view name, "Your six steps" and a header with nothing loose.
+// The room's guide (owner, 6 and 7 Dec 2026): a purpose under each view name, stage links and a header with nothing loose.
 const purposes: Record<string, string> = {
   Overview: 'The programme at a glance: where you are, the public page and the dates.',
   'Participants and eligibility':
@@ -657,41 +663,37 @@ test('12: each of the five views says its purpose under its name, and the names 
   }
 });
 
-test('13: the six steps name their state, say when there is no record, and each opens its view with the address and focus', async ({
+test('13: each stage in the stage bar names its state and the view it opens, and opens it with the address and focus', async ({
   page,
 }) => {
   await open(page, { answers: termsAnswers });
-  const steps = page.getByRole('region', { name: 'Your six steps' });
-  await expect(steps).toBeVisible();
+  // "Your six steps" and the old checklist are gone; the stage bar carries the stages.
+  await expect(page.getByRole('region', { name: 'Your six steps' })).toHaveCount(0);
   await expect(page.getByText('Programme checklist')).toHaveCount(0);
-  // The step the programme is at is shown; See All 6 Steps opens the other five and Show Current Step folds them back.
-  await expect(steps.getByRole('listitem')).toHaveCount(1);
-  await expect(steps.getByText('Invite', { exact: true })).toBeVisible();
-  await steps.getByRole('button', { name: 'See All 6 Steps' }).click();
-  await expect(steps.getByRole('button', { name: 'Show Current Step' })).toHaveAttribute(
-    'aria-expanded',
-    'true',
-  );
-  const rows = steps.getByRole('listitem');
-  await expect(rows).toHaveCount(6);
-  await expect(rows.nth(0)).toContainText('Set up');
-  await expect(rows.nth(0)).toContainText('Done');
-  // With no participants read answered, nothing is claimed about the other stages, and the terms read says so.
-  await expect(rows.nth(1)).toContainText('Not tracked yet');
-  await expect(steps.getByText('Corridra has no record of this stage.').first()).toBeVisible();
-  await expect(steps.getByText('Not Done')).toHaveCount(0);
-  const targets: [string, string, string][] = [
-    ['Open Terms and Fees, step 1: Set up', 'Terms and fees', 'terms'],
-    ['Invite Participants, step 2: Invite', 'Participants and eligibility', 'people'],
-    ['Open Programme and Meetings, step 4: Plan the days', 'Programme and meetings', 'plan'],
-    ['Open Results, step 6: Report', 'Results', 'results'],
+  const bar = page.getByRole('list', { name: 'Where this programme stands' });
+  await expect(bar.getByRole('listitem')).toHaveCount(6);
+  await expect(bar.getByRole('button')).toHaveCount(6);
+  // With no participants read answered, nothing is claimed about the other stages, and none is called Not Done.
+  await expect(bar.getByText('Not Done')).toHaveCount(0);
+  const targets: [RegExp, string, string][] = [
+    [/^Set up, [A-Za-z ]+, opens Terms and fees$/, 'Terms and fees', 'terms'],
+    [
+      /^Invite, [A-Za-z ]+, opens Participants and eligibility$/,
+      'Participants and eligibility',
+      'people',
+    ],
+    [
+      /^Register, [A-Za-z ]+, opens Participants and eligibility$/,
+      'Participants and eligibility',
+      'people',
+    ],
+    [/^Plan the days, [A-Za-z ]+, opens Programme and meetings$/, 'Programme and meetings', 'plan'],
+    [/^Run, [A-Za-z ]+, opens Programme and meetings$/, 'Programme and meetings', 'plan'],
+    [/^Report, [A-Za-z ]+, opens Results$/, 'Results', 'results'],
   ];
   for (const [name, label, key] of targets) {
     await view(page, 'Overview').click();
-    // Coming back to the Overview draws the steps folded again, so open them each time.
-    const fold = steps.getByRole('button', { name: 'See All 6 Steps' });
-    if (await fold.isVisible()) await fold.click();
-    await steps.getByRole('button', { name, exact: true }).click();
+    await bar.getByRole('button', { name }).click();
     await expect(view(page, label)).toHaveAttribute('aria-pressed', 'true');
     expect(new URL(page.url()).hash).toBe(`#${programmeId}-${key}`);
     // Focus lands on a visible line (the purpose under the view's name), and the heading stays for assistive technology.
@@ -715,17 +717,6 @@ test('13: every view tab writes its address, so a reload opens the view that is 
     await view(page, label).click();
     await expect.poll(() => new URL(page.url()).hash).toBe(`#${programmeId}-${key}`);
   }
-});
-
-test('13: a step button is secondary and the next decision keeps the one primary', async ({
-  page,
-}) => {
-  await open(page);
-  const steps = page.getByRole('region', { name: 'Your six steps' });
-  await steps.getByRole('button', { name: 'See All 6 Steps' }).click();
-  const buttons = steps.locator('li > button');
-  await expect(buttons).toHaveCount(6);
-  for (const button of await buttons.all()) await expect(button).toHaveClass(/button-secondary/);
 });
 
 test('14: the room header has one h1, no loose New Programme, no Show Archived and no repeated Plan delegations', async ({
@@ -769,15 +760,438 @@ for (const width of [390, 1440])
         () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
       ),
     ).toBe(true);
-    const steps = page.getByRole('region', { name: 'Your six steps' });
-    await steps.getByRole('button', { name: 'See All 6 Steps' }).click();
+    const bar = page.getByRole('list', { name: 'Where this programme stands' });
+    // The stages open their views once the room has read where the programme stands.
+    await expect(bar.getByRole('button')).toHaveCount(6);
     const targets = [
-      ...(await steps.getByRole('button').all()),
+      ...(await bar.getByRole('button').all()),
       ...(await page.getByRole('group', { name: 'Programme views' }).getByRole('button').all()),
     ];
-    expect(targets.length).toBeGreaterThanOrEqual(12);
+    expect(targets.length).toBeGreaterThanOrEqual(11);
     for (const target of targets)
       expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     const result = await new AxeBuilder({ page }).analyze();
     expect(result.violations.map((violation) => violation.id)).toEqual([]);
   });
+
+// Participants and eligibility as cards (owner, 7 Dec 2026): the invitation card comes first, the two lists are cards that fold to
+// one line when empty, the counts head the view and the capacity rows are plain text.
+const peopleAnswers = {
+  ...termsAnswers,
+  'customer-programme-participants': json({
+    synthetic: true,
+    workspaceId,
+    programmeId,
+    invitations: [],
+    registrations: [],
+    nextInvitationAfter: null,
+    nextRegistrationAfter: null,
+    expiresAt: later(),
+  }),
+};
+for (const width of [1440, 390])
+  test(`16, ${width} px: Participants shows the counts, the invitation card first and folded empty lists`, async ({
+    page,
+  }) => {
+    await open(page, { width, answers: peopleAnswers });
+    await view(page, 'Participants and eligibility').click();
+    const people = group(page, 'people');
+    const counts = people
+      .getByRole('list', { name: 'Counts' })
+      .or(people.locator('dl[aria-label="Counts"]'));
+    await expect(counts).toContainText('Invitations');
+    await expect(counts).toContainText('Registered');
+    const invite = people.getByRole('region', { name: 'Invite a participant' });
+    await expect(invite).toBeVisible();
+    // Same form, same consent box, same action.
+    await expect(invite.getByLabel('Invitation label')).toBeVisible();
+    await expect(invite.getByLabel(/I have permission to share this/)).toBeVisible();
+    await expect(
+      invite.getByRole('button', { name: /^Create (Sample )?Invitation Code/ }),
+    ).toBeVisible();
+    const lists = [
+      people.getByRole('region', { name: 'Invitations' }),
+      people.getByRole('region', { name: 'Consented registrations' }),
+    ];
+    const top = async (locator: Locator) => (await locator.boundingBox())!.y;
+    for (const list of lists) {
+      await expect(list).toBeVisible();
+      expect(await top(invite)).toBeLessThan(await top(list));
+    }
+    await expect(lists[0]).toContainText(/No (sample )?invitations yet\./);
+    await expect(lists[1]).toContainText('No consented registrations yet.');
+    // The capacity rows are plain text, not capital letters.
+    const rows = people.locator('th[scope="row"]').first();
+    if (await rows.count())
+      expect(await rows.evaluate((node) => getComputedStyle(node).textTransform)).toBe('none');
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+      ),
+    ).toBe(true);
+    for (const target of await invite.getByRole('button').all())
+      expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    const result = await new AxeBuilder({ page }).analyze();
+    expect(result.violations.map((violation) => violation.id)).toEqual([]);
+  });
+
+// Programme and meetings, Terms and fees and Results as cards (owner, 7 Dec 2026): one task table, two money cards, plain report rows.
+const taskA = '00000000-0000-4000-8000-0000000000a1';
+const taskB = '00000000-0000-4000-8000-0000000000a2';
+const memberKey = '00000000-0000-4000-8000-0000000000b1';
+const coordinationTasks = [
+  {
+    id: taskA,
+    seq: 1,
+    version: 1,
+    title: 'Synthetic list the hosts to visit',
+    detail: null,
+    status: 'OPEN',
+    dueOn: null,
+    assigneeLabel: null,
+  },
+  {
+    id: taskB,
+    seq: 2,
+    version: 1,
+    title: 'Synthetic agree the visit days',
+    detail: null,
+    status: 'IN_PROGRESS',
+    dueOn: '2027-01-12',
+    assigneeLabel: null,
+  },
+];
+const coordinationReport = {
+  workspaceId,
+  programmeId,
+  verified: false,
+  sendsMessages: false,
+  asOf: '2026-12-07',
+  activeParticipants: 0,
+  capacity: { capacity: null, version: 0, reason: null },
+  attendance: { attended: 0, absent: 0, notRecorded: 0, withdrawnOrRemoved: 0 },
+  tasks: { open: 1, inProgress: 1, done: 0, cancelled: 0, overdue: 0 },
+  feedback: {
+    responses: 0,
+    shared: 0,
+    notShared: 0,
+    ratingCount: 0,
+    ratingSum: 0,
+    distribution: { '1': 0, '2': 0, '3': 0, '4': 0, '5': 0 },
+    comments: [],
+  },
+  outcomes: { total: 0, shared: 0, notShared: 0, byKind: {}, items: [] },
+  repeat: { returningParticipants: 0 },
+  participants: [],
+};
+const agendaRow = (taskId: string, title: string, scheduled: boolean) => ({
+  taskId,
+  title,
+  status: 'OPEN',
+  version: 1,
+  scheduled,
+  startsAt: scheduled ? '2027-01-12T09:00:00.000Z' : null,
+  endsAt: scheduled ? '2027-01-12T10:00:00.000Z' : null,
+  timezone: 'Europe/London',
+  audience: 'ALL',
+  attendees: [],
+  needsReview: false,
+});
+const planAnswers = {
+  'customer-programme-coordination': (route: Route) => {
+    const url = route.request().url();
+    if (route.request().method() === 'POST') return route.fulfill({ json: { ok: true } });
+    return route.fulfill({
+      json: url.includes('view=report')
+        ? coordinationReport
+        : {
+            workspaceId,
+            programmeId,
+            tasks: coordinationTasks,
+            nextAfter: null,
+            expiresAt: later(),
+          },
+    });
+  },
+  'customer-programme-terms': (route: Route) => {
+    if (route.request().method() === 'POST') return route.fulfill({ json: { ok: true } });
+    const url = route.request().url();
+    return route.fulfill({
+      json: url.includes('view=report')
+        ? termsReport
+        : {
+            ...termsState,
+            expiresAt: later(),
+            tasks: coordinationTasks.map((task) => ({
+              id: task.id,
+              seq: task.seq,
+              version: task.version,
+              title: task.title,
+              status: task.status,
+              dueOn: task.dueOn,
+              plan: {
+                version: 0,
+                assigneeKey: null,
+                assigneeLabel: null,
+                assigneeActive: null,
+                participantVisible: false,
+              },
+            })),
+            members: [{ key: memberKey, label: 'Synthetic organiser', role: 'OWNER', isYou: true }],
+          },
+    });
+  },
+  'customer-programme-projections': json({
+    workspaceId,
+    programmeId,
+    expiresAt: later(),
+    sendsMessages: false,
+    readiness: { activeParticipants: 0, readyParticipants: 0, definition: 'Ready' },
+    companies: [],
+    nextAfter: null,
+    context: {
+      version: 1,
+      startsAt: '2027-01-10T00:00:00.000Z',
+      endsAt: '2027-01-20T00:00:00.000Z',
+      timezone: 'Europe/London',
+    },
+    agenda: [
+      agendaRow(taskA, coordinationTasks[0]!.title, true),
+      agendaRow(taskB, coordinationTasks[1]!.title, false),
+    ],
+    conflicts: [],
+    meetings: {
+      state: 'NOT_SHARED',
+      sharedLinks: 0,
+      unavailableLinks: 0,
+      participantsSharing: 0,
+      scheduled: null,
+      qualifiedHeld: null,
+    },
+  }),
+};
+
+test('17: Programme and meetings is one task table with the owner list in each row and the activity form closed', async ({
+  page,
+}) => {
+  const seen = await open(page, { answers: planAnswers });
+  await view(page, 'Programme and meetings').click();
+  const plan = group(page, 'plan');
+  const agenda = group(page, 'agenda');
+  const table = plan.getByRole('table', { name: 'Tasks and schedule' });
+  await expect(table.getByRole('columnheader')).toHaveText([
+    'Task',
+    'Owner',
+    'Status',
+    'When',
+    'Edit',
+  ]);
+  // Every task is a row with its owner list, its status and its schedule; the three earlier lists are gone.
+  const rows = table.locator('tbody > tr');
+  await expect(rows).toHaveCount(2);
+  for (const task of coordinationTasks) {
+    await expect(table.getByRole('rowheader', { name: task.title })).toBeVisible();
+    await expect(table.getByLabel('Owner of ' + task.title)).toBeVisible();
+  }
+  await expect(rows.nth(0)).toContainText('Open');
+  await expect(rows.nth(1)).toContainText('In progress');
+  await expect(rows.nth(1)).toContainText('Not scheduled');
+  await expect(rows.nth(0)).not.toContainText('Not scheduled');
+  await expect(page.getByRole('heading', { name: 'Timed agenda' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^Edit Schedule for/ })).toHaveCount(0);
+  // The activity form stays closed until Add an Activity is pressed.
+  await expect(agenda.getByRole('button', { name: 'Save Activity Schedule' })).toHaveCount(0);
+  await agenda.getByRole('button', { name: 'Add an Activity' }).click();
+  await expect(agenda.getByRole('combobox', { name: /^Activity/ })).toBeVisible();
+  await expect(agenda.getByRole('button', { name: 'Save Activity Schedule' })).toBeVisible();
+  await agenda.getByRole('button', { name: 'Cancel Adding' }).click();
+  await expect(agenda.getByRole('button', { name: 'Save Activity Schedule' })).toHaveCount(0);
+  // Choosing an owner opens the row's panel, where the checkbox and Save Owner keep their words and their command.
+  const ownerList = table.getByLabel('Owner of ' + coordinationTasks[0]!.title);
+  await ownerList.focus();
+  await ownerList.selectOption(memberKey);
+  await expect(plan.getByLabel('Show the title and due date to people with a place')).toBeVisible();
+  // Focus stays on the owner list, so arrowing through the owners is not interrupted.
+  await expect(ownerList).toBeFocused();
+  await plan.getByRole('button', { name: 'Save Owner for ' + coordinationTasks[0]!.title }).click();
+  await expect
+    .poll(() => seen.some((s) => s.method === 'POST' && s.url.includes('terms')))
+    .toBe(true);
+  const sent = seen.find((s) => s.method === 'POST' && s.url.includes('terms'))!.body as {
+    action: string;
+    input: Record<string, unknown>;
+  };
+  expect(sent.action).toBe('assign');
+  expect(sent.input).toMatchObject({
+    taskId: taskA,
+    assigneeKey: memberKey,
+    participantVisible: false,
+  });
+  await expect(plan.getByText('Task owner saved.')).toBeVisible();
+  // Edit opens the task form and the schedule form in the same row.
+  await table.getByRole('button', { name: 'Edit task 2' }).click();
+  await expect(plan.getByRole('heading', { name: 'Edit task' })).toBeVisible();
+  await expect(plan.getByRole('button', { name: 'Save Activity Schedule' })).toBeVisible();
+  await expect(plan.getByRole('combobox', { name: /^Activity/ })).toHaveValue(taskB);
+  await expect(plan.getByRole('button', { name: 'Save Task' })).toBeVisible();
+});
+
+test('18: Terms and fees is two cards, with Charge Participants in the money card and each currency apart', async ({
+  page,
+}) => {
+  await open(page, {
+    answers: {
+      ...termsAnswers,
+      'view=summary': json({
+        workspaceId,
+        programmeId,
+        collectsPayments: false,
+        verified: false,
+        currencies: [totals('EUR', '50000'), totals('USD', '120000')],
+        participants: [],
+        counts: { registered: 0, active: 0, withdrawnOrRemoved: 0 },
+      }),
+      'view=entries': json({
+        workspaceId,
+        programmeId,
+        entries: [],
+        nextBefore: null,
+        expiresAt: later(),
+      }),
+      'view=templates': json({ workspaceId, templates: [], expiresAt: later() }),
+    },
+  });
+  await view(page, 'Terms and fees').click();
+  const terms = group(page, 'terms');
+  const programmeTerms = terms.getByRole('region', { name: 'Programme terms' });
+  const money = terms.getByRole('region', { name: 'Programme finances' });
+  await expect(
+    programmeTerms.getByText('Publish the First Version', { exact: true }),
+  ).toBeVisible();
+  await expect(money.getByRole('heading', { name: 'Money you record' })).toBeVisible();
+  for (const label of ['Totals by currency', 'Participants', 'Entries, newest first'])
+    await expect(money.getByRole('heading', { name: label })).toBeVisible();
+  await expect(money.getByText('Record an Amount', { exact: true })).toBeVisible();
+  await expect(money.getByRole('button', { name: 'Charge Participants' })).toBeVisible();
+  // Each currency keeps its own table; nothing is summed or converted.
+  await expect(money.getByRole('table', { name: 'EUR' })).toContainText('500.00');
+  await expect(money.getByRole('table', { name: 'USD' })).toContainText('1200.00');
+  await expect(money.getByRole('table')).toHaveCount(2);
+});
+
+test('19: Results is plain rows with every reported-by label, a Meeting results card and the Exports link', async ({
+  page,
+}) => {
+  await open(page, { query: '?library=1', answers: planAnswers });
+  await view(page, 'Results').click();
+  const report = group(page, 'report');
+  for (const label of [
+    'Active participants (you recorded)',
+    'Attendance (you recorded)',
+    'Tasks (you recorded)',
+    'Satisfaction (reported by participants)',
+    'Results (reported by participants)',
+    'Returning participants',
+  ])
+    await expect(report.getByRole('rowheader', { name: label })).toBeVisible();
+  const label = report.getByRole('rowheader').first();
+  expect(await label.evaluate((node) => getComputedStyle(node).textTransform)).toBe('none');
+  expect(await label.evaluate((node) => getComputedStyle(node).fontFamily)).not.toMatch(/mono/i);
+  const meeting = group(page, 'results').getByRole('region', { name: 'Programme results' });
+  await expect(meeting.getByRole('heading', { name: 'Meeting results' })).toBeVisible();
+  await expect(meeting).toContainText('Not shared: no participant has allowed meeting counts yet.');
+  await expect(
+    group(page, 'results').getByRole('link', { name: 'Open Exports in the Library' }),
+  ).toBeVisible();
+});
+
+for (const width of [1440, 390])
+  test(`20, ${width} px: the new views keep the page from scrolling sideways, 44 px targets and no axe violations`, async ({
+    page,
+  }) => {
+    await open(page, { width, answers: planAnswers, query: '?library=1' });
+    for (const name of [
+      'Participants and eligibility',
+      'Programme and meetings',
+      'Terms and fees',
+      'Results',
+    ]) {
+      await view(page, name).click();
+      await expect(page.getByRole('group', { name: 'Programme views' })).toBeVisible();
+      // Axe reads the view once its panels have answered, so a panel still on its way cannot change the heading order.
+      const answered = {
+        'Participants and eligibility': group(page, 'eligibility').getByRole('heading', {
+          name: 'Who can take part and how many',
+        }),
+        'Programme and meetings': group(page, 'plan').getByRole('table', {
+          name: 'Tasks and schedule',
+        }),
+        'Terms and fees': group(page, 'terms').getByRole('heading', { name: 'Programme terms' }),
+        Results: group(page, 'report').getByRole('rowheader', { name: 'Tasks (you recorded)' }),
+      }[name]!;
+      await expect(answered).toBeVisible();
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+        ),
+      ).toBe(true);
+      const result = await new AxeBuilder({ page }).analyze();
+      expect(result.violations.map((violation) => violation.id)).toEqual([]);
+    }
+    await view(page, 'Programme and meetings').click();
+    const plan = group(page, 'plan');
+    for (const target of await plan.getByRole('button').all())
+      expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    for (const target of await plan.getByRole('combobox').all())
+      expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    if (width === 390) {
+      // The five views scroll inside their own strip, and every one can be reached.
+      const strip = page.getByRole('group', { name: 'Programme views' });
+      expect(await strip.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
+      expect(await strip.evaluate((node) => getComputedStyle(node).overflowX)).toBe('auto');
+      await view(page, 'Results').scrollIntoViewIfNeeded();
+      await expect(view(page, 'Results')).toBeVisible();
+    }
+  });
+
+test('21: a task the table does not show yet keeps its owner list, Save Owner and schedule, and the row panel takes focus', async ({
+  page,
+}) => {
+  const [first, second] = coordinationTasks;
+  await open(page, {
+    answers: {
+      ...planAnswers,
+      // Only the first page of tasks is in the table; the second task is in the terms and agenda reads alone.
+      'customer-programme-coordination': (route: Route) => {
+        const url = route.request().url();
+        return route.fulfill({
+          json: url.includes('view=report')
+            ? coordinationReport
+            : { workspaceId, programmeId, tasks: [first], nextAfter: 1, expiresAt: later() },
+        });
+      },
+    },
+  });
+  await view(page, 'Programme and meetings').click();
+  const plan = group(page, 'plan');
+  const table = plan.getByRole('table', { name: 'Tasks and schedule' });
+  await expect(table.getByRole('rowheader', { name: first!.title })).toBeVisible();
+  await expect(table.getByRole('rowheader', { name: second!.title })).toHaveCount(0);
+  await expect(plan.getByLabel('Owner of ' + second!.title)).toBeVisible();
+  await expect(plan.getByLabel('Show the title and due date to people with a place')).toBeVisible();
+  await expect(plan.getByRole('button', { name: 'Save Owner for ' + second!.title })).toBeVisible();
+  await expect(
+    group(page, 'agenda').getByRole('button', { name: 'Edit Schedule for ' + second!.title }),
+  ).toBeVisible();
+  await group(page, 'agenda')
+    .getByRole('button', { name: 'Edit Schedule for ' + second!.title })
+    .click();
+  await expect(
+    group(page, 'agenda').getByRole('button', { name: 'Save Activity Schedule' }),
+  ).toBeVisible();
+  // A row's panel is named by its task, takes focus when it opens, and Edit becomes Cancel Editing for that task.
+  await table.getByRole('button', { name: 'Edit task 1' }).click();
+  const panel = plan.getByRole('group', { name: first!.title });
+  await expect(panel).toBeFocused();
+  await expect(table.getByRole('button', { name: 'Cancel Editing task 1' })).toBeVisible();
+});

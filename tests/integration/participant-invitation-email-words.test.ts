@@ -10,7 +10,7 @@ function invite(invitation?: Record<string, unknown>) {
   return mail.buildNotificationEmail({
     type: 'PARTICIPANT_INVITE',
     origin,
-    link: '/account/delegations',
+    link: '/account/delegations?join=1',
     lines: ['Your private invitation code: ' + code],
     ...(invitation ? { invitation } : {}),
   } as Parameters<typeof mail.buildNotificationEmail>[0]);
@@ -32,7 +32,7 @@ describe('participant invitation email (D-037, D-038)', () => {
       expect(body).toContain(ignoreLine);
     }
     expect(message.subject).toBe('You are invited to Guangzhou Sourcing Week');
-    expect(message.text).toContain('https://app.example.test/account/delegations');
+    expect(message.text).toContain('https://app.example.test/account/delegations?join=1');
     expect(message.text).not.toMatch(/—/);
   });
 

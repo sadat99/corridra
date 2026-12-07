@@ -20,6 +20,7 @@ import {
 import { foundations } from '../../../lib/foundations';
 import { ParticipantAccount } from './participant-account';
 import { joinHelper, joinTitle, registrationsHelper } from '../frame-copy';
+import { accountAccessPath, joinPath } from '../../../lib/account-return';
 import { startRequestHref } from '../../../lib/ux/start-request-href';
 import { DelegationContext } from './context-line';
 import { v18TakingPartWords } from '../../../lib/ux/account-v18-words';
@@ -89,8 +90,17 @@ export default async function Page({
   const session = await auth.getSession({ query: { disableCookieCache: true } }).catch(() => null);
   if (!session || session.error)
     return unavailable('Your account could not be checked. Return and try again.');
-  if (!session.data?.user) redirect(`/signin?next=${encodeURIComponent('/account/delegations')}`);
-  if (session.data.user.emailVerified !== true) redirect('/verify-email');
+  // Sign-in and email verification bring the person back to the same address: only ?join=1 and a valid ?apply= address are kept.
+  const back = address
+    ? `/account/delegations?apply=${address}`
+    : query.join !== undefined
+      ? joinPath
+      : '/account/delegations';
+  if (!session.data?.user) redirect(`/signin?next=${encodeURIComponent(back)}`);
+  if (session.data.user.emailVerified !== true)
+    redirect(
+      back === '/account/delegations' ? '/verify-email' : accountAccessPath('/verify-email', back),
+    );
   // Customer account v18 (live by default): Join or continue, with three cards and the Continue list. Set to "false",
   // the page is the earlier Delegation registrations.
   const v18 = uxSwitchOn('CORRIDRA_UX_ACCOUNT_V18');

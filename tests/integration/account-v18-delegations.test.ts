@@ -208,7 +208,7 @@ describe('the hub list', () => {
       ...props,
       tab: 'taking-part',
       rows: await rows(),
-      joinHref: '/account/delegations',
+      joinHref: '/account/delegations?join=1',
     });
     expect(html).toContain('Dhaka buyers programme');
     expect(html).toMatch(/Registration · \d+ Nov 2026/);
@@ -217,7 +217,9 @@ describe('the hub list', () => {
     expectNoForbidden(html, ['Guangzhou buying trip', /\d+ of \d+/, 'No place yet'], seen);
     expect(html).not.toContain('deleg18-dots');
     // The way to an invitation code or link is one quiet link, not a card.
-    expect(html).toMatch(/href="\/account\/delegations"[^>]*>I have an invitation code or a link</);
+    expect(html).toMatch(
+      /href="\/account\/delegations\?join=1"[^>]*>I have an invitation code or a link</,
+    );
     expect(html).not.toMatch(/ — | – /);
   });
 
@@ -412,13 +414,14 @@ describe('the hub page', () => {
     expect(btn).not.toContain('nowrap');
   });
 
-  it('Organising list parts are English-only words, with the Library card gated by the Library switch and the templates module', () => {
+  it('Organising list parts are English-only words, with the header Library link gated by the Library switch and the templates module', () => {
     const page = source('app/account/delegation-hub/page.tsx');
     expect(page).toMatch(
       /const libraryOn =\s+organisingV2 &&\s+customerProgrammesEnabled\(\) &&\s+customerProgrammeTemplatesEnabled\(\) &&\s+uxSwitchOn\('CORRIDRA_UX_LIBRARY'\);/,
     );
     const words = source('lib/ux/account-v18-words.ts');
-    expect(words).toContain("eyebrow: 'Reuse across programmes',");
+    // The bottom Library card is gone (owner, 7 Dec 2026): its words are gone with it.
+    expect(words).not.toContain('libraryCard');
     expect(words).toContain("howOpen: 'See How It Works',");
     expect(words).toContain("howClose: 'Hide How It Works',");
     const css = source('app/account/delegation-hub/organising-list.css');
@@ -428,11 +431,13 @@ describe('the hub page', () => {
   it('the room guide is English-only words, and its styles are scoped, flat and token-only', () => {
     const words = source('lib/ux/account-v18-words.ts');
     expect(words).toContain('export const v18ProgrammeRoomWords = {');
-    expect(words).toContain("noRecord: 'Corridra has no record of this stage.',");
-    expect(words).toContain("stepsTitle: 'Your six steps',");
+    // "Your six steps" is gone (owner, 7 Dec 2026): each stage in the stage bar opens its view.
+    expect(words).not.toContain('stepsTitle');
+    expect(words).toContain('stageLinkName: (stage: string, state: string, view: string)');
+    expect(words).toContain("shareAndMore: 'Share and More',");
     const css = source('app/account/delegations/programme-room-v18.css');
     const guide = css.slice(css.indexOf("/* The organising room's guide"));
-    expect(guide).toContain("[data-room='v2'] .programme-steps-list");
+    expect(guide).not.toContain('.programme-steps');
     expect(guide).not.toMatch(/!important|text-transform|box-shadow|#[0-9a-fA-F]{3,8}\b|rgba?\(/);
     expect(guide).not.toMatch(/\d+px\b(?<!\b[12]px)/);
     const budget = source('app/account/delegations/programme-room-budget.css');

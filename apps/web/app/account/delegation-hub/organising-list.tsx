@@ -8,7 +8,6 @@ import Link from 'next/link';
 import { useId, useMemo, useState } from 'react';
 import { v18OrganisingWords as words } from '../../../lib/ux/account-v18-words';
 import type { DelegationRow } from './delegation-rows';
-import { libraryEntryHref } from './library/library-views';
 import {
   nextHref,
   organisingStanding,
@@ -36,8 +35,6 @@ export type OrganisingProps = {
   participantsOn: boolean;
   projectionsOn: boolean;
   pagesOn: boolean;
-  /** The Library is on for this person (its switch, programmes and templates), so the list offers the Library card. */
-  libraryOn?: boolean;
   /** The organising room is on, so a next step about applications opens the applications view of the room. */
   roomV2?: boolean;
 };
@@ -294,7 +291,6 @@ export function OrganisingList({
   participantsOn,
   projectionsOn,
   pagesOn,
-  libraryOn = false,
   roomV2 = false,
 }: { rows: readonly DelegationRow[]; subject: string; issuer: string } & OrganisingProps) {
   // Only a workspace that has a programme here can be chosen; an address naming another shows all.
@@ -457,29 +453,6 @@ export function OrganisingList({
           roomV2={roomV2}
         />
       ))}
-      {libraryOn ? (
-        <div className="deleg18-card deleg18-library-card">
-          <div className="deleg18-words">
-            <p className="room-tag deleg18-eyebrow" data-journey="organise" lang="en">
-              {words.libraryCard.eyebrow}
-            </p>
-            <h2 className="deleg18-name" lang="en">
-              {words.libraryCard.title}
-            </h2>
-            <p className="deleg18-meta" lang="en">
-              {words.libraryCard.body}
-            </p>
-          </div>
-          <Link
-            prefetch={false}
-            className="button button-secondary deleg18-btn"
-            href={libraryEntryHref(workspace || undefined)}
-            lang="en"
-          >
-            {words.libraryCard.action}
-          </Link>
-        </div>
-      ) : null}
       <div className="deleg18-readers" aria-hidden="true">
         {readers}
       </div>
