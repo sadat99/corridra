@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   boardingCounts,
   checklistTermsFrom,
+  programmeGlanceCounts,
   roomGroups,
   roomGroupsV2,
   roomViewLabels,
@@ -12,7 +13,7 @@ import {
 } from '../../apps/web/lib/programme-room';
 import { uxSwitchOn } from '../../apps/web/lib/ux-switches';
 import { v18ProgrammeRoomWords } from '../../apps/web/lib/ux/account-v18-words';
-import { SixSteps } from '../../apps/web/app/account/delegations/programme-six-steps';
+import { ProgrammeStageRow } from '../../apps/web/app/account/delegations/programme-stage-v18';
 
 const web = createRequire(resolve('apps/web/package.json'));
 const createElement = web('react').createElement as (type: unknown, props?: unknown) => unknown;
@@ -102,7 +103,7 @@ describe('the places command', () => {
   });
 });
 
-// The room's guide (owner, 6 and 7 Dec 2026): a purpose under each view name, "Your six steps" in place of the checklist,
+// The room's guide (owner, 6 and 7 Dec 2026): a purpose under each view name, stage links in place of "Your six steps",
 // the planning note, and a header with nothing loose in it.
 describe('the room guide', () => {
   const room = source('programme-room.tsx');
@@ -122,13 +123,14 @@ describe('the room guide', () => {
       /\{roomV2 \? \(\s+<p\s+id=\{`\$\{programmeId\}-\$\{item.key\}-purpose`\}\s+className="room-group-purpose"/,
     );
   });
-  it('draws the six steps in the organising room and keeps the checklist for the earlier room', () => {
-    expect(room.match(/<SixSteps /g)).toHaveLength(2);
+  it('draws no "Your six steps" card and keeps the checklist for the earlier room only', () => {
+    expect(room).not.toContain('SixSteps');
     expect(room.match(/<Checklist rows=\{checklist\} \/>/g)).toHaveLength(2);
-    expect(room.match(/inRoomV2 \? \(\n\s+<SixSteps/g)).toHaveLength(2);
+    expect(room.match(/!inRoomV2 && checklist.length > 0 \? <Checklist/g)).toHaveLength(2);
   });
   it("opens a view with the room's own choose, writes #<programme id>-<view> and keeps the title focus", () => {
-    expect(room).toContain('panels[key] ? () => choose(key) : undefined');
+    expect(room).toContain('item && panels[item.key]');
+    expect(room).toContain('open: () => choose(item.key)');
     // The organising room focuses the visible purpose line (the title is for assistive technology); the earlier room, the title.
     expect(room).toContain("`${programmeId}-${arrived}-${roomV2 ? 'purpose' : 'title'}`");
     expect(room).toContain('className="room-group-purpose"');
@@ -166,89 +168,132 @@ describe('the room guide', () => {
   });
 });
 
-describe('the six steps', () => {
+describe('the stage bar links', () => {
   const counts = boardingCounts({
     invitations: [{ status: 'USED' }, { status: 'ISSUED' }],
     registrations: [{ status: 'REGISTERED' }],
     moreInvitations: false,
     moreRegistrations: false,
   });
-  const open = () => () => {};
-  const draw = (over: Record<string, unknown> = {}) =>
-    render(
-      createElement(SixSteps, {
-        counts,
-        projection: null,
-        terms: null,
-        onChoose: open,
-        ...over,
-      }),
+  const views: Record<string, string> = {
+    terms: 'Terms and fees',
+    people: 'Participants and eligibility',
+    plan: 'Programme and meetings',
+    results: 'Results',
+  };
+  const links = (
+    asked: string[] = [],
+    keys = ['setup', 'invite', 'register', 'plan', 'run', 'report'],
+  ) => {
+    const to: Record<string, string> = {
+      setup: 'terms',
+      invite: 'people',
+      register: 'people',
+      plan: 'plan',
+      run: 'plan',
+      report: 'results',
+    };
+    return Object.fromEntries(
+      keys.map((key) => [key, { view: views[to[key]!]!, open: () => asked.push(to[key]!) }]),
     );
-  it('names the six stages in order, with the states Done, Now and Not tracked yet from the records', () => {
+  };
+  const draw = (over: Record<string, unknown> = {}) =>
+    render(createElement(ProgrammeStageRow, { counts, projection: null, links: links(), ...over }));
+  it('names each stage, its state and the view it opens, from the records', () => {
     const html = draw();
-    const names = [...html.matchAll(/<b>([^<]+)<\/b>/g)].map((m) => m[1]);
-    expect(names).toEqual(['Set up', 'Invite', 'Register', 'Plan the days', 'Run', 'Report']);
-    expect(html).toContain('Your six steps');
-    expect(html.match(/data-state="done"/g)).toHaveLength(2);
-    expect(html.match(/data-state="now"/g)).toHaveLength(1);
-    expect(html.match(/data-state="notTracked"/g)).toHaveLength(3);
-    expect(html.match(/Corridra has no record of this stage\./g)).toHaveLength(3);
+    expect(html).toContain('aria-label="Set up, Done, opens Terms and fees"');
+    expect(html).toContain('aria-label="Invite, Done, opens Participants and eligibility"');
+    expect(html).toContain('aria-label="Register, Now, opens Participants and eligibility"');
+    expect(html).toContain(
+      'aria-label="Plan the days, Not tracked yet, opens Programme and meetings"',
+    );
+    expect(html).toContain('aria-label="Report, Not tracked yet, opens Results"');
+    expect(html.match(/<button /g)).toHaveLength(6);
+    expect(html).not.toContain('Corridra has no record of this stage.');
   });
-  it('shows Later for the stage after Now and never calls a stage without a record Done', () => {
-    const none = boardingCounts({
-      invitations: [],
-      registrations: [],
-      moreInvitations: false,
-      moreRegistrations: false,
-    });
-    const html = draw({ counts: none });
-    expect(html).toContain('>Later<');
-    expect(html.match(/data-state="done"/g)).toHaveLength(1);
-    const unread = draw({ counts: null });
-    expect(unread.match(/data-state="done"/g)).toHaveLength(1);
-    expect(unread.match(/data-state="notTracked"/g)).toHaveLength(5);
+  it('leaves a stage whose view does not exist as plain text', () => {
+    const html = draw({ links: links([], ['invite', 'register']) });
+    expect(html.match(/<button /g)).toHaveLength(2);
+    expect(html).toContain('Plan the days');
   });
-  it('has one secondary button per step, named "{label}, step {n}: {name}", and opens Terms, Participants, Programme and Results', () => {
-    const asked: string[] = [];
-    const html = draw({ onChoose: (key: string) => (asked.push(key), () => {}) });
-    // Six step buttons and the one See All 6 Steps fold.
-    expect(html.match(/<button /g)).toHaveLength(7);
-    expect(html.match(/button-secondary/g)).toHaveLength(6);
-    expect(html).toContain('aria-label="Open Terms and Fees, step 1: Set up"');
-    expect(html).toContain('aria-label="Invite Participants, step 2: Invite"');
-    expect(html).toContain('aria-label="Open Participants, step 3: Register"');
-    expect(html).toContain('aria-label="Open Programme and Meetings, step 4: Plan the days"');
-    expect(html).toContain('aria-label="Open Programme and Meetings, step 5: Run"');
-    expect(html).toContain('aria-label="Open Results, step 6: Report"');
-    expect(asked).toEqual(['terms', 'people', 'people', 'plan', 'plan', 'results']);
+  it('draws no button without links (the earlier room) and none while the room is checking', () => {
+    expect(draw({ links: undefined }).match(/<button /g)).toBeNull();
+    expect(draw({ checking: true }).match(/<button /g)).toBeNull();
   });
-  it('draws no button for a view the programme does not have', () => {
-    const html = draw({ onChoose: () => undefined });
-    expect(html.match(/<button /g)).toHaveLength(1);
-    expect(html).not.toContain('button-secondary');
-    expect(html).toContain('Set up');
+  it('words the link name from one string', () => {
+    expect(v18ProgrammeRoomWords.stageLinkName('Invite', 'Done', 'Results')).toBe(
+      'Invite, Done, opens Results',
+    );
   });
-  it('says Not measured yet for terms when the terms read failed, and Set once it answered', () => {
-    expect(draw({ terms: null })).toContain('Terms: Not measured yet');
-    const terms = checklistTermsFrom({
-      terms: { current: {} },
-      places: { minimum: null, maximum: null },
-    });
-    expect(draw({ terms })).toContain('Terms: Set');
+});
+
+describe('the Overview counts', () => {
+  const read = boardingCounts({
+    invitations: [{ status: 'USED' }, { status: 'ISSUED' }, { status: 'ISSUED' }],
+    registrations: [{ status: 'REGISTERED' }],
+    moreInvitations: false,
+    moreRegistrations: false,
   });
-  it('shows the step the programme is at and folds the other five behind See All 6 Steps', () => {
-    const html = draw();
-    // Register is Now, so it is the one shown; the other five rows carry the hidden attribute.
-    const rows = [...html.matchAll(/<li ([^>]*)>/g)].map((m) => m[1]!);
-    expect(rows).toHaveLength(6);
-    expect(rows.filter((attrs) => !attrs.includes('hidden'))).toHaveLength(1);
-    expect(rows[2]).not.toContain('hidden');
-    expect(rows[2]).toContain('aria-current="step"');
-    expect(html).toContain('aria-expanded="false"');
-    expect(html).toContain('See All 6 Steps');
-    // Without a Now stage the first stage without a record is the one shown.
-    const unread = [...draw({ counts: null }).matchAll(/<li ([^>]*)>/g)].map((m) => m[1]!);
-    expect(unread[1]).not.toContain('hidden');
-    expect(unread.filter((attrs) => !attrs.includes('hidden'))).toHaveLength(1);
+  const terms = checklistTermsFrom({
+    terms: { current: {} },
+    places: { minimum: 5, maximum: 40 },
+  });
+  it('gives Invited, Applied, Registered and Places from the reads the room already has', () => {
+    expect(programmeGlanceCounts(read, { applications: 7, awaiting: 2 }, terms)).toEqual([
+      { key: 'invited', label: 'Invited', value: '3' },
+      { key: 'applied', label: 'Applied', value: '7' },
+      { key: 'registered', label: 'Registered', value: '1' },
+      { key: 'places', label: 'Places', value: '40' },
+    ]);
+  });
+  it('leaves out a count that is not known, never a zero, and is empty when none is known', () => {
+    expect(programmeGlanceCounts(null, null, null)).toEqual([]);
+    const partial = { ...read, complete: false };
+    expect(programmeGlanceCounts(partial, null, null)).toEqual([]);
+    const some = programmeGlanceCounts(read, null, null).map((row) => row.key);
+    expect(some).toEqual(['invited', 'registered']);
+    expect(
+      programmeGlanceCounts(
+        null,
+        { applications: 0, awaiting: 0 },
+        checklistTermsFrom({ terms: { current: null }, places: { minimum: null, maximum: null } }),
+      ),
+    ).toEqual([{ key: 'applied', label: 'Applied', value: '0' }]);
+  });
+  it('are drawn in the organising room only, and the earlier tiles stay when none is known', () => {
+    const room = source('programme-room.tsx');
+    expect(room).toContain('inRoomV2 ? programmeGlanceCounts(counts, applications, terms) : []');
+    expect(room).toContain('programme-glance-counts');
+    expect(room).toContain("!(headCounts.length > 0 && tile.key === 'registered')");
+  });
+});
+
+describe('the public page card in the organising room', () => {
+  const page = source('programme-page.tsx');
+  it('keeps Copy Link and Edit the Page in view and folds the rest into one Share and More menu', () => {
+    expect(page).toContain('const roomV2 = useRoomV2() !== null;');
+    expect(page).toContain('label={v18ProgrammeRoomWords.shareAndMore}');
+    expect(v18ProgrammeRoomWords.shareAndMore).toBe('Share and More');
+    const menu = page.slice(page.indexOf('<OverflowMenu'), page.indexOf('</OverflowMenu>'));
+    for (const key of ['pp.share.whatsapp', 'pp.share.facebook', 'pp.org.takeDown'])
+      expect(menu).toContain(`pp('${key}')`);
+    expect(menu).toContain('data-menu-close=""');
+    // Copy Link and the edit button stay outside the menu.
+    expect(page.slice(0, page.indexOf('<OverflowMenu'))).toContain("pp('pp.org.edit')");
+    expect(menu).not.toContain("pp('pp.share.copy')");
+  });
+  it('keeps every action in the earlier room when the room switch is off', () => {
+    expect(page).toContain('{roomV2 ? null : (');
+    expect(page).toContain('{shown && !roomV2 && (');
+  });
+});
+
+describe('the Organising list has one Library entry', () => {
+  it('draws no Library card, and the header link stays', () => {
+    const list = readFileSync('apps/web/app/account/delegation-hub/organising-list.tsx', 'utf8');
+    expect(list).not.toContain('libraryCard');
+    expect(list).not.toContain('deleg18-library-card');
+    const hub = readFileSync('apps/web/app/account/delegation-hub/page.tsx', 'utf8');
+    expect(hub).toContain('className="button button-secondary deleg18-library"');
   });
 });

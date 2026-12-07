@@ -97,26 +97,9 @@
 .deleg18-groups .deleg18-why {
   color: var(--text-2);
 }
-/* The Library card after the groups: an eyebrow tag, a title, one sentence and one button. */
-.deleg18-library-card .deleg18-words {
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  column-gap: var(--space-3);
-}
-.deleg18-library-card .deleg18-meta {
-  grid-column: 1 / -1;
-}
-.deleg18-library-card .deleg18-eyebrow {
-  justify-self: start;
-  margin: 0;
-  padding-inline: var(--space-3);
-  background: var(--journey-organise-surface);
-  color: var(--journey-organise-text);
-}
-
 /* The labelled six-stage bar of a card is the Programme Room's own (stage-bar-row.css); here it fills the card's words.
-   From 48rem the names and states sit under the segments and the stage line is left to them; below that the segments
-   stand alone above the stage line. A compact bar is the segments only. */
+   From 48rem the names and states sit under the segments and the stage line is left to them; below that the names sit
+   under the segments and the stage line carries the state. A compact bar is the segments only. */
 .deleg18-card .mr-stage-wrap.deleg18-stages[data-variant='row'] {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -136,10 +119,17 @@
 .deleg18-card .mr-stage-wrap.deleg18-stages[data-compact='true'] .mr-stage-state {
   display: none;
 }
+/* On a phone a card that needs the owner shows the six names under the segments (three by two, the Programme Room's own
+   layout); the states are said by the stage line below, so only the names are drawn there. */
 @media (max-width: 47.99rem) {
-  .deleg18-card .mr-stage-wrap.deleg18-stages[data-variant='row'] .mr-stage-name,
   .deleg18-card .mr-stage-wrap.deleg18-stages[data-variant='row'] .mr-stage-state {
     display: none;
+  }
+}
+@media (max-width: 40rem) {
+  .deleg18-card .mr-stage-wrap.deleg18-stages[data-compact='false'][data-variant='row'] .mr-stage {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: var(--space-3);
   }
 }
 @media (min-width: 48rem) {

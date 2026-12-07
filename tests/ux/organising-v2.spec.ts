@@ -175,12 +175,18 @@ test.describe('the Organising list', () => {
     await expect(card.locator('.deleg18-step')).toBeHidden();
   });
 
-  test('on a phone the segments stand alone above the stage line, and nothing scrolls sideways', async ({
+  test('on a phone the six stage names sit under their segments, three by two, and nothing scrolls sideways', async ({
     page,
   }) => {
     await open(page, '', { width: 390, height: 844 });
     const card = group(page, 'Needs you').getByRole('listitem').first();
-    await expect(card.locator('.mr-stage-name').first()).toBeHidden();
+    // Six distinct, labelled segments: every name is visible, in two rows of three, and the stage line says where it is.
+    await expect(card.locator('.mr-stage-name')).toHaveCount(6);
+    for (const name of await card.locator('.mr-stage-name').all()) await expect(name).toBeVisible();
+    const tops = await card
+      .locator('.mr-stage li')
+      .evaluateAll((items) => items.map((item) => Math.round(item.getBoundingClientRect().top)));
+    expect(new Set(tops).size).toBe(2);
     await expect(card.locator('.deleg18-step')).toContainText(/^Stage \d of 6: /);
     await expect(card.locator('.mr-stage li')).toHaveCount(6);
     // Screen readers still hear each stage and its state.
@@ -201,7 +207,7 @@ test.describe('the Organising list', () => {
     await expect(card.locator('.mr-stage-name').first()).toBeHidden();
   });
 
-  test('See How It Works opens and closes the explanation, and the Library card follows the groups', async ({
+  test('See How It Works opens and closes the explanation, and the list has no Library card', async ({
     page,
   }) => {
     await open(page);
@@ -216,15 +222,10 @@ test.describe('the Organising list', () => {
     await expect(page.getByText('Corridra keeps your records and moves no money.')).toBeVisible();
     await page.getByRole('button', { name: 'Hide How It Works' }).click();
     await expect(page.getByText('How organising works')).toBeHidden();
-    const library = page.locator('.deleg18-library-card');
-    await expect(library).toContainText('Reuse across programmes');
-    await expect(library.getByRole('link', { name: 'Open the Library' })).toHaveAttribute(
-      'href',
-      '/account/delegation-hub/library',
-    );
-    const last = await page.locator('.deleg18-group').last().boundingBox();
-    const box = await library.boundingBox();
-    expect(box!.y).toBeGreaterThan(last!.y);
+    // The Library is reached from the header button on the page, once: the list draws no second Library card.
+    await expect(page.locator('.deleg18-library-card')).toHaveCount(0);
+    await expect(page.getByText('Reuse across programmes')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Open the Library' })).toHaveCount(0);
   });
 
   test('at 1440 and 390 nothing scrolls sideways, with the explanation open and every group expanded', async ({
@@ -248,14 +249,9 @@ test.describe('the Organising list', () => {
     }
   });
 
-  test('the disclosure and the Library button are at least 44 px tall', async ({ page }) => {
+  test('the disclosure is at least 44 px tall', async ({ page }) => {
     await open(page);
-    for (const control of [
-      page.getByRole('button', { name: 'See How It Works' }),
-      page.getByRole('link', { name: 'Open the Library' }),
-    ]) {
-      const box = await control.boundingBox();
-      expect(box!.height).toBeGreaterThanOrEqual(43.5);
-    }
+    const box = await page.getByRole('button', { name: 'See How It Works' }).boundingBox();
+    expect(box!.height).toBeGreaterThanOrEqual(43.5);
   });
 });

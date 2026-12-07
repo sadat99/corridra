@@ -228,6 +228,37 @@ export function programmeGlance(
   return tiles;
 }
 
+/** One of the four counts at the head of the organising room's "At a glance". */
+export type GlanceCount = {
+  key: 'invited' | 'applied' | 'registered' | 'places';
+  label: string;
+  value: string;
+};
+/**
+ * Invited, Applied, Registered and Places, from the reads the room already has: the participants read (invitations and
+ * registrations, only when the whole list was read), the public page's application count and the terms' maximum places.
+ * A count that is not known is left out, never shown as zero. With none known the list is empty and the room keeps its
+ * earlier tiles and sentence.
+ */
+export function programmeGlanceCounts(
+  counts: BoardingCounts | null,
+  applications: ApplicationCounts | null,
+  terms: ChecklistTerms | null,
+): GlanceCount[] {
+  const boarded = counts?.complete ? counts : null;
+  const rows: (GlanceCount | null)[] = [
+    boarded ? { key: 'invited', label: 'Invited', value: String(boarded.invitations) } : null,
+    applications
+      ? { key: 'applied', label: 'Applied', value: String(applications.applications) }
+      : null,
+    boarded ? { key: 'registered', label: 'Registered', value: String(boarded.registered) } : null,
+    terms && terms.maximum !== null
+      ? { key: 'places', label: 'Places', value: String(terms.maximum) }
+      : null,
+  ];
+  return rows.filter((row): row is GlanceCount => row !== null);
+}
+
 /**
  * What the meeting tiles cover, said beside them as Results says it (ADR-075 §5): counts come only from missions
  * participants chose to share and allowed to be counted, so they never stand for all private activity.

@@ -247,16 +247,22 @@ test('02: the public page is in Overview, with its share links, and not in Parti
   });
   const publicPage = group(page, 'overview').locator('section[aria-label="Public page"]');
   await expect(publicPage).toBeVisible();
-  for (const name of [
-    'Copy Link',
-    'Share on WhatsApp',
-    'Share on Facebook',
-    'Edit the Page',
-    'Take the Page Down',
-  ])
-    await expect(
-      publicPage.getByRole('button', { name }).or(publicPage.getByRole('link', { name })),
-    ).toBeVisible();
+  // Copy Link and Edit the Page stay in view; the rest sit in one Share and More menu and none is lost.
+  for (const name of ['Copy Link', 'Edit the Page'])
+    await expect(publicPage.getByRole('button', { name })).toBeVisible();
+  await expect(publicPage.getByRole('button', { name: 'Take the Page Down' })).toHaveCount(0);
+  const more = publicPage.getByRole('button', { name: 'Share and More' });
+  await expect(more).toHaveAttribute('aria-haspopup', 'menu');
+  await expect(more).toHaveAttribute('aria-expanded', 'false');
+  expect((await more.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await more.click();
+  await expect(more).toHaveAttribute('aria-expanded', 'true');
+  for (const name of ['Share on WhatsApp', 'Share on Facebook', 'Take the Page Down'])
+    await expect(publicPage.getByRole('menuitem', { name })).toBeVisible();
+  // Escape closes the menu and puts focus back on its button.
+  await page.keyboard.press('Escape');
+  await expect(more).toHaveAttribute('aria-expanded', 'false');
+  await expect(more).toBeFocused();
   await view(page, 'Participants and eligibility').click();
   await expect(group(page, 'people')).toBeVisible();
   await expect(group(page, 'people').locator('section[aria-label="Public page"]')).toHaveCount(0);
@@ -266,7 +272,8 @@ test('02: the public page is in Overview, with its share links, and not in Parti
   // Taking the page down keeps its confirmation: nothing is sent while the person answers no.
   await view(page, 'Overview').click();
   page.once('dialog', (dialog) => void dialog.dismiss());
-  await publicPage.getByRole('button', { name: 'Take the Page Down' }).click();
+  await publicPage.getByRole('button', { name: 'Share and More' }).click();
+  await publicPage.getByRole('menuitem', { name: 'Take the Page Down' }).click();
 });
 
 test('03: who can take part and how many is one card, and the places command is unchanged', async ({
@@ -564,18 +571,13 @@ for (const width of [1440, 1024, 768, 390])
     const publicPage = overview.locator('section[aria-label="Public page"]');
     const dates = overview.getByRole('button', { name: 'Programme Dates and Details' });
     const glance = overview.locator('section[aria-label="At a glance"]');
-    // Your six steps take the checklist's place in the left column (owner, 6 Dec 2026).
-    const checklist = overview.getByRole('region', { name: 'Your six steps' });
     await expect(publicPage).toBeVisible();
     await expect(dates).toBeVisible();
-    // The step the programme is at shows, See All 6 Steps opens the other five, and the old checklist is not drawn beside them.
-    await expect(checklist.getByRole('listitem')).toHaveCount(1);
-    await checklist.getByRole('button', { name: 'See All 6 Steps' }).click();
-    await expect(checklist.getByRole('listitem')).toHaveCount(6);
+    // "Your six steps" is gone (owner, 7 Dec 2026): the stage bar carries the stages, and the old checklist is not drawn either.
+    await expect(page.getByRole('region', { name: 'Your six steps' })).toHaveCount(0);
     await expect(overview.locator('section[aria-label="Programme checklist"]')).toHaveCount(0);
     const cards = [
       await boxOf(glance),
-      await boxOf(checklist),
       await boxOf(publicPage),
       await boxOf(
         overview
@@ -634,7 +636,7 @@ test('11: with the switch off the earlier room keeps its navy banner and its clo
   await expect(page.locator('details.programme-checklist-card')).toHaveCount(1);
 });
 
-// The room's guide (owner, 6 and 7 Dec 2026): a purpose under each view name, "Your six steps" and a header with nothing loose.
+// The room's guide (owner, 6 and 7 Dec 2026): a purpose under each view name, stage links and a header with nothing loose.
 const purposes: Record<string, string> = {
   Overview: 'The programme at a glance: where you are, the public page and the dates.',
   'Participants and eligibility':
@@ -657,41 +659,37 @@ test('12: each of the five views says its purpose under its name, and the names 
   }
 });
 
-test('13: the six steps name their state, say when there is no record, and each opens its view with the address and focus', async ({
+test('13: each stage in the stage bar names its state and the view it opens, and opens it with the address and focus', async ({
   page,
 }) => {
   await open(page, { answers: termsAnswers });
-  const steps = page.getByRole('region', { name: 'Your six steps' });
-  await expect(steps).toBeVisible();
+  // "Your six steps" and the old checklist are gone; the stage bar carries the stages.
+  await expect(page.getByRole('region', { name: 'Your six steps' })).toHaveCount(0);
   await expect(page.getByText('Programme checklist')).toHaveCount(0);
-  // The step the programme is at is shown; See All 6 Steps opens the other five and Show Current Step folds them back.
-  await expect(steps.getByRole('listitem')).toHaveCount(1);
-  await expect(steps.getByText('Invite', { exact: true })).toBeVisible();
-  await steps.getByRole('button', { name: 'See All 6 Steps' }).click();
-  await expect(steps.getByRole('button', { name: 'Show Current Step' })).toHaveAttribute(
-    'aria-expanded',
-    'true',
-  );
-  const rows = steps.getByRole('listitem');
-  await expect(rows).toHaveCount(6);
-  await expect(rows.nth(0)).toContainText('Set up');
-  await expect(rows.nth(0)).toContainText('Done');
-  // With no participants read answered, nothing is claimed about the other stages, and the terms read says so.
-  await expect(rows.nth(1)).toContainText('Not tracked yet');
-  await expect(steps.getByText('Corridra has no record of this stage.').first()).toBeVisible();
-  await expect(steps.getByText('Not Done')).toHaveCount(0);
-  const targets: [string, string, string][] = [
-    ['Open Terms and Fees, step 1: Set up', 'Terms and fees', 'terms'],
-    ['Invite Participants, step 2: Invite', 'Participants and eligibility', 'people'],
-    ['Open Programme and Meetings, step 4: Plan the days', 'Programme and meetings', 'plan'],
-    ['Open Results, step 6: Report', 'Results', 'results'],
+  const bar = page.getByRole('list', { name: 'Where this programme stands' });
+  await expect(bar.getByRole('listitem')).toHaveCount(6);
+  await expect(bar.getByRole('button')).toHaveCount(6);
+  // With no participants read answered, nothing is claimed about the other stages, and none is called Not Done.
+  await expect(bar.getByText('Not Done')).toHaveCount(0);
+  const targets: [RegExp, string, string][] = [
+    [/^Set up, [A-Za-z ]+, opens Terms and fees$/, 'Terms and fees', 'terms'],
+    [
+      /^Invite, [A-Za-z ]+, opens Participants and eligibility$/,
+      'Participants and eligibility',
+      'people',
+    ],
+    [
+      /^Register, [A-Za-z ]+, opens Participants and eligibility$/,
+      'Participants and eligibility',
+      'people',
+    ],
+    [/^Plan the days, [A-Za-z ]+, opens Programme and meetings$/, 'Programme and meetings', 'plan'],
+    [/^Run, [A-Za-z ]+, opens Programme and meetings$/, 'Programme and meetings', 'plan'],
+    [/^Report, [A-Za-z ]+, opens Results$/, 'Results', 'results'],
   ];
   for (const [name, label, key] of targets) {
     await view(page, 'Overview').click();
-    // Coming back to the Overview draws the steps folded again, so open them each time.
-    const fold = steps.getByRole('button', { name: 'See All 6 Steps' });
-    if (await fold.isVisible()) await fold.click();
-    await steps.getByRole('button', { name, exact: true }).click();
+    await bar.getByRole('button', { name }).click();
     await expect(view(page, label)).toHaveAttribute('aria-pressed', 'true');
     expect(new URL(page.url()).hash).toBe(`#${programmeId}-${key}`);
     // Focus lands on a visible line (the purpose under the view's name), and the heading stays for assistive technology.
@@ -715,17 +713,6 @@ test('13: every view tab writes its address, so a reload opens the view that is 
     await view(page, label).click();
     await expect.poll(() => new URL(page.url()).hash).toBe(`#${programmeId}-${key}`);
   }
-});
-
-test('13: a step button is secondary and the next decision keeps the one primary', async ({
-  page,
-}) => {
-  await open(page);
-  const steps = page.getByRole('region', { name: 'Your six steps' });
-  await steps.getByRole('button', { name: 'See All 6 Steps' }).click();
-  const buttons = steps.locator('li > button');
-  await expect(buttons).toHaveCount(6);
-  for (const button of await buttons.all()) await expect(button).toHaveClass(/button-secondary/);
 });
 
 test('14: the room header has one h1, no loose New Programme, no Show Archived and no repeated Plan delegations', async ({
@@ -769,13 +756,14 @@ for (const width of [390, 1440])
         () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
       ),
     ).toBe(true);
-    const steps = page.getByRole('region', { name: 'Your six steps' });
-    await steps.getByRole('button', { name: 'See All 6 Steps' }).click();
+    const bar = page.getByRole('list', { name: 'Where this programme stands' });
+    // The stages open their views once the room has read where the programme stands.
+    await expect(bar.getByRole('button')).toHaveCount(6);
     const targets = [
-      ...(await steps.getByRole('button').all()),
+      ...(await bar.getByRole('button').all()),
       ...(await page.getByRole('group', { name: 'Programme views' }).getByRole('button').all()),
     ];
-    expect(targets.length).toBeGreaterThanOrEqual(12);
+    expect(targets.length).toBeGreaterThanOrEqual(11);
     for (const target of targets)
       expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     const result = await new AxeBuilder({ page }).analyze();
