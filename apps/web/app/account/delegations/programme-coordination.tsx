@@ -499,6 +499,11 @@ function ScopedCoordination(props: Props) {
     );
   }
 
+  // When a row's panel opens, by Edit or by choosing an owner, focus moves into it.
+  const openTaskId = grid?.openId ?? null;
+  useEffect(() => {
+    if (openTaskId) document.getElementById('task-panel-' + openTaskId)?.focus();
+  }, [openTaskId]);
   const taskForm =
     editing === null ? null : (
       <form
@@ -779,7 +784,9 @@ function ScopedCoordination(props: Props) {
               {grid ? (
                 <>
                   <div className="task-table-head">
-                    <h5>{v18ProgrammeRoomWords.tasksTable.heading}</h5>
+                    <h5 id={'tasks-table-' + programmeId}>
+                      {v18ProgrammeRoomWords.tasksTable.heading}
+                    </h5>
                     {editing === null && (
                       <button
                         type="button"
@@ -795,10 +802,7 @@ function ScopedCoordination(props: Props) {
                     <p className="ux-empty">No tasks yet.</p>
                   ) : (
                     <div className="task-table-wrap">
-                      <table className="task-table">
-                        <caption className="sr-only">
-                          {v18ProgrammeRoomWords.tasksTable.heading}
-                        </caption>
+                      <table className="task-table" aria-labelledby={'tasks-table-' + programmeId}>
                         <thead>
                           <tr>
                             <th scope="col">{v18ProgrammeRoomWords.tasksTable.task}</th>
@@ -813,7 +817,7 @@ function ScopedCoordination(props: Props) {
                             <Fragment key={t.id}>
                               <tr>
                                 <th scope="row">
-                                  {t.title}
+                                  <span id={'task-title-' + t.id}>{t.title}</span>
                                   {t.dueOn || t.assigneeLabel ? (
                                     <span className="task-meta">
                                       {[t.dueOn ? 'due ' + t.dueOn : '', t.assigneeLabel ?? '']
@@ -831,7 +835,11 @@ function ScopedCoordination(props: Props) {
                                     type="button"
                                     className="text-link"
                                     disabled={busy}
-                                    aria-label={editing === t.id ? undefined : 'Edit task ' + t.seq}
+                                    aria-label={
+                                      editing === t.id
+                                        ? v18ProgrammeRoomWords.cancelEditingTask(t.seq)
+                                        : 'Edit task ' + t.seq
+                                    }
                                     onClick={() => {
                                       if (editing === t.id) {
                                         setEditing(null);
@@ -849,8 +857,15 @@ function ScopedCoordination(props: Props) {
                               {editing === t.id || grid.openId === t.id ? (
                                 <tr>
                                   <td colSpan={5}>
-                                    {editing === t.id ? taskForm : null}
-                                    <div ref={grid.slotRef('panel', t.id)} />
+                                    <div
+                                      id={'task-panel-' + t.id}
+                                      role="group"
+                                      aria-labelledby={'task-title-' + t.id}
+                                      tabIndex={-1}
+                                    >
+                                      {editing === t.id ? taskForm : null}
+                                      <div ref={grid.slotRef('panel', t.id)} />
+                                    </div>
                                   </td>
                                 </tr>
                               ) : null}

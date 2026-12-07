@@ -2,6 +2,7 @@
 // regroups panels that already exist, so everything here is a reading of records the participants panel and the
 // programme projection already return. A step is marked from a record or it is a plain grey segment; nothing is
 // estimated.
+import { v18ProgrammeRoomWords } from './ux/account-v18-words';
 import { formatDate } from './ux/format';
 
 export const programmeRoadSteps = [
@@ -252,8 +253,12 @@ export function programmeGlanceCounts(
       ? { key: 'applied', label: 'Applied', value: String(applications.applications) }
       : null,
     boarded ? { key: 'registered', label: 'Registered', value: String(boarded.registered) } : null,
-    terms && terms.maximum !== null
-      ? { key: 'places', label: 'Places', value: String(terms.maximum) }
+    terms
+      ? {
+          key: 'places',
+          label: 'Places',
+          value: terms.maximum === null ? v18ProgrammeRoomWords.noLimit : String(terms.maximum),
+        }
       : null,
   ];
   return rows.filter((row): row is GlanceCount => row !== null);

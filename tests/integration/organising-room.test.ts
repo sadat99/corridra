@@ -258,13 +258,30 @@ describe('the Overview counts', () => {
         { applications: 0, awaiting: 0 },
         checklistTermsFrom({ terms: { current: null }, places: { minimum: null, maximum: null } }),
       ),
-    ).toEqual([{ key: 'applied', label: 'Applied', value: '0' }]);
+    ).toEqual([
+      { key: 'applied', label: 'Applied', value: '0' },
+      { key: 'places', label: 'Places', value: 'No limit' },
+    ]);
+    // Terms that are not read leave Places out; a set maximum is said as the number.
+    expect(
+      programmeGlanceCounts(null, { applications: 0, awaiting: 0 }, null).map((row) => row.key),
+    ).toEqual(['applied']);
+    expect(
+      programmeGlanceCounts(
+        null,
+        null,
+        checklistTermsFrom({ terms: { current: null }, places: { minimum: null, maximum: 20 } }),
+      ),
+    ).toEqual([{ key: 'places', label: 'Places', value: '20' }]);
   });
   it('are drawn in the organising room only, and the earlier tiles stay when none is known', () => {
     const room = source('programme-room.tsx');
     expect(room).toContain('inRoomV2 ? programmeGlanceCounts(counts, applications, terms) : []');
     expect(room).toContain('programme-glance-counts');
-    expect(room).toContain("!(headCounts.length > 0 && tile.key === 'registered')");
+    // The earlier Registered tile goes only when the head row says Registered itself; else it stays, with its honest wording.
+    expect(room).toContain(
+      "tile.key === 'registered' && headCounts.some((count) => count.key === 'registered')",
+    );
   });
 });
 
@@ -303,7 +320,8 @@ describe('the Participants view and the link lines (roomV2)', () => {
   const people = source('programme-participants.tsx');
   it('leads with the invitation card in the organising room, with the same form, consent box and actions', () => {
     expect(people).toContain('const leadInvite = inRoom && !!ready;');
-    expect(people).toContain("'Invite a participant'");
+    expect(v18ProgrammeRoomWords.inviteCard).toBe('Invite a participant');
+    expect(people).toContain('v18ProgrammeRoomWords.inviteCard');
     expect(people).toContain('Create Invitation Code');
     expect(people).toContain('Email Invitation');
     expect(people).toContain('I have permission to share this code with the participant');
@@ -407,5 +425,18 @@ describe('Programme and meetings as one task table, Terms and fees, Results and 
     expect(coordination).toContain('Satisfaction (reported by participants)');
     expect(coordination).toContain('Results (reported by participants)');
     expect(coordination).toContain('Active participants (you recorded)');
+  });
+  it('keeps a task the table does not show yet reachable, and reads the new words from the words file', () => {
+    expect(reminders).toContain("state.tasks.some((x) => !grid.slot('owner', x.id))");
+    expect(projections).toContain("d.agenda.some((row) => !grid.slot('when', row.taskId))");
+    expect(v18ProgrammeRoomWords.noTasksToSchedule).toBe(
+      'Add a Task on this view, then return here to schedule it.',
+    );
+    expect(v18ProgrammeRoomWords.ownerOf('X')).toBe('Owner of X');
+    expect(v18ProgrammeRoomWords.cancelEditingTask(3)).toBe('Cancel Editing task 3');
+    expect(coordination).toContain("aria-labelledby={'task-title-' + t.id}");
+    expect(coordination).toContain("aria-labelledby={'tasks-table-' + programmeId}");
+    expect(room).toContain('document.getElementById(`${programmeId}-${key}-purpose`)?.focus()');
+    expect(source('programme-page.tsx')).toContain('focusNotice.current = true;');
   });
 });

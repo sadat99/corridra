@@ -351,7 +351,10 @@ function ScopedParticipants(props: Props) {
   const manage = ready ? (
     <>
       {room && (
-        <dl className="programme-tiles programme-people-counts" aria-label="Counts">
+        <dl
+          className="programme-tiles programme-people-counts"
+          aria-label={v18ProgrammeRoomWords.counts}
+        >
           {!data.nextInvitationAfter && (
             <div>
               <dt>Invitations</dt>
@@ -380,7 +383,7 @@ function ScopedParticipants(props: Props) {
       )}
       {leadInvite &&
         card(
-          'Invite a participant',
+          v18ProgrammeRoomWords.inviteCard,
           <>
             {intro}
             {inviteForm}

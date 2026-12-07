@@ -353,6 +353,17 @@ export const v18ProgrammeRoomWords = {
     addActivity: 'Add an Activity',
     closeActivity: 'Cancel Adding',
   },
+  /** Programme and meetings: the accessible name of a task's owner list. */
+  ownerOf: (title: string) => `Owner of ${title}`,
+  /** Participants and eligibility: the counts row and the invitation card. */
+  counts: 'Counts',
+  inviteCard: 'Invite a participant',
+  /** Programme and meetings: in place of "create a task in Plan and report", which is not a view of the organising room. */
+  noTasksToSchedule: 'Add a Task on this view, then return here to schedule it.',
+  /** Programme and meetings: the accessible names of a task's row controls. */
+  cancelEditingTask: (seq: number) => `Cancel Editing task ${seq}`,
+  /** Programme and meetings: the heading of the list that holds tasks the table does not show yet. */
+  moreTasksHeading: 'Tasks not in the table yet',
   /** Terms and fees: the title of the card that holds the money records, Charge Participants and the entries. */
   moneyCardTitle: 'Money you record',
   /** Results: the closed line that holds the note on where the meeting counts come from. */

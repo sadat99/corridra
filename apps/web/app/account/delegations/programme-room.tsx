@@ -358,7 +358,10 @@ function Glance({
   // is said there once. With none known the earlier tiles and sentence stay as they were.
   const headCounts = inRoomV2 ? programmeGlanceCounts(counts, applications, terms) : [];
   const tiles = programmeGlance(counts, projection, projectionsOn)
-    .filter((tile) => !(headCounts.length > 0 && tile.key === 'registered'))
+    .filter(
+      (tile) =>
+        !(tile.key === 'registered' && headCounts.some((count) => count.key === 'registered')),
+    )
     .map((tile) => ({
       ...tile,
       waiting: !tile.known && (boardingTiles.has(tile.key) ? countsChecking : checking),
@@ -1019,6 +1022,8 @@ export function ProgrammeRoom({
   function choose(key: RoomGroupKey) {
     if (key !== lens) refresh();
     if (key !== lens) setArrived(key);
+    // A stage whose view is already open still takes the person to that view's purpose line.
+    else if (roomV2) document.getElementById(`${programmeId}-${key}-purpose`)?.focus();
     setLens(key);
     setOpened((current) => (current.has(key) ? current : new Set(current).add(key)));
   }

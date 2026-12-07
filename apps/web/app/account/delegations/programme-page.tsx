@@ -352,6 +352,9 @@ function ScopedPage({
   const [origin, setOrigin] = useState('');
   const writing = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  // The menu that held Take the Page Down leaves the page once it has worked, so focus goes to the status line.
+  const noticeLine = useRef<HTMLParagraphElement>(null);
+  const focusNotice = useRef(false);
 
   const read = useCallback(async () => {
     const scope = `workspaceId=${workspaceId}&programmeId=${programmeId}`;
@@ -383,6 +386,11 @@ function ScopedPage({
       setLoad('failed');
     }
   }, [workspaceId, programmeId, queueInBoard, part]);
+  useEffect(() => {
+    if (!focusNotice.current || !notice) return;
+    focusNotice.current = false;
+    noticeLine.current?.focus();
+  }, [notice]);
   useEffect(() => {
     // The read starts after this effect returns; state changes only when it settles.
     void Promise.resolve().then(() => {
@@ -541,6 +549,7 @@ function ScopedPage({
     if (!result.ok) return setError(result.message);
     commands.clear();
     setNotice(pp('pp.org.takenDown'));
+    focusNotice.current = true;
     onChanged?.();
     await read();
   }
@@ -935,7 +944,11 @@ function ScopedPage({
         {view.version > 0 ? pp('pp.org.version', { version: view.version }) : ''}
       </p>
       {view.state === 'NONE' && <p className="programme-note">{pp('pp.org.intro')}</p>}
-      {notice && <p role="status">{notice}</p>}
+      {notice && (
+        <p role="status" ref={noticeLine} tabIndex={-1}>
+          {notice}
+        </p>
+      )}
       {error && <p role="alert">{error}</p>}
       {shown && url && (
         <>

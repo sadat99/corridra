@@ -1149,3 +1149,45 @@ for (const width of [1440, 390])
       await expect(view(page, 'Results')).toBeVisible();
     }
   });
+
+test('21: a task the table does not show yet keeps its owner list, Save Owner and schedule, and the row panel takes focus', async ({
+  page,
+}) => {
+  const [first, second] = coordinationTasks;
+  await open(page, {
+    answers: {
+      ...planAnswers,
+      // Only the first page of tasks is in the table; the second task is in the terms and agenda reads alone.
+      'customer-programme-coordination': (route: Route) => {
+        const url = route.request().url();
+        return route.fulfill({
+          json: url.includes('view=report')
+            ? coordinationReport
+            : { workspaceId, programmeId, tasks: [first], nextAfter: 1, expiresAt: later() },
+        });
+      },
+    },
+  });
+  await view(page, 'Programme and meetings').click();
+  const plan = group(page, 'plan');
+  const table = plan.getByRole('table', { name: 'Tasks and schedule' });
+  await expect(table.getByRole('rowheader', { name: first!.title })).toBeVisible();
+  await expect(table.getByRole('rowheader', { name: second!.title })).toHaveCount(0);
+  await expect(plan.getByLabel('Owner of ' + second!.title)).toBeVisible();
+  await expect(plan.getByLabel('Show the title and due date to people with a place')).toBeVisible();
+  await expect(plan.getByRole('button', { name: 'Save Owner for ' + second!.title })).toBeVisible();
+  await expect(
+    group(page, 'agenda').getByRole('button', { name: 'Edit Schedule for ' + second!.title }),
+  ).toBeVisible();
+  await group(page, 'agenda')
+    .getByRole('button', { name: 'Edit Schedule for ' + second!.title })
+    .click();
+  await expect(
+    group(page, 'agenda').getByRole('button', { name: 'Save Activity Schedule' }),
+  ).toBeVisible();
+  // A row's panel is named by its task, takes focus when it opens, and Edit becomes Cancel Editing for that task.
+  await table.getByRole('button', { name: 'Edit task 1' }).click();
+  const panel = plan.getByRole('group', { name: first!.title });
+  await expect(panel).toBeFocused();
+  await expect(table.getByRole('button', { name: 'Cancel Editing task 1' })).toBeVisible();
+});

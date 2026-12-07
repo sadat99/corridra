@@ -778,10 +778,35 @@ function OwnerPanel(
                 const cell = grid.slot('when', row.taskId);
                 return cell ? createPortal(whenCell(row), cell, row.taskId) : null;
               })}
+              {/* An activity the table does not show yet (more tasks than its first page) keeps its schedule and Edit Schedule here. */}
+              {d.agenda.some((row) => !grid.slot('when', row.taskId)) && (
+                <>
+                  <h5>{v18ProgrammeRoomWords.moreTasksHeading}</h5>
+                  <ul>
+                    {d.agenda
+                      .filter((row) => !grid.slot('when', row.taskId))
+                      .map((row) => (
+                        <li key={row.taskId}>
+                          <strong>{row.title}</strong> · {row.status} · {whenCell(row)}{' '}
+                          <button
+                            className="text-link"
+                            type="button"
+                            disabled={view.busy}
+                            onClick={() => {
+                              grid.open(null);
+                              edit(row.taskId);
+                              setAdding(true);
+                            }}
+                          >
+                            Edit Schedule for {row.title}
+                          </button>
+                        </li>
+                      ))}
+                  </ul>
+                </>
+              )}
               {d.agenda.length === 0 ? (
-                <p>
-                  Create a coordination task in Plan and report, then return here to schedule it.
-                </p>
+                <p>{v18ProgrammeRoomWords.noTasksToSchedule}</p>
               ) : (
                 <>
                   <p>{v18ProgrammeRoomWords.tasksTable.addActivityLine}</p>
