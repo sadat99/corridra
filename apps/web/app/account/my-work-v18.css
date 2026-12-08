@@ -377,3 +377,78 @@
   white-space: normal;
   text-align: center;
 }
+
+/* A request row opens in place: its title is a button (it stretches over the row as the link did), the panel sits under the
+   row's words inside the same card, separated by a hairline. Nothing moves faster than 150 ms, and not at all with reduced motion. */
+button.work18-title {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+button.work18-title:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.work18-req .work18-chev {
+  transition: transform 150ms ease;
+}
+.work18-req:has(> .work18-words [aria-expanded='true']) .work18-chev {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .work18-req .work18-chev {
+    transition: none;
+  }
+}
+.work18-bar {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.work18-reply {
+  justify-self: start;
+  padding: calc(var(--space-1) / 2) var(--space-3);
+  border-radius: 999px;
+  background: var(--selected-surface);
+  color: var(--brand);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.work18-det {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  flex: 1 1 100%;
+  grid-column: 1 / -1;
+  gap: var(--space-3);
+  min-width: 0;
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--line);
+  color: var(--ink);
+}
+.work18-det p,
+.work18-det h4 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.work18-det-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.work18-det .button,
+.work18-copy {
+  justify-self: start;
+  min-height: 44px;
+  border-radius: 999px;
+  white-space: normal;
+  text-align: center;
+}
+.work18-danger {
+  border-color: var(--critical);
+  color: var(--critical);
+}

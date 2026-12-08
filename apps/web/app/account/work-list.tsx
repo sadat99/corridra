@@ -236,6 +236,13 @@ export async function WorkList({
     workspacesHref: string;
     /** The status chosen (`status=`). */
     status: WorkStatusFilter;
+    /** The saved-request island's inputs: the requests open in place on the rows. Left out, rows are plain. */
+    requests?: {
+      subject: string;
+      issuer: string;
+      statuses: readonly string[];
+      detailsEnabled: boolean;
+    };
   };
 }) {
   if (v18) {
@@ -253,6 +260,7 @@ export async function WorkList({
         showAll={showAll}
         business={v18.business}
         workspacesHref={v18.workspacesHref}
+        requests={v18.requests}
       />
     );
   }

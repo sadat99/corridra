@@ -352,28 +352,21 @@ export default async function Page({
                         business: workBusiness,
                         workspacesHref: '/account/businesses#customer-workspaces',
                         status: parseWorkStatusFilter(query.status),
+                        requests: requestIssuer
+                          ? {
+                              subject: data.user.id,
+                              issuer: requestIssuer,
+                              statuses: missionStatus.options,
+                              detailsEnabled: customerRequestDetailsEnabled(),
+                            }
+                          : undefined,
                       }}
                     />
                   </JourneyScoped>
                 </Suspense>
               )}
-              {/* The workspaces are on My Businesses. The saved requests keep their own place, and their old address. */}
-              {requestIssuer && (
-                <div id="customer-requests" tabIndex={-1}>
-                  <CustomerRequests
-                    detailsEnabled={customerRequestDetailsEnabled()}
-                    subject={data.user.id}
-                    issuer={requestIssuer}
-                    statuses={missionStatus.options}
-                    canSubmit={requestCreationEnabled}
-                    business={
-                      workBusiness
-                        ? { id: workBusiness.id, note: <BusinessNote name={workBusiness.name} /> }
-                        : null
-                    }
-                  />
-                </div>
-              )}
+              {/* The saved requests are rows of the list above, opened in place; the old address still lands here. */}
+              <div id="customer-requests" tabIndex={-1} />
             </>
           ) : (
             <RequestsTabs

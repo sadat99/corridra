@@ -139,6 +139,10 @@ const workList = {
   workspaces: [{ id: 'w1', name: 'Atelier Rahman Garments' }, { id: 'w2', name: 'Dhaka Trading' }],
 };
 
+// With ?requests=1 the work rows carry the private request ids the saved-request read answers with (a uuid each).
+const savedId = (n) => '11111111-1111-4111-8111-00000000000' + n;
+const savedWorkList = { ...workList, items: workList.items.map((item) => item.kind === 'request' ? { ...item, id: savedId(item.id.slice(1)) } : item) };
+
 const home = {
   business: null, taskWork: {}, businessNames: { w1: 'Atelier Rahman Garments', w2: 'Dhaka Trading' },
   progress: [1, 2, 3].map((n) => ({
@@ -173,7 +177,12 @@ const scenesNode = {
   work: () => (
     <>
       <MyWorkTabs current="requests" meetings />
-      <WorkListV18 list={workList} filter="all" workspacesHref="/account/businesses" />
+      <WorkListV18
+        list={q.get('requests') ? savedWorkList : workList}
+        filter="all"
+        workspacesHref="/account/businesses"
+        requests={q.get('requests') ? { subject, issuer, statuses: ['DRAFT', 'QUALIFICATION', 'MEETINGS', 'CLOSED', 'CANCELLED'], detailsEnabled: true } : undefined}
+      />
     </>
   ),
   meetings: () => (
