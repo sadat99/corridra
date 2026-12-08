@@ -6,6 +6,7 @@ import type {
 } from '@corridra/auth/customer-programme-economics';
 import { formatDateTime } from '../../../lib/ux/format';
 import { TermsError } from './terms-client';
+import { writeFetch } from './programme-reads';
 
 // Fee questions: a participant flags a question about their own fee or payment status, the organiser answers with one word.
 // Record only. Nothing here reads or changes an amount.
@@ -107,7 +108,7 @@ export function disputeApi(subject: string, issuer: string): DisputeApi {
     async post(input) {
       let r: Response;
       try {
-        r = await fetch(url, {
+        r = await writeFetch(url, {
           method: 'POST',
           cache: 'no-store',
           credentials: 'same-origin',

@@ -27,6 +27,7 @@ import {
   shortDay,
   statusWords,
 } from './programme-page-client';
+import { readFetch } from './programme-reads';
 
 type Props = {
   subject: string;
@@ -365,7 +366,7 @@ function ScopedPage({
           ? ['page']
           : ['page', 'applications']
         ).map((kind) =>
-          fetch(`/api/customer-programme-pages?view=${kind}&${scope}`, {
+          readFetch(`/api/customer-programme-pages?view=${kind}&${scope}`, {
             cache: 'no-store',
             credentials: 'same-origin',
             headers: headersRef.current,

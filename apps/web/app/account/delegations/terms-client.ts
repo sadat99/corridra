@@ -6,6 +6,7 @@ import type {
   Reminders,
   TermsState,
 } from '@corridra/auth/customer-programme-terms';
+import { readFetch, writeFetch } from './programme-reads';
 
 // Shared helpers for the terms, eligibility, places and reminders screens.
 export type TermsFailure = 'denied' | 'unavailable' | 'failed';
@@ -330,7 +331,7 @@ export function termsApi(subject: string, issuer: string): Api {
   return {
     async get(query, signal) {
       return settle(
-        await fetch('/api/customer-programme-terms?' + new URLSearchParams(query), {
+        await readFetch('/api/customer-programme-terms?' + new URLSearchParams(query), {
           cache: 'no-store',
           credentials: 'same-origin',
           headers,
@@ -341,7 +342,7 @@ export function termsApi(subject: string, issuer: string): Api {
     async post(action, input) {
       let r: Response;
       try {
-        r = await fetch('/api/customer-programme-terms', {
+        r = await writeFetch('/api/customer-programme-terms', {
           method: 'POST',
           cache: 'no-store',
           credentials: 'same-origin',

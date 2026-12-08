@@ -588,6 +588,27 @@ function ScopedProgrammes({
     url.searchParams.set('programme', id);
     window.history.replaceState(window.history.state, '', url);
   };
+  // The organising room: an address that names another programme (#<programme id>-<stage>, from a card on the Organising list or
+  // a link into this page) switches the room to that programme, and the picker follows. The earlier room is left as it was.
+  const followHash = useRef<(id: string) => void>(() => {});
+  followHash.current = (id) => {
+    // A popstate that dropped ?programme= leaves the first programme showing: only a different programme is switched to.
+    if (id === chosenNow.current) return;
+    choose(id);
+    // A programme in the Archived list opens that list, as a link from outside does.
+    setLinkTarget(id);
+  };
+  useEffect(() => {
+    if (!room2) return;
+    const onHash = () => {
+      const id = /^#([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i.exec(
+        window.location.hash,
+      );
+      if (id) followHash.current(id[1]!.toLowerCase());
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, [room2]);
   // Whether the create view is open: the person's own choice, or the address they arrived with. Null until either
   // is known, and the page then opens on it only for a workspace with no programme yet.
   const [newChoice, setNewChoice] = useState<boolean | null>(null);

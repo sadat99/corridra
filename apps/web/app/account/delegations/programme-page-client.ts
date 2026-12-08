@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { pp } from '../../../lib/i18n/programme-pages';
 import { formatDate } from '../../../lib/ux/format';
 import { customerHeaders, object } from './pricing-client';
+import { writeFetch } from './programme-reads';
 
 // Browser helpers for the programme page and applications (ADR-080). Nothing here decides authority: the database
 // checks every request again.
@@ -141,7 +142,7 @@ export async function pageRequest(
 ): Promise<Outcome> {
   let r: Response;
   try {
-    r = await fetch('/api/customer-programme-pages', {
+    r = await writeFetch('/api/customer-programme-pages', {
       method: 'POST',
       cache: 'no-store',
       credentials: 'same-origin',

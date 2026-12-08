@@ -567,7 +567,11 @@ function ScopedParticipants(props: Props) {
         </p>
       )}
       {view.status === 'failed' && (
-        <p role="alert">Participant details could not be confirmed. Reload to check access.</p>
+        <p role="alert">
+          {inRoom
+            ? 'Participant details could not be confirmed. Try Again.'
+            : 'Participant details could not be confirmed. Reload to check access.'}
+        </p>
       )}
       {boardOn && (!part || part === 'board') && (
         <ProgrammePeopleBoard

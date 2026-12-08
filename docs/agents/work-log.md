@@ -6446,3 +6446,14 @@ Checks at f236a8f0, all exit 0:
 - NOT verified: real devices, screen readers, Safari, Firefox, forced colours.
 
 **Next action.** Conductor pushes once, opens the PR, merges on exact-head green; owner decides the page-height pin and the Report tiles; next run records PR number and squash SHA. Tested head f1e1a064 (code); no PR yet.
+
+## 2026-12-08, Claude Code, Organising live-bug fixes after PR 753 (branch claude/serene-ritchie-7onbpx, fourth work, PR 754)
+
+- Request and why: after PR 753 merged (a505a81a) the owner found live bugs; four code commits fix them (4080d28b, 071d2a22, cacecf9e, 865d86f2).
+- Changed (behaviour): (1) the six-segment line stacked in one column on the Organising list because `display: grid` lived only in the request stage bar CSS, which the list page does not load; now drawn as a grid on the list page too. (2) The card step button and Open link carried no programme id, so the room opened the default programme; every card link now names its programme and stage, and the room switches programme when the hash names another. (3) Room sections asked for reloads; reads are now shared in flight with one automatic retry (programme-reads.ts), wording is Try Again, and the room has no Reload or Refresh text. (4) Stage line, tiles and Next Step refresh after any accepted command and on tab focus through one refresh event. (5) My businesses: the lower Requests block (repeated business cards, Start a Request, Open My Work) is removed; BusinessRequests is no longer mounted, the component is kept for its rights test.
+- Lesson: width fixtures load every site stylesheet, so a stylesheet-dependency bug (a rule in a stylesheet a route does not import) passes CI. Recorded as KI-71; check an isolated stylesheet render.
+- Verification: the code run's receipts were not passed to the scribe, so no test result is claimed here. Records run: authority check, v3-context verify, test:docs and prettier, see the final report.
+- Preserved: no new switch, no baseline touched, no auth, RLS, migration, money or event change; closed real-operation gates unchanged; native review gate OPEN.
+- NOT verified: real devices, screen readers, Safari, Firefox, forced colours; live check of the fixes after deploy.
+
+**Next action.** Conductor pushes, PR 754 merges on exact-head green; next run records the squash SHA and does an isolated-stylesheet check of the list page. Tested head 865d86f2 (code); not pushed.

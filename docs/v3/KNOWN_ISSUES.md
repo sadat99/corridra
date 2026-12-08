@@ -479,3 +479,9 @@ Read this before debugging CI or deciding who may merge. Add an entry when a fai
 - **Seen:** PR 677 CI run 45934273732, attempt 1, job `ux (2)`, `tests/ux/del-s3-people-board.spec.ts:933`, test "an application can still be answered once the private participant view has expired", at 1440 px. Strict mode violation: the text "This private view expired. Reload to check access again." resolved to 2 elements. It passed on one re-run.
 - **Why it is not explained:** PR 677 changed no people-board, delegations or participant file. It is not KI-68 (`home-v43.spec.ts:734`) and not KI-69. The cause was not reproduced or confirmed.
 - **If it recurs:** treat the duplicate message element as a real defect in the participant client. Record the run id and job here and reopen this entry. Do not add a fixed sleep or loosen the locator.
+
+### KI-71 Width fixtures load every site stylesheet, so a stylesheet-dependency bug passes CI (8 December 2026, open, process blind spot)
+
+- **Seen:** the six-segment stage line stacked in one column on the Organising list in production after PR 753. Its `display: grid` rule lived only in the request stage bar stylesheet, which the list page does not import. CI passed because the width fixtures load every site stylesheet.
+- **Why it is not caught:** a rule that a route depends on but does not import is present in the fixture, so the fixture cannot show the gap.
+- **If it recurs or when adding a shared visual part:** render the route with only the stylesheets it imports (an isolated stylesheet render) and check the layout there; do not rely on the all-stylesheets width fixtures. Fixed for the stage line in PR 754.

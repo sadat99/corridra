@@ -8,6 +8,7 @@ import { owesFirst } from './programme-money-model';
 import { v18ProgrammeRoomWords } from '../../../lib/ux/account-v18-words';
 import { useReadWhenRoomMoves, useRoomV2 } from './programme-room-context';
 import './people-board.css';
+import { inRoomWords, viewExpired, readFetch, writeFetch } from './programme-reads';
 
 type Code = keyof typeof currencies;
 type Kind =
@@ -264,14 +265,17 @@ function ScopedEconomics(props: Props) {
     setFixConfirm(false);
     intent.current = null;
   }, []);
+  const changed = useRoomV2()?.changed;
   const lose = useCallback(
     (to: 'denied' | 'failed' | 'unavailable', message: string) => {
+      // In the room a view that ran out of time is read again by the room; nobody is told to reload.
+      if (changed && message === viewExpired) return changed();
       if (timer.current) clearTimeout(timer.current);
       clear();
       setStatus(to);
-      setNotice(message);
+      setNotice(changed ? inRoomWords(message) : message);
     },
-    [clear],
+    [clear, changed],
   );
   const load = useCallback(
     async (keepNotice = false) => {
@@ -288,8 +292,8 @@ function ScopedEconomics(props: Props) {
           signal: controller.signal,
         };
         const [s, l] = await Promise.all([
-          fetch('/api/customer-programme-economics?view=summary&' + scopeQuery, options),
-          fetch(
+          readFetch('/api/customer-programme-economics?view=summary&' + scopeQuery, options),
+          readFetch(
             '/api/customer-programme-economics?view=entries&pageSize=25&' + scopeQuery,
             options,
           ),
@@ -364,7 +368,7 @@ function ScopedEconomics(props: Props) {
     if (nextBefore === null || busy) return;
     setBusy(true);
     try {
-      const r = await fetch(
+      const r = await readFetch(
         '/api/customer-programme-economics?view=entries&pageSize=25&beforeSeq=' +
           nextBefore +
           '&' +
@@ -402,7 +406,7 @@ function ScopedEconomics(props: Props) {
     setBusy(true);
     setError('');
     try {
-      const r = await fetch('/api/customer-programme-economics', {
+      const r = await writeFetch('/api/customer-programme-economics', {
         method: 'POST',
         cache: 'no-store',
         credentials: 'same-origin',

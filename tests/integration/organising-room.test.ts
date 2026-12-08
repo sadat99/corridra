@@ -351,6 +351,19 @@ describe('the Participants view and the link lines (roomV2)', () => {
       /from 'next\//,
     );
   });
+  it('draws the six segments as a grid by itself, since the list page does not load the base stage bar', () => {
+    // components/mr/stage-bar.css (display: grid on .mr-stage) is only loaded where the request stage bar is drawn. On the
+    // Organising list it is not, so the shared line must set display: grid itself or the segments stack in one column.
+    expect(readFileSync('apps/web/components/ux/organising-stage-line.css', 'utf8')).toMatch(
+      /\.org-stage-line\[data-variant='row'\] \.mr-stage \{\s*display: grid;/,
+    );
+  });
+  it('switches programme when the address names another one, and the picker follows', () => {
+    const programmes = source('customer-programmes.tsx');
+    expect(programmes).toContain("window.addEventListener('hashchange', onHash);");
+    expect(programmes).toContain('if (id === chosenNow.current) return;');
+    expect(programmes).toContain('if (!room2) return;');
+  });
   it('sends the Answer Applications button to the people board when it is on', () => {
     expect(room).toContain("view: boardFirst ? 'board' : 'applications',");
     expect(room).toContain("if (goTo.view === 'board') target.focus({ preventScroll: true });");

@@ -143,10 +143,17 @@ describe('Organising list', () => {
     expect(out).toMatch(/href="\/account\/delegations\/w0"[^>]*>Open</);
   });
 
-  it('with the organising room on, the step button opens the plain programme and each segment opens the room at that stage', async () => {
-    store.reads = { 'programme:p1': asking() };
-    const out = await html(props([row(1)], { organising: { ...organising, roomV2: true } }));
-    expect(out).toMatch(/href="\/account\/delegations\/w1"[^>]*>Answer 2 Applications</);
+  it('with the organising room on, the step button, Open and each segment carry the programme id and open the room at a stage', async () => {
+    store.reads = { 'programme:p1': asking(), 'programme:p2': calm() };
+    const out = await html(
+      props([row(1), row(2)], { organising: { ...organising, roomV2: true } }),
+    );
+    // The step button names the stage of its next step; Open names the stage the card stands at. Both name the programme.
+    expect(out).toMatch(
+      /href="\/account\/delegations\/w1#p1-register"[^>]*>Answer 2 Applications</,
+    );
+    expect(out).toMatch(/href="\/account\/delegations\/w0#p2-[a-z]+"[^>]*>Open</);
+    expect(out).not.toMatch(/href="\/account\/delegations\/w\d"/);
     expect(out).not.toContain('#p1-page');
     expect(out).not.toContain('#p1-applications');
     for (const [key, name, state] of [

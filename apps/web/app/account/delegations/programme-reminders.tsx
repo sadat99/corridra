@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom';
 import { v18ProgrammeRoomWords } from '../../../lib/ux/account-v18-words';
 import { useReadWhenRoomMoves, useRoomV2 } from './programme-room-context';
 import { failureText, parseState, termsApi, TermsError } from './terms-client';
+import { inRoomWords, viewExpired } from './programme-reads';
 
 type Props = {
   subject: string;
@@ -50,14 +51,19 @@ function ScopedReminders({
   // In the organising room each task's owner is a list in its row of the task table, and the rest of the owner command sits in the row's edit panel.
   const grid = useRoomV2()?.tasks;
 
-  const lose = useCallback((to: Phase, message = '') => {
-    if (timer.current) clearTimeout(timer.current);
-    setState(null);
-    setOwners({});
-    intent.current = null;
-    setPhase(to);
-    setNotice(message);
-  }, []);
+  const changed = useRoomV2()?.changed;
+  const lose = useCallback(
+    (to: Phase, message = '') => {
+      if (changed && message === viewExpired) return changed();
+      if (timer.current) clearTimeout(timer.current);
+      setState(null);
+      setOwners({});
+      intent.current = null;
+      setPhase(to);
+      setNotice(changed ? inRoomWords(message) : message);
+    },
+    [changed],
+  );
   const load = useCallback(
     async (keepNotice = false) => {
       task.current?.abort();

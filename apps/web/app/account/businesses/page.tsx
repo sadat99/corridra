@@ -23,7 +23,6 @@ import { loadWorkItems } from '../../../lib/work-items/load';
 import { BackContext } from '../delegations/context-line';
 import './businesses-v18.css';
 import { CustomerWorkspaces } from '../customer-workspaces';
-import { BusinessRequests } from './business-requests';
 
 // The catalogue keys these words use, written whole so the catalogue usage check finds each one.
 const WORDS = {
@@ -114,17 +113,6 @@ export default async function Page({
         <p role="status">
           <AccountWord k={WORDS['biz.unavailable']} />
         </p>
-      )}
-      {issuer && (
-        <Suspense
-          fallback={
-            <p role="status">
-              <AccountWord k={WORDS['biz.requests.loading']} />
-            </p>
-          }
-        >
-          <BusinessRequests subject={data.user.id} issuer={issuer} />
-        </Suspense>
       )}
       <AccountSection k={WORDS['soon']} className="ux-rows guide-area biz18-soon">
         <ul>

@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState, useMemo, useId } from 'react'
 import Link from 'next/link';
 import { isUuid } from './participant-client';
 import type { ObjectiveScope } from './programme-objectives';
+import { writeFetch } from './programme-reads';
 type Objective = {
   id: string;
   version: number;
@@ -341,7 +342,7 @@ export function ProgrammeObjectiveEditor(scope: ObjectiveScope) {
       const controller = new AbortController();
       task.current = controller;
       try {
-        const r = await fetch('/api/customer-programme-objectives', {
+        const r = await writeFetch('/api/customer-programme-objectives', {
           method: 'POST',
           headers: { ...headers, 'content-type': 'application/json' },
           credentials: 'same-origin',

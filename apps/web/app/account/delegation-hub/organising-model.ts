@@ -172,10 +172,24 @@ export function nextHref(
   programmeId: string,
   target: DecisionTarget | null,
   roomV2 = false,
+  /** The stage the card stands at, for the organising room's address where the step names no view of its own. */
+  current: string | null = null,
 ): string {
+  if (roomV2 && programmeId) {
+    // The organising room opens exactly this programme (its id leads the hash) at the stage of the next step, else at the
+    // stage the card stands at. A step toward applications or invitations names the stage that holds them.
+    const stage = target ? stageOfDecision[target] : current;
+    return `${href}#${programmeId}${stage ? `-${stage}` : ''}`;
+  }
   if (!target || roomV2) return href;
   return `${href}#${programmeId}-${target}`;
 }
+/** The organising room's stage that holds what a decision asks for. */
+const stageOfDecision: Record<DecisionTarget, string> = {
+  page: 'register',
+  people: 'invite',
+  plan: 'plan',
+};
 
 /**
  * The one line over the groups: how many programmes need the owner, are on track and have finished, and how many are

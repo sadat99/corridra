@@ -2,6 +2,8 @@
 import { customerLabelAllowed, realCustomerInput } from '@corridra/domain/customer-input-mode';
 import { customerProvenanceAllowed } from '@corridra/domain/customer-input-mode';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { inRoomWords, readFetch, writeFetch } from './programme-reads';
+import { useRoomV2 } from './programme-room-context';
 export type ParticipantScope = {
   subject: string;
   issuer: string;
@@ -279,14 +281,17 @@ export function useParticipantView(
     writing.current = false;
     setRefreshing(false);
   }, []);
+  const changed = useRoomV2()?.changed;
   const expire = useCallback(() => {
+    // In the room a view that ran out of time is read again by the room, with no sentence about reloading.
+    if (changed) return changed();
     invalidate();
     setBusy(false);
     setData(null);
     setResult(null);
     setStatus('failed');
     setNotice('This private view expired. Reload to check access again.');
-  }, [invalidate]);
+  }, [invalidate, changed]);
   const deny = useCallback(() => {
     invalidate();
     setBusy(false);
@@ -342,7 +347,7 @@ export function useParticipantView(
               : 'after',
             cursor,
           );
-        const response = await fetch('/api/customer-programme-participants?' + query, {
+        const response = await readFetch('/api/customer-programme-participants?' + query, {
           credentials: 'same-origin',
           cache: 'no-store',
           headers: { 'x-corridra-customer-subject': subject, 'x-corridra-customer-issuer': issuer },
@@ -460,7 +465,7 @@ export function useParticipantView(
       const task = new AbortController();
       post.current = task;
       try {
-        const response = await fetch('/api/customer-programme-participants', {
+        const response = await writeFetch('/api/customer-programme-participants', {
           method: 'POST',
           credentials: 'same-origin',
           cache: 'no-store',
@@ -621,7 +626,7 @@ export function useParticipantView(
     busy,
     refreshing,
     visible,
-    notice,
+    notice: changed ? inRoomWords(notice) : notice,
     pending,
     result,
     load,

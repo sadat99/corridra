@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { PlacesReport, TermsState } from '@corridra/auth/customer-programme-terms';
 import { SegmentedFilter } from '../../../components/ux/segmented-filter';
 import { MyReminders } from './my-reminders';
-import { useReadWhenRoomMoves } from './programme-room-context';
+import { useReadWhenRoomMoves, useRoomV2 } from './programme-room-context';
 import {
   failureText,
   organiserReason,
@@ -18,6 +18,7 @@ import {
   TermsError,
   termsVersionNote,
 } from './terms-client';
+import { inRoomWords, viewExpired } from './programme-reads';
 
 type Props = {
   subject: string;
@@ -138,14 +139,16 @@ function ScopedTerms({
     setOwners({});
     intent.current = null;
   }, []);
+  const changed = useRoomV2()?.changed;
   const lose = useCallback(
     (to: Phase, message = '') => {
+      if (changed && message === viewExpired) return changed();
       if (timer.current) clearTimeout(timer.current);
       clear();
       setPhase(to);
-      setNotice(message);
+      setNotice(changed ? inRoomWords(message) : message);
     },
-    [clear],
+    [clear, changed],
   );
   const load = useCallback(
     async (keepNotice = false) => {

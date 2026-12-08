@@ -211,7 +211,7 @@ type Options = {
   /** Invitations and registrations come in two pages each. */
   peoplePages?: boolean;
   /** How the applications list answers: fine, always an error, "unavailable", an error once, or only page two fails. */
-  applications?: 'ok' | 'fail' | '503' | 'failOnce' | 'moreFail' | 'slow';
+  applications?: 'ok' | 'fail' | '503' | 'failOnce' | 'failTwice' | 'moreFail' | 'slow';
   /** The applications list comes in two pages. */
   applicationPages?: boolean;
   /** How many entries the ledger holds; more than 25 gives the first page a cursor for older entries. */
@@ -328,6 +328,9 @@ async function open(page: Page, width: number, options: Options = {}) {
       if (mode === 'fail') return route.fulfill({ status: 500, json: {} });
       if (mode === '503') return route.fulfill({ status: 503, json: {} });
       if (mode === 'failOnce' && applicationFailures++ === 0)
+        return route.fulfill({ status: 500, json: {} });
+      // The room asks a failed read once more by itself, so a failure the person sees is two answers in a row.
+      if (mode === 'failTwice' && applicationFailures++ < 2)
         return route.fulfill({ status: 500, json: {} });
       if (after && mode === 'moreFail') return route.fulfill({ status: 500, json: {} });
       const all = Array.from({ length: rows + (options.applicationPages ? 2 : 0) }, (_, i) =>
@@ -1039,7 +1042,7 @@ for (const width of [390, 1440])
     test('the lead line says nothing about applications that were not read, and the failure has a way back', async ({
       page,
     }) => {
-      await open(page, width, { rows: 3, applications: 'failOnce' });
+      await open(page, width, { rows: 3, applications: 'failTwice' });
       await openPeople(page);
       const lead = page.locator('.people-board-lead');
       await expect(page.getByText(/^Applications could not be read\./)).toBeVisible();
@@ -1049,6 +1052,17 @@ for (const width of [390, 1440])
       );
       await page.getByRole('button', { name: 'Read Applications Again' }).click();
       await expect(lead).toHaveText(
+        '1 application is waiting for your answer. Next: Synthetic applicant 1.',
+      );
+      await expect(page.getByText(/^Applications could not be read\./)).toHaveCount(0);
+    });
+
+    test('a read that fails once is asked again by itself and the board shows the applications, with no error', async ({
+      page,
+    }) => {
+      await open(page, width, { rows: 3, applications: 'failOnce' });
+      await openPeople(page);
+      await expect(page.locator('.people-board-lead')).toHaveText(
         '1 application is waiting for your answer. Next: Synthetic applicant 1.',
       );
       await expect(page.getByText(/^Applications could not be read\./)).toHaveCount(0);
@@ -1311,7 +1325,7 @@ for (const width of [390, 1440])
       });
 
     test('axe is clean on the board when the participants read failed', async ({ page }) => {
-      await open(page, width, { rows: 3, participants: 'fail', applications: 'failOnce' });
+      await open(page, width, { rows: 3, participants: 'fail', applications: 'failTwice' });
       await openPeople(page);
       await expect(page.getByText(/^Applications could not be read\./)).toBeVisible();
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
