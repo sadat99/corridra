@@ -891,7 +891,7 @@ function ScopedProgrammes({
       invitations: people('invite'),
       share: pagePart('share'),
       applications,
-      registered: board ? null : people('registered'),
+      registered: people('registered'),
       companies: projection('companies'),
       tasks:
         participantsEnabled && (coordinationEnabled || missionSharesEnabled) ? (

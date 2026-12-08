@@ -331,6 +331,14 @@ describe('the Participants view and the link lines (roomV2)', () => {
     expect(people).toContain('{!leadInvite && inviteForm}');
     expect(people).toContain('people-board-manage');
   });
+  it('mounts the Registered card in Register with the people board on as well (revoke stays reachable)', () => {
+    const programmes = source('customer-programmes.tsx');
+    expect(programmes).toContain("registered: people('registered'),");
+    expect(programmes).not.toContain('registered: board ? null');
+    expect(people).toContain("(!part || part === 'registered') &&");
+    expect(people).toContain('Revoke Programme Access');
+    expect(people).toContain('Load More Registrations');
+  });
   it('shows no code, count or list as zero when the lists are only a sample, and no second count row', () => {
     // The counts sit once, as tiles at the head of Invite and Register (stageTiles), not again inside the panel.
     expect(people).not.toContain('programme-people-counts');

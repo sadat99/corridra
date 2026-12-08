@@ -54,7 +54,8 @@ test.beforeAll(async () => {
             <CustomerProgrammes subject="synthetic-alice" issuer=${JSON.stringify(issuer)}
               workspaceId=${JSON.stringify(workspaceId)} participantsEnabled coordinationEnabled termsEnabled
               economicsEnabled templatesEnabled pricingEnabled projectionsEnabled pagesEnabled serviceRequestsEnabled contextEnabled
-              roomEnabled framed v18 roomV2={!earlier} libraryEnabled={library} />
+              roomEnabled framed v18 roomV2={!earlier} libraryEnabled={library}
+              boardEnabled={new URLSearchParams(location.search).get('board') === '1'} />
           </WorkspaceShell>);`,
       loader: 'tsx',
       resolveDir: resolve('apps/web'),
@@ -1511,4 +1512,41 @@ test('31: Archive Programme in Report asks first, in the row, and Keep returns f
   await confirm.getByRole('button', { name: 'Keep ' + programme.name }).click();
   await expect(confirm).toHaveCount(0);
   await expect(archive).toBeFocused();
+});
+
+// Review fix (8 Dec 2026): with the people board on, the Register stage still holds the Registered card, so Revoke Programme
+// Access, the label editor and Load More Registrations stay reachable.
+test('32: with the people board on, Register holds the Registered card with Revoke Programme Access', async ({
+  page,
+}) => {
+  await open(page, {
+    query: '?board=1',
+    answers: {
+      ...termsAnswers,
+      'customer-programme-participants': json({
+        synthetic: true,
+        workspaceId,
+        programmeId,
+        invitations: [],
+        registrations: [
+          {
+            id: registrationId,
+            displayLabel: 'Synthetic participant',
+            labelVersion: 1,
+            consentedAt: '2026-12-01T09:00:00Z',
+            status: 'REGISTERED',
+          },
+        ],
+        nextInvitationAfter: null,
+        nextRegistrationAfter: null,
+        expiresAt: later(),
+      }),
+    },
+  });
+  await stage(page, 'Register').click();
+  const registered = section(page, 'registered').getByRole('region', { name: 'Registered' });
+  await expect(registered).toBeVisible();
+  await expect(registered).toContainText('Synthetic participant');
+  await expect(registered.getByRole('button', { name: 'Revoke Programme Access' })).toBeVisible();
+  await expect(registered.getByRole('button', { name: 'Edit Label' })).toBeVisible();
 });
