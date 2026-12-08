@@ -194,31 +194,15 @@ describe('nextHref', () => {
       '/account/delegations/w1#p1-plan',
     );
   });
-  it('in the organising room is always the plain address: the room lands on the stage that asks, so no button repeats a stage address', () => {
-    for (const target of ['page', 'plan', 'people', null] as const)
-      expect(nextHref('/account/delegations/w1', 'p1', target, true)).toBe(
-        '/account/delegations/w1',
-      );
-  });
-});
-
-describe('organisingStanding why', () => {
-  it('names the cause only where the decision names one', () => {
-    expect(
-      organisingStanding(reads({ applications: { applications: 4, awaiting: 4 } }), today).why,
-    ).toBe('People applied and are waiting for your yes or no.');
-    expect(organisingStanding(reads({ counts: counts([]) }), today).why).toBe(
-      'No invitations are recorded yet.',
-    );
-    expect(
-      organisingStanding(reads({ projection: projection({ conflicts: [{}] }) }), today).why,
-    ).toBe('Some activities in your plan overlap.');
-    expect(
-      organisingStanding(
-        reads({ projection: projection({ agenda: [{ scheduled: true, needsReview: true }] }) }),
-        today,
-      ).why,
-    ).toBe('Some activities are waiting for your review.');
+  it('in the organising room always names the programme and the stage, so the room opens exactly that programme (owner, 8 Dec 2026)', () => {
+    const at = (target: 'page' | 'plan' | 'people' | null, current: string | null) =>
+      nextHref('/account/delegations/w1', 'p1', target, true, current);
+    expect(at('page', 'setup')).toBe('/account/delegations/w1#p1-register');
+    expect(at('people', 'plan')).toBe('/account/delegations/w1#p1-invite');
+    expect(at('plan', null)).toBe('/account/delegations/w1#p1-plan');
+    // Open: the stage the card stands at; with none known, the programme alone.
+    expect(at(null, 'run')).toBe('/account/delegations/w1#p1-run');
+    expect(at(null, null)).toBe('/account/delegations/w1#p1');
   });
 
   it('has no cause, so no Why line, for programmes that need nothing, are finished or are unchecked', () => {

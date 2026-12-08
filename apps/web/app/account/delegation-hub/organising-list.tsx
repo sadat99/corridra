@@ -82,7 +82,13 @@ function Bar({
 const roomOf = (row: DelegationRow, roomV2: boolean) =>
   roomV2 && row.programmeId ? { href: row.href, programmeId: row.programmeId } : null;
 const hrefOf = (entry: Entry, roomV2: boolean) =>
-  nextHref(entry.row.href, entry.row.programmeId ?? '', entry.state.next?.target ?? null, roomV2);
+  nextHref(
+    entry.row.href,
+    entry.row.programmeId ?? '',
+    entry.state.next?.target ?? null,
+    roomV2,
+    entry.state.dots.find((dot) => dot.state === 'now')?.key ?? null,
+  );
 const metaOf = (entry: Entry) =>
   [entry.row.line, entry.state.dates ?? (entry.row.date ? words.created(entry.row.date) : null)]
     .filter(Boolean)
@@ -173,7 +179,15 @@ function CompactCard({ entry, roomV2 }: { entry: Entry; roomV2: boolean }) {
 }
 
 /** A programme whose reads have not arrived or failed: its name and nothing claimed. Try Again only after a failure. */
-function CheckingCard({ entry, onRetry }: { entry: Entry; onRetry: (key: string) => void }) {
+function CheckingCard({
+  entry,
+  onRetry,
+  roomV2,
+}: {
+  entry: Entry;
+  onRetry: (key: string) => void;
+  roomV2: boolean;
+}) {
   const { row } = entry;
   return (
     <li className="deleg18-card">
@@ -207,7 +221,7 @@ function CheckingCard({ entry, onRetry }: { entry: Entry; onRetry: (key: string)
         <Link
           prefetch={false}
           className="button button-secondary deleg18-btn"
-          href={row.href}
+          href={hrefOf(entry, roomV2)}
           aria-label={words.openFor(row.title)}
           lang="en"
         >
@@ -263,7 +277,7 @@ function Group({
           group === 'needs' ? (
             <NeedsCard key={entry.row.key} entry={entry} roomV2={roomV2} />
           ) : group === 'unchecked' ? (
-            <CheckingCard key={entry.row.key} entry={entry} onRetry={onRetry} />
+            <CheckingCard key={entry.row.key} entry={entry} onRetry={onRetry} roomV2={roomV2} />
           ) : (
             <CompactCard key={entry.row.key} entry={entry} roomV2={roomV2} />
           ),

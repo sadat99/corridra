@@ -194,6 +194,7 @@ function ScopedProgrammes({
   const shownNow = useRef<string[]>([]);
   // The programme the room shows right now, so history navigation can keep it mounted (hidden) like the filter buttons do.
   const chosenNow = useRef<string | undefined>(undefined);
+  const chosenIdNow = useRef<string | null>(null);
   const setArchivedFilter = (on: boolean) => {
     setMounted((current) => new Set([...current, ...shownNow.current]));
     setShowArchived(on);
@@ -554,6 +555,7 @@ function ScopedProgrammes({
   useEffect(() => {
     shownNow.current = visibleRows.map((p) => p.id);
     chosenNow.current = chosenProgramme;
+    chosenIdNow.current = chosenId;
   });
   // The Archived filter and a link to one programme work over every page: the remaining pages load by themselves until the
   // programme asked for is found (or, with the filter on, until there are no more), so an empty list is never a half answer.
@@ -588,6 +590,27 @@ function ScopedProgrammes({
     url.searchParams.set('programme', id);
     window.history.replaceState(window.history.state, '', url);
   };
+  // The organising room: an address that names another programme (#<programme id>-<stage>, from a card on the Organising list or
+  // a link into this page) switches the room to that programme, and the picker follows. The earlier room is left as it was.
+  const followHash = useRef<(id: string) => void>(() => {});
+  followHash.current = (id) => {
+    // The address wins over what a popstate just restored: compare with the programme that was asked for, not the first one.
+    if (id === chosenIdNow.current) return;
+    choose(id);
+    // A programme in the Archived list opens that list, as a link from outside does.
+    setLinkTarget(id);
+  };
+  useEffect(() => {
+    if (!room2) return;
+    const onHash = () => {
+      const id = /^#([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i.exec(
+        window.location.hash,
+      );
+      if (id) followHash.current(id[1]!.toLowerCase());
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, [room2]);
   // Whether the create view is open: the person's own choice, or the address they arrived with. Null until either
   // is known, and the page then opens on it only for a workspace with no programme yet.
   const [newChoice, setNewChoice] = useState<boolean | null>(null);
