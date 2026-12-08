@@ -37,7 +37,7 @@ describe('the join between a work row and its saved request', () => {
   it('draws a saved record as a row only when no work row stands for it, and only under All and Other', () => {
     const rows = source('app/account/my-work-requests.tsx');
     expect(rows).toContain(
-      '!shared.listed.has(request.id) && (request.withdrawn || !request.available)',
+      '!shared.listed.has(request.id) && (request.withdrawn === true || !request.available)',
     );
     expect(source('app/account/work-list-v18.tsx')).toContain(
       "(filter === 'all' || filter === 'other') && status === 'all'",
@@ -79,5 +79,29 @@ describe('the withdraw rules are the hook’s, unchanged', () => {
     expect(island).toContain('Open Request Details');
     expect(island.match(/A saved request is not an accepted engagement/g)).toHaveLength(1);
     expect(source('app/account/page.tsx')).not.toMatch(/<CustomerRequests[^>]*business=/);
+  });
+});
+
+describe('saved requests do not depend on the work read or on workspaces', () => {
+  it('draws them on their own when only requests are on (requestIssuer set, workspaceIssuer not)', () => {
+    const page = source('app/account/page.tsx');
+    expect(page).toMatch(/requestIssuer && !workspaceIssuer && \(\s*<SavedRequestsOnly/);
+    expect(page).toContain('<div id="customer-requests" tabIndex={-1}>');
+    const island = source('app/account/my-work-requests.tsx');
+    expect(island).toContain('export function SavedRequestsOnly');
+    expect(island).toMatch(/<MyWorkRequests \{\.\.\.props\} listed=\{\[\]\} standalone>/);
+    // With no work list every saved request is a row, with its details link, Withdraw and Restore.
+    expect(island).toContain('shared.standalone ||');
+    expect(island).toContain('<Actions request={request} panel={live} />');
+  });
+
+  it('mounts the island in every state of the list, so a withdrawn request keeps Restore', () => {
+    const list = source('app/account/work-list-v18.tsx');
+    // One island around the whole body, not only the list and filtered-empty states.
+    expect(list).toContain('{wrap(');
+    expect(list).toMatch(
+      /requests && state !== 'list' && state !== 'filtered-empty' \? \(\s*<>\s*<SavedRequestsNote \/>\s*<SavedRecordList \/>/,
+    );
+    expect(list.match(/<SavedRequestsNote \/>/g)).toHaveLength(2);
   });
 });

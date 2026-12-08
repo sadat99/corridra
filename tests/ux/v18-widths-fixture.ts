@@ -47,6 +47,7 @@ import { ActingForNote } from {{acting-for-menu}};
 import { customerBusinessLinks, customerTabs } from {{customer-navigation}};
 import { MoveView } from {{move-view}};
 import { WorkListV18 } from {{work-list-v18}};
+import { SavedRequestsOnly } from {{my-work-requests}};
 import { MyWorkTabs } from {{my-work-tabs}};
 import { ReportsTabs } from {{reports-tabs}};
 import { MeetingsListV18 } from {{meetings-list-v18}};
@@ -177,12 +178,16 @@ const scenesNode = {
   work: () => (
     <>
       <MyWorkTabs current="requests" meetings />
+      {q.get('only') ? (
+        <SavedRequestsOnly subject={subject} issuer={issuer} statuses={['DRAFT', 'QUALIFICATION', 'MEETINGS', 'CLOSED', 'CANCELLED']} detailsEnabled />
+      ) : (
       <WorkListV18
-        list={q.get('requests') ? savedWorkList : workList}
+        list={q.get('empty') ? { ...savedWorkList, items: [] } : q.get('requests') ? savedWorkList : workList}
         filter="all"
         workspacesHref="/account/businesses"
         requests={q.get('requests') ? { subject, issuer, statuses: ['DRAFT', 'QUALIFICATION', 'MEETINGS', 'CLOSED', 'CANCELLED'], detailsEnabled: true } : undefined}
       />
+      )}
     </>
   ),
   meetings: () => (
@@ -370,6 +375,7 @@ const modules: Record<string, string> = {
   'customer-navigation': app('lib/ux/customer-navigation.ts'),
   'move-view': app('app/account/move/move-view.tsx'),
   'work-list-v18': app('app/account/work-list-v18.tsx'),
+  'my-work-requests': app('app/account/my-work-requests.tsx'),
   'my-work-tabs': app('components/ux/my-work-tabs.tsx'),
   'reports-tabs': app('app/account/reports-tabs.tsx'),
   'meetings-list-v18': app('app/account/meetings/meetings-list-v18.tsx'),

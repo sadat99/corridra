@@ -63,7 +63,7 @@ test.beforeAll(async () => {
 
 async function open(
   page: Page,
-  options: { read?: 'ok' | 'fails'; withdrawals?: boolean } = {},
+  options: { read?: 'ok' | 'fails'; withdrawals?: boolean; query?: string } = {},
 ): Promise<{ posts: unknown[] }> {
   const posts: unknown[] = [];
   await answerFixtureApis(page, html, {});
@@ -90,8 +90,8 @@ async function open(
       },
     });
   });
-  await page.goto(`${fixturePath}?scene=work&requests=1`);
-  await page.waitForSelector('.work18-row');
+  await page.goto(`${fixturePath}?scene=work&requests=1${options.query ?? ''}`);
+  await page.waitForSelector('.work18-row, .work18-quiet');
   return { posts };
 }
 
@@ -233,3 +233,42 @@ for (const width of [360, 768, 1440]) {
     ).toBe(true);
   });
 }
+
+test('with no work rows at all, a withdrawn saved request is still a row and can be restored', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 1000 });
+  const { posts } = await open(page, { query: '&empty=1' });
+  await expect(page.getByText('No requests yet')).toBeVisible();
+  const four = row(page, 'Withdrawn').first();
+  await expect(four).toBeVisible();
+  await four.getByRole('button').first().click();
+  await expect(
+    four.getByText(/Only you can see your reason: We chose another route./),
+  ).toBeVisible();
+  await four.getByRole('button', { name: 'Restore Request' }).click();
+  await expect(page.getByText('Request restored.')).toBeVisible();
+  expect(posts[0]).toMatchObject({ action: 'restore', requestId: id(4) });
+  await expect(page.getByText(/A saved request is not an accepted engagement/)).toHaveCount(1);
+});
+
+test('with workspaces off the saved requests are the list: rows, replies, details, withdraw and restore', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 1000 });
+  const { posts } = await open(page, { query: '&only=1' });
+  await expect(page.getByRole('heading', { name: 'Saved requests' })).toHaveCount(0);
+  await expect(page.getByText(/A saved request is not an accepted engagement/)).toHaveCount(1);
+  const rows = page.locator('.work18-row');
+  await expect(rows).toHaveCount(5);
+  const first = rows.first();
+  await first.getByRole('button').first().click();
+  await expect(first.getByRole('link', { name: 'Open Request Details' })).toBeVisible();
+  const withdrawable = rows.filter({ hasText: 'Received' }).first();
+  await expect(withdrawable).toBeVisible();
+  const withdrawn = rows.filter({ hasText: 'Withdrawn' }).first();
+  await withdrawn.getByRole('button').first().click();
+  await withdrawn.getByRole('button', { name: 'Restore Request' }).click();
+  await expect.poll(() => posts.length).toBe(1);
+  expect(posts[0]).toMatchObject({ action: 'restore', requestId: id(4) });
+});

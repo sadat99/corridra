@@ -21,6 +21,7 @@ import {
   canWithdraw,
   reasonLength,
   savedTime as time,
+  savedStatusWords,
   savedTitle,
   useSavedRequests,
   type RequestRow,
@@ -49,6 +50,8 @@ type Shared = {
   /** The ids of the requests the work rows already stand for. */
   listed: ReadonlySet<string>;
   businessId: string | null;
+  /** No work list is read (workspaces are off): every saved request is a row of its own. */
+  standalone: boolean;
   ask: (request: RequestRow) => void;
 };
 const Shared = createContext<Shared | null>(null);
@@ -61,6 +64,7 @@ export function MyWorkRequests(props: {
   /** The request ids of the work rows, to tell a saved record with no row from one that has. */
   listed: readonly string[];
   businessId?: string | null;
+  standalone?: boolean;
   children: ReactNode;
 }) {
   return <Island key={props.issuer + ':' + props.subject} {...props} />;
@@ -73,6 +77,7 @@ function Island({
   detailsEnabled = false,
   listed,
   businessId = null,
+  standalone = false,
   children,
 }: {
   subject: string;
@@ -81,11 +86,11 @@ function Island({
   detailsEnabled?: boolean;
   listed: readonly string[];
   businessId?: string | null;
+  standalone?: boolean;
   children: ReactNode;
 }) {
   const saved = useSavedRequests({ subject, issuer, statuses });
-  const { status, requests, nextAfter, busy, working, note, setNote, undo, decide, load, retry } =
-    saved;
+  const { status, nextAfter, busy, working, note, setNote, decide, load } = saved;
   const [asking, setAsking] = useState<RequestRow | null>(null);
   const [reason, setReason] = useState('');
   const ask = (request: RequestRow) => {
@@ -94,56 +99,9 @@ function Island({
     setAsking(request);
   };
   return (
-    <Shared.Provider value={{ saved, detailsEnabled, listed: new Set(listed), businessId, ask }}>
-      <p className="work18-quiet" lang="en">
-        {myWorkRequestWords.recordsOnly}
-      </p>
-      {status === 'loading' && (
-        <p role="status" className="work18-quiet" lang="en">
-          {myWorkRequestWords.loading}
-        </p>
-      )}
-      {status === 'denied' && (
-        <div role="alert" className="work-note" lang="en">
-          <p>
-            Your private request access could not be confirmed. Sign in again or ask the Corridra
-            team about your access.
-          </p>
-          <a className="text-link" href="/signin">
-            Sign in again
-          </a>
-        </div>
-      )}
-      {status === 'unavailable' && (
-        <p role="status" className="work-note" lang="en">
-          Saved request access is unavailable. Your existing receipts and shared mission links are
-          separate.
-        </p>
-      )}
-      {status === 'failed' && (
-        <div role="alert" className="work-note" lang="en">
-          <p>{myWorkRequestWords.failed}</p>
-          <button type="button" className="text-link" disabled={busy} onClick={retry}>
-            {myWorkRequestWords.tryAgain}
-          </button>
-        </div>
-      )}
-      {undo && (
-        <p role="status" className="work18-quiet ux-undo" lang="en">
-          {undo.title} was withdrawn.{' '}
-          <button
-            type="button"
-            className="text-link"
-            disabled={working}
-            onClick={() => {
-              const request = requests.find((one) => one.id === undo.id);
-              if (request) void decide(request, false);
-            }}
-          >
-            Undo
-          </button>
-        </p>
-      )}
+    <Shared.Provider
+      value={{ saved, detailsEnabled, listed: new Set(listed), businessId, standalone, ask }}
+    >
       {children}
       {status === 'ready' && nextAfter && (
         <button
@@ -216,6 +174,113 @@ function Island({
   );
 }
 
+/** The sentence about what a saved request is, once, and what the read says: loading, denied, unavailable, failed (Try Again), Undo. */
+export function SavedRequestsNote() {
+  const shared = useContext(Shared);
+  if (!shared) return null;
+  const { status, requests, busy, working, undo, decide, retry, note } = shared.saved;
+  // A restored request with no work row leaves the record rows; its answer is said here, so it is never lost.
+  const noted = note ? requests.find((one) => one.id === note.id) : undefined;
+  const lost = !!note && (!noted || !drawnAsRecord(shared, noted)) && !shared.listed.has(note.id);
+  return (
+    <>
+      <p className="work18-quiet" lang="en">
+        {myWorkRequestWords.recordsOnly}
+      </p>
+      {status === 'loading' && (
+        <p role="status" className="work18-quiet" lang="en">
+          {myWorkRequestWords.loading}
+        </p>
+      )}
+      {status === 'denied' && (
+        <div role="alert" className="work-note" lang="en">
+          <p>
+            Your private request access could not be confirmed. Sign in again or ask the Corridra
+            team about your access.
+          </p>
+          <a className="text-link" href="/signin">
+            Sign in again
+          </a>
+        </div>
+      )}
+      {status === 'unavailable' && (
+        <p role="status" className="work-note" lang="en">
+          Saved request access is unavailable. Your existing receipts and shared mission links are
+          separate.
+        </p>
+      )}
+      {status === 'failed' && (
+        <div role="alert" className="work-note" lang="en">
+          <p>{myWorkRequestWords.failed}</p>
+          <button type="button" className="text-link" disabled={busy} onClick={retry}>
+            {myWorkRequestWords.tryAgain}
+          </button>
+        </div>
+      )}
+      {undo && (
+        <p role="status" className="work18-quiet ux-undo" lang="en">
+          {undo.title} was withdrawn.{' '}
+          <button
+            type="button"
+            className="text-link"
+            disabled={working}
+            onClick={() => {
+              const request = requests.find((one) => one.id === undo.id);
+              if (request) void decide(request, false);
+            }}
+          >
+            Undo
+          </button>
+        </p>
+      )}
+      {lost && note ? (
+        <p role={note.alert ? 'alert' : 'status'} className="work18-quiet" lang="en">
+          {note.text}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+/** Whether a saved request is drawn as a record row: no work row stands for it, or the page has no work list. */
+const drawnAsRecord = (shared: Shared, request: RequestRow) =>
+  shared.standalone ||
+  (!shared.listed.has(request.id) && (request.withdrawn === true || !request.available));
+
+/** The saved records no work row stands for, as their own list; nothing at all when there are none. */
+export function SavedRecordList({ everything = false }: { everything?: boolean }) {
+  const rows = useRecordRows(true);
+  const shared = useContext(Shared);
+  if (rows.length === 0 && !(everything && shared?.saved.status === 'ready')) return null;
+  return rows.length === 0 ? (
+    <p className="work18-quiet" lang="en">
+      You have no saved requests yet.
+    </p>
+  ) : (
+    <ul className="work18-rows" aria-label="Your saved requests">
+      {rows}
+    </ul>
+  );
+}
+
+/** Saved requests with no work list (workspaces off): the same rows, read on their own, in the one-list style. */
+export function SavedRequestsOnly(props: {
+  subject: string;
+  issuer: string;
+  statuses: readonly string[];
+  detailsEnabled: boolean;
+  businessId?: string | null;
+}) {
+  return (
+    <section className="work18" aria-label="Your saved requests">
+      <MyWorkRequests {...props} listed={[]} standalone>
+        <SavedRequestsNote />
+        <SavedRecordList everything />
+      </MyWorkRequests>
+    </section>
+  );
+}
+
 /** The saved records no work row stands for, as rows (under All and Other only). Empty outside the island. */
 export function useRecordRows(include: boolean): ReactElement[] {
   const shared = useContext(Shared);
@@ -226,9 +291,7 @@ export function useRecordRows(include: boolean): ReactElement[] {
     Object.keys(shared.saved.wd.reasons),
   );
   return ofBusiness
-    .filter(
-      (request) => !shared.listed.has(request.id) && (request.withdrawn || !request.available),
-    )
+    .filter((request) => drawnAsRecord(shared, request))
     .map((request) => (
       <SavedRecordRow
         key={'record-' + request.id}
@@ -448,6 +511,8 @@ export function SavedRecordRow({
   const [open, setOpen] = useState(false);
   const panel = useId();
   const withdrawn = request.withdrawn === true;
+  const live = !withdrawn && request.available && !!request.progress;
+  const replies = live ? request.progress!.replies.length : 0;
   const heading = request.title ?? 'Request sent ' + time(request.createdAt);
   return (
     <li className="work18-row work18-req" data-search={search}>
@@ -464,13 +529,30 @@ export function SavedRecordRow({
           </span>
         </button>
         <p className="work18-line" lang="en">
-          {withdrawn ? myWorkRequestWords.withdrawn : myWorkRequestWords.gone}
+          {withdrawn
+            ? myWorkRequestWords.withdrawn
+            : live
+              ? savedStatusWords(request)
+              : myWorkRequestWords.gone}
         </p>
       </div>
-      <div className="work18-bar" />
+      <div className="work18-bar">
+        {live ? <StageBar status={request.progress!.status} name={heading} trackedWords /> : null}
+        {replies > 0 ? (
+          <span className="work18-reply" lang="en">
+            {myWorkRequestWords.replies(replies)}
+          </span>
+        ) : null}
+      </div>
       <StatusPill
-        words={withdrawn ? myWorkRequestWords.withdrawn : myWorkRequestWords.savedRecord}
-        tone="unknown"
+        words={
+          withdrawn
+            ? myWorkRequestWords.withdrawn
+            : live
+              ? savedStatusWords(request)
+              : myWorkRequestWords.savedRecord
+        }
+        tone={live ? undefined : 'unknown'}
       />
       <p className="work18-date" lang="en">
         {time(request.createdAt)}
@@ -486,8 +568,9 @@ export function SavedRecordRow({
           </p>
           <CopyReference reference={request.id} />
           {withdrawn ? <ReasonLine request={request} saved={shared.saved} /> : null}
-          {!withdrawn ? <p>{myWorkRequestWords.gone}</p> : null}
-          <Actions request={request} panel={false} />
+          {live ? <Replies request={request} /> : null}
+          {!withdrawn && !live ? <p>{myWorkRequestWords.gone}</p> : null}
+          <Actions request={request} panel={live} />
         </div>
       )}
     </li>

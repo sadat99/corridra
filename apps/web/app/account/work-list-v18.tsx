@@ -37,7 +37,12 @@ import { StoredRoute } from './move/move-v18';
 import { journeyOfFamily } from './move/journeys';
 import { RowLine } from './my-work-row-v18';
 import { WorkFilterBar, WorkStatusBar } from './work-filter';
-import { MyWorkRequests, RequestRowV18 } from './my-work-requests';
+import {
+  MyWorkRequests,
+  RequestRowV18,
+  SavedRecordList,
+  SavedRequestsNote,
+} from './my-work-requests';
 import { WorkRowsV18 } from './work-rows-v18';
 import './my-work-v18.css';
 
@@ -207,103 +212,118 @@ export function WorkListV18({
       )}
     </>
   );
+  const wrap = (children: ReactNode) =>
+    requests ? (
+      <MyWorkRequests
+        subject={requests.subject}
+        issuer={requests.issuer}
+        statuses={requests.statuses}
+        detailsEnabled={requests.detailsEnabled}
+        listed={list.items.filter((item) => item.kind === 'request').map((item) => item.id)}
+        businessId={business?.id ?? null}
+      >
+        {children}
+      </MyWorkRequests>
+    ) : (
+      children
+    );
   const emptyBusiness = business && state === 'empty' && !partial && drafts.length === 0;
   return (
     <section id="work-list" className="work18" aria-labelledby="work-list-title">
       <h2 id="work-list-title" className="sr-only">
         Your work
       </h2>
-      {state === 'unreadable' && (
-        <div role="alert" className="work-note">
-          <p>{v18ListWords.loadError}</p>
-          <p>Something may be waiting for you that this page could not read. Your work is safe.</p>
-          <p>
-            <Link prefetch={false} className="text-link" href={retry}>
-              Try again
-            </Link>
-          </p>
-        </div>
-      )}
-      {state === 'empty' && drafts.length === 0 && !emptyBusiness && (
-        <div className="work18-empty-card" lang="en">
-          <strong>{v18ListWords.noRequestsTitle}</strong>
-          <p>{v18ListWords.noRequestsLine}</p>
-          <Link prefetch={false} className="button move18-btn" href={newRequest}>
-            New Request
-          </Link>
-        </div>
-      )}
-      {emptyBusiness && business && (
-        <p className="work18-empty" lang="en">
-          <strong>
-            Nothing here for <span dir="auto">{business.name}</span>.
-          </strong>{' '}
-          <ShowAllBusinesses />
-        </p>
-      )}
-      {(state === 'list' || state === 'filtered-empty') && (
+      {wrap(
         <>
-          <div className="work18-pills work18-status" lang="en">
-            <WorkStatusBar status={status} options={statusOptions} />
-          </div>
-          <div className="work18-pills work18-types" lang="en">
-            <WorkFilterBar filter={filter} options={options} label="Type" />
-          </div>
-          <noscript>
-            <form method="get" action="/account" className="work-filter">
-              <input type="hidden" name="view" value="work" />
-              <fieldset>
-                <legend>Show</legend>
-                {options.map((option) => (
-                  <label key={option.value} className="work-choice">
-                    <input
-                      type="radio"
-                      name="work"
-                      value={option.value}
-                      defaultChecked={option.value === filter}
-                    />
-                    <span>
-                      {option.label} <span className="work-count">{option.count}</span>
-                    </span>
-                  </label>
-                ))}
-              </fieldset>
-              <button type="submit" className="work-apply">
-                Show
-              </button>
-            </form>
-          </noscript>
-          {requests ? (
-            <MyWorkRequests
-              subject={requests.subject}
-              issuer={requests.issuer}
-              statuses={requests.statuses}
-              detailsEnabled={requests.detailsEnabled}
-              listed={list.items.filter((item) => item.kind === 'request').map((item) => item.id)}
-              businessId={business?.id ?? null}
-            >
-              {listBody}
-            </MyWorkRequests>
-          ) : (
-            listBody
+          {state === 'unreadable' && (
+            <div role="alert" className="work-note">
+              <p>{v18ListWords.loadError}</p>
+              <p>
+                Something may be waiting for you that this page could not read. Your work is safe.
+              </p>
+              <p>
+                <Link prefetch={false} className="text-link" href={retry}>
+                  Try again
+                </Link>
+              </p>
+            </div>
           )}
-        </>
-      )}
-      {partial && state !== 'unreadable' && (
-        <p role="note" className="work-note">
-          This list may not show everything.{' '}
-          {list.unreadable.length > 0 ? (
-            <Link prefetch={false} className="text-link" href={retry}>
-              Try again
-            </Link>
-          ) : list.skippedWorkspaces > 0 ? (
-            <Link prefetch={false} className="text-link" href={workspacesHref}>
-              Open your workspaces
-            </Link>
+          {state === 'empty' && drafts.length === 0 && !emptyBusiness && (
+            <div className="work18-empty-card" lang="en">
+              <strong>{v18ListWords.noRequestsTitle}</strong>
+              <p>{v18ListWords.noRequestsLine}</p>
+              <Link prefetch={false} className="button move18-btn" href={newRequest}>
+                New Request
+              </Link>
+            </div>
+          )}
+          {emptyBusiness && business && (
+            <p className="work18-empty" lang="en">
+              <strong>
+                Nothing here for <span dir="auto">{business.name}</span>.
+              </strong>{' '}
+              <ShowAllBusinesses />
+            </p>
+          )}
+          {(state === 'list' || state === 'filtered-empty') && (
+            <>
+              <div className="work18-pills work18-status" lang="en">
+                <WorkStatusBar status={status} options={statusOptions} />
+              </div>
+              <div className="work18-pills work18-types" lang="en">
+                <WorkFilterBar filter={filter} options={options} label="Type" />
+              </div>
+              <noscript>
+                <form method="get" action="/account" className="work-filter">
+                  <input type="hidden" name="view" value="work" />
+                  <fieldset>
+                    <legend>Show</legend>
+                    {options.map((option) => (
+                      <label key={option.value} className="work-choice">
+                        <input
+                          type="radio"
+                          name="work"
+                          value={option.value}
+                          defaultChecked={option.value === filter}
+                        />
+                        <span>
+                          {option.label} <span className="work-count">{option.count}</span>
+                        </span>
+                      </label>
+                    ))}
+                  </fieldset>
+                  <button type="submit" className="work-apply">
+                    Show
+                  </button>
+                </form>
+              </noscript>
+              {requests ? <SavedRequestsNote /> : null}
+              {listBody}
+            </>
+          )}
+          {requests && state !== 'list' && state !== 'filtered-empty' ? (
+            <>
+              <SavedRequestsNote />
+              <SavedRecordList />
+            </>
           ) : null}
-        </p>
+          {partial && state !== 'unreadable' && (
+            <p role="note" className="work-note">
+              This list may not show everything.{' '}
+              {list.unreadable.length > 0 ? (
+                <Link prefetch={false} className="text-link" href={retry}>
+                  Try again
+                </Link>
+              ) : list.skippedWorkspaces > 0 ? (
+                <Link prefetch={false} className="text-link" href={workspacesHref}>
+                  Open your workspaces
+                </Link>
+              ) : null}
+            </p>
+          )}
+          {business && !emptyBusiness ? <BusinessNote name={business.name} /> : null}
+        </>,
       )}
-      {business && !emptyBusiness ? <BusinessNote name={business.name} /> : null}
     </section>
   );
 }
