@@ -73,8 +73,8 @@ export function OrganisingStageLine({
                 'href' in link ? (
                   <a
                     className="mr-stage-control"
-                    href={link.href}
                     aria-label={v18ProgrammeRoomWords.stageLinkName(stage.label, word, link.view)}
+                    href={link.href}
                   >
                     {shape}
                     <span className="mr-stage-name" aria-hidden="true">
