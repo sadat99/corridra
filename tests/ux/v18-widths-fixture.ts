@@ -47,6 +47,7 @@ import { ActingForNote } from {{acting-for-menu}};
 import { customerBusinessLinks, customerTabs } from {{customer-navigation}};
 import { MoveView } from {{move-view}};
 import { WorkListV18 } from {{work-list-v18}};
+import { SavedRequestsOnly } from {{my-work-requests}};
 import { MyWorkTabs } from {{my-work-tabs}};
 import { ReportsTabs } from {{reports-tabs}};
 import { MeetingsListV18 } from {{meetings-list-v18}};
@@ -139,6 +140,10 @@ const workList = {
   workspaces: [{ id: 'w1', name: 'Atelier Rahman Garments' }, { id: 'w2', name: 'Dhaka Trading' }],
 };
 
+// With ?requests=1 the work rows carry the private request ids the saved-request read answers with (a uuid each).
+const savedId = (n) => '11111111-1111-4111-8111-00000000000' + n;
+const savedWorkList = { ...workList, items: workList.items.map((item) => item.kind === 'request' ? { ...item, id: savedId(item.id.slice(1)) } : item) };
+
 const home = {
   business: null, taskWork: {}, businessNames: { w1: 'Atelier Rahman Garments', w2: 'Dhaka Trading' },
   progress: [1, 2, 3].map((n) => ({
@@ -173,7 +178,16 @@ const scenesNode = {
   work: () => (
     <>
       <MyWorkTabs current="requests" meetings />
-      <WorkListV18 list={workList} filter="all" workspacesHref="/account/businesses" />
+      {q.get('only') ? (
+        <SavedRequestsOnly subject={subject} issuer={issuer} statuses={['DRAFT', 'QUALIFICATION', 'MEETINGS', 'CLOSED', 'CANCELLED']} detailsEnabled />
+      ) : (
+      <WorkListV18
+        list={q.get('empty') ? { ...savedWorkList, items: [] } : q.get('requests') ? savedWorkList : workList}
+        filter="all"
+        workspacesHref="/account/businesses"
+        requests={q.get('requests') ? { subject, issuer, statuses: ['DRAFT', 'QUALIFICATION', 'MEETINGS', 'CLOSED', 'CANCELLED'], detailsEnabled: true } : undefined}
+      />
+      )}
     </>
   ),
   meetings: () => (
@@ -361,6 +375,7 @@ const modules: Record<string, string> = {
   'customer-navigation': app('lib/ux/customer-navigation.ts'),
   'move-view': app('app/account/move/move-view.tsx'),
   'work-list-v18': app('app/account/work-list-v18.tsx'),
+  'my-work-requests': app('app/account/my-work-requests.tsx'),
   'my-work-tabs': app('components/ux/my-work-tabs.tsx'),
   'reports-tabs': app('app/account/reports-tabs.tsx'),
   'meetings-list-v18': app('app/account/meetings/meetings-list-v18.tsx'),

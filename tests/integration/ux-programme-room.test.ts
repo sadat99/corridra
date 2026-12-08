@@ -173,17 +173,20 @@ describe('the room wraps the same panels', () => {
   it('uses each original panel twice: once in the room and once as the old toggles', () => {
     for (const panel of ['ProgrammeContext', 'ProgrammeParticipants', 'ProgrammeEconomics'])
       expect(list.match(new RegExp(`<${panel}\\b`, 'g')), panel).toHaveLength(2);
-    // The organising room (CORRIDRA_UX_ROOM_V2) draws two panels in two places each: the coordination panel as its plan and
-    // its report, and the terms panel as its terms and its eligibility and places. The old toggles draw each once.
+    // The room's panels are built once (panelsFor), with the part each stage of the organising room holds, and the old
+    // toggles draw each once more.
     for (const panel of ['ProgrammeCoordination', 'ProgrammeTerms'])
-      expect(list.match(new RegExp(`<${panel}\\b`, 'g')), panel).toHaveLength(3);
+      expect(list.match(new RegExp(`<${panel}\\b`, 'g')), panel).toHaveLength(2);
   });
   it('passes the room the same props the old toggles pass the panels', () => {
     // The same scope on every panel, in both branches.
-    expect(list.match(/programmeId=\{p\.id\}/g)!.length).toBeGreaterThanOrEqual(10);
+    // The room's panels take one scope object (`{...scope}`), the old toggles pass the programme id themselves.
+    expect(list).toContain('const scope = { subject, issuer, workspaceId, programmeId: p.id };');
+    expect(list.match(/\{\.\.\.scope\}/g)!.length).toBeGreaterThanOrEqual(9);
+    expect(list.match(/programmeId=\{p\.id\}/g)!.length).toBeGreaterThanOrEqual(7);
     expect(
       list.match(/<ProgrammeTerms[\s\S]*?coordinationEnabled=\{coordinationEnabled\}/g),
-    ).toHaveLength(3);
+    ).toHaveLength(2);
     expect(list.match(/missionSharesEnabled=\{missionSharesEnabled\}/g)).toHaveLength(2);
   });
   it('keeps the old toggles word for word as the switch-off branch', () => {
@@ -532,6 +535,7 @@ describe("the checklist facts read the room's own records", () => {
   });
   it("leave the earlier room's closed checklist disclosure as it was", () => {
     expect(room).toContain('<details className="programme-card programme-checklist-card"');
-    expect(room).toContain('if (!inRoomV2)');
+    // The organising room draws no checklist, so the disclosure is the only form it has.
+    expect(room).not.toContain('inRoomV2');
   });
 });

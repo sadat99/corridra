@@ -1,7 +1,6 @@
 'use client';
 import { realCustomerInput } from '@corridra/domain/customer-input-mode';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { currencies, formatMoney, parseMoney } from '@corridra/domain/opportunities';
 import { ProgrammeFeeDisputeReview } from './programme-fee-dispute-review';
 import { ProgrammePaymentReview } from './programme-payment-review';
@@ -63,6 +62,12 @@ type Props = {
   programmeId: string;
   /** ADR-084 S3: the compact money view. The same records and commands; the forms sit one tap deeper. */
   compact?: boolean;
+  /**
+   * The organising room draws this panel by stage: `payments` (Run: the payments awaiting a check, and fee disputes) and
+   * `totals` (Report: the totals per currency, who owes what, the closed Record an Amount and the entries). Without a
+   * part the panel is whole, as the earlier room draws it.
+   */
+  part?: 'payments' | 'totals';
 };
 
 export const kindLabels: Record<Kind, string> = {
@@ -341,11 +346,7 @@ function ScopedEconomics(props: Props) {
   // In the organising room the finances are read again when the person comes back to this view, and the payments awaiting
   // a check are drawn at the top of Terms and fees, not inside this panel.
   const room = useRoomV2();
-  const setChargeSlot = room?.setChargeSlot;
-  const chargeSlot = useCallback(
-    (node: HTMLElement | null) => setChargeSlot?.(node),
-    [setChargeSlot],
-  );
+  const part = props.part;
   const readAgain = useCallback(() => void load(true), [load]);
   useReadWhenRoomMoves(readAgain);
   useEffect(() => {
@@ -721,6 +722,41 @@ function ScopedEconomics(props: Props) {
     </form>
   );
 
+  const entriesBody = (
+    <>
+      {entries.length === 0 ? (
+        <p className="ux-empty">No entries yet.</p>
+      ) : compact ? (
+        <>
+          <ol reversed className="ux-plain-list">
+            {entries.slice(0, 5).map(entryItem)}
+          </ol>
+          {entries.length > 5 && (
+            <details
+              className="money-compact-more"
+              open={entriesOpen}
+              onToggle={(event) => setEntriesOpen(event.currentTarget.open)}
+            >
+              <summary>Show {entries.length - 5} More Entries</summary>
+              <ol reversed start={entries[5]!.seq} className="ux-plain-list">
+                {entries.slice(5).map(entryItem)}
+              </ol>
+            </details>
+          )}
+        </>
+      ) : (
+        <ol reversed className="ux-plain-list">
+          {entries.map(entryItem)}
+        </ol>
+      )}
+      {nextBefore !== null && (
+        <button type="button" className="text-link" disabled={busy} onClick={() => void older()}>
+          Show Older Entries
+        </button>
+      )}
+    </>
+  );
+
   const paymentReview = summary && (
     <ProgrammePaymentReview
       subject={subject}
@@ -734,18 +770,22 @@ function ScopedEconomics(props: Props) {
   return (
     <section
       className="detail-card"
-      aria-label={realCustomerInput() ? 'Programme finances' : 'Sample programme finances'}
+      aria-label={
+        part ? undefined : realCustomerInput() ? 'Programme finances' : 'Sample programme finances'
+      }
       aria-busy={busy || status === 'loading'}
     >
-      <h4>
-        {' '}
-        {room
-          ? v18ProgrammeRoomWords.moneyCardTitle
-          : realCustomerInput()
-            ? 'Programme finances'
-            : 'Sample programme finances'}{' '}
-      </h4>
-      {compact ? (
+      {part ? null : (
+        <h4>
+          {' '}
+          {room
+            ? v18ProgrammeRoomWords.moneyCardTitle
+            : realCustomerInput()
+              ? 'Programme finances'
+              : 'Sample programme finances'}{' '}
+        </h4>
+      )}
+      {part === 'payments' ? null : compact ? (
         <p>
           Recorded by you, not checked by Corridra. Corridra does not collect, hold or send any
           money. Each currency is shown separately and nothing is converted.
@@ -777,112 +817,74 @@ function ScopedEconomics(props: Props) {
       {status === 'ready' && summary && (
         <>
           {notice && <p role="status">{notice}</p>}
-          {room ? room.checkSlot && createPortal(paymentReview, room.checkSlot) : paymentReview}
-          <ProgrammeFeeDisputeReview
-            subject={subject}
-            issuer={issuer}
-            workspaceId={workspaceId}
-            programmeId={programmeId}
-            labels={Object.fromEntries(
-              summary.participants.map((r) => [r.registrationId, r.label]),
-            )}
-          />
-          <h5>Totals by currency</h5>
-          {summary.currencies.length === 0 ? (
-            <p className="ux-empty">
-              {' '}
-              {realCustomerInput()
-                ? 'No amounts recorded yet.'
-                : 'No sample amounts recorded yet.'}{' '}
-            </p>
-          ) : compact ? (
-            summary.currencies.map((c) => (
-              <table key={c.currency}>
-                <caption>{c.currency}</caption>
-                <tbody>
-                  <tr>
-                    <th scope="row">Fees due from participants</th>
-                    <td>{money(c.feesDue, c.currency)}</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">Payments you recorded</th>
-                    <td>{money(c.paymentsRecorded, c.currency)}</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">Still outstanding</th>
-                    <td>{money(c.outstanding, c.currency)}</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">Actual costs</th>
-                    <td>
-                      {money(c.actualCosts.total, c.currency)} (expenses{' '}
-                      {money(c.actualCosts.expenses, c.currency)}, owed{' '}
-                      {money(c.actualCosts.obligations, c.currency)}, Corridra service fee{' '}
-                      {money(c.actualCosts.corridraServiceFees, c.currency)})
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            ))
-          ) : (
-            summary.currencies.map((c) => (
-              <table key={c.currency}>
-                <caption>{c.currency}</caption>
-                <tbody>
-                  <tr>
-                    <th scope="row">Fees due from participants</th>
-                    <td>{money(c.feesDue, c.currency)}</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">Payments you recorded</th>
-                    <td>{money(c.paymentsRecorded, c.currency)}</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">Still outstanding</th>
-                    <td>{money(c.outstanding, c.currency)}</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">Planned costs</th>
-                    <td>
-                      {money(c.plannedCosts.total, c.currency)} (expenses{' '}
-                      {money(c.plannedCosts.expenses, c.currency)}, owed{' '}
-                      {money(c.plannedCosts.obligations, c.currency)}, Corridra service fee{' '}
-                      {money(c.plannedCosts.corridraServiceFees, c.currency)})
-                    </td>
-                  </tr>
-                  <tr>
-                    <th scope="row">Actual costs</th>
-                    <td>
-                      {money(c.actualCosts.total, c.currency)} (expenses{' '}
-                      {money(c.actualCosts.expenses, c.currency)}, owed{' '}
-                      {money(c.actualCosts.obligations, c.currency)}, Corridra service fee{' '}
-                      {money(c.actualCosts.corridraServiceFees, c.currency)})
-                    </td>
-                  </tr>
-                  <tr>
-                    <th scope="row">Margin if costs are as planned</th>
-                    <td>{money(c.marginIfPlanned, c.currency)}</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">Margin on actual costs</th>
-                    <td>{money(c.marginOnActual, c.currency)}</td>
-                  </tr>
-                  <tr>
-                    <th scope="row">Cash margin (payments recorded less actual costs)</th>
-                    <td>{money(c.cashMargin, c.currency)}</td>
-                  </tr>
-                </tbody>
-              </table>
-            ))
+          {part === 'totals' ? null : paymentReview}
+          {part === 'totals' ? null : (
+            <ProgrammeFeeDisputeReview
+              subject={subject}
+              issuer={issuer}
+              workspaceId={workspaceId}
+              programmeId={programmeId}
+              labels={Object.fromEntries(
+                summary.participants.map((r) => [r.registrationId, r.label]),
+              )}
+            />
           )}
-          {compact && summary.currencies.length > 0 && (
-            <details className="money-compact-more">
-              <summary>Planned Costs and Margins, Worked Out From Your Entries</summary>
-              <div className="money-compact-tables">
-                {summary.currencies.map((c) => (
+          {part === 'payments' ? null : (
+            <>
+              <h5>Totals by currency</h5>
+              {summary.currencies.length === 0 ? (
+                <p className="ux-empty">
+                  {' '}
+                  {realCustomerInput()
+                    ? 'No amounts recorded yet.'
+                    : 'No sample amounts recorded yet.'}{' '}
+                </p>
+              ) : compact ? (
+                summary.currencies.map((c) => (
                   <table key={c.currency}>
                     <caption>{c.currency}</caption>
                     <tbody>
+                      <tr>
+                        <th scope="row">Fees due from participants</th>
+                        <td>{money(c.feesDue, c.currency)}</td>
+                      </tr>
+                      <tr>
+                        <th scope="row">Payments you recorded</th>
+                        <td>{money(c.paymentsRecorded, c.currency)}</td>
+                      </tr>
+                      <tr>
+                        <th scope="row">Still outstanding</th>
+                        <td>{money(c.outstanding, c.currency)}</td>
+                      </tr>
+                      <tr>
+                        <th scope="row">Actual costs</th>
+                        <td>
+                          {money(c.actualCosts.total, c.currency)} (expenses{' '}
+                          {money(c.actualCosts.expenses, c.currency)}, owed{' '}
+                          {money(c.actualCosts.obligations, c.currency)}, Corridra service fee{' '}
+                          {money(c.actualCosts.corridraServiceFees, c.currency)})
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                ))
+              ) : (
+                summary.currencies.map((c) => (
+                  <table key={c.currency}>
+                    <caption>{c.currency}</caption>
+                    <tbody>
+                      <tr>
+                        <th scope="row">Fees due from participants</th>
+                        <td>{money(c.feesDue, c.currency)}</td>
+                      </tr>
+                      <tr>
+                        <th scope="row">Payments you recorded</th>
+                        <td>{money(c.paymentsRecorded, c.currency)}</td>
+                      </tr>
+                      <tr>
+                        <th scope="row">Still outstanding</th>
+                        <td>{money(c.outstanding, c.currency)}</td>
+                      </tr>
                       <tr>
                         <th scope="row">Planned costs</th>
                         <td>
@@ -890,6 +892,15 @@ function ScopedEconomics(props: Props) {
                           {money(c.plannedCosts.expenses, c.currency)}, owed{' '}
                           {money(c.plannedCosts.obligations, c.currency)}, Corridra service fee{' '}
                           {money(c.plannedCosts.corridraServiceFees, c.currency)})
+                        </td>
+                      </tr>
+                      <tr>
+                        <th scope="row">Actual costs</th>
+                        <td>
+                          {money(c.actualCosts.total, c.currency)} (expenses{' '}
+                          {money(c.actualCosts.expenses, c.currency)}, owed{' '}
+                          {money(c.actualCosts.obligations, c.currency)}, Corridra service fee{' '}
+                          {money(c.actualCosts.corridraServiceFees, c.currency)})
                         </td>
                       </tr>
                       <tr>
@@ -906,77 +917,86 @@ function ScopedEconomics(props: Props) {
                       </tr>
                     </tbody>
                   </table>
-                ))}
-              </div>
-            </details>
-          )}
-          <h5>Participants</h5>
-          <p>
-            {summary.counts.registered} registered · {summary.counts.active} active ·{' '}
-            {summary.counts.withdrawnOrRemoved} withdrawn or removed
-          </p>
-          {people.length === 0 ? (
-            <p className="ux-empty">No registered participants yet.</p>
-          ) : compact ? (
-            <>
-              <ul>{shownPeople.map(personItem)}</ul>
-              {morePeople.length > 0 && (
+                ))
+              )}
+              {compact && summary.currencies.length > 0 && (
                 <details className="money-compact-more">
-                  <summary>Show {morePeople.length} More Participants</summary>
-                  <ul>{morePeople.map(personItem)}</ul>
+                  <summary>Planned Costs and Margins, Worked Out From Your Entries</summary>
+                  <div className="money-compact-tables">
+                    {summary.currencies.map((c) => (
+                      <table key={c.currency}>
+                        <caption>{c.currency}</caption>
+                        <tbody>
+                          <tr>
+                            <th scope="row">Planned costs</th>
+                            <td>
+                              {money(c.plannedCosts.total, c.currency)} (expenses{' '}
+                              {money(c.plannedCosts.expenses, c.currency)}, owed{' '}
+                              {money(c.plannedCosts.obligations, c.currency)}, Corridra service fee{' '}
+                              {money(c.plannedCosts.corridraServiceFees, c.currency)})
+                            </td>
+                          </tr>
+                          <tr>
+                            <th scope="row">Margin if costs are as planned</th>
+                            <td>{money(c.marginIfPlanned, c.currency)}</td>
+                          </tr>
+                          <tr>
+                            <th scope="row">Margin on actual costs</th>
+                            <td>{money(c.marginOnActual, c.currency)}</td>
+                          </tr>
+                          <tr>
+                            <th scope="row">Cash margin (payments recorded less actual costs)</th>
+                            <td>{money(c.cashMargin, c.currency)}</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    ))}
+                  </div>
                 </details>
               )}
-            </>
-          ) : (
-            <ul>{people.map(personItem)}</ul>
-          )}
+              <h5>Participants</h5>
+              <p>
+                {summary.counts.registered} registered · {summary.counts.active} active ·{' '}
+                {summary.counts.withdrawnOrRemoved} withdrawn or removed
+              </p>
+              {people.length === 0 ? (
+                <p className="ux-empty">No registered participants yet.</p>
+              ) : compact ? (
+                <>
+                  <ul>{shownPeople.map(personItem)}</ul>
+                  {morePeople.length > 0 && (
+                    <details className="money-compact-more">
+                      <summary>Show {morePeople.length} More Participants</summary>
+                      <ul>{morePeople.map(personItem)}</ul>
+                    </details>
+                  )}
+                </>
+              ) : (
+                <ul>{people.map(personItem)}</ul>
+              )}
 
-          {compact && error && <p role="alert">{error}</p>}
-          {compact ? (
-            <details className="money-compact-more">
-              <summary>Record an Amount</summary>
-              {recordForm}
-            </details>
-          ) : (
-            recordForm
-          )}
-          {room && <div ref={chargeSlot} />}
-
-          <h5>Entries, newest first</h5>
-          {entries.length === 0 ? (
-            <p className="ux-empty">No entries yet.</p>
-          ) : compact ? (
-            <>
-              <ol reversed className="ux-plain-list">
-                {entries.slice(0, 5).map(entryItem)}
-              </ol>
-              {entries.length > 5 && (
-                <details
-                  className="money-compact-more"
-                  open={entriesOpen}
-                  onToggle={(event) => setEntriesOpen(event.currentTarget.open)}
-                >
-                  <summary>Show {entries.length - 5} More Entries</summary>
-                  <ol reversed start={entries[5]!.seq} className="ux-plain-list">
-                    {entries.slice(5).map(entryItem)}
-                  </ol>
+              {compact && error && <p role="alert">{error}</p>}
+              {compact ? (
+                <details className="money-compact-more">
+                  <summary>Record an Amount</summary>
+                  {recordForm}
                 </details>
+              ) : (
+                recordForm
+              )}
+
+              {part === 'totals' ? (
+                <details className="money-compact-more">
+                  <summary>Entries, newest first</summary>
+                  {entriesBody}
+                </details>
+              ) : (
+                <>
+                  <h5>Entries, newest first</h5>
+                  {entriesBody}
+                </>
               )}
             </>
-          ) : (
-            <ol reversed className="ux-plain-list">
-              {entries.map(entryItem)}
-            </ol>
-          )}
-          {nextBefore !== null && (
-            <button
-              type="button"
-              className="text-link"
-              disabled={busy}
-              onClick={() => void older()}
-            >
-              Show Older Entries
-            </button>
           )}
         </>
       )}

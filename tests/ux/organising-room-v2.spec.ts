@@ -4,20 +4,21 @@ import { build } from 'esbuild';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-// The organising room (CORRIDRA_UX_ROOM_V2, owner 6 Dec 2026). The real CustomerProgrammes room, with the room switch on
+// The organising room (CORRIDRA_UX_ROOM_V2, owner 6 and 8 Dec 2026). The real CustomerProgrammes room, with the room switch on
 // (`roomV2`) and the customer account design (`v18`), and its real stylesheets inside the customer frame on a small
 // bundled page. The programme API is answered by the test and every name is invented. It proves:
-//   01  the five views keep their names, in one underlined row, and nothing else is a view;
-//   02  the public page (status, link, share, edit, take down) is in Overview and no longer in Participants;
-//   03  who can take part and how many places is one card in Participants and eligibility, and the one places command
-//       sends the same payload as before; there is no second places form;
-//   04  reminders sit under the tasks in Programme and meetings, and the programme report is in Results with the consent
-//       notes word for word;
-//   05  there is no Reload or Refresh button anywhere in the room, and a failed read offers Try Again;
+//   01  six stages in order of the work, in one row, each a button, the viewed one the current page;
+//   02  the public page (status, link, share, edit, take down) is in Set up and no longer in Invite;
+//   03  who can take part and how many places is one card in Set up, and the one places command sends the same payload as
+//       before; there is no second places form;
+//   04  reminders sit under the tasks in Plan the days, and the programme report is in Report with the consent notes word
+//       for word;
+//   05  there is no Reload or Refresh button anywhere, and a failed read offers Try Again;
 //   06  the More menu holds Rename, Archive (with its confirmation), Save as Template;
-//   07  payments awaiting a check open Terms and fees, each currency on its own line;
-//   08  Charge Participants opens from Terms and fees for this programme only;
-//   09  a room drawn without the switch (the earlier room) keeps its tabs and its Reload buttons.
+//   07  payments awaiting a check open Run, each currency on its own line;
+//   08  Charge Participants opens from Run for this programme only;
+//   09  a room drawn without the switch (the earlier room) keeps its tabs and its Reload buttons;
+//   12  each stage has its own Next Step; 13 each stage opens with its address and focus; 22 Edit and Status never wrap.
 const fixturePath = '/__organising-room-v2';
 const workspaceId = '00000000-0000-4000-8000-000000000001';
 const programmeId = '00000000-0000-4000-8000-000000000002';
@@ -53,7 +54,8 @@ test.beforeAll(async () => {
             <CustomerProgrammes subject="synthetic-alice" issuer=${JSON.stringify(issuer)}
               workspaceId=${JSON.stringify(workspaceId)} participantsEnabled coordinationEnabled termsEnabled
               economicsEnabled templatesEnabled pricingEnabled projectionsEnabled pagesEnabled serviceRequestsEnabled contextEnabled
-              roomEnabled framed v18 roomV2={!earlier} libraryEnabled={library} />
+              roomEnabled framed v18 roomV2={!earlier} libraryEnabled={library}
+              boardEnabled={new URLSearchParams(location.search).get('board') === '1'} />
           </WorkspaceShell>);`,
       loader: 'tsx',
       resolveDir: resolve('apps/web'),
@@ -163,10 +165,15 @@ type Seen = { method: string; url: string; body: unknown };
 type Options = {
   width?: number;
   query?: string;
+  /** The programme is archived (the list is asked for with ?archived=1). */
+  archived?: boolean;
   /** Answers by path fragment; a function gets the request, anything else is the JSON body. */
   answers?: Record<string, (route: Route) => Promise<void> | void>;
 };
-async function open(page: Page, { width = 1440, query = '', answers = {} }: Options = {}) {
+async function open(
+  page: Page,
+  { width = 1440, query = '', answers = {}, archived = false }: Options = {},
+) {
   const seen: Seen[] = [];
   await page.setViewportSize({ width, height: 900 });
   await page.route('**/api/customer-programme-*', async (route) => {
@@ -183,7 +190,12 @@ async function open(page: Page, { width = 1440, query = '', answers = {} }: Opti
   });
   await page.route('**/api/customer-programmes*', (route) =>
     route.fulfill({
-      json: { workspaceId, programmes: [programme], nextAfter: null, synthetic: true },
+      json: {
+        workspaceId,
+        programmes: [archived ? { ...programme, archived: true } : programme],
+        nextAfter: null,
+        synthetic: true,
+      },
     }),
   );
   await page.route('**' + fixturePath + '*', (route) =>
@@ -191,13 +203,22 @@ async function open(page: Page, { width = 1440, query = '', answers = {} }: Opti
   );
   await page.goto(fixturePath + query);
   await expect(page.getByRole('main')).toBeVisible();
-  await expect(page.getByRole('group', { name: 'Programme views' })).toBeVisible();
+  // The six stages, or (with the switch off) the five views.
+  await expect(
+    stageNav(page).or(page.getByRole('group', { name: 'Programme views' })),
+  ).toBeVisible();
   return seen;
 }
+const stageNames = ['Set up', 'Invite', 'Register', 'Plan the days', 'Run', 'Report'];
+const stageNav = (page: Page) => page.getByRole('navigation', { name: /^Stages of / });
+const stage = (page: Page, name: string) =>
+  stageNav(page).getByRole('button', { name: new RegExp(`^${name},`) });
 const view = (page: Page, name: string) =>
   page.getByRole('group', { name: 'Programme views' }).getByRole('button', { name, exact: true });
 const group = (page: Page, key: string) => page.locator(`[id="${programmeId}-${key}"]`);
 const json = (body: unknown) => (route: Route) => route.fulfill({ json: body });
+// A section of a stage is a card named by its title (StageCard), found by its id so a stage that is not shown is not searched.
+const section = (page: Page, key: string) => page.locator(`[id="${programmeId}-${key}"]`);
 
 const termsAnswers = {
   'customer-programme-terms': (route: Route) => {
@@ -209,26 +230,25 @@ const termsAnswers = {
   },
 };
 
-test('01: the five views keep their names, in one underlined row', async ({ page }) => {
+test('01: the six stages stand in one row in the order of the work, each a button, the viewed one the current page', async ({
+  page,
+}) => {
   await open(page);
-  const row = page.getByRole('group', { name: 'Programme views' });
-  await expect(row.getByRole('button')).toHaveText([
-    'Overview',
-    'Participants and eligibility',
-    'Programme and meetings',
-    'Terms and fees',
-    'Results',
-  ]);
-  // The row is the underlined text row: a bottom rule, buttons without a box.
-  const style = await row.evaluate((node) => getComputedStyle(node).borderBottomWidth);
-  expect(style).toBe('1px');
-  const chosen = await view(page, 'Overview').evaluate(
-    (node) => getComputedStyle(node).borderBottomWidth,
-  );
-  expect(chosen).toBe('2px');
+  const nav = stageNav(page);
+  await expect(nav.locator('.mr-stage-name')).toHaveText(stageNames);
+  await expect(nav.getByRole('button')).toHaveCount(6);
+  // One row: every segment starts at the same height.
+  const tops = await nav
+    .locator('.mr-stage > li')
+    .evaluateAll((items) => items.map((item) => Math.round(item.getBoundingClientRect().top)));
+  expect(new Set(tops).size).toBe(1);
+  // The room opens on Set up while nothing asks the owner, and only that stage is the current page.
+  await expect(stage(page, 'Set up')).toHaveAttribute('aria-current', 'page');
+  await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
+  await expect(page.getByRole('group', { name: 'Programme views' })).toHaveCount(0);
 });
 
-test('02: the public page is in Overview, with its share links, and not in Participants', async ({
+test('02: the public page status and Edit are in Set up, and Copy Link with Share and More are in Invite, once', async ({
   page,
 }) => {
   await open(page, {
@@ -245,43 +265,41 @@ test('02: the public page is in Overview, with its share links, and not in Parti
       }),
     },
   });
-  const publicPage = group(page, 'overview').locator('section[aria-label="Public page"]');
-  await expect(publicPage).toBeVisible();
-  // Copy Link and Edit the Page stay in view; the rest sit in one Share and More menu and none is lost.
-  for (const name of ['Copy Link', 'Edit the Page'])
+  const publicPage = section(page, 'page');
+  await expect(publicPage.getByRole('heading', { name: 'Public page' })).toBeVisible();
+  // Set up holds the status, Edit the Page and Take the Page Down; the link and Copy Link are in Invite, not here.
+  for (const name of ['Edit the Page', 'Take the Page Down'])
     await expect(publicPage.getByRole('button', { name })).toBeVisible();
-  await expect(publicPage.getByRole('button', { name: 'Take the Page Down' })).toHaveCount(0);
-  const more = publicPage.getByRole('button', { name: 'Share and More' });
+  await expect(publicPage.getByRole('button', { name: 'Copy Link' })).toHaveCount(0);
+  await expect(publicPage.getByRole('button', { name: 'Share and More' })).toHaveCount(0);
+  await stage(page, 'Invite').click();
+  const share = section(page, 'share');
+  await expect(share.getByRole('heading', { name: 'Share the public page' })).toBeVisible();
+  await expect(share.getByRole('button', { name: 'Copy Link' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Copy Link' })).toHaveCount(1);
+  const more = share.getByRole('button', { name: 'Share and More' });
   await expect(more).toHaveAttribute('aria-haspopup', 'menu');
   await expect(more).toHaveAttribute('aria-expanded', 'false');
   expect((await more.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await more.click();
   await expect(more).toHaveAttribute('aria-expanded', 'true');
-  for (const name of ['Share on WhatsApp', 'Share on Facebook', 'Take the Page Down'])
-    await expect(publicPage.getByRole('menuitem', { name })).toBeVisible();
+  for (const name of ['Share on WhatsApp', 'Share on Facebook'])
+    await expect(share.getByRole('menuitem', { name })).toBeVisible();
   // Escape closes the menu and puts focus back on its button.
   await page.keyboard.press('Escape');
   await expect(more).toHaveAttribute('aria-expanded', 'false');
   await expect(more).toBeFocused();
-  await view(page, 'Participants and eligibility').click();
-  await expect(group(page, 'people')).toBeVisible();
-  await expect(group(page, 'people').locator('section[aria-label="Public page"]')).toHaveCount(0);
-  await expect(
-    group(page, 'people').getByRole('button', { name: 'Take the Page Down' }),
-  ).toHaveCount(0);
   // Taking the page down keeps its confirmation: nothing is sent while the person answers no.
-  await view(page, 'Overview').click();
+  await stage(page, 'Set up').click();
   page.once('dialog', (dialog) => void dialog.dismiss());
-  await publicPage.getByRole('button', { name: 'Share and More' }).click();
-  await publicPage.getByRole('menuitem', { name: 'Take the Page Down' }).click();
+  await publicPage.getByRole('button', { name: 'Take the Page Down' }).click();
 });
 
-test('03: who can take part and how many is one card, and the places command is unchanged', async ({
+test('03: who can take part and how many is one card in Set up, and the places command is unchanged', async ({
   page,
 }) => {
   const seen = await open(page, { answers: termsAnswers });
-  await view(page, 'Participants and eligibility').click();
-  const card = group(page, 'eligibility');
+  const card = section(page, 'eligibility');
   await expect(card.getByRole('heading', { name: 'Who can take part and how many' })).toBeVisible();
   // No sub-tabs, both sections stacked, and exactly one form that sets places.
   await expect(card.getByRole('radiogroup')).toHaveCount(0);
@@ -324,29 +342,31 @@ test('03: who can take part and how many is one card, and the places command is 
   expect(typeof sent.input.commandId).toBe('string');
 });
 
-test('04: reminders sit under the tasks, and the report is in Results with its notes word for word', async ({
+test('04: reminders sit under the tasks and the agenda in Plan the days, and the report is in Report with its notes word for word', async ({
   page,
 }) => {
   await open(page, { answers: termsAnswers });
-  await view(page, 'Programme and meetings').click();
-  const plan = group(page, 'plan');
-  const reminders = group(page, 'reminders');
-  await expect(plan.getByRole('heading', { name: 'Tasks and attendance' })).toBeVisible();
+  await stage(page, 'Plan the days').click();
+  const tasks = section(page, 'tasks');
+  const reminders = section(page, 'reminders');
+  await expect(tasks.getByRole('heading', { name: 'Tasks', exact: true })).toBeVisible();
   await expect(reminders.getByRole('heading', { name: 'Reminders', exact: true })).toBeVisible();
   const [tasksBox, remindersBox] = await Promise.all([
-    plan.getByRole('heading', { name: 'Tasks and attendance' }).boundingBox(),
-    reminders.getByRole('heading', { name: 'Reminders', exact: true }).boundingBox(),
+    tasks.boundingBox(),
+    reminders.boundingBox(),
   ]);
   expect(remindersBox!.y).toBeGreaterThan(tasksBox!.y);
-  await expect(plan.getByText('Programme report')).toHaveCount(0);
-  await view(page, 'Results').click();
-  const report = group(page, 'report');
-  await expect(report.getByRole('heading', { name: 'Programme report' })).toBeVisible();
+  await expect(page.getByText('Programme report', { exact: true })).toHaveCount(0);
+  await stage(page, 'Report').click();
+  const report = section(page, 'report');
+  await expect(
+    report.getByRole('heading', { name: 'Programme report', exact: true }),
+  ).toBeVisible();
   await expect(report).toContainText(
     'Feedback and results are reported by participants and shown only if they chose to share them. Nothing here is confirmed by Corridra, and no message is sent to anyone.',
   );
-  await view(page, 'Programme and meetings').click();
-  await expect(plan).toContainText(
+  await stage(page, 'Plan the days').click();
+  await expect(tasks).toContainText(
     'Tasks, capacity and attendance are your own records. Nothing here is confirmed by Corridra, and no message is sent to anyone.',
   );
 });
@@ -362,18 +382,11 @@ test('05: no Reload or Refresh button anywhere, and a failed read offers Try Aga
     },
   });
   await expect(page.getByRole('button', { name: 'Try Again' }).first()).toBeVisible();
-  for (const name of [
-    'Overview',
-    'Participants and eligibility',
-    'Programme and meetings',
-    'Terms and fees',
-    'Results',
-  ])
-    await view(page, name).click();
+  for (const name of stageNames) await stage(page, name).click();
   await expect(page.getByRole('button', { name: /^(Reload|Refresh)/ })).toHaveCount(0);
   await expect(page.getByText('Reload Planning Programmes')).toHaveCount(0);
   const before = seen.filter((s) => s.url.includes('customer-programme-participants')).length;
-  await view(page, 'Overview').click();
+  await stage(page, 'Set up').click();
   await page.getByRole('button', { name: 'Try Again' }).first().click();
   await expect
     .poll(() => seen.filter((s) => s.url.includes('customer-programme-participants')).length)
@@ -412,15 +425,13 @@ test('06: with the Library on, Save as Template opens the Library templates view
     route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Library</title>' }),
   );
   await expect(page.getByRole('tab', { name: 'Templates' })).toHaveCount(0);
-  // Results points to the exports view and Terms and fees to the fee schedules view of this workspace.
-  await page.getByRole('button', { name: 'Results', exact: true }).click();
-  await expect(
-    page.getByRole('link', { name: 'Open Exports in the Library', exact: true }),
-  ).toHaveAttribute(
+  // Report points to the exports view and Set up, where the terms and fees are, to the fee schedules view of this workspace.
+  await stage(page, 'Report').click();
+  await expect(page.getByRole('link', { name: 'Exports', exact: true })).toHaveAttribute(
     'href',
     `/account/delegation-hub/library?workspace=${workspaceId}&view=exports`,
   );
-  await page.getByRole('button', { name: 'Terms and fees', exact: true }).click();
+  await stage(page, 'Set up').click();
   await expect(
     page.getByRole('link', { name: 'Open Fee Schedules in the Library', exact: true }),
   ).toHaveAttribute(
@@ -436,7 +447,7 @@ test('06: with the Library on, Save as Template opens the Library templates view
   expect(url.searchParams.get('capture')).toBe(programme.id);
 });
 
-test('07: payments awaiting a check open Terms and fees, each currency on its own line', async ({
+test('07: payments awaiting a check are in Run and the totals, each currency on its own table, are in Report', async ({
   page,
 }) => {
   await open(page, {
@@ -474,21 +485,23 @@ test('07: payments awaiting a check open Terms and fees, each currency on its ow
       }),
     },
   });
-  await view(page, 'Terms and fees').click();
-  const terms = group(page, 'terms');
-  const awaiting = terms.getByText('Awaiting Your Check (1)');
-  await expect(awaiting).toBeVisible();
-  const [awaitingBox, termsBox] = await Promise.all([
-    awaiting.boundingBox(),
-    terms.getByRole('heading', { name: 'Programme terms' }).boundingBox(),
-  ]);
-  expect(awaitingBox!.y).toBeLessThan(termsBox!.y);
-  // Each currency is its own table, never summed or converted into another.
-  await expect(terms.getByRole('table', { name: 'EUR' })).toBeVisible();
-  await expect(terms.getByRole('table', { name: 'USD' })).toBeVisible();
+  await stage(page, 'Run').click();
+  const payments = section(page, 'payments');
+  await expect(payments.getByRole('heading', { name: 'Payments to check' })).toBeVisible();
+  await expect(payments.getByText('Awaiting Your Check (1)')).toBeVisible();
+  // They are in Run only: not in Set up and not with the totals of Report.
+  await expect(group(page, 'setup').getByText('Awaiting Your Check (1)')).toHaveCount(0);
+  // The money stays in Report, where each currency is its own table, never summed or converted into another.
+  await expect(payments.getByRole('table')).toHaveCount(0);
+  await stage(page, 'Report').click();
+  const money = section(page, 'totals');
+  await expect(money.getByRole('heading', { name: 'Money' })).toBeVisible();
+  await expect(money.getByText('Awaiting Your Check (1)')).toHaveCount(0);
+  await expect(money.getByRole('table', { name: 'EUR' }).first()).toBeVisible();
+  await expect(money.getByRole('table', { name: 'USD' }).first()).toBeVisible();
 });
 
-test('08: Charge Participants opens from Terms and fees for this programme only', async ({
+test('08: Charge Participants opens from Plan the days for this programme only', async ({
   page,
 }) => {
   await open(page, {
@@ -513,9 +526,11 @@ test('08: Charge Participants opens from Terms and fees for this programme only'
       'view=templates': json({ workspaceId, templates: [], expiresAt: later() }),
     },
   });
-  await view(page, 'Terms and fees').click();
-  await group(page, 'terms').getByRole('button', { name: 'Charge Participants' }).click();
-  const charge = group(page, 'terms').getByRole('region', { name: 'Charge participants' });
+  await stage(page, 'Plan the days').click();
+  const charges = section(page, 'charges');
+  await expect(charges.getByRole('heading', { name: 'Charges' })).toBeVisible();
+  await charges.getByRole('button', { name: 'Charge Participants' }).click();
+  const charge = charges.getByRole('region', { name: 'Charge participants' });
   await expect(charge).toBeVisible();
   // This programme only: its name is said, and there is no programme picker or fee schedule editor.
   await expect(charge).toContainText(programme.name);
@@ -534,15 +549,9 @@ test('09: with the switch off the earlier room keeps its tabs and its Reload but
 });
 
 for (const width of [390, 1440])
-  test(`10, ${width} px: nothing scrolls sideways and the view row wraps`, async ({ page }) => {
+  test(`10, ${width} px: nothing scrolls sideways in any stage`, async ({ page }) => {
     await open(page, { width, answers: termsAnswers });
-    for (const name of [
-      'Participants and eligibility',
-      'Programme and meetings',
-      'Terms and fees',
-      'Results',
-    ])
-      await view(page, name).click();
+    for (const name of stageNames) await stage(page, name).click();
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
@@ -567,28 +576,19 @@ const overlaps = (
 ) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
 for (const width of [1440, 1024, 768, 390])
-  test(`11, ${width} px: Overview cards, the More button and the banner do not overlap and the banner is light`, async ({
+  test(`11, ${width} px: Set up cards, the More button and the banner do not overlap and the banner is light`, async ({
     page,
   }) => {
     await open(page, { width, answers: { 'view=page': pageAnswer, ...termsAnswers } });
-    const overview = group(page, 'overview');
-    const publicPage = overview.locator('section[aria-label="Public page"]');
-    const dates = overview.getByRole('button', { name: 'Programme Dates and Details' });
-    const glance = overview.locator('section[aria-label="At a glance"]');
+    const setup = group(page, 'setup');
+    const publicPage = section(page, 'page');
+    const dates = setup.getByRole('button', { name: 'Programme Dates and Details' });
     await expect(publicPage).toBeVisible();
     await expect(dates).toBeVisible();
-    // "Your six steps" is gone (owner, 7 Dec 2026): the stage bar carries the stages, and the old checklist is not drawn either.
+    // "Your six steps" is gone (owner, 7 Dec 2026): the stage line carries the stages, and the old checklist is not drawn either.
     await expect(page.getByRole('region', { name: 'Your six steps' })).toHaveCount(0);
-    await expect(overview.locator('section[aria-label="Programme checklist"]')).toHaveCount(0);
-    const cards = [
-      await boxOf(glance),
-      await boxOf(publicPage),
-      await boxOf(
-        overview
-          .locator('.programme-side-card')
-          .filter({ has: page.getByRole('button', { name: 'Programme Dates and Details' }) }),
-      ),
-    ];
+    await expect(setup.locator('section[aria-label="Programme checklist"]')).toHaveCount(0);
+    const cards = [await boxOf(group(page, 'overview')), await boxOf(publicPage)];
     for (const [i, a] of cards.entries())
       for (const b of cards.slice(i + 1)) if (a !== b) expect(overlaps(a, b)).toBe(false);
     expect(overlaps(await boxOf(publicPage), await boxOf(dates))).toBe(false);
@@ -605,21 +605,15 @@ for (const width of [1440, 1024, 768, 390])
       return range.getClientRects().length;
     });
     expect(lines).toBe(1);
-    // The next-decision banner is the light blue banner, not navy.
+    // The Next Step card is the light blue banner, not navy.
     const banner = page.locator('article.programme-room > .room-next');
     const [r, g, b] = (await banner.evaluate((node) => getComputedStyle(node).backgroundColor))
       .match(/\d+(\.\d+)?/g)!
       .map(Number);
     expect(0.2126 * r! + 0.7152 * g! + 0.0722 * b!).toBeGreaterThan(200);
-    // Nothing scrolls sideways in any view.
-    for (const name of [
-      'Overview',
-      'Participants and eligibility',
-      'Programme and meetings',
-      'Terms and fees',
-      'Results',
-    ]) {
-      await view(page, name).click();
+    // Nothing scrolls sideways in any stage.
+    for (const name of stageNames) {
+      await stage(page, name).click();
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
@@ -640,81 +634,95 @@ test('11: with the switch off the earlier room keeps its navy banner and its clo
   await expect(page.locator('details.programme-checklist-card')).toHaveCount(1);
 });
 
-// The room's guide (owner, 6 and 7 Dec 2026): a purpose under each view name, stage links and a header with nothing loose.
-const purposes: Record<string, string> = {
-  Overview: 'The programme at a glance: where you are, the public page and the dates.',
-  'Participants and eligibility':
-    'Invite people, answer applications, and set who may take part and how many places there are.',
-  'Programme and meetings': 'Your own plan for the days: tasks, a timed agenda and attendance.',
-  'Terms and fees':
-    'What participants agree to, and the money you record. Corridra moves no money.',
-  Results:
-    'What came out of the programme, as reported by you and by participants who chose to share.',
+// The room's guide (owner, 8 Dec 2026): one Next Step card for the stage in view, in the words of the board.
+const nextSteps: Record<string, [string, string, string | null]> = {
+  'Set up': [
+    'Publish the programme',
+    'Check the basics, terms and fees, then invite people.',
+    'Go to Invite',
+  ],
+  Invite: [
+    'Invite your participants',
+    'Create a code for each person, or share the public page.',
+    'Go to Register',
+  ],
+  Register: [
+    'Answer the applications',
+    'Answer each application, then see who has registered.',
+    'Go to Plan the Days',
+  ],
+  'Plan the days': ['Plan the days', 'Give each task an owner and set the agenda.', 'Go to Run'],
+  Run: [
+    'Record who came',
+    'Mark attendance and check payments people say they made.',
+    'Go to Report',
+  ],
+  Report: ['Review the report', 'Check the results, then export or save as a template.', null],
 };
 
-test('12: each of the five views says its purpose under its name, and the names are unchanged', async ({
+test('12: each stage has one Next Step card, first under the stages, with the stage after it as its button', async ({
   page,
 }) => {
   await open(page, { answers: termsAnswers });
-  for (const [name, purpose] of Object.entries(purposes)) {
-    await view(page, name).click();
-    await expect(page.getByText(purpose, { exact: true })).toBeVisible();
-    await expect(view(page, name)).toHaveAttribute('aria-pressed', 'true');
+  const card = page.getByRole('region', { name: 'Your next step' });
+  for (const [name, [title, line, button]] of Object.entries(nextSteps)) {
+    await stage(page, name).click();
+    await expect(card).toHaveCount(1);
+    await expect(card).toContainText(title);
+    await expect(card).toContainText(line);
+    if (button) await expect(card.getByRole('button', { name: button, exact: true })).toBeVisible();
+    else await expect(card.getByRole('button')).toHaveCount(0);
+    // The card sits directly under the stage line.
+    expect((await boxOf(card)).y).toBeGreaterThan((await boxOf(stageNav(page))).y);
   }
+  // The button goes to the stage after the one in view, and that stage becomes the current page.
+  await stage(page, 'Set up').click();
+  await card.getByRole('button', { name: 'Go to Invite', exact: true }).click();
+  await expect(stage(page, 'Invite')).toHaveAttribute('aria-current', 'page');
 });
 
-test('13: each stage in the stage bar names its state and the view it opens, and opens it with the address and focus', async ({
+test('13: each stage names its state, opens with the address and the focus on its Next Step, and stays one place', async ({
   page,
 }) => {
   await open(page, { answers: termsAnswers });
-  // "Your six steps" and the old checklist are gone; the stage bar carries the stages.
+  // "Your six steps" and the old checklist are gone; the stage line carries the stages.
   await expect(page.getByRole('region', { name: 'Your six steps' })).toHaveCount(0);
   await expect(page.getByText('Programme checklist')).toHaveCount(0);
-  const bar = page.getByRole('list', { name: 'Where this programme stands' });
-  await expect(bar.getByRole('listitem')).toHaveCount(6);
-  await expect(bar.getByRole('button')).toHaveCount(6);
+  const nav = stageNav(page);
+  await expect(nav.getByRole('listitem')).toHaveCount(6);
+  await expect(nav.getByRole('button')).toHaveCount(6);
   // With no participants read answered, nothing is claimed about the other stages, and none is called Not Done.
-  await expect(bar.getByText('Not Done')).toHaveCount(0);
-  const targets: [RegExp, string, string][] = [
-    [/^Set up, [A-Za-z ]+, opens Terms and fees$/, 'Terms and fees', 'terms'],
-    [
-      /^Invite, [A-Za-z ]+, opens Participants and eligibility$/,
-      'Participants and eligibility',
-      'people',
-    ],
-    [
-      /^Register, [A-Za-z ]+, opens Participants and eligibility$/,
-      'Participants and eligibility',
-      'people',
-    ],
-    [/^Plan the days, [A-Za-z ]+, opens Programme and meetings$/, 'Programme and meetings', 'plan'],
-    [/^Run, [A-Za-z ]+, opens Programme and meetings$/, 'Programme and meetings', 'plan'],
-    [/^Report, [A-Za-z ]+, opens Results$/, 'Results', 'results'],
-  ];
-  for (const [name, label, key] of targets) {
-    await view(page, 'Overview').click();
-    await bar.getByRole('button', { name }).click();
-    await expect(view(page, label)).toHaveAttribute('aria-pressed', 'true');
-    expect(new URL(page.url()).hash).toBe(`#${programmeId}-${key}`);
-    // Focus lands on a visible line (the purpose under the view's name), and the heading stays for assistive technology.
-    const focused = page.locator(`[id="${programmeId}-${key}-purpose"]`);
+  await expect(nav.getByText('Not Done')).toHaveCount(0);
+  const keys = ['setup', 'invite', 'register', 'plan', 'run', 'report'];
+  for (const [index, name] of stageNames.entries()) {
+    const button = stage(page, name);
+    await expect(button).toHaveAttribute(
+      'aria-label',
+      new RegExp(`^${name}, [A-Za-z ]+, opens ${name}$`),
+    );
+    await button.click();
+    await expect(button).toHaveAttribute('aria-current', 'page');
+    expect(new URL(page.url()).hash).toBe(`#${programmeId}-${keys[index]}`);
+    // Focus lands on the title of the Next Step card, which is visible.
+    const focused = page.locator(`[id="${programmeId}-next-title"]`);
     await expect(focused).toBeFocused();
     await expect(focused).toBeVisible();
-    expect((await focused.boundingBox())!.width).toBeGreaterThan(1);
-    await expect(page.getByRole('heading', { name: label, exact: true, level: 4 })).toHaveCount(1);
+    // Only this stage is in view; the heading stays for assistive technology.
+    await expect(page.getByRole('heading', { name, exact: true, level: 4 })).toHaveCount(1);
+    await expect(page.locator(`section[id="${programmeId}-${keys[index]}"]`)).toBeVisible();
   }
 });
 
-test('13: every view tab writes its address, so a reload opens the view that is shown', async ({
+test('13: every stage writes its address, so a reload opens the stage that is shown', async ({
   page,
 }) => {
   await open(page, { answers: termsAnswers });
   for (const [label, key] of [
-    ['Participants and eligibility', 'people'],
-    ['Results', 'results'],
-    ['Overview', 'overview'],
+    ['Invite', 'invite'],
+    ['Report', 'report'],
+    ['Set up', 'setup'],
   ] as const) {
-    await view(page, label).click();
+    await stage(page, label).click();
     await expect.poll(() => new URL(page.url()).hash).toBe(`#${programmeId}-${key}`);
   }
 });
@@ -760,14 +768,11 @@ for (const width of [390, 1440])
         () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
       ),
     ).toBe(true);
-    const bar = page.getByRole('list', { name: 'Where this programme stands' });
-    // The stages open their views once the room has read where the programme stands.
+    const bar = stageNav(page);
+    // The stages open once the room has read where the programme stands.
     await expect(bar.getByRole('button')).toHaveCount(6);
-    const targets = [
-      ...(await bar.getByRole('button').all()),
-      ...(await page.getByRole('group', { name: 'Programme views' }).getByRole('button').all()),
-    ];
-    expect(targets.length).toBeGreaterThanOrEqual(11);
+    const targets = await bar.getByRole('button').all();
+    expect(targets.length).toBe(6);
     for (const target of targets)
       expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     const result = await new AxeBuilder({ page }).analyze();
@@ -794,13 +799,13 @@ for (const width of [1440, 390])
     page,
   }) => {
     await open(page, { width, answers: peopleAnswers });
-    await view(page, 'Participants and eligibility').click();
-    const people = group(page, 'people');
-    const counts = people
-      .getByRole('list', { name: 'Counts' })
-      .or(people.locator('dl[aria-label="Counts"]'));
+    await stage(page, 'Invite').click();
+    const people = section(page, 'invitations');
+    // The counts head the stage as tiles, once, and not again inside the panel.
+    const counts = page.locator('dl.programme-stage-tiles');
     await expect(counts).toContainText('Invitations');
     await expect(counts).toContainText('Registered');
+    await expect(page.locator('dl[aria-label="Counts"]')).toHaveCount(0);
     const invite = people.getByRole('region', { name: 'Invite a participant' });
     await expect(invite).toBeVisible();
     // Same form, same consent box, same action.
@@ -809,17 +814,17 @@ for (const width of [1440, 390])
     await expect(
       invite.getByRole('button', { name: /^Create (Sample )?Invitation Code/ }),
     ).toBeVisible();
-    const lists = [
-      people.getByRole('region', { name: 'Invitations' }),
-      people.getByRole('region', { name: 'Consented registrations' }),
-    ];
+    const invitations = people.getByRole('region', { name: 'Invitations' });
+    await expect(invitations).toBeVisible();
     const top = async (locator: Locator) => (await locator.boundingBox())!.y;
-    for (const list of lists) {
-      await expect(list).toBeVisible();
-      expect(await top(invite)).toBeLessThan(await top(list));
-    }
-    await expect(lists[0]).toContainText(/No (sample )?invitations yet\./);
-    await expect(lists[1]).toContainText('No consented registrations yet.');
+    expect(await top(invite)).toBeLessThan(await top(invitations));
+    await expect(invitations).toContainText(/No (sample )?invitations yet\./);
+    // Registered people are in Register, not here.
+    await expect(people.getByRole('region', { name: 'Registered' })).toHaveCount(0);
+    await stage(page, 'Register').click();
+    const registered = section(page, 'registered').getByRole('region', { name: 'Registered' });
+    await expect(registered).toBeVisible();
+    await expect(registered).toContainText('No consented registrations yet.');
     // The capacity rows are plain text, not capital letters.
     const rows = people.locator('th[scope="row"]').first();
     if (await rows.count())
@@ -829,6 +834,7 @@ for (const width of [1440, 390])
         () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
       ),
     ).toBe(true);
+    await stage(page, 'Invite').click();
     for (const target of await invite.getByRole('button').all())
       expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     const result = await new AxeBuilder({ page }).analyze();
@@ -971,11 +977,11 @@ const planAnswers = {
   }),
 };
 
-test('17: Programme and meetings is one task table with the owner list in each row and the activity form closed', async ({
+test('17: Plan the days is one task table with the owner list in each row and the activity form closed', async ({
   page,
 }) => {
   const seen = await open(page, { answers: planAnswers });
-  await view(page, 'Programme and meetings').click();
+  await stage(page, 'Plan the days').click();
   const plan = group(page, 'plan');
   const agenda = group(page, 'agenda');
   const table = plan.getByRole('table', { name: 'Tasks and schedule' });
@@ -1036,7 +1042,7 @@ test('17: Programme and meetings is one task table with the owner list in each r
   await expect(plan.getByRole('button', { name: 'Save Task' })).toBeVisible();
 });
 
-test('18: Terms and fees is two cards, with Charge Participants in the money card and each currency apart', async ({
+test('18: Terms are in Set up, Charge Participants in Plan the days and the money in Report, each currency apart', async ({
   page,
 }) => {
   await open(page, {
@@ -1061,30 +1067,38 @@ test('18: Terms and fees is two cards, with Charge Participants in the money car
       'view=templates': json({ workspaceId, templates: [], expiresAt: later() }),
     },
   });
-  await view(page, 'Terms and fees').click();
-  const terms = group(page, 'terms');
-  const programmeTerms = terms.getByRole('region', { name: 'Programme terms' });
-  const money = terms.getByRole('region', { name: 'Programme finances' });
+  const programmeTerms = group(page, 'setup').getByRole('region', { name: 'Programme terms' });
   await expect(
     programmeTerms.getByText('Publish the First Version', { exact: true }),
   ).toBeVisible();
-  await expect(money.getByRole('heading', { name: 'Money you record' })).toBeVisible();
-  for (const label of ['Totals by currency', 'Participants', 'Entries, newest first'])
+  await stage(page, 'Plan the days').click();
+  await expect(
+    section(page, 'charges').getByRole('button', { name: 'Charge Participants' }),
+  ).toBeVisible();
+  await stage(page, 'Report').click();
+  const money = section(page, 'totals');
+  await expect(group(page, 'report').getByRole('region', { name: 'Programme terms' })).toHaveCount(
+    0,
+  );
+  await expect(money.getByRole('heading', { name: 'Money', exact: true })).toBeVisible();
+  for (const label of ['Totals by currency', 'Participants'])
     await expect(money.getByRole('heading', { name: label })).toBeVisible();
+  // Record an Amount and the entries are append-only records: closed, but still there.
   await expect(money.getByText('Record an Amount', { exact: true })).toBeVisible();
-  await expect(money.getByRole('button', { name: 'Charge Participants' })).toBeVisible();
+  await expect(money.getByText('Entries, newest first', { exact: true })).toBeVisible();
+  await expect(money.getByRole('button', { name: 'Charge Participants' })).toHaveCount(0);
   // Each currency keeps its own table; nothing is summed or converted.
   await expect(money.getByRole('table', { name: 'EUR' })).toContainText('500.00');
   await expect(money.getByRole('table', { name: 'USD' })).toContainText('1200.00');
   await expect(money.getByRole('table')).toHaveCount(2);
 });
 
-test('19: Results is plain rows with every reported-by label, a Meeting results card and the Exports link', async ({
+test('19: Report is plain rows with every reported-by label, a Meeting results card and the Exports link', async ({
   page,
 }) => {
   await open(page, { query: '?library=1', answers: planAnswers });
-  await view(page, 'Results').click();
-  const report = group(page, 'report');
+  await stage(page, 'Report').click();
+  const report = section(page, 'report');
   for (const label of [
     'Active participants (you recorded)',
     'Attendance (you recorded)',
@@ -1097,37 +1111,35 @@ test('19: Results is plain rows with every reported-by label, a Meeting results 
   const label = report.getByRole('rowheader').first();
   expect(await label.evaluate((node) => getComputedStyle(node).textTransform)).toBe('none');
   expect(await label.evaluate((node) => getComputedStyle(node).fontFamily)).not.toMatch(/mono/i);
-  const meeting = group(page, 'results').getByRole('region', { name: 'Programme results' });
+  const meeting = section(page, 'results');
+  // A projection is read once its card is on screen, so the card is brought into view first.
+  await meeting.scrollIntoViewIfNeeded();
   await expect(meeting.getByRole('heading', { name: 'Meeting results' })).toBeVisible();
   await expect(meeting).toContainText('Not shared: no participant has allowed meeting counts yet.');
-  await expect(
-    group(page, 'results').getByRole('link', { name: 'Open Exports in the Library' }),
-  ).toBeVisible();
+  // The one row of actions closes the stage: Exports, Save as Template and Archive Programme, each once.
+  const actions = section(page, 'actions');
+  await expect(actions.getByRole('link', { name: 'Exports', exact: true })).toBeVisible();
+  await expect(actions.getByRole('button', { name: 'Save as Template' })).toBeVisible();
+  await expect(actions.getByRole('button', { name: 'Archive Programme' })).toBeVisible();
+  const boxes = await Promise.all([meeting.boundingBox(), actions.boundingBox()]);
+  expect(boxes[1]!.y).toBeGreaterThan(boxes[0]!.y);
 });
 
 for (const width of [1440, 390])
-  test(`20, ${width} px: the new views keep the page from scrolling sideways, 44 px targets and no axe violations`, async ({
+  test(`20, ${width} px: the stages keep the page from scrolling sideways, 44 px targets and no axe violations`, async ({
     page,
   }) => {
     await open(page, { width, answers: planAnswers, query: '?library=1' });
-    for (const name of [
-      'Participants and eligibility',
-      'Programme and meetings',
-      'Terms and fees',
-      'Results',
-    ]) {
-      await view(page, name).click();
-      await expect(page.getByRole('group', { name: 'Programme views' })).toBeVisible();
-      // Axe reads the view once its panels have answered, so a panel still on its way cannot change the heading order.
+    for (const name of ['Invite', 'Register', 'Plan the days', 'Run', 'Report']) {
+      await stage(page, name).click();
+      await expect(stageNav(page)).toBeVisible();
+      // Axe reads the stage once its panels have answered, so a panel still on its way cannot change the heading order.
       const answered = {
-        'Participants and eligibility': group(page, 'eligibility').getByRole('heading', {
-          name: 'Who can take part and how many',
-        }),
-        'Programme and meetings': group(page, 'plan').getByRole('table', {
-          name: 'Tasks and schedule',
-        }),
-        'Terms and fees': group(page, 'terms').getByRole('heading', { name: 'Programme terms' }),
-        Results: group(page, 'report').getByRole('rowheader', { name: 'Tasks (you recorded)' }),
+        Invite: section(page, 'invitations'),
+        Register: section(page, 'registered'),
+        'Plan the days': group(page, 'plan').getByRole('table', { name: 'Tasks and schedule' }),
+        Run: section(page, 'payments').getByRole('heading', { name: 'Payments to check' }),
+        Report: section(page, 'report').getByRole('rowheader', { name: 'Tasks (you recorded)' }),
       }[name]!;
       await expect(answered).toBeVisible();
       expect(
@@ -1138,20 +1150,14 @@ for (const width of [1440, 390])
       const result = await new AxeBuilder({ page }).analyze();
       expect(result.violations.map((violation) => violation.id)).toEqual([]);
     }
-    await view(page, 'Programme and meetings').click();
+    await stage(page, 'Plan the days').click();
     const plan = group(page, 'plan');
     for (const target of await plan.getByRole('button').all())
       expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     for (const target of await plan.getByRole('combobox').all())
       expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-    if (width === 390) {
-      // The five views scroll inside their own strip, and every one can be reached.
-      const strip = page.getByRole('group', { name: 'Programme views' });
-      expect(await strip.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
-      expect(await strip.evaluate((node) => getComputedStyle(node).overflowX)).toBe('auto');
-      await view(page, 'Results').scrollIntoViewIfNeeded();
-      await expect(view(page, 'Results')).toBeVisible();
-    }
+    // Every stage can be reached on the one row, at any width.
+    for (const name of stageNames) await expect(stage(page, name)).toBeVisible();
   });
 
 test('21: a task the table does not show yet keeps its owner list, Save Owner and schedule, and the row panel takes focus', async ({
@@ -1172,7 +1178,7 @@ test('21: a task the table does not show yet keeps its owner list, Save Owner an
       },
     },
   });
-  await view(page, 'Programme and meetings').click();
+  await stage(page, 'Plan the days').click();
   const plan = group(page, 'plan');
   const table = plan.getByRole('table', { name: 'Tasks and schedule' });
   await expect(table.getByRole('rowheader', { name: first!.title })).toBeVisible();
@@ -1194,4 +1200,497 @@ test('21: a task the table does not show yet keeps its owner list, Save Owner an
   const panel = plan.getByRole('group', { name: first!.title });
   await expect(panel).toBeFocused();
   await expect(table.getByRole('button', { name: 'Cancel Editing task 1' })).toBeVisible();
+});
+
+// 22: Edit, Status and Cancel Editing never wrap, at any width from 360 to 1440 (owner, 8 Dec 2026). The global
+// `overflow-wrap: anywhere` once split "Edit" and "In progress" mid-word in a narrow cell.
+const longTitles = [
+  'Agree the visit days with every host and confirm the hotel blocks before the programme dates are published',
+  'Prepare the welcome packs, name badges and the printed agenda for each visiting company in two languages',
+];
+for (const width of [360, 390, 600, 768, 1024, 1440]) {
+  test(`22, ${width} px: Edit, the status words and Cancel Editing stay on one line and the page does not scroll sideways`, async ({
+    page,
+  }) => {
+    await open(page, {
+      width,
+      answers: {
+        ...planAnswers,
+        'customer-programme-coordination': (route: Route) => {
+          if (route.request().method() === 'POST') return route.fulfill({ json: { ok: true } });
+          const url = route.request().url();
+          return route.fulfill({
+            json: url.includes('view=report')
+              ? coordinationReport
+              : {
+                  workspaceId,
+                  programmeId,
+                  tasks: coordinationTasks.map((task, index) => ({
+                    ...task,
+                    title: longTitles[index]!,
+                    detail:
+                      'A long note that belongs to the task and may wrap as much as it needs to.',
+                  })),
+                  nextAfter: null,
+                  expiresAt: later(),
+                },
+          });
+        },
+      },
+    });
+    await stage(page, 'Plan the days').click();
+    const table = group(page, 'plan').getByRole('table', { name: 'Tasks and schedule' });
+    await expect(table.getByRole('button', { name: 'Edit task 2' })).toBeVisible();
+    // The rows of the table (or of its stacked cards): every word of these cells is on one line.
+    const oneLine = (scope: Locator, text: string) =>
+      scope.evaluate((root, wanted) => {
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        const lines: number[] = [];
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          if (!node.textContent?.includes(wanted)) continue;
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          lines.push(range.getClientRects().length);
+        }
+        return lines;
+      }, text);
+    for (const edit of await table.getByRole('button', { name: /^Edit task/ }).all()) {
+      expect(await oneLine(edit, 'Edit')).toEqual([1]);
+      const { box, text } = await edit.evaluate((node) => {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        return {
+          box: node.getBoundingClientRect().width,
+          text: range.getBoundingClientRect().width,
+        };
+      });
+      expect(box).toBeGreaterThanOrEqual(text);
+    }
+    const rows = table.locator('tbody > tr');
+    expect(await oneLine(rows.nth(0), 'Open')).toEqual([1]);
+    expect(await oneLine(rows.nth(1), 'In progress')).toEqual([1]);
+    // Cancel Editing is the longer word and keeps one line too.
+    await table.getByRole('button', { name: 'Edit task 2' }).click();
+    const cancel = table.getByRole('button', { name: 'Cancel Editing task 2' });
+    await expect(cancel).toBeVisible();
+    expect(await oneLine(cancel, 'Cancel Editing')).toEqual([1]);
+    // Narrow rows are cards: Status and Edit share one line, and the page never scrolls sideways.
+    if (width < 640) {
+      const [status, edit] = await Promise.all([
+        rows.nth(1).locator('td').nth(1).boundingBox(),
+        cancel.boundingBox(),
+      ]);
+      expect(Math.abs(status!.y - edit!.y)).toBeLessThan(status!.height + 12);
+    }
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
+  });
+}
+
+// 23: the stage line in the room (owner, 8 Dec 2026): six equal segments in one row at every width, each a control at least 44 px
+// tall with a ring that is not clipped, reached by Tab in order and opened by Enter; under 48rem the names give way to the line.
+for (const width of [360, 390, 768, 1024, 1440])
+  test(`23, ${width} px: the stage line is one row of six 44 px controls, Tab and Enter work, and the line names the stage`, async ({
+    page,
+  }) => {
+    await open(page, { width, answers: termsAnswers });
+    const nav = stageNav(page);
+    const items = nav.locator('.mr-stage > li');
+    const boxes = await items.evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const box = node.getBoundingClientRect();
+        return { y: Math.round(box.y), width: box.width };
+      }),
+    );
+    expect(new Set(boxes.map((box) => box.y)).size).toBe(1);
+    expect(
+      Math.max(...boxes.map((box) => box.width)) - Math.min(...boxes.map((box) => box.width)),
+    ).toBeLessThanOrEqual(1);
+    for (const button of await nav.getByRole('button').all())
+      expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    const names = nav.locator('.mr-stage-name');
+    if (width >= 768) {
+      await expect(names).toHaveText(stageNames);
+      expect(
+        await names.evaluateAll((nodes) => nodes.some((n) => n.scrollWidth > n.clientWidth)),
+      ).toBe(false);
+      await expect(nav.locator('.org-stage-text')).toBeHidden();
+    } else {
+      await expect(names.first()).toBeHidden();
+      await expect(nav.locator('.org-stage-text')).toHaveText(/^Stage 1 of 6: Set up$/);
+    }
+    // Tab reaches the six controls in order, and Enter opens the stage that has focus.
+    await stage(page, 'Set up').focus();
+    for (const name of stageNames.slice(1)) {
+      await page.keyboard.press('Tab');
+      await expect(stage(page, name)).toBeFocused();
+    }
+    await stage(page, 'Invite').focus();
+    await page.keyboard.press('Enter');
+    await expect(stage(page, 'Invite')).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator(`[id="${programmeId}-next-title"]`)).toBeFocused();
+    // The line names the stage in view.
+    if (width < 768)
+      await expect(nav.locator('.org-stage-text')).toContainText('Stage 2 of 6: Invite');
+  });
+
+// 24 to 27: the stages and their addresses (owner, 8 Dec 2026).
+test('24: an old address opens the stage that now holds its section and shows the section', async ({
+  page,
+}) => {
+  const lands: [string, string, string?][] = [
+    ['overview', 'Set up'],
+    ['eligibility', 'Set up'],
+    ['terms', 'Set up'],
+    ['page', 'Set up'],
+    ['people', 'Invite', 'invitations'],
+    ['applications', 'Register'],
+    ['companies', 'Register'],
+    ['agenda', 'Plan the days'],
+    ['reminders', 'Plan the days'],
+    ['money', 'Run', 'payments'],
+    ['results', 'Report'],
+    ['plan', 'Plan the days'],
+    ['report', 'Report'],
+    ['run', 'Run'],
+  ];
+  for (const [old, name, held] of lands) {
+    await open(page, { answers: termsAnswers, query: `#${programmeId}-${old}` });
+    await expect(stage(page, name), old).toHaveAttribute('aria-current', 'page');
+    // An old key shows the section that now holds it; a card with nothing to show (no company yet) is drawn but not visible.
+    const target = page.locator(`[id="${programmeId}-${held ?? old}"]`);
+    if (old === 'companies') await expect(target, old).toBeAttached();
+    else await expect(target, old).toBeVisible();
+  }
+});
+
+test('25: the address changing while the room is open moves to the stage that holds it', async ({
+  page,
+}) => {
+  await open(page, { answers: termsAnswers });
+  await expect(stage(page, 'Set up')).toHaveAttribute('aria-current', 'page');
+  await page.evaluate((hash) => (window.location.hash = hash), `#${programmeId}-results`);
+  await expect(stage(page, 'Report')).toHaveAttribute('aria-current', 'page');
+  await page.goBack();
+  await expect(stage(page, 'Set up')).toHaveAttribute('aria-current', 'page');
+});
+
+test('26: what is typed in Invite is still there after a trip to Run and back, and the room opens where it is asked', async ({
+  page,
+}) => {
+  await open(page, { answers: peopleAnswers });
+  // No invitation yet: the first thing that asks the owner is Invite.
+  await expect(stage(page, 'Invite')).toHaveAttribute('aria-current', 'page');
+  const label = section(page, 'invitations').getByLabel('Invitation label');
+  await label.fill('Synthetic buyer from Hanoi');
+  await stage(page, 'Run').click();
+  await expect(label).toBeHidden();
+  await stage(page, 'Invite').click();
+  await expect(label).toHaveValue('Synthetic buyer from Hanoi');
+});
+
+test('27: with the switch off the room has five views and no stages', async ({ page }) => {
+  await open(page, { query: '?room=earlier' });
+  await expect(page.getByRole('group', { name: 'Programme views' })).toBeVisible();
+  await expect(stageNav(page)).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Your next step' })).toHaveCount(1);
+});
+
+// What each stage holds, in the order of the work (owner board J16, 8 Dec 2026). Cards that need a read the fixture does not give
+// (no company yet, no applications) are drawn but not shown, so the shown titles are a run of this list, in this order.
+const stageCards: Record<string, string[]> = {
+  'Set up': ['Programme', 'Who can take part and how many', 'Terms and fees', 'Public page'],
+  Invite: ['Invite a participant', 'Invitations', 'Share the public page'],
+  Register: ['Applications to answer', 'Registered', 'Companies and readiness'],
+  'Plan the days': ['Tasks', 'Agenda', 'Reminders', 'Charges'],
+  Run: ['Attendance', 'Payments to check', 'Tasks still open'],
+  Report: ['Money', 'Programme report', 'Meeting results'],
+};
+const stageKeys: Record<string, string> = {
+  'Set up': 'setup',
+  Invite: 'invite',
+  Register: 'register',
+  'Plan the days': 'plan',
+  Run: 'run',
+  Report: 'report',
+};
+const contentAnswers = { 'view=page': pageAnswer, ...planAnswers, ...peopleAnswers };
+
+test('28: each stage opens with its Next Step and at most four tiles, then its cards in the order of the work, each with one line of why', async ({
+  page,
+}) => {
+  await open(page, { answers: contentAnswers });
+  for (const [name, expected] of Object.entries(stageCards)) {
+    await stage(page, name).click();
+    const body = page.locator(`[id="${programmeId}-${stageKeys[name]}"]`);
+    const titles = body.locator('h4.programme-card-title');
+    await expect(titles.first()).toBeVisible();
+    const shown = await titles.evaluateAll((nodes) =>
+      nodes
+        .filter((node) => (node as HTMLElement).offsetParent !== null)
+        .map((n) => n.textContent!),
+    );
+    // Every shown title is one of the stage's, and they run in the order of the list.
+    const order = shown.map((title) => expected.indexOf(title));
+    expect(order, name + ': ' + shown.join(' | ')).not.toContain(-1);
+    expect(order, name).toEqual([...order].sort((a, b) => a - b));
+    // The Next Step card is the first block under the line, above every card and any tile.
+    const next = page.locator('article.programme-room > .room-next');
+    const nextTop = (await next.boundingBox())!.y;
+    for (const title of await titles.all()) {
+      if (!(await title.isVisible())) continue;
+      expect((await title.boundingBox())!.y, name).toBeGreaterThan(nextTop);
+    }
+    expect(await page.locator('dl.programme-stage-tiles > div').count(), name).toBeLessThanOrEqual(
+      4,
+    );
+    // Each card says why it is there: one why paragraph, with the board's words (a long one wraps inside its card).
+    for (const card of await body.locator('.programme-stage-card').all()) {
+      if (!(await card.isVisible())) continue;
+      const why = card.locator(':scope > .programme-card-why');
+      await expect(why, name).toHaveCount(1);
+      expect((await why.textContent())!.trim().length, name).toBeGreaterThan(10);
+    }
+  }
+});
+
+test('29: a command is drawn in one stage only: Copy Link, Create Invitation Code, Charge Participants and Archive Programme', async ({
+  page,
+}) => {
+  await open(page, { answers: contentAnswers });
+  for (const name of stageNames) await stage(page, name).click();
+  // Every stage that was opened stays in the page (hidden), so each command is counted across all of them.
+  for (const [button, count] of [
+    [/^Copy Link$/, 1],
+    [/^Create (Sample )?Invitation Code/, 1],
+    [/^Charge Participants$/, 1],
+    [/^Archive Programme$/, 1],
+    [/^Save as Template$/, 1],
+  ] as const)
+    await expect(page.locator('button').filter({ hasText: button }), String(button)).toHaveCount(
+      count,
+    );
+  // Where each one lives.
+  await expect(
+    section(page, 'share')
+      .locator('button')
+      .filter({ hasText: /^Copy Link$/ }),
+  ).toHaveCount(1);
+  await expect(
+    section(page, 'charges')
+      .locator('button')
+      .filter({ hasText: /^Charge Participants$/ }),
+  ).toHaveCount(1);
+  await expect(
+    section(page, 'actions')
+      .locator('button')
+      .filter({ hasText: /^Archive Programme$/ }),
+  ).toHaveCount(1);
+});
+
+test('30: no link destination is repeated in the room, with the More menu closed or open', async ({
+  page,
+}) => {
+  await open(page, { query: '?library=1', answers: contentAnswers });
+  for (const name of stageNames) {
+    await stage(page, name).click();
+    for (const menu of [false, true]) {
+      if (menu) await page.getByRole('button', { name: /^More actions for / }).click();
+      const hrefs = await page
+        .locator('main a[href]:visible')
+        .evaluateAll((nodes) =>
+          nodes.map((node) => (node as HTMLAnchorElement).getAttribute('href')),
+        );
+      expect(new Set(hrefs).size, `${name}, menu ${menu}: ${hrefs.join(' ')}`).toBe(hrefs.length);
+      if (menu) await page.keyboard.press('Escape');
+    }
+  }
+});
+
+test('31: Archive Programme in Report asks first, in the row, and Keep returns focus to the button', async ({
+  page,
+}) => {
+  await open(page, { answers: contentAnswers });
+  await stage(page, 'Report').click();
+  const archive = section(page, 'actions').getByRole('button', { name: 'Archive Programme' });
+  await archive.click();
+  const confirm = section(page, 'actions').getByRole('group', {
+    name: 'Confirm archiving ' + programme.name,
+  });
+  await expect(confirm).toContainText('Archive this programme? You can restore it later.');
+  await confirm.getByRole('button', { name: 'Keep ' + programme.name }).click();
+  await expect(confirm).toHaveCount(0);
+  await expect(archive).toBeFocused();
+});
+
+// Review fix (8 Dec 2026): with the people board on, the Register stage still holds the Registered card, so Revoke Programme
+// Access, the label editor and Load More Registrations stay reachable.
+test('32: with the people board on, Register holds the Registered card with Revoke Programme Access', async ({
+  page,
+}) => {
+  await open(page, {
+    query: '?board=1',
+    answers: {
+      ...termsAnswers,
+      'customer-programme-participants': json({
+        synthetic: true,
+        workspaceId,
+        programmeId,
+        invitations: [],
+        registrations: [
+          {
+            id: registrationId,
+            displayLabel: 'Synthetic participant',
+            labelVersion: 1,
+            consentedAt: '2026-12-01T09:00:00Z',
+            status: 'REGISTERED',
+          },
+        ],
+        nextInvitationAfter: null,
+        nextRegistrationAfter: null,
+        expiresAt: later(),
+      }),
+    },
+  });
+  await stage(page, 'Register').click();
+  const registered = section(page, 'registered').getByRole('region', { name: 'Registered' });
+  await expect(registered).toBeVisible();
+  await expect(registered).toContainText('Synthetic participant');
+  await expect(registered.getByRole('button', { name: 'Revoke Programme Access' })).toBeVisible();
+  await expect(registered.getByRole('button', { name: 'Edit Label' })).toBeVisible();
+});
+
+// Review fix (8 Dec 2026): "Every task is done or cancelled" is claimed only when every page of tasks was read.
+test('33: Run does not claim every task is done while more pages of tasks exist, and Show More Tasks loads them', async ({
+  page,
+}) => {
+  const [first, second] = coordinationTasks;
+  await open(page, {
+    answers: {
+      ...planAnswers,
+      'customer-programme-coordination': (route: Route) => {
+        const url = route.request().url();
+        if (route.request().method() === 'POST') return route.fulfill({ json: { ok: true } });
+        if (url.includes('view=report')) return route.fulfill({ json: coordinationReport });
+        return route.fulfill({
+          json: url.includes('afterSeq=')
+            ? { workspaceId, programmeId, tasks: [second], nextAfter: null, expiresAt: later() }
+            : {
+                workspaceId,
+                programmeId,
+                tasks: [{ ...first, status: 'DONE' }],
+                nextAfter: 1,
+                expiresAt: later(),
+              },
+        });
+      },
+    },
+  });
+  await stage(page, 'Run').click();
+  const still = section(page, 'open');
+  await expect(still.getByText('Every task is done or cancelled.')).toHaveCount(0);
+  await expect(still.getByText('No open task among the tasks loaded so far.')).toBeVisible();
+  await still.getByRole('button', { name: 'Show More Tasks' }).click();
+  await expect(still.getByText(second!.title)).toBeVisible();
+  await expect(still.getByRole('button', { name: 'Show More Tasks' })).toHaveCount(0);
+});
+
+test('34: with every page read and none open, Run says every task is done or cancelled', async ({
+  page,
+}) => {
+  await open(page, {
+    answers: {
+      ...planAnswers,
+      'customer-programme-coordination': (route: Route) => {
+        const url = route.request().url();
+        if (url.includes('view=report')) return route.fulfill({ json: coordinationReport });
+        return route.fulfill({
+          json: {
+            workspaceId,
+            programmeId,
+            tasks: coordinationTasks.map((task) => ({ ...task, status: 'DONE' })),
+            nextAfter: null,
+            expiresAt: later(),
+          },
+        });
+      },
+    },
+  });
+  await stage(page, 'Run').click();
+  await expect(section(page, 'open').getByText('Every task is done or cancelled.')).toBeVisible();
+});
+
+// Review fix (8 Dec 2026): an archived programme stands at Report in its room and lands there, as the list card says.
+test('35: an archived programme opens its room on Report', async ({ page }) => {
+  await open(page, { query: '?archived=1', archived: true, answers: termsAnswers });
+  await expect(stage(page, 'Report')).toHaveAttribute('aria-current', 'page');
+  await expect(stageNav(page).locator('[aria-current="page"]')).toHaveCount(1);
+});
+
+// Review fix (8 Dec 2026): the Answer Applications button reaches the people board when it is on, and focuses it.
+test('36: with the people board on, the Answer Applications button scrolls to and focuses the board', async ({
+  page,
+}) => {
+  const application = {
+    id: '00000000-0000-4000-8000-000000030001',
+    status: 'SUBMITTED',
+    displayLabel: 'Synthetic applicant 1',
+    statement: 'Synthetic statement 1: a small sample company that wants to meet buyers.',
+    appliedAt: '2026-11-02T09:00:00Z',
+    decisionVersion: 1,
+  };
+  await open(page, {
+    query: '?board=1',
+    answers: {
+      ...termsAnswers,
+      'view=applications': json({ applications: [application], nextAfter: null }),
+      'view=page': json({
+        version: 1,
+        state: 'OPEN',
+        address: 'qa-test-programme',
+        closesAt: '2027-01-28T23:59:00.000Z',
+        applications: 1,
+        awaiting: 1,
+        sample: true,
+        copy: { title: 'Synthetic commercial delegation' },
+      }),
+      'customer-programme-participants': json({
+        synthetic: true,
+        workspaceId,
+        programmeId,
+        invitations: [],
+        registrations: [],
+        nextInvitationAfter: null,
+        nextRegistrationAfter: null,
+        expiresAt: later(),
+      }),
+    },
+  });
+  await stage(page, 'Invite').click();
+  const card = page.getByRole('region', { name: 'Your next step' });
+  await stage(page, 'Register').click();
+  const answer = card.getByRole('button', { name: /^Answer \d+ Application/ });
+  await expect(answer).toBeVisible();
+  await stage(page, 'Set up').click();
+  await stage(page, 'Register').click();
+  await answer.click();
+  const board = page.locator('.people-board');
+  await expect(board).toBeFocused();
+  await expect(board).toBeInViewport();
+});
+
+// Review note (8 Dec 2026): a participants read that never answers does not keep the room closed.
+test('37: after five seconds without an answer the room opens on its current stage, with unread counts "Not measured yet"', async ({
+  page,
+}) => {
+  test.setTimeout(40_000);
+  await open(page, {
+    answers: { ...termsAnswers, 'customer-programme-participants': () => new Promise(() => {}) },
+  });
+  await expect(stageNav(page).locator('[aria-current="page"]')).toHaveCount(1, { timeout: 12_000 });
+  await stage(page, 'Invite').click();
+  const tiles = page.locator('dl.programme-stage-tiles');
+  await expect(tiles).toContainText('Not measured yet');
+  await expect(tiles.getByText('0', { exact: true })).toHaveCount(0);
 });

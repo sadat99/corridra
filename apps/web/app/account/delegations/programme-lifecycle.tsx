@@ -3,7 +3,10 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { formEn } from '../../../lib/i18n/form-words/en';
 import { CorridraIcon } from '../../../components/corridra-icon';
+import { createPortal } from 'react-dom';
 import { MenuAnchor, MenuButton, OverflowMenu } from '../../../components/ux/overflow-menu';
+import { useRoomV2 } from './programme-room-context';
+import { v18StageSectionWords as stageWords } from '../../../lib/ux/account-v18-words';
 
 // Rename, archive and restore one programme (CRUD gap G7). The database owns every rule; this only asks and shows the answer.
 export type LifecycleProgramme = {
@@ -114,6 +117,7 @@ export function ProgrammeLifecycle({
   menu = false,
   helpHref,
   onSaveAsTemplate,
+  exportsHref,
 }: {
   programme: LifecycleProgramme;
   workspaceId: string;
@@ -127,11 +131,18 @@ export function ProgrammeLifecycle({
   helpHref?: string;
   /** The organising room's "More" menu also holds Save as Template, which opens the template capture of this programme. */
   onSaveAsTemplate?: () => void;
+  /** The Library's exports page. With the organising room's Report stage drawn, its one row of actions links here. */
+  exportsHref?: string;
 }) {
   // The archive confirm belongs to one state of the programme: a rename, a restore or another person's change ends it.
   const [confirmAt, setConfirmAt] = useState<string | null>(null);
   const stateKey = `${programme.version}:${programme.archived}`;
   const confirming = confirmAt === stateKey;
+  // The organising room's Report stage holds one row of these actions (Exports, Save as Template, Archive Programme). The
+  // confirm for an archive started from that row is drawn in the row, so it is seen where the person pressed.
+  const actionsSlot = useRoomV2()?.actionsSlot ?? null;
+  const [confirmIn, setConfirmIn] = useState<'menu' | 'row'>('menu');
+  const rowArchive = useRef<HTMLButtonElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const confirmBox = useRef<HTMLSpanElement>(null);
   const returnFocus = useRef(false);
@@ -159,9 +170,9 @@ export function ProgrammeLifecycle({
     if (confirming) confirmBox.current?.focus();
     else if (returnFocus.current) {
       returnFocus.current = false;
-      menuButton()?.focus();
+      (confirmIn === 'row' ? rowArchive.current : menuButton())?.focus();
     }
-  }, [confirming]);
+  }, [confirming, confirmIn]);
   function closeConfirm() {
     returnFocus.current = true;
     setConfirmAt(null);
@@ -264,6 +275,39 @@ export function ProgrammeLifecycle({
     setServerStale(false);
     setEditing(true);
   }
+  const confirmGroup =
+    confirming && !programme.archived ? (
+      <span
+        role="group"
+        aria-label={'Confirm archiving ' + programme.name}
+        className="ux-prog-confirm"
+        ref={confirmBox}
+        tabIndex={-1}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            closeConfirm();
+          }
+        }}
+      >
+        <span>Archive this programme? You can restore it later.</span>
+        <button
+          type="button"
+          className="primary-link"
+          disabled={busy}
+          onClick={() => {
+            closeConfirm();
+            void run('archive');
+          }}
+        >
+          Archive {programme.name}
+        </button>
+        <button type="button" className="text-link" onClick={closeConfirm}>
+          Keep {programme.name}
+        </button>
+      </span>
+    ) : null;
+
   return (
     <div
       className="programme-lifecycle"
@@ -309,7 +353,10 @@ export function ProgrammeLifecycle({
                 <MenuButton
                   data-menu-close=""
                   disabled={busy}
-                  onClick={() => setConfirmAt(stateKey)}
+                  onClick={() => {
+                    setConfirmIn('menu');
+                    setConfirmAt(stateKey);
+                  }}
                 >
                   Archive Programme
                 </MenuButton>
@@ -324,37 +371,7 @@ export function ProgrammeLifecycle({
               <MenuAnchor href={helpHref}>Request Help With This Programme</MenuAnchor>
             ) : null}
           </OverflowMenu>
-          {confirming && !programme.archived && (
-            <span
-              role="group"
-              aria-label={'Confirm archiving ' + programme.name}
-              className="ux-prog-confirm"
-              ref={confirmBox}
-              tabIndex={-1}
-              onKeyDown={(event) => {
-                if (event.key === 'Escape') {
-                  event.preventDefault();
-                  closeConfirm();
-                }
-              }}
-            >
-              <span>Archive this programme? You can restore it later.</span>
-              <button
-                type="button"
-                className="primary-link"
-                disabled={busy}
-                onClick={() => {
-                  closeConfirm();
-                  void run('archive');
-                }}
-              >
-                Archive {programme.name}
-              </button>
-              <button type="button" className="text-link" onClick={closeConfirm}>
-                Keep {programme.name}
-              </button>
-            </span>
-          )}
+          {confirmIn === 'menu' || !actionsSlot ? confirmGroup : null}
         </>
       )}
       {!editing && !menu && (
@@ -391,6 +408,54 @@ export function ProgrammeLifecycle({
           )}
         </p>
       )}
+      {!editing && actionsSlot
+        ? createPortal(
+            <div className="programme-report-actions">
+              {exportsHref ? (
+                <a className="button button-secondary" href={exportsHref}>
+                  {stageWords.actions.exports}
+                </a>
+              ) : null}
+              {onSaveAsTemplate ? (
+                <button
+                  type="button"
+                  className="button button-secondary"
+                  disabled={busy}
+                  onClick={onSaveAsTemplate}
+                >
+                  {stageWords.actions.saveAsTemplate}
+                </button>
+              ) : null}
+              {programme.archived ? (
+                <button
+                  type="button"
+                  className="button button-secondary"
+                  disabled={busy}
+                  onClick={() => void run('restore')}
+                >
+                  Restore Programme
+                </button>
+              ) : (
+                <button
+                  ref={rowArchive}
+                  type="button"
+                  className="button button-secondary"
+                  data-intent="destructive"
+                  disabled={busy}
+                  onClick={() => {
+                    if (!menu) return void run('archive');
+                    setConfirmIn('row');
+                    setConfirmAt(stateKey);
+                  }}
+                >
+                  {stageWords.actions.archive}
+                </button>
+              )}
+              {confirmIn === 'row' ? confirmGroup : null}
+            </div>,
+            actionsSlot,
+          )
+        : null}
       {editing && (
         <form onSubmit={submit} onKeyDown={keys} aria-label="Rename programme">
           <label className="field">

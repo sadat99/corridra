@@ -5,6 +5,7 @@
 // announced, so a person who cannot see the list hears what the search left.
 import { Children, isValidElement, useState, type ReactNode } from 'react';
 import { v18ListWords } from '../../lib/ux/account-v18-words';
+import { useRecordRows } from './my-work-requests';
 import './my-work-v18.css';
 
 /** The first rows, then Show More: a long list stays within the scroll budget. */
@@ -16,8 +17,15 @@ function searchWords(child: ReactNode): string {
   return child.props['data-search'] ?? '';
 }
 
-export function WorkRowsV18({ children }: { children: ReactNode }) {
-  const rows = Children.toArray(children);
+export function WorkRowsV18({
+  children,
+  records = false,
+}: {
+  children: ReactNode;
+  /** The saved records no row stands for are rows too (under All and Other); drawn only inside the My Work requests island. */
+  records?: boolean;
+}) {
+  const rows = [...Children.toArray(children), ...useRecordRows(records)];
   const [shown, setShown] = useState(workRowsV18First);
   const [query, setQuery] = useState('');
   const words = query.trim().toLowerCase();

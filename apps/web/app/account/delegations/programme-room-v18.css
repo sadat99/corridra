@@ -362,7 +362,7 @@ article.room.programme-room:where([data-account='v18'])[data-room='v2'] .program
    empty, and the capacity rows in plain Geist like every other card. Scoped to the organising room, tokens only, flat. */
 article.room.programme-room[data-account='v18'][data-room='v2'] .programme-people-card {
   margin-block-start: var(--space-4);
-  border-radius: var(--radius-card-v18);
+  border-radius: var(--radius-lg);
   box-shadow: none;
 }
 article.room.programme-room[data-account='v18'][data-room='v2'] .programme-people-body {
@@ -406,8 +406,12 @@ article.room.programme-room[data-account='v18'][data-room='v2']
   font-size: var(--text-sm);
 }
 
-/* Programme and meetings as one task table (owner, 7 Dec 2026): a row per task with its owner list, status, when and Edit. The
-   table scrolls sideways inside its own box on a phone, never the page. Scoped to the organising room, tokens only, flat. */
+/* Programme and meetings as one task table (owner, 7 Dec 2026): a row per task with its owner list, status, when and Edit.
+   Edit and Status never wrap, at any width from 360 to 1440 (owner, 8 Dec 2026): the global `overflow-wrap: anywhere`
+   gave every cell a tiny minimum width, so a narrow cell split "Edit" and "In progress" mid-word. Those two cells are
+   `nowrap` and `overflow-wrap: normal`; the task title is the one column that shrinks and wraps. From a wide enough box
+   the rows are a table; narrower, each row is a card (title, owner, Status and Edit on one line, When), so the page and
+   the table never scroll sideways. Scoped to the organising room, tokens only, flat. */
 article.room.programme-room[data-account='v18'][data-room='v2'] .task-table-head {
   display: flex;
   flex-wrap: wrap;
@@ -416,7 +420,7 @@ article.room.programme-room[data-account='v18'][data-room='v2'] .task-table-head
   gap: var(--space-2);
 }
 article.room.programme-room[data-account='v18'][data-room='v2'] .task-table-wrap {
-  overflow-x: auto;
+  container: task-table / inline-size;
 }
 article.room.programme-room[data-account='v18'][data-room='v2'] .task-table {
   width: 100%;
@@ -437,21 +441,107 @@ article.room.programme-room[data-account='v18'][data-room='v2'] .task-table thea
   font-weight: 600;
 }
 article.room.programme-room[data-account='v18'][data-room='v2'] .task-table tbody th {
+  min-inline-size: calc(var(--space-6) * 8);
   color: var(--ink);
   font-weight: 600;
 }
+article.room.programme-room[data-account='v18'][data-room='v2']
+  .task-table
+  :is(td:nth-child(3), td:last-child:not([colspan]), thead th:nth-child(3), thead th:last-child),
+article.room.programme-room[data-account='v18'][data-room='v2'] .task-table .text-link {
+  overflow-wrap: normal;
+  white-space: nowrap;
+  word-break: keep-all;
+  hyphens: none;
+}
+article.room.programme-room[data-account='v18'][data-room='v2'] .task-table td:nth-child(4) {
+  overflow-wrap: normal;
+}
 article.room.programme-room[data-account='v18'][data-room='v2'] .task-table select {
   min-inline-size: calc(var(--space-6) * 5);
+  max-inline-size: 100%;
 }
 article.room.programme-room[data-account='v18'][data-room='v2'] .task-meta {
   display: block;
   color: var(--text-2);
   font-weight: 400;
 }
+@container task-table (max-width: 39.99rem) {
+  article.room.programme-room[data-account='v18'][data-room='v2'] .task-table thead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  article.room.programme-room[data-account='v18'][data-room='v2'] .task-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'title title'
+      'owner owner'
+      'status edit'
+      'when when';
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3) 0;
+    border-top: 1px solid var(--line);
+  }
+  article.room.programme-room[data-account='v18'][data-room='v2'] .task-table :is(table, tbody) {
+    display: block;
+  }
+  article.room.programme-room[data-account='v18'][data-room='v2'] .task-table tbody :is(th, td) {
+    min-inline-size: 0;
+    padding: 0;
+    border-top: 0;
+  }
+  article.room.programme-room[data-account='v18'][data-room='v2'] .task-table tbody th {
+    grid-area: title;
+    font-size: var(--text-base);
+  }
+  article.room.programme-room[data-account='v18'][data-room='v2']
+    .task-table
+    tbody
+    td:nth-child(2) {
+    grid-area: owner;
+  }
+  article.room.programme-room[data-account='v18'][data-room='v2']
+    .task-table
+    tbody
+    td:nth-child(2)
+    select {
+    inline-size: 100%;
+  }
+  article.room.programme-room[data-account='v18'][data-room='v2']
+    .task-table
+    tbody
+    td:nth-child(3) {
+    grid-area: status;
+  }
+  article.room.programme-room[data-account='v18'][data-room='v2']
+    .task-table
+    tbody
+    td:nth-child(4) {
+    grid-area: when;
+  }
+  article.room.programme-room[data-account='v18'][data-room='v2']
+    .task-table
+    tbody
+    td:nth-child(5) {
+    grid-area: edit;
+    justify-self: end;
+  }
+  article.room.programme-room[data-account='v18'][data-room='v2'] .task-table tbody td[colspan] {
+    grid-column: 1 / -1;
+    grid-area: auto;
+    justify-self: stretch;
+  }
+}
 
 /* The report and the places read as plain rows: one hairline between rows, the label left, the figure beside it. */
 article.room.programme-room[data-account='v18'][data-room='v2']
-  :is(section[aria-label='Programme report'], section[aria-label='Who can take part and how many'])
+  :is([data-section='report'], [data-section='eligibility'])
   table
   :is(th, td) {
   padding: var(--space-2) var(--space-3) var(--space-2) 0;
@@ -460,16 +550,9 @@ article.room.programme-room[data-account='v18'][data-room='v2']
   font-size: var(--text-sm);
 }
 article.room.programme-room[data-account='v18'][data-room='v2']
-  :is(section[aria-label='Programme report'], section[aria-label='Who can take part and how many'])
+  :is([data-section='report'], [data-section='eligibility'])
   table
   tr:first-child
   :is(th, td) {
   border-top: 0;
-}
-
-/* The two Results cards use the same inner spacing as the cards of Participants, so the view stays within its length. */
-article.room.programme-room[data-account='v18'][data-room='v2']
-  :is([id$='-report'], [id$='-results'])
-  > section.detail-card {
-  padding: var(--space-4);
 }

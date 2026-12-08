@@ -5,6 +5,7 @@ import '../../../components/mr/stage-bar.css';
 import '../../../components/mr/scripts.css';
 import './programme-room.css';
 import './programme-room-budget.css';
+import './programme-stages.css';
 import '../delegation-hub/organising-style.css';
 import '../page-budget.css';
 

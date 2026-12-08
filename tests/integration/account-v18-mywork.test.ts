@@ -217,7 +217,7 @@ describe('v18 My Work, Requests', () => {
     expect(html).not.toMatch(/Organise<\/span>|>Source</);
     expectNoForbidden(html, ['Sourcing', 'Organising'], seen);
     expect(html).not.toMatch(/>Other</);
-    expect(html.match(/class="work18-row"/g)).toHaveLength(4);
+    expect(html.match(/class="work18-row(?: work18-req)?"/g)).toHaveLength(4);
     // The row: title link, journey tag, reference, business, bar, status, date.
     expect(html).toContain('class="work18-title"');
     expect(html).toContain('RQ-000108');
@@ -419,7 +419,7 @@ describe('v18 My Work, Meetings', () => {
     expect(html).toMatch(/All<span class="ux-segment-count"> 4<\/span>/);
     expect(html).toMatch(/Upcoming<span class="ux-segment-count"> 3<\/span>/);
     expect(html).toMatch(/Done<span class="ux-segment-count"> 1<\/span>/);
-    expect(html.match(/class="work18-row"/g)).toHaveLength(4);
+    expect(html.match(/class="work18-row(?: work18-req)?"/g)).toHaveLength(4);
     for (const group of ['upcoming', 'undated', 'changed']) {
       expect(meetingInFilter('upcoming', group)).toBe(true);
       expect(meetingInFilter('done', group)).toBe(false);
@@ -849,13 +849,18 @@ describe('v18 My Work, the saved requests follow the business Acting for (review
 
   it('the page hands the chosen business to the saved requests only with v18 on, and Restore and Withdraw are kept', () => {
     const page = source('app/account/page.tsx');
-    expect(page).toContain('note: <BusinessNote name={workBusiness.name} />');
+    // The one list: the page gives the island's inputs to the list, and the list hands it the business chosen.
+    expect(page).toContain('requests: requestIssuer');
+    expect(page).not.toContain('note: <BusinessNote name={workBusiness.name} />');
+    expect(source('app/account/work-list-v18.tsx')).toContain('businessId={business?.id ?? null}');
     // The off-state block (the earlier layout) does not pass it.
     const off = page.slice(page.indexOf('saved={'));
     expect(off.slice(0, off.indexOf('/>'))).not.toContain('business=');
-    const requests = source('app/account/customer-requests.tsx');
-    expect(requests).toContain('Restore Request');
-    expect(requests).toContain('Withdraw Request');
+    for (const file of ['app/account/customer-requests.tsx', 'app/account/my-work-requests.tsx']) {
+      const requests = source(file);
+      expect(requests).toContain('Restore Request');
+      expect(requests).toContain('Withdraw Request');
+    }
   });
 });
 

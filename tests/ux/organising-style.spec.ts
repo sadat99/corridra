@@ -151,7 +151,7 @@ async function openRoom(page: Page, size: { width: number; height: number }) {
     route.fulfill({ contentType: 'text/html', body: roomHtml }),
   );
   await page.goto(roomPath);
-  await expect(page.getByRole('group', { name: 'Programme views' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: /^Stages of / })).toBeVisible();
 }
 
 async function openLibrary(page: Page, size: { width: number; height: number }, view: string) {
@@ -190,21 +190,15 @@ for (const size of sizes) {
     record('hub-organising', size, measured.tall);
   });
 
-  test(`03, ${size.width} px: each room view does not scroll sideways, and its length is recorded`, async ({
+  test(`03, ${size.width} px: each room stage does not scroll sideways, and its length is recorded`, async ({
     page,
   }) => {
     await openRoom(page, size);
-    const names = [
-      'Overview',
-      'Participants and eligibility',
-      'Programme and meetings',
-      'Terms and fees',
-      'Results',
-    ];
+    const names = ['Set up', 'Invite', 'Register', 'Plan the days', 'Run', 'Report'];
     for (const name of names) {
       await page
-        .getByRole('group', { name: 'Programme views' })
-        .getByRole('button', { name, exact: true })
+        .getByRole('navigation', { name: /^Stages of / })
+        .getByRole('button', { name: new RegExp(`^${name},`) })
         .click();
       const measured = await lengthOf(page);
       expect(measured.wide).toBeLessThanOrEqual(0);
@@ -316,6 +310,26 @@ test.describe('01: inside the marker', () => {
     page,
   }) => {
     await openRoom(page, sizes[0]);
+    // The people read answers (empty), so the Invite stage draws its cards; the other reads fail as in the other tests.
+    await page.route('**/api/customer-programme-participants*', (route) =>
+      route.fulfill({
+        json: {
+          synthetic: true,
+          workspaceId,
+          programmeId: programme.id,
+          invitations: [],
+          registrations: [],
+          nextInvitationAfter: null,
+          nextRegistrationAfter: null,
+          expiresAt: new Date(Date.now() + 10 * 60_000).toISOString(),
+        },
+      }),
+    );
+    await page
+      .getByRole('navigation', { name: /^Stages of / })
+      .getByRole('button', { name: /^Invite,/ })
+      .click();
+    await expect(page.locator('[data-surface] .programme-card').first()).toBeVisible();
     await asProduction(page);
     const title = await style(page, '.ux-page-heading h1');
     expect(title).toMatchObject({ size: '36px', weight: '500' });

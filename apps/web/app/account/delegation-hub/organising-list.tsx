@@ -6,6 +6,7 @@
 // is no money and no participant detail on a card. The workspace filter and the Archived filter live in the address.
 import Link from 'next/link';
 import { useId, useMemo, useState } from 'react';
+import { OrganisingStageLine } from '../../../components/ux/organising-stage-line';
 import { v18OrganisingWords as words } from '../../../lib/ux/account-v18-words';
 import type { DelegationRow } from './delegation-rows';
 import {
@@ -18,7 +19,6 @@ import {
 } from './organising-model';
 import { useOrganisingReads, type ReadItem } from './organising-reads';
 import { groupShown } from './taking-part-list';
-import '../../../components/mr/stage-bar-row.css';
 import './delegation-hub.css';
 import './taking-part-list.css';
 import './organising-list.css';
@@ -42,51 +42,45 @@ export type OrganisingProps = {
 type Entry = { row: DelegationRow; state: OrganisingStanding; failed: boolean };
 
 /**
- * The six stages, labelled: the Programme Room's stage bar (its classes and stylesheet). Names and states sit under the
- * segments from 48rem; below that the stage line says where the programme is. A compact bar is the segments alone.
+ * The six stages as the one thin line (components/ux/organising-stage-line.tsx). Names sit under the segments from 48rem;
+ * below that the stage line says where the programme is. A compact bar is the segments alone.
  */
 function Bar({
   state,
   title,
+  room,
   compact = false,
 }: {
   state: OrganisingStanding;
   title: string;
+  /** The organising room, where each segment opens it at that stage: its address and its programme id. Null with the room off. */
+  room: { href: string; programmeId: string } | null;
   compact?: boolean;
 }) {
   if (state.dots.length === 0) return null;
   return (
-    <div
-      className="mr-stage-wrap deleg18-bar deleg18-stages"
-      data-variant="row"
-      data-compact={compact ? 'true' : 'false'}
-    >
-      {/* A group of six plain stages, not six list items: the programme cards are the list here, and each stage says its own state. */}
-      <ol className="mr-stage" role="group" aria-label={words.stagesLabelFor(title)}>
-        {state.dots.map((dot) => {
-          // A stage with no record is drawn and said as "Not tracked yet", never as Done or Later.
-          const shape = dot.tracked ? dot.state : 'notTracked';
-          const word = words.stageStates[shape];
-          return (
-            <li key={dot.key} data-shape={shape} role="presentation">
-              <i className="mr-stage-shape" aria-hidden="true" />
-              <span className="mr-stage-name" aria-hidden="true">
-                {dot.label}
-              </span>
-              <span className="sr-only">
-                {dot.label}, {word}
-              </span>
-              <span className="mr-stage-state" aria-hidden="true">
-                {word}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
-    </div>
+    <OrganisingStageLine
+      stages={state.dots}
+      label={words.stagesLabelFor(title)}
+      className="deleg18-bar deleg18-stages"
+      compact={compact}
+      presentational
+      links={
+        room
+          ? Object.fromEntries(
+              state.dots.map((dot) => [
+                dot.key,
+                { view: dot.label, href: `${room.href}#${room.programmeId}-${dot.key}` },
+              ]),
+            )
+          : undefined
+      }
+    />
   );
 }
 
+const roomOf = (row: DelegationRow, roomV2: boolean) =>
+  roomV2 && row.programmeId ? { href: row.href, programmeId: row.programmeId } : null;
 const hrefOf = (entry: Entry, roomV2: boolean) =>
   nextHref(entry.row.href, entry.row.programmeId ?? '', entry.state.next?.target ?? null, roomV2);
 const metaOf = (entry: Entry) =>
@@ -125,7 +119,7 @@ function NeedsCard({ entry, roomV2 }: { entry: Entry; roomV2: boolean }) {
         <p className="deleg18-meta" lang="en">
           {metaOf(entry)}
         </p>
-        <Bar state={state} title={row.title} />
+        <Bar state={state} title={row.title} room={roomOf(row, roomV2)} />
         <p className="deleg18-step" lang="en">
           {state.stage}
         </p>
@@ -160,7 +154,7 @@ function CompactCard({ entry, roomV2 }: { entry: Entry; roomV2: boolean }) {
         <p className="deleg18-meta" lang="en">
           {meta}
         </p>
-        <Bar state={state} title={row.title} compact />
+        <Bar state={state} title={row.title} room={null} compact />
         <p className="deleg18-meta" lang="en">
           {state.line}
         </p>

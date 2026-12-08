@@ -31,6 +31,7 @@ import { customerRequestDetailsEnabled } from '@corridra/auth/customer-request-d
 import { customerRequestsEnabled } from '@corridra/auth/customer-requests';
 import { missionStatus } from '@corridra/domain/missions';
 import { CustomerRequests } from './customer-requests';
+import { SavedRequestsOnly } from './my-work-requests';
 import { foundations } from '../../lib/foundations';
 import { companyProfilesTitle } from '../../lib/workspace-choice';
 import { AccountHashRedirect } from './hash-redirect';
@@ -352,28 +353,31 @@ export default async function Page({
                         business: workBusiness,
                         workspacesHref: '/account/businesses#customer-workspaces',
                         status: parseWorkStatusFilter(query.status),
+                        requests: requestIssuer
+                          ? {
+                              subject: data.user.id,
+                              issuer: requestIssuer,
+                              statuses: missionStatus.options,
+                              detailsEnabled: customerRequestDetailsEnabled(),
+                            }
+                          : undefined,
                       }}
                     />
                   </JourneyScoped>
                 </Suspense>
               )}
-              {/* The workspaces are on My Businesses. The saved requests keep their own place, and their old address. */}
-              {requestIssuer && (
-                <div id="customer-requests" tabIndex={-1}>
-                  <CustomerRequests
-                    detailsEnabled={customerRequestDetailsEnabled()}
+              {/* The saved requests are rows of the list above, opened in place; the old address still lands here. */}
+              <div id="customer-requests" tabIndex={-1}>
+                {requestIssuer && !workspaceIssuer && (
+                  <SavedRequestsOnly
                     subject={data.user.id}
                     issuer={requestIssuer}
                     statuses={missionStatus.options}
-                    canSubmit={requestCreationEnabled}
-                    business={
-                      workBusiness
-                        ? { id: workBusiness.id, note: <BusinessNote name={workBusiness.name} /> }
-                        : null
-                    }
+                    detailsEnabled={customerRequestDetailsEnabled()}
+                    businessId={workBusiness?.id ?? null}
                   />
-                </div>
-              )}
+                )}
+              </div>
             </>
           ) : (
             <RequestsTabs

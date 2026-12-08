@@ -6,7 +6,6 @@
 // reaches this file.
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { StageBar } from '../../components/mr/stage-bar';
 import { CorridraIcon } from '../../components/corridra-icon';
 import { BusinessNote, ShowAllBusinesses } from '../../components/ux/acting-for-menu';
 import { formatDate } from '../../lib/ux/format';
@@ -38,6 +37,12 @@ import { StoredRoute } from './move/move-v18';
 import { journeyOfFamily } from './move/journeys';
 import { RowLine } from './my-work-row-v18';
 import { WorkFilterBar, WorkStatusBar } from './work-filter';
+import {
+  MyWorkRequests,
+  RequestRowV18,
+  SavedRecordList,
+  SavedRequestsNote,
+} from './my-work-requests';
 import { WorkRowsV18 } from './work-rows-v18';
 import './my-work-v18.css';
 
@@ -76,6 +81,22 @@ function Row({ item, business }: { item: WorkItem; business?: string }) {
   const heading = item.title ?? kindWords[item.kind];
   const date = item.at ? formatDate(item.at) : '';
   const draft = item.kind === 'draft';
+  if (item.kind === 'request')
+    return (
+      <RequestRowV18
+        id={item.id}
+        heading={heading}
+        line={<Line item={item} business={business} />}
+        status={item.status ?? undefined}
+        statusWords={workStatusWords(item)}
+        dateWords={workDateWords(item)}
+        date={date}
+        sentAt={item.at ?? undefined}
+        reference={item.reference}
+        href={item.href}
+        data-search={searchText(item, business)}
+      />
+    );
   return (
     <li className="work18-row" data-search={searchText(item, business)}>
       <div className="work18-words">
@@ -87,11 +108,7 @@ function Row({ item, business }: { item: WorkItem; business?: string }) {
         </Link>
         <Line item={item} business={business} />
       </div>
-      <div className="work18-bar">
-        {item.kind === 'request' && item.status ? (
-          <StageBar status={item.status} name={heading} trackedWords />
-        ) : null}
-      </div>
+      <div className="work18-bar" />
       <StatusPill words={draft ? v18ListWords.draft : workStatusWords(item)} />
       <p className="work18-date" lang="en">
         {draft ? (
@@ -119,6 +136,7 @@ export function WorkListV18({
   business = null,
   showAll,
   workspacesHref,
+  requests,
 }: {
   list: WorkListData;
   filter: WorkFilter;
@@ -132,6 +150,13 @@ export function WorkListV18({
   showAll?: ReactNode;
   /** Where "Open your workspaces" goes: the workspaces live on My Businesses. */
   workspacesHref: string;
+  /** What the saved-request island needs (the person, their issuer, the status words); left out, rows are plain. */
+  requests?: {
+    subject: string;
+    issuer: string;
+    statuses: readonly string[];
+    detailsEnabled: boolean;
+  };
 }) {
   const inBusiness = business
     ? { ...whole, items: whole.items.filter((item) => item.workspaceId === business.id) }
@@ -164,104 +189,142 @@ export function WorkListV18({
     }));
   // Business names tell rows apart only when there is more than one business and none is chosen (as Home does).
   const showBusiness = !business && names.size > 1;
+  const rowsList = (
+    <WorkRowsV18
+      records={!!requests && (filter === 'all' || filter === 'other') && status === 'all'}
+    >
+      {rows.map((item) => (
+        <Row
+          key={item.key}
+          item={item}
+          business={showBusiness ? names.get(item.workspaceId) : undefined}
+        />
+      ))}
+    </WorkRowsV18>
+  );
+  const listBody = (
+    <>
+      {state === 'filtered-empty' || rows.length === 0 ? (
+        <p className="work-note" lang="en">
+          {v18ListWords.filterEmpty} {showAll ?? null}
+        </p>
+      ) : (
+        rowsList
+      )}
+    </>
+  );
+  const wrap = (children: ReactNode) =>
+    requests ? (
+      <MyWorkRequests
+        subject={requests.subject}
+        issuer={requests.issuer}
+        statuses={requests.statuses}
+        detailsEnabled={requests.detailsEnabled}
+        listed={list.items.filter((item) => item.kind === 'request').map((item) => item.id)}
+        businessId={business?.id ?? null}
+      >
+        {children}
+      </MyWorkRequests>
+    ) : (
+      children
+    );
   const emptyBusiness = business && state === 'empty' && !partial && drafts.length === 0;
   return (
     <section id="work-list" className="work18" aria-labelledby="work-list-title">
       <h2 id="work-list-title" className="sr-only">
         Your work
       </h2>
-      {state === 'unreadable' && (
-        <div role="alert" className="work-note">
-          <p>{v18ListWords.loadError}</p>
-          <p>Something may be waiting for you that this page could not read. Your work is safe.</p>
-          <p>
-            <Link prefetch={false} className="text-link" href={retry}>
-              Try again
-            </Link>
-          </p>
-        </div>
-      )}
-      {state === 'empty' && drafts.length === 0 && !emptyBusiness && (
-        <div className="work18-empty-card" lang="en">
-          <strong>{v18ListWords.noRequestsTitle}</strong>
-          <p>{v18ListWords.noRequestsLine}</p>
-          <Link prefetch={false} className="button move18-btn" href={newRequest}>
-            New Request
-          </Link>
-        </div>
-      )}
-      {emptyBusiness && business && (
-        <p className="work18-empty" lang="en">
-          <strong>
-            Nothing here for <span dir="auto">{business.name}</span>.
-          </strong>{' '}
-          <ShowAllBusinesses />
-        </p>
-      )}
-      {(state === 'list' || state === 'filtered-empty') && (
+      {wrap(
         <>
-          <div className="work18-pills work18-status" lang="en">
-            <WorkStatusBar status={status} options={statusOptions} />
-          </div>
-          <div className="work18-pills work18-types" lang="en">
-            <WorkFilterBar filter={filter} options={options} label="Type" />
-          </div>
-          <noscript>
-            <form method="get" action="/account" className="work-filter">
-              <input type="hidden" name="view" value="work" />
-              <fieldset>
-                <legend>Show</legend>
-                {options.map((option) => (
-                  <label key={option.value} className="work-choice">
-                    <input
-                      type="radio"
-                      name="work"
-                      value={option.value}
-                      defaultChecked={option.value === filter}
-                    />
-                    <span>
-                      {option.label} <span className="work-count">{option.count}</span>
-                    </span>
-                  </label>
-                ))}
-              </fieldset>
-              <button type="submit" className="work-apply">
-                Show
-              </button>
-            </form>
-          </noscript>
-          {state === 'filtered-empty' || rows.length === 0 ? (
-            <p className="work-note" lang="en">
-              {v18ListWords.filterEmpty} {showAll ?? null}
-            </p>
-          ) : (
-            <WorkRowsV18>
-              {rows.map((item) => (
-                <Row
-                  key={item.key}
-                  item={item}
-                  business={showBusiness ? names.get(item.workspaceId) : undefined}
-                />
-              ))}
-            </WorkRowsV18>
+          {state === 'unreadable' && (
+            <div role="alert" className="work-note">
+              <p>{v18ListWords.loadError}</p>
+              <p>
+                Something may be waiting for you that this page could not read. Your work is safe.
+              </p>
+              <p>
+                <Link prefetch={false} className="text-link" href={retry}>
+                  Try again
+                </Link>
+              </p>
+            </div>
           )}
-        </>
-      )}
-      {partial && state !== 'unreadable' && (
-        <p role="note" className="work-note">
-          This list may not show everything.{' '}
-          {list.unreadable.length > 0 ? (
-            <Link prefetch={false} className="text-link" href={retry}>
-              Try again
-            </Link>
-          ) : list.skippedWorkspaces > 0 ? (
-            <Link prefetch={false} className="text-link" href={workspacesHref}>
-              Open your workspaces
-            </Link>
+          {state === 'empty' && drafts.length === 0 && !emptyBusiness && (
+            <div className="work18-empty-card" lang="en">
+              <strong>{v18ListWords.noRequestsTitle}</strong>
+              <p>{v18ListWords.noRequestsLine}</p>
+              <Link prefetch={false} className="button move18-btn" href={newRequest}>
+                New Request
+              </Link>
+            </div>
+          )}
+          {emptyBusiness && business && (
+            <p className="work18-empty" lang="en">
+              <strong>
+                Nothing here for <span dir="auto">{business.name}</span>.
+              </strong>{' '}
+              <ShowAllBusinesses />
+            </p>
+          )}
+          {(state === 'list' || state === 'filtered-empty') && (
+            <>
+              <div className="work18-pills work18-status" lang="en">
+                <WorkStatusBar status={status} options={statusOptions} />
+              </div>
+              <div className="work18-pills work18-types" lang="en">
+                <WorkFilterBar filter={filter} options={options} label="Type" />
+              </div>
+              <noscript>
+                <form method="get" action="/account" className="work-filter">
+                  <input type="hidden" name="view" value="work" />
+                  <fieldset>
+                    <legend>Show</legend>
+                    {options.map((option) => (
+                      <label key={option.value} className="work-choice">
+                        <input
+                          type="radio"
+                          name="work"
+                          value={option.value}
+                          defaultChecked={option.value === filter}
+                        />
+                        <span>
+                          {option.label} <span className="work-count">{option.count}</span>
+                        </span>
+                      </label>
+                    ))}
+                  </fieldset>
+                  <button type="submit" className="work-apply">
+                    Show
+                  </button>
+                </form>
+              </noscript>
+              {requests ? <SavedRequestsNote /> : null}
+              {listBody}
+            </>
+          )}
+          {requests && state !== 'list' && state !== 'filtered-empty' ? (
+            <>
+              <SavedRequestsNote />
+              <SavedRecordList />
+            </>
           ) : null}
-        </p>
+          {partial && state !== 'unreadable' && (
+            <p role="note" className="work-note">
+              This list may not show everything.{' '}
+              {list.unreadable.length > 0 ? (
+                <Link prefetch={false} className="text-link" href={retry}>
+                  Try again
+                </Link>
+              ) : list.skippedWorkspaces > 0 ? (
+                <Link prefetch={false} className="text-link" href={workspacesHref}>
+                  Open your workspaces
+                </Link>
+              ) : null}
+            </p>
+          )}
+          {business && !emptyBusiness ? <BusinessNote name={business.name} /> : null}
+        </>,
       )}
-      {business && !emptyBusiness ? <BusinessNote name={business.name} /> : null}
     </section>
   );
 }

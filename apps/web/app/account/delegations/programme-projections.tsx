@@ -605,15 +605,17 @@ function OwnerPanel(
       }
       aria-busy={view.busy}
     >
-      <h4>
-        {props.view === 'results'
-          ? 'Meeting results'
-          : props.view === 'companies'
-            ? 'Companies and readiness'
-            : grid
-              ? v18ProgrammeRoomWords.tasksTable.addActivityTitle
-              : 'Timed agenda'}
-      </h4>
+      {inRoom && props.view !== 'agenda' ? null : (
+        <h4>
+          {props.view === 'results'
+            ? 'Meeting results'
+            : props.view === 'companies'
+              ? 'Companies and readiness'
+              : grid
+                ? v18ProgrammeRoomWords.tasksTable.addActivityTitle
+                : 'Timed agenda'}
+        </h4>
+      )}
       {view.notice && <p role="alert">{view.notice}</p>}
       {view.canRetry && (
         <button

@@ -2,19 +2,18 @@
 // 6 Dec 2026). Pure: it reads nothing and estimates nothing. It builds on the Programme Room's own rules
 // (`programmeRoadStates`, `programmeDecisions`, `programmeNextStep`, `boardingCounts`), so a card says what the room
 // would say. A programme whose reads have not arrived, or failed, is "unchecked": no group claim, no stage and no step.
-// A stage with no record reads "Not tracked yet", never Done or Later. No money and no participant detail is drawn.
+// The six stages are `programmeStageLine`'s reading; a filled stage with no record is an "Earlier stage", never Done. No
+// money and no participant detail is drawn.
 import {
   boardingLine,
   programmeDecisions,
-  programmeRoadSteps,
-  programmeRoadStates,
   type ApplicationCounts,
   type BoardingCounts,
   type DecisionTarget,
   type ProgrammeDecision,
   type ProgrammeGlanceSource,
-  type ProgrammeStepKey,
 } from '../../../lib/programme-room';
+import { programmeStageLine, type StageSegment } from '../../../lib/programme-stages';
 import { formatUtcDay } from '../../../lib/ux/format';
 import { v18OrganisingWords as words } from '../../../lib/ux/account-v18-words';
 
@@ -27,13 +26,7 @@ export type OrganisingReads = {
   applications: ApplicationCounts | null;
 };
 export type OrganisingGroup = 'needs' | 'onTrack' | 'finished' | 'unchecked';
-export type Dot = {
-  key: ProgrammeStepKey;
-  label: string;
-  state: 'done' | 'now' | 'later';
-  /** False where the programme has no record of this stage: drawn as "Not tracked yet", never as Done or Later. */
-  tracked: boolean;
-};
+export type Dot = StageSegment;
 export type OrganisingNext = {
   /** Title Case button words. */
   button: string;
@@ -44,7 +37,7 @@ export type OrganisingStanding = {
   group: OrganisingGroup;
   /** The six stages; empty where there is nothing to draw (checking, and archived with no reads). */
   dots: Dot[];
-  /** "Stage 2 of 6: Invite", or the first untracked stage said as "Not tracked yet". Null where no stage is known. */
+  /** "Stage 2 of 6: Invite". Null where no stage is known. */
   stage: string | null;
   /** What the records say. Null while unchecked. */
   line: string | null;
@@ -65,7 +58,6 @@ export const checking: OrganisingStanding = {
   dates: null,
 };
 
-const total = programmeRoadSteps.length;
 const utcDay = (value: Date | string) => new Date(value).toISOString().slice(0, 10);
 
 function datesOf(projection: ProgrammeGlanceSource | null): string | null {
@@ -74,28 +66,6 @@ function datesOf(projection: ProgrammeGlanceSource | null): string | null {
   const from = formatUtcDay(context.startsAt);
   const to = formatUtcDay(context.endsAt);
   return from && to ? words.datesRange(from, to) : null;
-}
-
-function stageOf(reads: OrganisingReads): { dots: Dot[]; stage: string } {
-  const road = programmeRoadStates(reads.counts, reads.projection);
-  const dots = programmeRoadSteps.map<Dot>((step) => ({
-    key: step.key,
-    label: step.label,
-    // A stage with no record is drawn as the plain grey segment, never as done.
-    state: road[step.key] === 'done' ? 'done' : road[step.key] === 'now' ? 'now' : 'later',
-    tracked: road[step.key] !== 'notTracked',
-  }));
-  const now = programmeRoadSteps.findIndex((step) => road[step.key] === 'now');
-  if (now >= 0)
-    return { dots, stage: words.stageOf(now + 1, total, programmeRoadSteps[now]!.label) };
-  const first = programmeRoadSteps.findIndex((step) => road[step.key] === 'notTracked');
-  return {
-    dots,
-    stage:
-      first >= 0
-        ? words.stageNotTracked(first + 1, total, programmeRoadSteps[first]!.label)
-        : words.notTracked,
-  };
 }
 
 /** Why a decision asks for the owner, from its own cause. The boarding decision asks only where no invitation is recorded. */
@@ -142,10 +112,12 @@ export function organisingStanding(
         }
       : checking;
   }
-  const { dots, stage } = stageOf(reads);
   const dates = datesOf(reads.projection);
   const end = reads.projection?.context?.endsAt;
   const ended = !!end && Number.isFinite(Date.parse(end)) && utcDay(end) < utcDay(today);
+  const line = programmeStageLine(reads.counts, reads.projection, today, archived || ended);
+  const dots = line?.stages ?? [];
+  const stage = line?.text ?? null;
   if (archived || ended) {
     return {
       group: 'finished',
@@ -191,9 +163,9 @@ export function organisingStanding(
 }
 
 /**
- * Where a next step leads: the programme's address, with the room's own `#<programme id>-<view>` hash when it names a view.
- * In the organising room the applications are answered under Participants and eligibility, so that decision names the
- * applications view there (the room's own onDecision does the same); the earlier room holds them with the public page.
+ * Where a next step leads. The earlier room names the view by its own `#<programme id>-<view>` hash. The organising room
+ * opens on the stage of the first thing that asks the owner by itself (lib/programme-stages.ts `landingStage`), so its
+ * button leads to the plain programme address and never repeats the address of a stage segment.
  */
 export function nextHref(
   href: string,
@@ -201,9 +173,8 @@ export function nextHref(
   target: DecisionTarget | null,
   roomV2 = false,
 ): string {
-  if (!target) return href;
-  const view = target === 'page' && roomV2 ? 'applications' : target;
-  return `${href}#${programmeId}-${view}`;
+  if (!target || roomV2) return href;
+  return `${href}#${programmeId}-${target}`;
 }
 
 /**

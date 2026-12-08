@@ -34,6 +34,16 @@ The room keeps its five view names exactly (Overview, Participants and eligibili
 
 Owner, 7 December 2026: the five room view names stay, the workspace chooser stays, the Library page stays, page length is reduced by folding and no baseline is raised, the AC/1 palette is unchanged (the palette revamp was rejected and its boards deleted), and StyleRules board S1 is approved for the Organising screens only. Built on branch claude/serene-ritchie-7onbpx (one PR; PR number and squash SHA are recorded by the next run). The rules are in docs/agents/ui-direction.md ("Organising screens: StyleRules"): page title Newsreader 36/500, section title 24/500, card and row title Geist 18/600; buttons 44 px, 8 px corners, Geist 15/600 Title Case; cards 16 px flat; fields 48 px, 8 px; status pill 13/500 28 px; category tag 12/600 22 px; one filter pill track; scope `[data-surface='organising']` (room styles under `article.room.programme-room[data-account='v18'][data-room='v2']`). The v18 24 px and 20 px tokens stay on every other screen. Switches unchanged: CORRIDRA_UX_ORGANISING_V2, CORRIDRA_UX_ROOM_V2, CORRIDRA_UX_LIBRARY and CORRIDRA_UX_ACCOUNT_V18, live by default, off only at exactly "false"; no new switch.
 
+## Built on 8 December 2026 (stage line, six-stage room, My Work one list; PR pending)
+
+Owner direction, 8 December 2026, supersedes the 6 and 7 December "keep five view names" and "Not tracked yet" for these surfaces. Branch claude/serene-ritchie-7onbpx, base c40d9f29, 9 builder commits (slices A, B, C, E and review fixes), not pushed.
+
+- Stage line: one thin six-segment line (Set up, Invite, Register, Plan the days, Run, Report); no vertical or dashed stage bar. The room nav is the six stages with `aria-current`; each stage holds only its own parts, with one Next Step card and stage routing (an address naming a missing stage lands normally; an archived programme lands on Report).
+- My Work is one list; request rows open in place; Saved requests and withdrawn records are folded in and reach the person in every state.
+- Verified (verifier receipts): local prettier, lint and typecheck pass; test:docs 139 pass; vitest full has only DB and ClamAV environment failures; UX 1290 passed with the known 2 failures (journey-pages ENOENT `.cache/part03-local.json`; ux-gate `/access/link` axe target-size); baselines unchanged.
+- Open: Registered and Companies are stacked as an interim in Register; Report tiles show Registered only (the others are not read and say "Not measured yet"); the Run and Report derivation is a new rule; the Needs You rule is unchanged; the page-height pin in the account-v18-widths E2E may need an owner say; operator specs not run locally (no database); whole-site restyle not applied; "Synthetic" fixture names must not ship.
+- Not verified: real devices, screen readers, Safari, Firefox, forced colours.
+
 ## Built on 7 December 2026, second branch (journey to the canvas; PR pending)
 
 Owner, 7 December 2026: "build the organising journey exactly like in the canvas and merge when green"; "the redesign should have the same style as the website". PR 751 merged (61bce14e). This branch (claude/serene-ritchie-7onbpx, on 61bce14e, PR not yet opened) adds, with the same commands, payloads and authority checks:

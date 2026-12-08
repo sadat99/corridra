@@ -12,7 +12,10 @@ import {
 } from './participant-client';
 import { ParticipantLabelEditor, dropLabelDrafts } from './participant-label';
 import { ProgrammePeopleBoard } from './programme-people-board';
-import { v18ProgrammeRoomWords } from '../../../lib/ux/account-v18-words';
+import {
+  v18ProgrammeRoomWords,
+  v18StageSectionWords as stageSectionWords,
+} from '../../../lib/ux/account-v18-words';
 import { useReadWhenRoomMoves, useRoomV2 } from './programme-room-context';
 import type { ReadState } from './programme-people-board-model';
 type Props = ParticipantScope & {
@@ -27,6 +30,12 @@ type Props = ParticipantScope & {
   pageChanges?: number;
   // An archived programme takes no new invitations or registrations until it is restored (owner, 6 Nov 2026).
   archived?: boolean;
+  /**
+   * The organising room draws this panel by stage, each time with its own part: `invite` (Invite a participant and the
+   * invitations), `registered` (the people who registered) and `board` (the people board, where it is on). Without a
+   * part the panel is whole, as the earlier room draws it.
+   */
+  part?: 'invite' | 'registered' | 'board';
 };
 export function ProgrammeParticipants(props: Props) {
   return (
@@ -277,10 +286,12 @@ function ScopedParticipants(props: Props) {
   // Invite Participants leads when there is no one yet (CORRIDRA_UX_ROOM_V2): the form comes before the empty lists.
   // In the organising room the invitation card always comes first (owner, 7 Dec 2026); the earlier room keeps the earlier order.
   const leadInvite = inRoom && !!ready;
-  const card = (title: string, body: ReactNode) =>
+  const { part } = props;
+  const card = (title: string, body: ReactNode, why?: string) =>
     inRoom ? (
       <section className="programme-card programme-people-card" aria-label={title}>
         <h4 className="programme-card-title">{title}</h4>
+        {why ? <p className="room-group-purpose programme-card-why">{why}</p> : null}
         <div className="programme-people-body">{body}</div>
       </section>
     ) : (
@@ -350,38 +361,8 @@ function ScopedParticipants(props: Props) {
   ) : null;
   const manage = ready ? (
     <>
-      {room && (
-        <dl
-          className="programme-tiles programme-people-counts"
-          aria-label={v18ProgrammeRoomWords.counts}
-        >
-          {!data.nextInvitationAfter && (
-            <div>
-              <dt>Invitations</dt>
-              <dd>{data.invitations.length}</dd>
-            </div>
-          )}
-          {room.known.awaiting !== null && (
-            <div>
-              <dt>{v18ProgrammeRoomWords.applicationsToAnswer}</dt>
-              <dd>{room.known.awaiting}</dd>
-            </div>
-          )}
-          {!data.nextRegistrationAfter && (
-            <div>
-              <dt>Registered</dt>
-              <dd>{data.registrations.filter((r) => r.status === 'REGISTERED').length}</dd>
-            </div>
-          )}
-          {room.known.places !== null && (
-            <div>
-              <dt>{v18ProgrammeRoomWords.places}</dt>
-              <dd>{room.known.places}</dd>
-            </div>
-          )}
-        </dl>
-      )}
       {leadInvite &&
+        (!part || part === 'invite') &&
         card(
           v18ProgrammeRoomWords.inviteCard,
           <>
@@ -389,154 +370,159 @@ function ScopedParticipants(props: Props) {
             {inviteForm}
             {codeResult}
           </>,
+          stageSectionWords.invitations.cards.invite,
         )}
-      {card(
-        'Invitations',
-        <>
-          {!inRoom || data.invitations.length > 0 ? (
-            <p>
-              For your participants&apos; security, a code is shown only once, when you create it.
-              If a code is lost or has expired, create a replacement code.
-            </p>
-          ) : null}
-          {data.invitations.length === 0 ? (
-            <p className="ux-empty">
-              {' '}
-              {realCustomerInput() ? 'No invitations yet.' : 'No sample invitations yet.'}{' '}
-            </p>
-          ) : (
-            <ul>
-              {data.invitations.map((i) => (
-                <li key={i.id}>
-                  <strong>{i.label}</strong>
-                  <p>
-                    {i.status === 'ISSUED'
-                      ? 'Invitation available'
-                      : i.status === 'USED'
-                        ? 'Invitation used'
-                        : 'Invitation unavailable'}{' '}
-                    · Expires {formatDateTime(i.expiresAt)}
-                  </p>
-                  {!view.pending && !props.archived && (
-                    <button
-                      type="button"
-                      className="text-link"
-                      disabled={view.busy}
-                      onClick={() => {
-                        setLabel(i.label);
-                        setIssueAck(false);
-                        labelInput.current?.focus();
-                      }}
-                    >
-                      Create Replacement Code<span className="sr-only"> for {i.label}</span>
-                    </button>
-                  )}
-                  {i.status === 'ISSUED' && (
-                    <button
-                      data-intent="destructive"
-                      type="button"
-                      className="text-link"
-                      disabled={view.busy || !!view.pending}
-                      onClick={() => revoke(i.id, 'invitation')}
-                    >
-                      Revoke Invitation
-                    </button>
-                  )}
-                  {!view.pending &&
-                    changeTarget?.id === i.id &&
-                    changeTarget.kind === 'invitation' &&
-                    accessFields}
-                </li>
-              ))}
-            </ul>
-          )}
-          {data.nextInvitationAfter && (
-            <button
-              type="button"
-              className="text-link"
-              disabled={view.busy}
-              onClick={() => void view.load('invitations', data.nextInvitationAfter!)}
-            >
-              Load More Invitations
-            </button>
-          )}
-        </>,
-      )}
-      {card(
-        'Consented registrations',
-        <>
-          {data.registrations.length === 0 ? (
-            <p className="ux-empty">No consented registrations yet.</p>
-          ) : (
-            <ul>
-              {data.registrations.map((r) => (
-                <li key={r.id}>
-                  <strong>{r.displayLabel}</strong>
-                  <p>
-                    {r.status === 'REGISTERED'
-                      ? 'Registered · Self-declared'
-                      : r.status === 'WITHDRAWN'
-                        ? 'Participant withdrew'
-                        : 'Programme access revoked'}
-                  </p>
-                  {r.status === 'REGISTERED' &&
-                    typeof r.labelVersion === 'number' &&
-                    r.displayLabel && (
-                      <ParticipantLabelEditor
-                        key={r.id}
-                        registrationId={r.id}
-                        label={r.displayLabel}
-                        version={r.labelVersion}
-                        headers={{
-                          'x-corridra-customer-subject': props.subject,
-                          'x-corridra-customer-issuer': props.issuer,
+      {(!part || part === 'invite') &&
+        card(
+          'Invitations',
+          <>
+            {!inRoom || data.invitations.length > 0 ? (
+              <p>
+                For your participants&apos; security, a code is shown only once, when you create it.
+                If a code is lost or has expired, create a replacement code.
+              </p>
+            ) : null}
+            {data.invitations.length === 0 ? (
+              <p className="ux-empty">
+                {' '}
+                {realCustomerInput() ? 'No invitations yet.' : 'No sample invitations yet.'}{' '}
+              </p>
+            ) : (
+              <ul>
+                {data.invitations.map((i) => (
+                  <li key={i.id}>
+                    <strong>{i.label}</strong>
+                    <p>
+                      {i.status === 'ISSUED'
+                        ? 'Invitation available'
+                        : i.status === 'USED'
+                          ? 'Invitation used'
+                          : 'Invitation unavailable'}{' '}
+                      · Expires {formatDateTime(i.expiresAt)}
+                    </p>
+                    {!view.pending && !props.archived && (
+                      <button
+                        type="button"
+                        className="text-link"
+                        disabled={view.busy}
+                        onClick={() => {
+                          setLabel(i.label);
+                          setIssueAck(false);
+                          labelInput.current?.focus();
                         }}
-                        mine={false}
-                        onChanged={() => void view.load()}
-                        onNote={setLabelNote}
-                        onDenied={view.deny}
+                      >
+                        Create Replacement Code<span className="sr-only"> for {i.label}</span>
+                      </button>
+                    )}
+                    {i.status === 'ISSUED' && (
+                      <button
+                        data-intent="destructive"
+                        type="button"
+                        className="text-link"
+                        disabled={view.busy || !!view.pending}
+                        onClick={() => revoke(i.id, 'invitation')}
+                      >
+                        Revoke Invitation
+                      </button>
+                    )}
+                    {!view.pending &&
+                      changeTarget?.id === i.id &&
+                      changeTarget.kind === 'invitation' &&
+                      accessFields}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {data.nextInvitationAfter && (
+              <button
+                type="button"
+                className="text-link"
+                disabled={view.busy}
+                onClick={() => void view.load('invitations', data.nextInvitationAfter!)}
+              >
+                Load More Invitations
+              </button>
+            )}
+          </>,
+          stageSectionWords.invitations.cards.list,
+        )}
+      {(!part || part === 'registered') &&
+        card(
+          inRoom ? stageSectionWords.registered.title : 'Consented registrations',
+          <>
+            {data.registrations.length === 0 ? (
+              <p className="ux-empty">No consented registrations yet.</p>
+            ) : (
+              <ul>
+                {data.registrations.map((r) => (
+                  <li key={r.id}>
+                    <strong>{r.displayLabel}</strong>
+                    <p>
+                      {r.status === 'REGISTERED'
+                        ? 'Registered · Self-declared'
+                        : r.status === 'WITHDRAWN'
+                          ? 'Participant withdrew'
+                          : 'Programme access revoked'}
+                    </p>
+                    {r.status === 'REGISTERED' &&
+                      typeof r.labelVersion === 'number' &&
+                      r.displayLabel && (
+                        <ParticipantLabelEditor
+                          key={r.id}
+                          registrationId={r.id}
+                          label={r.displayLabel}
+                          version={r.labelVersion}
+                          headers={{
+                            'x-corridra-customer-subject': props.subject,
+                            'x-corridra-customer-issuer': props.issuer,
+                          }}
+                          mine={false}
+                          onChanged={() => void view.load()}
+                          onNote={setLabelNote}
+                          onDenied={view.deny}
+                        />
+                      )}
+                    {props.missionSharesEnabled && r.status === 'REGISTERED' && (
+                      <ProgrammeObjectives
+                        subject={props.subject}
+                        issuer={props.issuer}
+                        registrationId={r.id}
+                        view="manage"
                       />
                     )}
-                  {props.missionSharesEnabled && r.status === 'REGISTERED' && (
-                    <ProgrammeObjectives
-                      subject={props.subject}
-                      issuer={props.issuer}
-                      registrationId={r.id}
-                      view="manage"
-                    />
-                  )}
-                  {r.status === 'REGISTERED' && (
-                    <button
-                      data-intent="destructive"
-                      type="button"
-                      className="text-link"
-                      disabled={view.busy || !!view.pending}
-                      onClick={() => revoke(r.id, 'registration')}
-                    >
-                      Revoke Programme Access
-                    </button>
-                  )}
-                  {!view.pending &&
-                    changeTarget?.id === r.id &&
-                    changeTarget.kind === 'registration' &&
-                    accessFields}
-                </li>
-              ))}
-            </ul>
-          )}
-          {data.nextRegistrationAfter && (
-            <button
-              type="button"
-              className="text-link"
-              disabled={view.busy}
-              onClick={() => void view.load('registrations', data.nextRegistrationAfter!)}
-            >
-              Load More Registrations
-            </button>
-          )}
-        </>,
-      )}
-      {props.archived && <p role="status">{archivedProgrammeMessage}</p>}
+                    {r.status === 'REGISTERED' && (
+                      <button
+                        data-intent="destructive"
+                        type="button"
+                        className="text-link"
+                        disabled={view.busy || !!view.pending}
+                        onClick={() => revoke(r.id, 'registration')}
+                      >
+                        Revoke Programme Access
+                      </button>
+                    )}
+                    {!view.pending &&
+                      changeTarget?.id === r.id &&
+                      changeTarget.kind === 'registration' &&
+                      accessFields}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {data.nextRegistrationAfter && (
+              <button
+                type="button"
+                className="text-link"
+                disabled={view.busy}
+                onClick={() => void view.load('registrations', data.nextRegistrationAfter!)}
+              >
+                Load More Registrations
+              </button>
+            )}
+          </>,
+          stageSectionWords.registered.why,
+        )}
+      {props.archived && part !== 'registered' && <p role="status">{archivedProgrammeMessage}</p>}
       {!leadInvite && inviteForm}
     </>
   ) : null;
@@ -550,9 +536,15 @@ function ScopedParticipants(props: Props) {
   return (
     <section
       className="delivery-view ux-saved-commercial-report"
-      aria-label={realCustomerInput() ? 'Programme participants' : 'Sample programme participants'}
+      aria-label={
+        part
+          ? undefined
+          : realCustomerInput()
+            ? 'Programme participants'
+            : 'Sample programme participants'
+      }
     >
-      <h3> {realCustomerInput() ? 'Participants' : 'Sample participants'} </h3>
+      {part ? null : <h3> {realCustomerInput() ? 'Participants' : 'Sample participants'} </h3>}
       {!boardOn && !inRoom && intro}
       {hidden && (
         <p role="status">Participant details are hidden. Access will be checked when you return.</p>
@@ -577,7 +569,7 @@ function ScopedParticipants(props: Props) {
       {view.status === 'failed' && (
         <p role="alert">Participant details could not be confirmed. Reload to check access.</p>
       )}
-      {boardOn && (
+      {boardOn && (!part || part === 'board') && (
         <ProgrammePeopleBoard
           subject={props.subject}
           issuer={props.issuer}
@@ -595,28 +587,30 @@ function ScopedParticipants(props: Props) {
           onMore={(which, cursor) => void view.load(which, cursor)}
         />
       )}
-      {boardOn
-        ? ready &&
-          (inRoom ? (
-            manage
-          ) : (
-            <details
-              className="people-board-manage"
-              open={manageOpen || leadInvite}
-              onToggle={(event) => setManageOpen(event.currentTarget.open)}
-            >
-              <summary>
-                {leadInvite
-                  ? 'Invite Participants'
-                  : realCustomerInput()
-                    ? 'Invite, Edit Labels or Remove Access'
-                    : 'Create Sample Invitations, Edit Labels or Remove Access'}
-              </summary>
-              {intro}
-              {manage}
-            </details>
-          ))
-        : manage}
+      {part === 'board'
+        ? null
+        : boardOn
+          ? ready &&
+            (inRoom ? (
+              manage
+            ) : (
+              <details
+                className="people-board-manage"
+                open={manageOpen || leadInvite}
+                onToggle={(event) => setManageOpen(event.currentTarget.open)}
+              >
+                <summary>
+                  {leadInvite
+                    ? 'Invite Participants'
+                    : realCustomerInput()
+                      ? 'Invite, Edit Labels or Remove Access'
+                      : 'Create Sample Invitations, Edit Labels or Remove Access'}
+                </summary>
+                {intro}
+                {manage}
+              </details>
+            ))
+          : manage}
       {leadInvite ? null : codeResult}
       {view.pending && view.status === 'ready' && (
         <button

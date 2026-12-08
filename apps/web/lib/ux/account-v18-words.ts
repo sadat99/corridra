@@ -247,8 +247,8 @@ export const v18DelegationWords = {
 
 /**
  * Organising list (owner, 6 Dec 2026): programmes grouped as Needs you, On track and Finished. English only until native
- * review. Actions are Title Case; a line states only what the programme's own records say, and a stage with no record
- * says "Not tracked yet". No money and no participant detail is ever worded here.
+ * review. Actions are Title Case; a line states only what the programme's own records say, and a filled stage with no
+ * record is an "Earlier stage", never Done. No money and no participant detail is ever worded here.
  */
 export const v18OrganisingWords = {
   lead: 'Programmes you run, with what needs you first.',
@@ -272,9 +272,58 @@ export const v18OrganisingWords = {
   endedOn: (date: string) => `Ended ${date}`,
   archived: 'Archived',
   stageOf: (step: number, total: number, name: string) => `Stage ${step} of ${total}: ${name}`,
-  stageNotTracked: (step: number, total: number, name: string) =>
-    `Stage ${step} of ${total}: ${name}. Not tracked yet`,
-  notTracked: 'Not tracked yet',
+  /** The room names the stage being viewed and, where it is another one, the stage the programme is at. */
+  stageNowIs: (name: string) => `Now: ${name}`,
+  /** The one Next Step card of the room, for the stage being viewed (owner boards J16 and J17, 8 Dec 2026). */
+  stageNext: {
+    eyebrow: 'Your next step',
+    setup: {
+      title: 'Publish the programme',
+      line: 'Check the basics, terms and fees, then invite people.',
+      button: 'Go to Invite',
+    },
+    invite: {
+      title: 'Invite your participants',
+      line: 'Create a code for each person, or share the public page.',
+      button: 'Go to Register',
+    },
+    register: {
+      title: 'Answer the applications',
+      line: 'Answer each application, then see who has registered.',
+      button: 'Go to Plan the Days',
+    },
+    plan: {
+      title: 'Plan the days',
+      line: 'Give each task an owner and set the agenda.',
+      button: 'Go to Run',
+    },
+    run: {
+      title: 'Record who came',
+      line: 'Mark attendance and check payments people say they made.',
+      button: 'Go to Report',
+    },
+    report: {
+      title: 'Review the report',
+      line: 'Check the results, then export or save as a template.',
+    },
+    /** Register, once the applications are read: how many wait for an answer. */
+    waitingLine: (waiting: number) =>
+      waiting === 0
+        ? 'No applications are waiting for your answer.'
+        : waiting === 1
+          ? '1 application is waiting for your answer.'
+          : `${waiting} applications are waiting for your answer.`,
+  },
+  /** The count tiles at the head of Invite, Register and Report. A count that is not read says so, never zero. */
+  tiles: {
+    invitations: 'Invitations',
+    toAnswer: 'Applications to answer',
+    registered: 'Registered',
+    places: 'Places',
+    placesTaken: 'Places taken',
+    notMeasured: 'Not measured yet',
+    noLimit: 'No limit',
+  },
   stagesLabel: 'Stages of this programme',
   stagesLabelFor: (name: string) => `Stages of ${name}`,
   nextFor: (button: string, name: string) => `${button}: ${name}`,
@@ -308,7 +357,8 @@ export const v18OrganisingWords = {
     overlaps: 'Some activities in your plan overlap.',
     review: 'Some activities are waiting for your review.',
   },
-  stageStates: { done: 'Done', now: 'Now', later: 'Later', notTracked: 'Not tracked yet' },
+  /** Spoken only: a filled segment with no record behind it is an "Earlier stage", never "Done". */
+  stageStates: { done: 'Done', now: 'Now', later: 'Later', earlier: 'Earlier stage' },
   howOpen: 'See How It Works',
   howClose: 'Hide How It Works',
   howTitle: 'How organising works',
@@ -346,6 +396,8 @@ export const v18ProgrammeRoomWords = {
     when: 'When',
     edit: 'Edit',
     notScheduled: 'Not scheduled',
+    nothingOpen: 'Every task is done or cancelled.',
+    nothingOpenYet: 'No open task among the tasks loaded so far.',
     noOwner: 'No one yet',
     addActivityTitle: 'Add an activity',
     addActivityLine:
@@ -372,11 +424,100 @@ export const v18ProgrammeRoomWords = {
   applicationsToAnswer: 'Applications to answer',
   places: 'Places',
   noLimit: 'No limit',
+  stagesGroupLabel: 'Where this programme stands',
+  stageChecking: 'Checking where this programme stands…',
   /** The accessible name of a stage in the room's stage bar: its name, its state and the view it opens. */
   stageLinkName: (stage: string, state: string, view: string) =>
     `${stage}, ${state}, opens ${view}`,
   planningNote:
     'This page is for planning. These are your own records. Corridra does not collect, hold or send money.',
+} as const;
+
+/**
+ * The sections of each stage of the organising room (owner boards J16 and J17, 8 Dec 2026): a title and one line saying why the
+ * section exists. English only until native review. A section the board does not place keeps the words its panel already used.
+ */
+export const v18StageSectionWords = {
+  overview: { title: 'Programme', why: 'The basics people see first.' },
+  eligibility: {
+    title: 'Who can take part and how many',
+    why: 'People are checked against these rules. Places are the minimum to run and the maximum.',
+  },
+  terms: {
+    title: 'Terms and fees',
+    why: 'The rules people accept, and what you will record as fees. Each currency stays on its own line and is never added to another.',
+  },
+  page: {
+    title: 'Public page',
+    why: 'The page where people can apply. Publish it when the set up is right.',
+  },
+  invitations: {
+    title: 'Invite a participant',
+    why: "Give a label only you see. Add an email only with the person's permission. Corridra creates a one-time code, shown once.",
+    cards: {
+      invite:
+        "Give a label only you see. Add an email only with the person's permission. Corridra creates a one-time code, shown once.",
+      list: 'Every code with its state. Email Invitation sends the code only when you press it.',
+    },
+  },
+  share: {
+    title: 'Share the public page',
+    why: 'People without a code can apply here. You answer each application in the next stage.',
+  },
+  applications: {
+    title: 'Applications to answer',
+    why: 'You decide who gets a place. Their words are their own statement; Corridra does not check them.',
+  },
+  registered: {
+    title: 'Registered',
+    why: 'Each person who registered, with a way to end their programme access.',
+  },
+  companies: {
+    title: 'Companies and readiness',
+    why: 'Which companies are registered and whether their terms and profile are current.',
+  },
+  tasks: {
+    title: 'Tasks',
+    why: 'Who does what, and when. One table. Choosing an owner records it; nothing is sent to them.',
+  },
+  agenda: {
+    title: 'Agenda',
+    why: 'The timed days, in the programme time zone. Each activity says who attends.',
+  },
+  reminders: { title: 'Reminders', why: 'Your own notes for the days. Nothing is sent.' },
+  charges: {
+    title: 'Charges',
+    why: 'Record what each person owes, per currency. Corridra holds no money.',
+  },
+  attendance: {
+    title: 'Attendance',
+    why: 'You write down who came. Corridra does not watch the event.',
+  },
+  payments: {
+    title: 'Payments to check',
+    why: 'A participant says they paid. Check your own bank, then mark it received.',
+  },
+  open: { title: 'Tasks still open', why: 'What has not been done yet.' },
+  totals: {
+    title: 'Money',
+    why: 'Per currency. Never converted or added together.',
+  },
+  report: {
+    title: 'Programme report',
+    why: 'Only what people agreed to share and what you recorded. Consent notes are kept word for word.',
+  },
+  results: {
+    title: 'Meeting results',
+    why: 'Counts only for meetings people chose to share.',
+  },
+  /** Plan the days: Charges draws only the button; Run: no payment waiting. */
+  shareNotPublished: 'Publish the public page in Set up, then share it here.',
+  /** Report: the one row of actions at the end of the stage. */
+  actions: {
+    exports: 'Exports',
+    saveAsTemplate: 'Save as Template',
+    archive: 'Archive Programme',
+  },
 } as const;
 
 /**
