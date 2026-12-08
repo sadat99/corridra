@@ -452,3 +452,8 @@ button.work18-title:focus-visible {
   border-color: var(--critical);
   color: var(--critical);
 }
+
+/* A closed row keeps its panel in the page (hidden), so the row's own room link is still its first link. */
+.work18-det[hidden] {
+  display: none;
+}

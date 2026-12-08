@@ -93,6 +93,7 @@ function Row({ item, business }: { item: WorkItem; business?: string }) {
         date={date}
         sentAt={item.at ?? undefined}
         reference={item.reference}
+        href={item.href}
         data-search={searchText(item, business)}
       />
     );

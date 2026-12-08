@@ -2,7 +2,6 @@
 // programme room. It draws the Programme Room's own markup and classes (stage-bar-row.css) and nothing new in look; the
 // organising overrides sit in organising-stage-line.css. A segment is a shape and a word: the state is spoken for every
 // segment ("Invite, Now"), never by colour alone, and "Earlier stage" stands where a filled segment has no record.
-import Link from 'next/link';
 import type { ProgrammeStepKey } from '../../lib/programme-room';
 import { stageWord, type StageSegment } from '../../lib/programme-stages';
 import { v18ProgrammeRoomWords } from '../../lib/ux/account-v18-words';
@@ -72,8 +71,7 @@ export function OrganisingStageLine({
             >
               {link ? (
                 'href' in link ? (
-                  <Link
-                    prefetch={false}
+                  <a
                     className="mr-stage-control"
                     href={link.href}
                     aria-label={v18ProgrammeRoomWords.stageLinkName(stage.label, word, link.view)}
@@ -82,7 +80,7 @@ export function OrganisingStageLine({
                     <span className="mr-stage-name" aria-hidden="true">
                       {stage.label}
                     </span>
-                  </Link>
+                  </a>
                 ) : (
                   <button
                     type="button"

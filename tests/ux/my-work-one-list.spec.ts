@@ -118,8 +118,9 @@ test('a row opens in place with Sent, Reference, Copy Reference, replies and its
   await expect(one.getByText('2 replies')).toBeVisible();
   const head = one.getByRole('button', { name: /Request number 1/ });
   await expect(head).toHaveAttribute('aria-expanded', 'false');
-  // No link on the row until it is open; one link per destination once it is.
-  await expect(one.locator('a[href]')).toHaveCount(0);
+  // The room link is in the row from the start (first link, hidden with the panel); nothing is shown as a link until it opens.
+  await expect(one.locator('a[href]').first()).toHaveAttribute('href', /^\/account\/rooms\//);
+  await expect(one.getByRole('link')).toHaveCount(0);
   await head.click();
   await expect(head).toHaveAttribute('aria-expanded', 'true');
   await expect(one.getByText(/^Sent /)).toBeVisible();
@@ -129,7 +130,8 @@ test('a row opens in place with Sent, Reference, Copy Reference, replies and its
   await expect(one.getByText('We have booked two visits.')).toBeVisible();
   const link = one.getByRole('link', { name: 'Open Request Details' });
   await expect(link).toHaveAttribute('href', '/account/requests/' + id(1));
-  await expect(one.locator('a[href]')).toHaveCount(1);
+  await expect(one.getByRole('link')).toHaveCount(2);
+  await expect(one.getByRole('link', { name: 'Open the Request' })).toBeVisible();
   await expect(one.getByRole('button', { name: 'Withdraw Request' })).toBeVisible();
   // A request with no reply says so.
   const three = row(page, 'Request number 3 ');

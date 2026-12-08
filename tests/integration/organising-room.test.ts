@@ -344,6 +344,13 @@ describe('the Participants view and the link lines (roomV2)', () => {
     expect(room).toContain('(lens === null || unavailable) && landReady');
     expect(room).toContain('setTimeout(() => setWaited(true), 5000)');
   });
+  it('keeps the shared stage line free of next/* imports, so the bare component fixtures can bundle the room', () => {
+    // tests/operator/v3-customer-programmes-ui.spec.ts bundles CustomerProgrammes alone, without a Next runtime: next/link
+    // reaches process.env at load and the whole mount throws.
+    expect(readFileSync('apps/web/components/ux/organising-stage-line.tsx', 'utf8')).not.toMatch(
+      /from 'next\//,
+    );
+  });
   it('sends the Answer Applications button to the people board when it is on', () => {
     expect(room).toContain("view: boardFirst ? 'board' : 'applications',");
     expect(room).toContain("if (goTo.view === 'board') target.focus({ preventScroll: true });");

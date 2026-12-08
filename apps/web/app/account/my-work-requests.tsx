@@ -39,6 +39,7 @@ export const myWorkRequestWords = {
   withdrawn: 'Withdrawn',
   gone: 'The original request progress is no longer available. Its retention period may have ended.',
   openDetails: 'Open Request Details',
+  openRoom: 'Open the Request',
   copy: 'Copy Reference',
   replies: (count: number) => `${count} ${count === 1 ? 'reply' : 'replies'}`,
 } as const;
@@ -412,6 +413,7 @@ export function RequestRowV18({
   date,
   sentAt,
   reference,
+  href,
   'data-search': search,
 }: {
   id: string;
@@ -423,6 +425,8 @@ export function RequestRowV18({
   date: string;
   sentAt?: string;
   reference?: string;
+  /** The request's own room: a real link in the row, found without opening it. */
+  href: string;
   'data-search'?: string;
 }) {
   const shared = useContext(Shared);
@@ -466,35 +470,38 @@ export function RequestRowV18({
         ) : null}
       </p>
       <CorridraIcon name="chevron" className="work18-chev" />
-      {open && (
-        <div id={panel} className="work18-det" lang="en">
-          {status && !withdrawn ? (
-            <StageBar status={request?.progress?.status ?? status} named />
-          ) : null}
-          {sent ? (
-            <p>
-              Sent <time dateTime={sent}>{time(sent)}</time>
-            </p>
-          ) : null}
-          <p>
-            Reference <strong dir="auto">{reference ?? id}</strong>
-          </p>
-          <CopyReference reference={reference ?? id} />
-          {request && withdrawn && shared ? (
-            <ReasonLine request={request} saved={shared.saved} />
-          ) : null}
-          {request && !withdrawn ? <Replies request={request} /> : null}
-          {request ? (
-            <Actions request={request} panel />
-          ) : shared?.detailsEnabled ? (
-            <div className="work18-det-actions">
-              <a className="button move18-btn" href={'/account/requests/' + id}>
-                {myWorkRequestWords.openDetails}
-              </a>
-            </div>
-          ) : null}
+      <div id={panel} className="work18-det" lang="en" hidden={!open}>
+        <div className="work18-det-actions">
+          <a className="button button-secondary" href={href}>
+            {myWorkRequestWords.openRoom}
+          </a>
         </div>
-      )}
+        {status && !withdrawn ? (
+          <StageBar status={request?.progress?.status ?? status} named />
+        ) : null}
+        {sent ? (
+          <p>
+            Sent <time dateTime={sent}>{time(sent)}</time>
+          </p>
+        ) : null}
+        <p>
+          Reference <strong dir="auto">{reference ?? id}</strong>
+        </p>
+        <CopyReference reference={reference ?? id} />
+        {request && withdrawn && shared ? (
+          <ReasonLine request={request} saved={shared.saved} />
+        ) : null}
+        {request && !withdrawn ? <Replies request={request} /> : null}
+        {request ? (
+          <Actions request={request} panel />
+        ) : shared?.detailsEnabled ? (
+          <div className="work18-det-actions">
+            <a className="button move18-btn" href={'/account/requests/' + id}>
+              {myWorkRequestWords.openDetails}
+            </a>
+          </div>
+        ) : null}
+      </div>
     </li>
   );
 }

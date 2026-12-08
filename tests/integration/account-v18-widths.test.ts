@@ -129,7 +129,7 @@ describe("Home's filter wraps like the other filters, below and above 30rem", ()
 
   it('the English-only filters are marked as English in My Work and Meetings', () => {
     expect(source('app/account/work-list-v18.tsx')).toContain(
-      '<div className="work18-pills work18-types" lang="en">\n            <WorkFilterBar',
+      '<div className="work18-pills work18-types" lang="en">\n                <WorkFilterBar',
     );
     expect(source('app/account/meetings/meetings-list-v18.tsx')).toContain(
       '<div className="work18-pills" lang="en">',
