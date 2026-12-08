@@ -48,10 +48,13 @@ type Entry = { row: DelegationRow; state: OrganisingStanding; failed: boolean };
 function Bar({
   state,
   title,
+  room,
   compact = false,
 }: {
   state: OrganisingStanding;
   title: string;
+  /** The organising room, where each segment opens it at that stage: its address and its programme id. Null with the room off. */
+  room: { href: string; programmeId: string } | null;
   compact?: boolean;
 }) {
   if (state.dots.length === 0) return null;
@@ -62,10 +65,22 @@ function Bar({
       className="deleg18-bar deleg18-stages"
       compact={compact}
       presentational
+      links={
+        room
+          ? Object.fromEntries(
+              state.dots.map((dot) => [
+                dot.key,
+                { view: dot.label, href: `${room.href}#${room.programmeId}-${dot.key}` },
+              ]),
+            )
+          : undefined
+      }
     />
   );
 }
 
+const roomOf = (row: DelegationRow, roomV2: boolean) =>
+  roomV2 && row.programmeId ? { href: row.href, programmeId: row.programmeId } : null;
 const hrefOf = (entry: Entry, roomV2: boolean) =>
   nextHref(entry.row.href, entry.row.programmeId ?? '', entry.state.next?.target ?? null, roomV2);
 const metaOf = (entry: Entry) =>
@@ -104,7 +119,7 @@ function NeedsCard({ entry, roomV2 }: { entry: Entry; roomV2: boolean }) {
         <p className="deleg18-meta" lang="en">
           {metaOf(entry)}
         </p>
-        <Bar state={state} title={row.title} />
+        <Bar state={state} title={row.title} room={roomOf(row, roomV2)} />
         <p className="deleg18-step" lang="en">
           {state.stage}
         </p>
@@ -139,7 +154,7 @@ function CompactCard({ entry, roomV2 }: { entry: Entry; roomV2: boolean }) {
         <p className="deleg18-meta" lang="en">
           {meta}
         </p>
-        <Bar state={state} title={row.title} compact />
+        <Bar state={state} title={row.title} room={null} compact />
         <p className="deleg18-meta" lang="en">
           {state.line}
         </p>

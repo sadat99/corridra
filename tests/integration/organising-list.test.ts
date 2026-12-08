@@ -143,11 +143,23 @@ describe('Organising list', () => {
     expect(out).toMatch(/href="\/account\/delegations\/w0"[^>]*>Open</);
   });
 
-  it('with the organising room on, the applications step opens the applications view', async () => {
+  it('with the organising room on, the step button opens the plain programme and each segment opens the room at that stage', async () => {
     store.reads = { 'programme:p1': asking() };
     const out = await html(props([row(1)], { organising: { ...organising, roomV2: true } }));
-    expect(out).toContain('href="/account/delegations/w1#p1-applications"');
+    expect(out).toMatch(/href="\/account\/delegations\/w1"[^>]*>Answer 2 Applications</);
     expect(out).not.toContain('#p1-page');
+    expect(out).not.toContain('#p1-applications');
+    for (const [key, name, state] of [
+      ['setup', 'Set up', 'Done'],
+      ['plan', 'Plan the days', 'Now'],
+      ['report', 'Report', 'Later'],
+    ])
+      expect(out).toContain(
+        `aria-label="${name}, ${state}, opens ${name}" href="/account/delegations/w1#p1-${key}"`,
+      );
+    // With the room off the segments are plain.
+    const off = await html(props([row(1)]));
+    expect(off).not.toContain('#p1-setup');
   });
 
   it('names the programme in the action link, the stage group and Open, and heads an empty list with an h2', async () => {

@@ -186,18 +186,19 @@ describe('nextHref', () => {
     );
     expect(nextHref('/account/delegations/w1', 'p1', null)).toBe('/account/delegations/w1');
   });
-  it('sends the applications decision to the applications view in the organising room, and to the public page in the earlier one', () => {
-    expect(nextHref('/account/delegations/w1', 'p1', 'page', true)).toBe(
-      '/account/delegations/w1#p1-applications',
-    );
+  it('in the earlier room sends the applications decision to the public page view', () => {
     expect(nextHref('/account/delegations/w1', 'p1', 'page', false)).toBe(
       '/account/delegations/w1#p1-page',
     );
-    // Other targets and Open are the same either way.
-    expect(nextHref('/account/delegations/w1', 'p1', 'plan', true)).toBe(
+    expect(nextHref('/account/delegations/w1', 'p1', 'plan')).toBe(
       '/account/delegations/w1#p1-plan',
     );
-    expect(nextHref('/account/delegations/w1', 'p1', null, true)).toBe('/account/delegations/w1');
+  });
+  it('in the organising room is always the plain address: the room lands on the stage that asks, so no button repeats a stage address', () => {
+    for (const target of ['page', 'plan', 'people', null] as const)
+      expect(nextHref('/account/delegations/w1', 'p1', target, true)).toBe(
+        '/account/delegations/w1',
+      );
   });
 });
 

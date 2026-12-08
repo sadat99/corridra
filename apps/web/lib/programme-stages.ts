@@ -6,11 +6,16 @@
 // one is spoken "Done" only where a record shows it; otherwise "Earlier stage". "Not tracked yet" is never said here.
 import {
   planIsDone,
+  programmeDecisions,
   programmeRoadStates,
   programmeRoadSteps,
+  type ApplicationCounts,
   type BoardingCounts,
+  type ChecklistTerms,
+  type DecisionTarget,
   type ProgrammeGlanceSource,
   type ProgrammeStepKey,
+  type RoomMemberKey,
 } from './programme-room';
 import { v18OrganisingWords as words } from './ux/account-v18-words';
 
@@ -132,3 +137,148 @@ export const checkingStages: readonly StageSegment[] = programmeRoadSteps.map((s
 export const unreadStages: readonly StageSegment[] = checkingStages.map((stage) =>
   stage.key === 'setup' ? { ...stage, state: 'done', recorded: true } : stage,
 );
+
+/**
+ * Where each thing of the room is, by stage (owner board J16, 8 Dec 2026): the single table of what is where. Each member
+ * is a panel the room already holds, kept under its own section id (`<programme id>-<member>`). Moving a thing is
+ * editing one row; a stage is a view of the room, drawn one at a time.
+ */
+export type RoomStageKey = ProgrammeStepKey;
+export const roomStages: readonly {
+  key: RoomStageKey;
+  number: number;
+  label: string;
+  members: readonly RoomMemberKey[];
+}[] = [
+  {
+    key: 'setup',
+    number: 1,
+    label: 'Set up',
+    members: ['overview', 'eligibility', 'terms', 'page'],
+  },
+  { key: 'invite', number: 2, label: 'Invite', members: ['people'] },
+  { key: 'register', number: 3, label: 'Register', members: ['applications', 'companies'] },
+  { key: 'plan', number: 4, label: 'Plan the days', members: ['plan', 'reminders', 'agenda'] },
+  { key: 'run', number: 5, label: 'Run', members: ['money'] },
+  { key: 'report', number: 6, label: 'Report', members: ['report', 'results'] },
+];
+
+/**
+ * The stage an address names. A stage key names itself; every earlier view key (the five views and the sections inside
+ * them) names the stage that now holds it, so an old `#<programme id>-<key>` link still lands where its thing is. `plan` and
+ * `report` are both a stage and an old key, and name the same place. Null for anything else.
+ */
+export function stageOfAddress(view: string): RoomStageKey | null {
+  return (
+    roomStages.find((item) => item.key === view || item.members.some((member) => member === view))
+      ?.key ?? null
+  );
+}
+
+/** What the stage views read: the same reads the room already makes, each null where it is not read. */
+export type StageReads = {
+  counts: BoardingCounts | null;
+  projection: ProgrammeGlanceSource | null;
+  applications: ApplicationCounts | null;
+  terms: ChecklistTerms | null;
+};
+
+/**
+ * The stage the room opens on when the address names none: the stage of the first thing that asks the owner (applications
+ * to answer, plan overlaps or activities to review, no invitation yet), else the stage the programme is at. Without counts
+ * it is Set up.
+ */
+export function landingStage(reads: StageReads, now: Date): RoomStageKey {
+  if (!reads.counts) return 'setup';
+  const asking = programmeDecisions(reads.counts, reads.projection, reads.applications).find(
+    (decision) =>
+      decision.key === 'applications' ||
+      decision.key === 'overlaps' ||
+      decision.key === 'review' ||
+      (decision.key === 'boarding' && reads.counts!.complete && reads.counts!.invitations === 0),
+  );
+  if (asking) {
+    const to: Record<DecisionTarget, RoomStageKey> = {
+      page: 'register',
+      people: 'invite',
+      plan: 'plan',
+    };
+    return asking.key === 'boarding' ? 'invite' : to[asking.target];
+  }
+  const line = programmeStageLine(reads.counts, reads.projection, now);
+  return line ? programmeRoadSteps[line.now - 1]!.key : 'setup';
+}
+
+/** The one Next Step card for the stage being viewed. `action` is where its button goes; none at Report. */
+export type StageNext = {
+  title: string;
+  line: string;
+  action:
+    { kind: 'stage'; to: RoomStageKey; label: string } | { kind: 'answer'; label: string } | null;
+};
+const afterStage: Partial<Record<RoomStageKey, RoomStageKey>> = {
+  setup: 'invite',
+  invite: 'register',
+  register: 'plan',
+  plan: 'run',
+  run: 'report',
+};
+export function stageNext(stage: RoomStageKey, reads: StageReads): StageNext {
+  const card = words.stageNext[stage];
+  const to = afterStage[stage];
+  const goTo: StageNext['action'] =
+    to && 'button' in card ? { kind: 'stage', to, label: card.button } : null;
+  const waiting = reads.applications?.awaiting ?? null;
+  if (stage !== 'register' || waiting === null)
+    return { title: card.title, line: card.line, action: goTo };
+  const answer = programmeDecisions(reads.counts, null, reads.applications).find(
+    (decision) => decision.key === 'applications',
+  );
+  return {
+    title: card.title,
+    line: words.stageNext.waitingLine(waiting),
+    action: answer ? { kind: 'answer', label: answer.action } : goTo,
+  };
+}
+
+/** One count at the head of a stage. An unread figure says so (`known` false), never zero. */
+export type StageTile = { key: string; label: string; value: string; known: boolean };
+export function stageTiles(stage: RoomStageKey, reads: StageReads): StageTile[] {
+  if (stage !== 'invite' && stage !== 'register' && stage !== 'report') return [];
+  const t = words.tiles;
+  const count = (key: string, label: string, value: number | null): StageTile =>
+    value === null
+      ? { key, label, value: t.notMeasured, known: false }
+      : { key, label, value: String(value), known: true };
+  const whole = reads.counts?.complete ? reads.counts : null;
+  const toAnswer = count('toAnswer', t.toAnswer, reads.applications?.awaiting ?? null);
+  const registered = count('registered', t.registered, whole ? whole.registered : null);
+  const maximum = reads.terms ? reads.terms.maximum : undefined;
+  if (stage === 'report') return [registered];
+  if (stage === 'invite')
+    return [
+      count('invitations', t.invitations, whole ? whole.invitations : null),
+      toAnswer,
+      registered,
+      maximum === undefined
+        ? { key: 'places', label: t.places, value: t.notMeasured, known: false }
+        : {
+            key: 'places',
+            label: t.places,
+            value: maximum === null ? t.noLimit : String(maximum),
+            known: true,
+          },
+    ];
+  return [
+    toAnswer,
+    registered,
+    maximum === undefined || maximum === null || !whole
+      ? { key: 'placesTaken', label: t.placesTaken, value: t.notMeasured, known: false }
+      : {
+          key: 'placesTaken',
+          label: t.placesTaken,
+          value: `${whole.registered} of ${maximum}`,
+          known: true,
+        },
+  ];
+}

@@ -194,15 +194,16 @@ describe('customer account v18 switch', () => {
   });
   it('the organising room switch at exactly "false" gives back the earlier room: no purposes, no six steps, the old checklist, New Programme and the old back line', () => {
     const room = read('apps/web/app/account/delegations/programme-room.tsx');
-    // Purposes and steps hang on roomV2 (the room switch with the account design); off, the checklist is drawn.
-    expect(room).toMatch(
-      /\{roomV2 \? \(\s+<p\s+id=\{`\$\{programmeId\}-\$\{item.key\}-purpose`\}\s+className="room-group-purpose"/,
-    );
+    // Stages hang on roomV2 (the room switch with the account design); off, the five views, the old checklist and no purposes.
+    expect(room).not.toContain('room-group-purpose');
+    expect(room).toContain('<RoomStages');
     expect(room).not.toContain('SixSteps');
     expect(room).toContain(
       '!inRoomV2 && checklist.length > 0 ? <Checklist rows={checklist} /> : null',
     );
-    expect(room).toContain('links={stageLinks}');
+    // The earlier room keeps its view buttons and its Reload and Refresh buttons.
+    expect(room).toContain('aria-label="Programme views"');
+    expect(room).toContain('onRefresh={reading ? refresh : undefined}');
     expect(room).toContain('<Checklist rows={checklist} />');
     const list = read('apps/web/app/account/delegations/customer-programmes.tsx');
     expect(list).toContain(

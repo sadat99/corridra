@@ -2,14 +2,15 @@
 // programme room. It draws the Programme Room's own markup and classes (stage-bar-row.css) and nothing new in look; the
 // organising overrides sit in organising-stage-line.css. A segment is a shape and a word: the state is spoken for every
 // segment ("Invite, Now"), never by colour alone, and "Earlier stage" stands where a filled segment has no record.
+import Link from 'next/link';
 import type { ProgrammeStepKey } from '../../lib/programme-room';
 import { stageWord, type StageSegment } from '../../lib/programme-stages';
 import { v18ProgrammeRoomWords } from '../../lib/ux/account-v18-words';
 import '../mr/stage-bar-row.css';
 import './organising-stage-line.css';
 
-/** Where a segment leads, as the room's own choose: a button that opens the stage. */
-export type StageLineLink = { view: string; open: () => void };
+/** Where a segment leads: in the room a button that opens the stage, on a list card a link to the room at that stage. */
+export type StageLineLink = { view: string } & ({ open: () => void } | { href: string });
 
 export function OrganisingStageLine({
   stages,
@@ -19,12 +20,14 @@ export function OrganisingStageLine({
   checking = false,
   presentational = false,
   links,
+  viewed,
+  controls,
   text,
 }: {
   /** The six segments from `programmeStageLine`. */
   stages: readonly StageSegment[];
-  /** The group's accessible name, e.g. "Stages of Programme 1". */
-  label: string;
+  /** The group's accessible name, e.g. "Stages of Programme 1". Left out where a navigation names the stages. */
+  label?: string;
   className?: string;
   /** Segments only, no names (a finished programme's card). */
   compact?: boolean;
@@ -34,6 +37,10 @@ export function OrganisingStageLine({
   presentational?: boolean;
   /** The room: each stage that has a view is a button. */
   links?: Partial<Record<ProgrammeStepKey, StageLineLink>>;
+  /** The stage being viewed: its button is the current page, whichever stage the programme is at. */
+  viewed?: ProgrammeStepKey | null;
+  /** The ids of the section a stage's button controls, once it is drawn. */
+  controls?: (key: ProgrammeStepKey) => string | undefined;
   /** The line "Stage 2 of 6: Invite", shown under 48rem where the names are not. */
   text?: string;
 }) {
@@ -59,20 +66,38 @@ export function OrganisingStageLine({
               key={stage.key}
               data-shape={state}
               role={presentational ? 'presentation' : undefined}
-              aria-current={!presentational && state === 'now' ? 'step' : undefined}
+              aria-current={
+                !presentational && viewed === undefined && state === 'now' ? 'step' : undefined
+              }
             >
               {link ? (
-                <button
-                  type="button"
-                  className="mr-stage-control"
-                  onClick={link.open}
-                  aria-label={v18ProgrammeRoomWords.stageLinkName(stage.label, word, link.view)}
-                >
-                  {shape}
-                  <span className="mr-stage-name" aria-hidden="true">
-                    {stage.label}
-                  </span>
-                </button>
+                'href' in link ? (
+                  <Link
+                    prefetch={false}
+                    className="mr-stage-control"
+                    href={link.href}
+                    aria-label={v18ProgrammeRoomWords.stageLinkName(stage.label, word, link.view)}
+                  >
+                    {shape}
+                    <span className="mr-stage-name" aria-hidden="true">
+                      {stage.label}
+                    </span>
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    className="mr-stage-control"
+                    onClick={link.open}
+                    aria-current={viewed === stage.key ? 'page' : undefined}
+                    aria-controls={controls?.(stage.key)}
+                    aria-label={v18ProgrammeRoomWords.stageLinkName(stage.label, word, link.view)}
+                  >
+                    {shape}
+                    <span className="mr-stage-name" aria-hidden="true">
+                      {stage.label}
+                    </span>
+                  </button>
+                )
               ) : (
                 <>
                   {shape}

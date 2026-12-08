@@ -163,9 +163,9 @@ export function organisingStanding(
 }
 
 /**
- * Where a next step leads: the programme's address, with the room's own `#<programme id>-<view>` hash when it names a view.
- * In the organising room the applications are answered under Participants and eligibility, so that decision names the
- * applications view there (the room's own onDecision does the same); the earlier room holds them with the public page.
+ * Where a next step leads. The earlier room names the view by its own `#<programme id>-<view>` hash. The organising room
+ * opens on the stage of the first thing that asks the owner by itself (lib/programme-stages.ts `landingStage`), so its
+ * button leads to the plain programme address and never repeats the address of a stage segment.
  */
 export function nextHref(
   href: string,
@@ -173,9 +173,8 @@ export function nextHref(
   target: DecisionTarget | null,
   roomV2 = false,
 ): string {
-  if (!target) return href;
-  const view = target === 'page' && roomV2 ? 'applications' : target;
-  return `${href}#${programmeId}-${view}`;
+  if (!target || roomV2) return href;
+  return `${href}#${programmeId}-${target}`;
 }
 
 /**

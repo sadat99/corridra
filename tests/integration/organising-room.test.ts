@@ -14,6 +14,7 @@ import {
 import { uxSwitchOn } from '../../apps/web/lib/ux-switches';
 import { v18ProgrammeRoomWords } from '../../apps/web/lib/ux/account-v18-words';
 import { ProgrammeStageRow } from '../../apps/web/app/account/delegations/programme-stage-v18';
+import { ProgrammeRoom } from '../../apps/web/app/account/delegations/programme-room';
 
 const web = createRequire(resolve('apps/web/package.json'));
 const createElement = web('react').createElement as (type: unknown, props?: unknown) => unknown;
@@ -78,9 +79,11 @@ describe('the organising room switch', () => {
     expect(list).toContain('const room2 = roomV2 && roomEnabled;');
     // Off, the Reload button of the page, the refresh of the next step and every earlier tab stay.
     expect(list).toContain("status !== 'denied' && !room2");
-    expect(source('programme-room.tsx')).toContain(
-      'onRefresh={reading && !roomV2 ? refresh : undefined}',
-    );
+    const room = source('programme-room.tsx');
+    expect(room).toContain('onRefresh={reading ? refresh : undefined}');
+    // The organising room is drawn by stage and has no refresh at all; the earlier room is the other branch.
+    expect(room).toContain('<RoomStages');
+    expect(room).not.toContain('onRetry={reading && roomV2 ? refresh : undefined}');
     expect(source('programme-terms.tsx')).toContain('{!part && (');
   });
 });
@@ -118,10 +121,9 @@ describe('the room guide', () => {
         'What came out of the programme, as reported by you and by participants who chose to share.',
     });
     expect(Object.keys(v18ProgrammeRoomWords.purposes)).toEqual(roomGroupsV2.map((g) => g.key));
-    // The purpose is drawn only in the organising room, under the view's own title.
-    expect(room).toMatch(
-      /\{roomV2 \? \(\s+<p\s+id=\{`\$\{programmeId\}-\$\{item.key\}-purpose`\}\s+className="room-group-purpose"/,
-    );
+    // The earlier room draws no purpose line; the organising room is drawn by stage (RoomStages).
+    expect(room).not.toContain('room-group-purpose');
+    expect(room).toContain('<RoomStages');
   });
   it('draws no "Your six steps" card and keeps the checklist for the earlier room only', () => {
     expect(room).not.toContain('SixSteps');
@@ -129,14 +131,16 @@ describe('the room guide', () => {
     expect(room.match(/!inRoomV2 && checklist.length > 0 \? <Checklist/g)).toHaveLength(2);
   });
   it("opens a view with the room's own choose, writes #<programme id>-<view> and keeps the title focus", () => {
-    expect(room).toContain('item && panels[item.key]');
-    expect(room).toContain('open: () => choose(item.key)');
-    // The organising room focuses the visible purpose line (the title is for assistive technology); the earlier room, the title.
-    expect(room).toContain("`${programmeId}-${arrived}-${roomV2 ? 'purpose' : 'title'}`");
-    expect(room).toContain('className="room-group-purpose"');
-    expect(room).toContain('tabIndex={-1}');
-    // The address follows every view choice, tabs and steps alike, in the organising room only.
-    expect(room).toContain('if (!roomV2 || addressed.current === lens) return;');
+    const stages = source('programme-stages.tsx');
+    expect(stages).toContain('.filter((stage) => stages[stage.key])');
+    expect(stages).toContain('open: () => onChoose(stage.key)');
+    expect(room).toContain('onChoose={choose}');
+    // The organising room focuses the title of the Next Step card, which is first under the stages; the earlier room, the title.
+    expect(room).toContain("roomV2 ? 'next-title' : `${arrived}-title`");
+    expect(stages).toContain('id={`${programmeId}-next-title`}');
+    expect(stages).toContain('tabIndex={-1}');
+    // The address follows every stage choice, in the organising room only.
+    expect(room).toContain('if (!roomV2 || !lens || addressed.current === lens) return;');
     expect(room).toContain('#${programmeId}-${lens}');
   });
   it('gives the planning note under "Planning record only" in the organising room only, and keeps the sample tag', () => {
@@ -437,7 +441,53 @@ describe('Programme and meetings as one task table, Terms and fees, Results and 
     expect(coordination).toContain('focusPanelOnOpen.current = true;');
     expect(coordination).toContain("aria-labelledby={'task-title-' + t.id}");
     expect(coordination).toContain("aria-labelledby={'tasks-table-' + programmeId}");
-    expect(room).toContain('document.getElementById(`${programmeId}-${key}-purpose`)?.focus()');
+    expect(room).toContain('document.getElementById(`${programmeId}-next-title`)?.focus()');
     expect(source('programme-page.tsx')).toContain('focusNotice.current = true;');
+  });
+});
+
+// CORRIDRA_UX_ROOM_V2 at exactly "false" gives back the five views; on, the room is drawn by stage (owner, 8 Dec 2026).
+describe('the room by stage and the five views behind the switch', () => {
+  const draw = (roomV2: boolean) =>
+    render(
+      createElement(ProgrammeRoom, {
+        programmeId: 'p1',
+        name: 'Hanoi Furniture Week',
+        purpose: 'A planning record',
+        notes: null,
+        scope: { subject: 's', issuer: 'i', workspaceId: 'w1', programmeId: 'p1' },
+        participantsEnabled: false,
+        panels: {
+          overview: createElement('p', { children: 'Overview panel' }),
+          people: createElement('p', { children: 'People panel' }),
+          terms: createElement('p', { children: 'Terms panel' }),
+        },
+        v18: true,
+        roomV2,
+      }),
+    );
+  it('draws six stage buttons in one navigation and opens on Set up, with the Next Step card and only the stage in view', () => {
+    const out = draw(true);
+    expect(out).toContain('<nav aria-label="Stages of Hanoi Furniture Week">');
+    for (const name of ['Set up', 'Invite', 'Register', 'Plan the days', 'Run', 'Report'])
+      expect(out).toContain(`${name}</span>`);
+    expect(out.match(/<button[^>]*class="mr-stage-control"/g)).toHaveLength(2);
+    // Only the stages whose panels are on are buttons; the viewed one is the current page.
+    expect(out).toMatch(/aria-current="page"[^>]*aria-label="Set up, Done, opens Set up"/);
+    expect(out).toContain('Your next step');
+    expect(out).toContain('Publish the programme');
+    expect(out).toContain('Go to Invite');
+    expect(out).not.toContain('Programme views');
+    expect(out).toContain('Overview panel');
+    expect(out).toContain('Terms panel');
+    // Each panel is held once, in its stage: People is not drawn until Invite is chosen.
+    expect(out).not.toContain('People panel');
+  });
+  it('at exactly "false" draws the five views, their buttons and no stage navigation', () => {
+    const out = draw(false);
+    expect(out).toContain('aria-label="Programme views"');
+    expect(out).not.toContain('Stages of Hanoi Furniture Week');
+    expect(out).not.toContain('Your next step');
+    expect(out).toContain('Overview panel');
   });
 });

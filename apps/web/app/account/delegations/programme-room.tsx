@@ -22,10 +22,8 @@ import {
   programmeGlanceCounts,
   programmeNextStep,
   programmeRoadSteps,
-  type ProgrammeStepKey,
   programmeStage,
   roomGroups,
-  roomGroupsV2,
   roomViewLabels,
   roomViewLabelsV2,
   type ApplicationCounts,
@@ -44,8 +42,17 @@ import { RoomV2Provider, useRoomV2, useTaskSlots } from './programme-room-contex
 import { useApplicationCounts } from './programme-page-client';
 import { useProgrammeGlance } from './programme-projections';
 import { ProgrammeStageRow } from './programme-stage-v18';
-import { OrganisingStageLine } from '../../../components/ux/organising-stage-line';
-import { checkingStages, programmeStageLine, unreadStages } from '../../../lib/programme-stages';
+import {
+  landingStage,
+  programmeStageLine,
+  roomStages,
+  stageNext,
+  stageOfAddress,
+  stageTiles,
+  type RoomStageKey,
+  type StageReads,
+} from '../../../lib/programme-stages';
+import { ProjectionReader, RoomStages, type HeardProjection } from './programme-stages';
 import { v18ProgrammeRoomWords } from '../../../lib/ux/account-v18-words';
 
 // The Programme Room (Lane 10; the Organise work room, owner-approved mockups of 5 Nov 2026): one programme in
@@ -66,10 +73,10 @@ type LensKey =
   | 'reminders'
   | 'report';
 export type RoomPanels = Partial<Record<LensKey, ReactNode>>;
+/** A view of the room: a group of the earlier room, or a stage of the organising room. */
+type ViewKey = RoomGroupKey | RoomStageKey;
 /** `until`: when the read the counts came from stops being valid (epoch milliseconds), where it set a deadline. */
 type Live = { counts: BoardingCounts | null; notice: string; until?: number | null };
-/** A projection as the room heard it, with the moment it stops being valid. */
-type HeardProjection = ProgrammeGlanceSource & { expiresAt: string };
 
 const noop = () => {};
 const nothingRead: Live = { counts: null, notice: '' };
@@ -84,7 +91,6 @@ function Stage({
   links,
   checking = false,
   v18 = false,
-  roomV2 = false,
 }: {
   counts: BoardingCounts | null;
   projection?: ProgrammeGlanceSource | null;
@@ -93,25 +99,10 @@ function Stage({
   links?: ComponentProps<typeof ProgrammeStageRow>['links'];
   /** Customer account v18: the horizontal six-segment bar the request Room draws (programme-stage-v18.tsx). */
   v18?: boolean;
-  /** The organising room: the one thin six-segment line the Organising list card also draws (organising-stage-line.tsx). */
-  roomV2?: boolean;
   /** Before the first read answers: the six stages stand grey, unnamed for assistive technology, and the line says
    *  the room is checking. The layout is the stage's own, so nothing moves when the answer draws the real stage. */
   checking?: boolean;
 }) {
-  if (v18 && roomV2) {
-    // The rules never read the clock: the room takes the time each time it draws the answer of a read.
-    const line = checking ? null : programmeStageLine(counts, projection ?? null, new Date());
-    return (
-      <OrganisingStageLine
-        stages={line?.stages ?? (checking ? checkingStages : unreadStages)}
-        label={v18ProgrammeRoomWords.stagesGroupLabel}
-        links={links}
-        checking={checking}
-        text={line?.text}
-      />
-    );
-  }
   if (v18)
     return (
       <ProgrammeStageRow
@@ -336,11 +327,6 @@ function Checklist({ rows }: { rows: ChecklistFact[] }) {
     </section>
   );
 }
-
-const overviewCards: Partial<Record<RoomMemberKey, { className: string; title: string }>> = {
-  overview: { className: 'programme-card programme-side-card', title: 'Dates and details' },
-  page: { className: 'programme-card programme-side-card', title: 'Public page' },
-};
 
 function Glance({
   counts,
@@ -752,24 +738,34 @@ export function ProgrammeRoom({
   /** v18: the live page asked for this view (its turn counts up, so the same view can be asked again). */
   openLens?: { key: RoomGroupKey; turn: number } | null;
 }) {
-  // An old link to one of this programme's sections (#<programme id>-<view>) opens the group that holds it
-  // (layout budget L-03); the section is then scrolled to.
-  const groups: typeof roomGroupsV2 = roomV2 ? roomGroupsV2 : roomGroups;
+  // The organising room shows six stages (lib/programme-stages.ts); the earlier room shows five groups. An old link to one
+  // of this programme's sections (#<programme id>-<view>) opens the view that holds it (layout budget L-03), and the
+  // section is then scrolled to.
+  const groups: readonly { key: ViewKey; label: string; members: readonly RoomMemberKey[] }[] =
+    roomV2 ? roomStages : roomGroups;
   const viewLabels: Partial<Record<RoomMemberKey, string>> = roomV2
     ? roomViewLabelsV2
     : roomViewLabels;
-  const [linked] = useState<RoomGroupKey | null>(() => {
+  const viewOf = (view: string): ViewKey | null =>
+    roomV2
+      ? stageOfAddress(view)
+      : (groups.find((group) => (group.members as readonly string[]).includes(view))?.key ?? null);
+  const [linked] = useState<ViewKey | null>(() => {
     if (typeof window === 'undefined') return null;
     const prefix = `#${programmeId}-`;
     const hash = window.location.hash;
-    if (!hash.startsWith(prefix)) return null;
-    const view = hash.slice(prefix.length);
-    return groups.find((group) => (group.members as readonly string[]).includes(view))?.key ?? null;
+    return hash.startsWith(prefix) ? viewOf(hash.slice(prefix.length)) : null;
   });
-  const [lens, setLens] = useState<RoomGroupKey>(linked ?? openLens?.key ?? 'overview');
-  const [opened, setOpened] = useState<ReadonlySet<RoomGroupKey>>(
+  const asked = openLens ? viewOf(openLens.key) : null;
+  // The earlier room opens on Overview; the organising room opens where the address says, else where the programme asks
+  // for the owner once its first read has answered (see the landing below).
+  const [lens, setLens] = useState<ViewKey | null>(linked ?? asked ?? (roomV2 ? null : 'overview'));
+  const [opened, setOpened] = useState<ReadonlySet<ViewKey>>(
     () =>
-      new Set<RoomGroupKey>(['overview', ...(linked ? [linked] : openLens ? [openLens.key] : [])]),
+      new Set<ViewKey>([
+        ...(roomV2 ? [] : ['overview' as const]),
+        ...((linked ?? asked) ? [(linked ?? asked)!] : []),
+      ]),
   );
   // v18: a view asked for after the room was drawn (the live page's Create Invitation Code) opens at once.
   const [askedTurn, setAskedTurn] = useState(openLens?.turn ?? 0);
@@ -778,18 +774,19 @@ export function ProgrammeRoom({
     document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
   }, [linked]);
   const [reads, setReads] = useState(0);
-  // Choosing a group moves focus to that group's heading (Wave 6, Q-01), so the person lands on what they chose.
-  const [arrived, setArrived] = useState<RoomGroupKey | null>(null);
-  // The organising room names a view by its tab and says its purpose under it, so that line takes the focus (the title is
-  // for assistive technology only and would show no ring).
+  // Choosing a view moves focus to it (Wave 6, Q-01), so the person lands on what they chose. In the organising room that
+  // is the title of the Next Step card, which sits first under the stages.
+  const [arrived, setArrived] = useState<ViewKey | null>(null);
   useEffect(() => {
     if (arrived)
-      document.getElementById(`${programmeId}-${arrived}-${roomV2 ? 'purpose' : 'title'}`)?.focus();
+      document
+        .getElementById(`${programmeId}-${roomV2 ? 'next-title' : `${arrived}-title`}`)
+        ?.focus();
   }, [arrived, programmeId, roomV2]);
-  // In the organising room the address follows the visible view (#<programme id>-<view>), so a reload opens it again.
+  // In the organising room the address follows the visible stage (#<programme id>-<stage>), so a reload opens it again.
   const addressed = useRef(lens);
   useEffect(() => {
-    if (!roomV2 || addressed.current === lens) return;
+    if (!roomV2 || !lens || addressed.current === lens) return;
     addressed.current = lens;
     window.history.replaceState(
       window.history.state,
@@ -798,19 +795,19 @@ export function ProgrammeRoom({
     );
   }, [lens, roomV2, programmeId]);
   const [onScreen, watch] = useOnScreen();
-  // Terms and fees opens with the payments awaiting a check, drawn into this place by the finances panel.
+  // Run opens with the payments awaiting a check, drawn into this place by the finances panel.
   const [checkSlot, setCheckSlot] = useState<HTMLElement | null>(null);
   const tasks = useTaskSlots();
   const [chargeSlot, setChargeSlot] = useState<HTMLElement | null>(null);
   // The room shows five groups. Each group holds the views it always held, mounted under their own section ids
   // (`${programmeId}-<view>`); a view that has no panel is not there, and a group with no view is not offered.
-  const panels: Partial<Record<RoomGroupKey, ReactNode>> = {};
+  const panels: Partial<Record<ViewKey, ReactNode>> = {};
   for (const group of groups) {
     const present = group.members.filter((member) => parts[member]);
     if (present.length === 0) continue;
     panels[group.key] = (
       <>
-        {roomV2 && group.key === 'terms' && parts.money ? (
+        {roomV2 && group.key === 'run' && parts.money ? (
           <div ref={setCheckSlot} className="room-check-slot" />
         ) : null}
         {present.map((member) => {
@@ -860,13 +857,8 @@ export function ProgrammeRoom({
               )}
             </>
           );
-          // The organising room draws the public page and the dates as the two cards of the Overview's right column.
-          const card = roomV2 && group.key === 'overview' ? overviewCards[member] : undefined;
           return member === group.key ? (
-            <div key={member} className={card?.className}>
-              {card ? <h5 className="programme-card-title">{card.title}</h5> : null}
-              {view}
-            </div>
+            <div key={member}>{view}</div>
           ) : (
             <section
               key={member}
@@ -877,9 +869,7 @@ export function ProgrammeRoom({
                   ? undefined
                   : viewLabels[member]
               }
-              className={card?.className}
             >
-              {card ? <h5 className="programme-card-title">{card.title}</h5> : null}
               {view}
             </section>
           );
@@ -954,26 +944,6 @@ export function ProgrammeRoom({
   const projection = reading && projectionsEnabled ? readProjection : null;
   const onInvite = panels.people ? () => choose('people') : undefined;
   const onOpen = (target: 'people' | 'plan') => (panels[target] ? () => choose(target) : undefined);
-  // A step of the Overview opens its view like any other choice: the address follows and focus moves to the view.
-  // The organising room: each stage in the bar opens the view where it is done, like a tab (the same choose, address and focus).
-  const stageViews: Record<ProgrammeStepKey, RoomGroupKey> = {
-    setup: 'terms',
-    invite: 'people',
-    register: 'people',
-    plan: 'plan',
-    run: 'plan',
-    report: 'results',
-  };
-  const stageLinks: ComponentProps<typeof ProgrammeStageRow>['links'] = roomV2
-    ? Object.fromEntries(
-        programmeRoadSteps.flatMap((step) => {
-          const item = available.find((group) => group.key === stageViews[step.key]);
-          return item && panels[item.key]
-            ? [[step.key, { view: item.label, open: () => choose(item.key) }]]
-            : [];
-        }),
-      )
-    : undefined;
   const glanceOn = participantsEnabled || projectionsEnabled;
   const registered = live.counts?.complete ? live.counts.registered : null;
   // Decisions-first reads the page's two application counts where this programme has a public page panel.
@@ -1037,20 +1007,20 @@ export function ProgrammeRoom({
         }
       : undefined;
   };
-  function choose(key: RoomGroupKey) {
+  function choose(key: ViewKey) {
     if (key !== lens) refresh();
     if (key !== lens) setArrived(key);
-    // A stage whose view is already open still takes the person to that view's purpose line.
-    else if (roomV2) document.getElementById(`${programmeId}-${key}-purpose`)?.focus();
+    // A stage that is already open still takes the person to its Next Step title.
+    else if (roomV2) document.getElementById(`${programmeId}-next-title`)?.focus();
     setLens(key);
     setOpened((current) => (current.has(key) ? current : new Set(current).add(key)));
   }
   if (openLens && openLens.turn !== askedTurn) {
     setAskedTurn(openLens.turn);
-    if (panels[openLens.key]) choose(openLens.key);
+    if (asked && panels[asked]) choose(asked);
   }
   // The Overview's counts and facts: the glance, or the facts of the decisions-first Overview.
-  const glance = glanceOn ? (
+  const glance = roomV2 ? null : glanceOn ? (
     projectionsEnabled && reading && scope.workspaceId && scope.programmeId ? (
       <LiveGlance
         key={reads}
@@ -1086,6 +1056,52 @@ export function ProgrammeRoom({
       />
     )
   ) : null;
+  // The organising room's stages. The first read that answers decides where the room opens when the address names no stage:
+  // the stage of the first thing that asks the owner, else the stage the programme is at. Until then the room draws the
+  // header and says it is checking, so nothing jumps. Without the participants read it opens on Set up at once.
+  const stageReads: StageReads = { counts: live.counts, projection, applications, terms };
+  const [projectionAnswered, setProjectionAnswered] = useState(false);
+  const onAnswered = useCallback(() => setProjectionAnswered(true), []);
+  const landReady =
+    !participantsEnabled || (heard !== null && (!projectionsEnabled || projectionAnswered));
+  const stageAvailable = roomStages.filter((stage) => panels[stage.key]);
+  if (roomV2 && lens === null && landReady) {
+    const wanted = landingStage(stageReads, new Date());
+    const land = stageAvailable.find((stage) => stage.key === wanted) ?? stageAvailable[0];
+    if (land) {
+      setLens(land.key);
+      setOpened((current) => new Set(current).add(land.key));
+    }
+  }
+  // An address that changes while the room is open (Back, or a link to one of its sections) moves to the stage that holds it.
+  const [hashTurn, setHashTurn] = useState(0);
+  useEffect(() => {
+    if (!roomV2) return;
+    const onHash = () => {
+      const prefix = `#${programmeId}-`;
+      const hash = window.location.hash;
+      const stage = hash.startsWith(prefix) ? stageOfAddress(hash.slice(prefix.length)) : null;
+      if (!stage) return;
+      setLens(stage);
+      setOpened((current) => (current.has(stage) ? current : new Set(current).add(stage)));
+      setHashTurn((turn) => turn + 1);
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, [roomV2, programmeId]);
+  useEffect(() => {
+    if (hashTurn > 0) document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
+  }, [hashTurn]);
+  const viewed = roomV2 && lens ? stageOfAddress(lens) : null;
+  const stageLine = checking ? null : programmeStageLine(live.counts, projection, new Date());
+  const next = stageNext(viewed ?? 'setup', stageReads);
+  const onNext = () => {
+    const action = next.action;
+    if (!action) return;
+    if (action.kind === 'stage') return choose(action.to);
+    choose('register');
+    setGoTo((last) => ({ view: 'applications', turn: (last?.turn ?? 0) + 1 }));
+  };
   const room = (
     <article
       ref={watch}
@@ -1104,123 +1120,129 @@ export function ProgrammeRoom({
         <h3>{name}</h3>
         <p className="room-meta">{purpose}</p>
         <div className="programme-notes">{notes}</div>
-        <div
-          className="room-stage room-stage--timeline"
-          aria-busy={reading && heard !== null && heard !== reads ? true : undefined}
-        >
-          <Stage
-            counts={live.counts}
-            projection={projection}
-            onInvite={onInvite}
-            links={stageLinks}
-            checking={checking}
-            v18={v18}
-            roomV2={roomV2}
-          />
-        </div>
+        {roomV2 ? null : (
+          <div
+            className="room-stage room-stage--timeline"
+            aria-busy={reading && heard !== null && heard !== reads ? true : undefined}
+          >
+            <Stage
+              counts={live.counts}
+              projection={projection}
+              onInvite={onInvite}
+              checking={checking}
+              v18={v18}
+            />
+          </div>
+        )}
       </header>
       {reading ? <LiveStatus key={reads} scope={scope} onRead={onRead} /> : null}
-      {decisions ? (
-        <Decisions
-          live={live}
-          projection={projection}
-          applications={applications}
-          onOpen={onDecision}
-          onRefresh={reading && !roomV2 ? refresh : undefined}
-          onRetry={reading && roomV2 ? refresh : undefined}
-        />
-      ) : participantsEnabled ? (
-        <NextStep
-          live={live}
-          checking={checking}
-          onOpen={onOpen}
-          onRefresh={reading && !roomV2 ? refresh : undefined}
-          onRetry={reading && roomV2 ? refresh : undefined}
-        />
-      ) : (
-        // Without the participants panel there is nothing to read or do next, so the room says only that.
-        <p className="programme-boarding">
-          <strong>Boarding</strong> {boardingLine(null)}
-        </p>
-      )}
-      <div className="room-lenses" role="group" aria-label="Programme views">
-        {available.map((item) => (
-          <button
-            key={item.key}
-            type="button"
-            className="room-lens"
-            aria-pressed={lens === item.key}
-            data-count={item.key === 'people' && registered ? registered : undefined}
-            // The count is decorative: the button is named by its label alone.
-            aria-label={item.key === 'people' && registered ? item.label : undefined}
-            aria-controls={
-              opened.has(item.key)
-                ? [
-                    `${programmeId}-${item.key}`,
-                    ...item.members
-                      .filter((member) => member !== item.key && parts[member])
-                      .map((member) => `${programmeId}-${member}`),
-                  ].join(' ')
-                : undefined
+      {roomV2 ? (
+        <>
+          {projectionsEnabled && reading && scope.workspaceId && scope.programmeId ? (
+            <ProjectionReader
+              key={reads}
+              scope={scope}
+              onProjection={onProjection}
+              onAnswered={onAnswered}
+            />
+          ) : null}
+          <RoomStages
+            programmeId={programmeId}
+            name={name}
+            line={stageLine}
+            checking={checking}
+            busy={reading && heard !== null && heard !== reads}
+            viewed={viewed}
+            opened={
+              new Set(roomStages.filter((stage) => opened.has(stage.key)).map((stage) => stage.key))
             }
-            onClick={() => choose(item.key)}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
-      {available.map(
-        (item) =>
-          opened.has(item.key) && (
-            <section
-              key={item.key}
-              id={`${programmeId}-${item.key}`}
-              aria-label={item.label}
-              hidden={lens !== item.key}
-              className={
-                item.key === 'overview' && glanceOn
-                  ? roomV2
-                    ? 'programme-overview programme-overview--v2'
-                    : 'programme-overview'
-                  : undefined
-              }
-            >
-              <h4
-                id={`${programmeId}-${item.key}-title`}
-                className={roomV2 ? 'room-group-title sr-only' : 'room-group-title'}
-                tabIndex={-1}
+            stages={panels}
+            next={next}
+            failed={reading ? <FailedRead live={live} onRetry={refresh} /> : null}
+            tiles={stageTiles(viewed ?? 'setup', stageReads)}
+            onChoose={choose}
+            onNext={onNext}
+          />
+        </>
+      ) : (
+        <>
+          {decisions ? (
+            <Decisions
+              live={live}
+              projection={projection}
+              applications={applications}
+              onOpen={onDecision}
+              onRefresh={reading ? refresh : undefined}
+            />
+          ) : participantsEnabled ? (
+            <NextStep
+              live={live}
+              checking={checking}
+              onOpen={onOpen}
+              onRefresh={reading ? refresh : undefined}
+            />
+          ) : (
+            // Without the participants panel there is nothing to read or do next, so the room says only that.
+            <p className="programme-boarding">
+              <strong>Boarding</strong> {boardingLine(null)}
+            </p>
+          )}
+          <div className="room-lenses" role="group" aria-label="Programme views">
+            {available.map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                className="room-lens"
+                aria-pressed={lens === item.key}
+                data-count={item.key === 'people' && registered ? registered : undefined}
+                // The count is decorative: the button is named by its label alone.
+                aria-label={item.key === 'people' && registered ? item.label : undefined}
+                aria-controls={
+                  opened.has(item.key)
+                    ? [
+                        `${programmeId}-${item.key}`,
+                        ...item.members
+                          .filter((member) => member !== item.key && parts[member])
+                          .map((member) => `${programmeId}-${member}`),
+                      ].join(' ')
+                    : undefined
+                }
+                onClick={() => choose(item.key)}
               >
                 {item.label}
-              </h4>
-              {roomV2 ? (
-                <p
-                  id={`${programmeId}-${item.key}-purpose`}
-                  className="room-group-purpose"
-                  tabIndex={-1}
+              </button>
+            ))}
+          </div>
+          {available.map(
+            (item) =>
+              opened.has(item.key) && (
+                <section
+                  key={item.key}
+                  id={`${programmeId}-${item.key}`}
+                  aria-label={item.label}
+                  hidden={lens !== item.key}
+                  className={item.key === 'overview' && glanceOn ? 'programme-overview' : undefined}
                 >
-                  {v18ProgrammeRoomWords.purposes[item.key]}
-                </p>
-              ) : null}
-              {item.key === 'overview' && glanceOn ? (
-                roomV2 ? (
-                  <div className="programme-overview-cols">
-                    <div className="programme-overview-main">{glance}</div>
-                    <div className="programme-overview-side">{panels.overview}</div>
-                  </div>
-                ) : (
-                  glance
-                )
-              ) : null}
-              {item.key === 'overview' && !panels.overview
-                ? !glanceOn &&
-                  available.length > 1 && (
-                    <p className="programme-note">Choose a view above to work on this programme.</p>
-                  )
-                : item.key === 'overview' && roomV2 && glanceOn
-                  ? null
-                  : panels[item.key]}
-            </section>
-          ),
+                  <h4
+                    id={`${programmeId}-${item.key}-title`}
+                    className="room-group-title"
+                    tabIndex={-1}
+                  >
+                    {item.label}
+                  </h4>
+                  {item.key === 'overview' && glanceOn ? glance : null}
+                  {item.key === 'overview' && !panels.overview
+                    ? !glanceOn &&
+                      available.length > 1 && (
+                        <p className="programme-note">
+                          Choose a view above to work on this programme.
+                        </p>
+                      )
+                    : panels[item.key]}
+                </section>
+              ),
+          )}
+        </>
       )}
     </article>
   );

@@ -362,7 +362,7 @@ article.room.programme-room:where([data-account='v18'])[data-room='v2'] .program
    empty, and the capacity rows in plain Geist like every other card. Scoped to the organising room, tokens only, flat. */
 article.room.programme-room[data-account='v18'][data-room='v2'] .programme-people-card {
   margin-block-start: var(--space-4);
-  border-radius: var(--radius-card-v18);
+  border-radius: var(--radius-lg);
   box-shadow: none;
 }
 article.room.programme-room[data-account='v18'][data-room='v2'] .programme-people-body {

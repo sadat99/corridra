@@ -272,6 +272,58 @@ export const v18OrganisingWords = {
   endedOn: (date: string) => `Ended ${date}`,
   archived: 'Archived',
   stageOf: (step: number, total: number, name: string) => `Stage ${step} of ${total}: ${name}`,
+  /** The room names the stage being viewed and, where it is another one, the stage the programme is at. */
+  stageNowIs: (name: string) => `Now: ${name}`,
+  /** The one Next Step card of the room, for the stage being viewed (owner boards J16 and J17, 8 Dec 2026). */
+  stageNext: {
+    eyebrow: 'Your next step',
+    setup: {
+      title: 'Publish the programme',
+      line: 'Check the basics, terms and fees, then invite people.',
+      button: 'Go to Invite',
+    },
+    invite: {
+      title: 'Invite your participants',
+      line: 'Create a code for each person, or share the public page.',
+      button: 'Go to Register',
+    },
+    register: {
+      title: 'Answer the applications',
+      line: 'Answer each application, then see who has registered.',
+      button: 'Go to Plan the Days',
+    },
+    plan: {
+      title: 'Plan the days',
+      line: 'Give each task an owner and set the agenda.',
+      button: 'Go to Run',
+    },
+    run: {
+      title: 'Record who came',
+      line: 'Mark attendance and check payments people say they made.',
+      button: 'Go to Report',
+    },
+    report: {
+      title: 'Review the report',
+      line: 'Check the results, then export or save as a template.',
+    },
+    /** Register, once the applications are read: how many wait for an answer. */
+    waitingLine: (waiting: number) =>
+      waiting === 0
+        ? 'No applications are waiting for your answer.'
+        : waiting === 1
+          ? '1 application is waiting for your answer.'
+          : `${waiting} applications are waiting for your answer.`,
+  },
+  /** The count tiles at the head of Invite, Register and Report. A count that is not read says so, never zero. */
+  tiles: {
+    invitations: 'Invitations',
+    toAnswer: 'Applications to answer',
+    registered: 'Registered',
+    places: 'Places',
+    placesTaken: 'Places taken',
+    notMeasured: 'Not measured yet',
+    noLimit: 'No limit',
+  },
   stagesLabel: 'Stages of this programme',
   stagesLabelFor: (name: string) => `Stages of ${name}`,
   nextFor: (button: string, name: string) => `${button}: ${name}`,

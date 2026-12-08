@@ -1,0 +1,38 @@
+/* The organising room by stage (owner, 8 Dec 2026): the count tiles at the head of a stage and the focus ring of the Next Step
+   title. Scoped to the organising room, tokens only. The Next Step card itself is the room's own `.room-next` (programme-room-v18.css). */
+article.room.programme-room[data-room='v2'] .programme-stage-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+}
+article.room.programme-room[data-room='v2'] .programme-stage-tiles > div {
+  flex: 1 1 9.375rem;
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-md);
+}
+article.room.programme-room[data-room='v2'] .programme-stage-tiles > div > dd {
+  font-family: var(--serif);
+  font-size: var(--text-title);
+  font-weight: 500;
+}
+article.room.programme-room[data-room='v2'] .programme-stage-tiles > div[data-known='false'] > dd {
+  font-family: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+article.room.programme-room[data-room='v2'] .programme-stage-tiles > div > dt {
+  font-size: var(--text-sm);
+}
+/* The Next Step card has no icon: the board shows words and one button. */
+article.room.programme-room[data-room='v2'] > .room-next .room-next-words b:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+@media (max-width: 29.99rem) {
+  article.room.programme-room[data-room='v2'] > .room-next .room-next-actions .button {
+    inline-size: 100%;
+  }
+}
