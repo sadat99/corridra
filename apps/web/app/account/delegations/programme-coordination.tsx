@@ -806,21 +806,35 @@ function ScopedCoordination(props: Props) {
                     <p className="ux-empty">No tasks yet.</p>
                   ) : (
                     <div className="task-table-wrap">
-                      <table className="task-table" aria-labelledby={'tasks-table-' + programmeId}>
-                        <thead>
-                          <tr>
-                            <th scope="col">{v18ProgrammeRoomWords.tasksTable.task}</th>
-                            <th scope="col">{v18ProgrammeRoomWords.tasksTable.owner}</th>
-                            <th scope="col">{v18ProgrammeRoomWords.tasksTable.status}</th>
-                            <th scope="col">{v18ProgrammeRoomWords.tasksTable.when}</th>
-                            <th scope="col">{v18ProgrammeRoomWords.tasksTable.edit}</th>
+                      <table
+                        className="task-table"
+                        role="table"
+                        aria-labelledby={'tasks-table-' + programmeId}
+                      >
+                        <thead role="rowgroup">
+                          <tr role="row">
+                            <th scope="col" role="columnheader">
+                              {v18ProgrammeRoomWords.tasksTable.task}
+                            </th>
+                            <th scope="col" role="columnheader">
+                              {v18ProgrammeRoomWords.tasksTable.owner}
+                            </th>
+                            <th scope="col" role="columnheader">
+                              {v18ProgrammeRoomWords.tasksTable.status}
+                            </th>
+                            <th scope="col" role="columnheader">
+                              {v18ProgrammeRoomWords.tasksTable.when}
+                            </th>
+                            <th scope="col" role="columnheader">
+                              {v18ProgrammeRoomWords.tasksTable.edit}
+                            </th>
                           </tr>
                         </thead>
-                        <tbody>
+                        <tbody role="rowgroup">
                           {tasks.map((t) => (
                             <Fragment key={t.id}>
-                              <tr>
-                                <th scope="row">
+                              <tr role="row">
+                                <th scope="row" role="rowheader">
                                   <span id={'task-title-' + t.id}>{t.title}</span>
                                   {t.dueOn || t.assigneeLabel ? (
                                     <span className="task-meta">
@@ -831,10 +845,10 @@ function ScopedCoordination(props: Props) {
                                   ) : null}
                                   {t.detail ? <span className="task-meta">{t.detail}</span> : null}
                                 </th>
-                                <td ref={grid.slotRef('owner', t.id)} />
-                                <td>{statusLabels[t.status]}</td>
-                                <td ref={grid.slotRef('when', t.id)} />
-                                <td>
+                                <td role="cell" ref={grid.slotRef('owner', t.id)} />
+                                <td role="cell">{statusLabels[t.status]}</td>
+                                <td role="cell" ref={grid.slotRef('when', t.id)} />
+                                <td role="cell">
                                   <button
                                     type="button"
                                     className="text-link"
@@ -860,8 +874,8 @@ function ScopedCoordination(props: Props) {
                                 </td>
                               </tr>
                               {editing === t.id || grid.openId === t.id ? (
-                                <tr>
-                                  <td colSpan={5}>
+                                <tr role="row">
+                                  <td role="cell" colSpan={5}>
                                     <div
                                       id={'task-panel-' + t.id}
                                       role="group"

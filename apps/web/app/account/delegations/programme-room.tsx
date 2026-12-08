@@ -44,6 +44,8 @@ import { RoomV2Provider, useRoomV2, useTaskSlots } from './programme-room-contex
 import { useApplicationCounts } from './programme-page-client';
 import { useProgrammeGlance } from './programme-projections';
 import { ProgrammeStageRow } from './programme-stage-v18';
+import { OrganisingStageLine } from '../../../components/ux/organising-stage-line';
+import { checkingStages, programmeStageLine, unreadStages } from '../../../lib/programme-stages';
 import { v18ProgrammeRoomWords } from '../../../lib/ux/account-v18-words';
 
 // The Programme Room (Lane 10; the Organise work room, owner-approved mockups of 5 Nov 2026): one programme in
@@ -82,6 +84,7 @@ function Stage({
   links,
   checking = false,
   v18 = false,
+  roomV2 = false,
 }: {
   counts: BoardingCounts | null;
   projection?: ProgrammeGlanceSource | null;
@@ -90,10 +93,25 @@ function Stage({
   links?: ComponentProps<typeof ProgrammeStageRow>['links'];
   /** Customer account v18: the horizontal six-segment bar the request Room draws (programme-stage-v18.tsx). */
   v18?: boolean;
+  /** The organising room: the one thin six-segment line the Organising list card also draws (organising-stage-line.tsx). */
+  roomV2?: boolean;
   /** Before the first read answers: the six stages stand grey, unnamed for assistive technology, and the line says
    *  the room is checking. The layout is the stage's own, so nothing moves when the answer draws the real stage. */
   checking?: boolean;
 }) {
+  if (v18 && roomV2) {
+    // The rules never read the clock: the room takes the time each time it draws the answer of a read.
+    const line = checking ? null : programmeStageLine(counts, projection ?? null, new Date());
+    return (
+      <OrganisingStageLine
+        stages={line?.stages ?? (checking ? checkingStages : unreadStages)}
+        label={v18ProgrammeRoomWords.stagesGroupLabel}
+        links={links}
+        checking={checking}
+        text={line?.text}
+      />
+    );
+  }
   if (v18)
     return (
       <ProgrammeStageRow
@@ -1097,6 +1115,7 @@ export function ProgrammeRoom({
             links={stageLinks}
             checking={checking}
             v18={v18}
+            roomV2={roomV2}
           />
         </div>
       </header>

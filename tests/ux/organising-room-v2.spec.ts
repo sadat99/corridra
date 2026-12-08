@@ -1195,3 +1195,89 @@ test('21: a task the table does not show yet keeps its owner list, Save Owner an
   await expect(panel).toBeFocused();
   await expect(table.getByRole('button', { name: 'Cancel Editing task 1' })).toBeVisible();
 });
+
+// 22: Edit, Status and Cancel Editing never wrap, at any width from 360 to 1440 (owner, 8 Dec 2026). The global
+// `overflow-wrap: anywhere` once split "Edit" and "In progress" mid-word in a narrow cell.
+const longTitles = [
+  'Agree the visit days with every host and confirm the hotel blocks before the programme dates are published',
+  'Prepare the welcome packs, name badges and the printed agenda for each visiting company in two languages',
+];
+for (const width of [360, 390, 600, 768, 1024, 1440]) {
+  test(`22, ${width} px: Edit, the status words and Cancel Editing stay on one line and the page does not scroll sideways`, async ({
+    page,
+  }) => {
+    await open(page, {
+      width,
+      answers: {
+        ...planAnswers,
+        'customer-programme-coordination': (route: Route) => {
+          if (route.request().method() === 'POST') return route.fulfill({ json: { ok: true } });
+          const url = route.request().url();
+          return route.fulfill({
+            json: url.includes('view=report')
+              ? coordinationReport
+              : {
+                  workspaceId,
+                  programmeId,
+                  tasks: coordinationTasks.map((task, index) => ({
+                    ...task,
+                    title: longTitles[index]!,
+                    detail:
+                      'A long note that belongs to the task and may wrap as much as it needs to.',
+                  })),
+                  nextAfter: null,
+                  expiresAt: later(),
+                },
+          });
+        },
+      },
+    });
+    await view(page, 'Programme and meetings').click();
+    const table = group(page, 'plan').getByRole('table', { name: 'Tasks and schedule' });
+    await expect(table.getByRole('button', { name: 'Edit task 2' })).toBeVisible();
+    // The rows of the table (or of its stacked cards): every word of these cells is on one line.
+    const oneLine = (scope: Locator, text: string) =>
+      scope.evaluate((root, wanted) => {
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        const lines: number[] = [];
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          if (!node.textContent?.includes(wanted)) continue;
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          lines.push(range.getClientRects().length);
+        }
+        return lines;
+      }, text);
+    for (const edit of await table.getByRole('button', { name: /^Edit task/ }).all()) {
+      expect(await oneLine(edit, 'Edit')).toEqual([1]);
+      const { box, text } = await edit.evaluate((node) => {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        return {
+          box: node.getBoundingClientRect().width,
+          text: range.getBoundingClientRect().width,
+        };
+      });
+      expect(box).toBeGreaterThanOrEqual(text);
+    }
+    const rows = table.locator('tbody > tr');
+    expect(await oneLine(rows.nth(0), 'Open')).toEqual([1]);
+    expect(await oneLine(rows.nth(1), 'In progress')).toEqual([1]);
+    // Cancel Editing is the longer word and keeps one line too.
+    await table.getByRole('button', { name: 'Edit task 2' }).click();
+    const cancel = table.getByRole('button', { name: 'Cancel Editing task 2' });
+    await expect(cancel).toBeVisible();
+    expect(await oneLine(cancel, 'Cancel Editing')).toEqual([1]);
+    // Narrow rows are cards: Status and Edit share one line, and the page never scrolls sideways.
+    if (width < 640) {
+      const [status, edit] = await Promise.all([
+        rows.nth(1).locator('td').nth(1).boundingBox(),
+        cancel.boundingBox(),
+      ]);
+      expect(Math.abs(status!.y - edit!.y)).toBeLessThan(status!.height + 12);
+    }
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
+  });
+}

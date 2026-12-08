@@ -164,34 +164,33 @@ test.describe('the Organising list', () => {
     const card = group(page, 'Needs you').getByRole('listitem').first();
     for (const name of ['Set up', 'Invite', 'Register', 'Plan the days', 'Run', 'Report'])
       await expect(card.locator('.mr-stage-name', { hasText: name })).toBeVisible();
-    // A stage with no record says so in words and is drawn hatched, never as Done.
-    await expect(
-      card.locator('.mr-stage-state', { hasText: 'Not tracked yet' }).first(),
-    ).toBeVisible();
-    await expect(card.locator('[data-shape="notTracked"]').first()).toBeVisible();
+    // Each segment is said once, in words for assistive technology; no state word is drawn and nothing says Not tracked yet.
+    await expect(card.locator('.mr-stage-state')).toHaveCount(0);
+    await expect(card.locator('[data-shape="notTracked"]')).toHaveCount(0);
+    await expect(card).not.toContainText('Not tracked yet');
     await expect(card.locator('.deleg18-next')).toContainText('Next: ');
     await expect(card.locator('.deleg18-why')).toContainText('Why: ');
     // The names carry the stage at this width, so the stage line is left to them.
     await expect(card.locator('.deleg18-step')).toBeHidden();
   });
 
-  test('on a phone the six stage names sit under their segments, three by two, and nothing scrolls sideways', async ({
+  test('on a phone the six segments stay in one row, the names give way to the stage line, and nothing scrolls sideways', async ({
     page,
   }) => {
     await open(page, '', { width: 390, height: 844 });
     const card = group(page, 'Needs you').getByRole('listitem').first();
-    // Six distinct, labelled segments: every name is visible, in two rows of three, and the stage line says where it is.
+    // Six segments in one row; the names are not drawn under 48rem and the stage line says where the programme is.
     await expect(card.locator('.mr-stage-name')).toHaveCount(6);
-    for (const name of await card.locator('.mr-stage-name').all()) await expect(name).toBeVisible();
+    for (const name of await card.locator('.mr-stage-name').all()) await expect(name).toBeHidden();
     const tops = await card
       .locator('.mr-stage li')
       .evaluateAll((items) => items.map((item) => Math.round(item.getBoundingClientRect().top)));
-    expect(new Set(tops).size).toBe(2);
+    expect(new Set(tops).size).toBe(1);
     await expect(card.locator('.deleg18-step')).toContainText(/^Stage \d of 6: /);
     await expect(card.locator('.mr-stage li')).toHaveCount(6);
     // Screen readers still hear each stage and its state.
     await expect(card.locator('.mr-stage li .sr-only').first()).toHaveText(
-      /, (Done|Now|Later|Not tracked yet)$/,
+      /, (Done|Now|Later|Earlier stage)$/,
     );
     expect(
       await page.evaluate(

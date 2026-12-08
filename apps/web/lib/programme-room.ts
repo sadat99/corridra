@@ -85,7 +85,7 @@ export type ProgrammePlanSource = {
 /** A cancelled activity is no longer part of the plan, as the projection's overlap check also treats it. */
 const live = <T extends { status?: string }>(agenda: T[]) =>
   agenda.filter((a) => a.status !== 'CANCELLED');
-function planIsDone(agenda: ProgrammePlanSource['agenda']): boolean {
+export function planIsDone(agenda: ProgrammePlanSource['agenda']): boolean {
   const items = live(agenda);
   return items.length > 0 && items.every((a) => a.scheduled === true && a.needsReview === false);
 }
@@ -166,7 +166,14 @@ export type ProgrammeGlanceSource = {
     /** How many active participants allowed their shared missions to be counted. */
     participantsSharing?: number;
   };
-  agenda: { scheduled?: boolean; needsReview: boolean | null; status?: string }[];
+  agenda: {
+    scheduled?: boolean;
+    needsReview: boolean | null;
+    status?: string;
+    /** The activity's own times, as ISO instants with a zone, where the projection records them. */
+    startsAt?: string | null;
+    endsAt?: string | null;
+  }[];
   conflicts: unknown[];
   /** Present on the real projection; the readiness definition is the system's own wording for "ready". */
   context?: { startsAt: string; endsAt: string; timezone: string } | null;

@@ -130,7 +130,8 @@ describe('Organising list', () => {
     expect(out.match(/Programme \d<\/h3>/g)).toHaveLength(2 + 1 + 1);
     expect(out).toMatch(/Answer 2 Applications</);
     // The six dots and the stage line.
-    expect(out).toContain('Stage 4 of 6: Plan the days. Not tracked yet');
+    expect(out).toContain('Stage 4 of 6: Plan the days');
+    expect(out).not.toContain('Not tracked yet');
     expect(out).toContain('deleg18-bar');
   });
 
@@ -250,9 +251,10 @@ describe('Organising list summary, stages, Next and Why', () => {
     expect(out).toContain('mr-stage-wrap');
     expect(out).toContain('data-compact="false"');
     expect(out).toContain('data-compact="true"');
-    // A stage with no record is Not tracked yet, never Done.
-    expect(out).toContain('data-shape="notTracked"');
-    expect(out).toContain('Plan the days, Not tracked yet');
+    // The current stage is said Now, a stage after it Later, and nothing is ever Not tracked yet.
+    expect(out).not.toMatch(/notTracked|Not tracked yet|mr-stage-state/);
+    expect(out).toContain('Plan the days, Now');
+    expect(out).toContain('Run, Later');
     expect(out).toContain('Set up, Done');
   });
 

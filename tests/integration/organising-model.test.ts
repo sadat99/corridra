@@ -137,17 +137,17 @@ describe('organisingStanding groups', () => {
 });
 
 describe('organisingStanding stages', () => {
-  it('draws six dots; a stage with no record is a later dot with the words Not tracked yet, never Done', () => {
+  it('draws six dots; the stage after Register is the current one, with no record behind it', () => {
     const state = organisingStanding(reads({ counts: counts(['USED'], 1) }), today);
     expect(state.dots.map((dot) => dot.state)).toEqual([
       'done',
       'done',
       'done',
-      'later',
+      'now',
       'later',
       'later',
     ]);
-    expect(state.stage).toBe('Stage 4 of 6: Plan the days. Not tracked yet');
+    expect(state.stage).toBe('Stage 4 of 6: Plan the days');
   });
 
   it('says the stage the records show as current', () => {
@@ -228,26 +228,27 @@ describe('organisingStanding why', () => {
   });
 });
 
-describe('organisingStanding tracked stages', () => {
-  it('marks a stage with no record as not tracked and the others as tracked', () => {
+describe('organisingStanding recorded stages', () => {
+  it('draws the stages before the current one filled, and marks only those with a record as recorded', () => {
     const dots = organisingStanding(reads({ counts: counts(['USED'], 1) }), today).dots;
-    expect(dots.map((dot) => dot.tracked)).toEqual([true, true, true, false, false, false]);
-    // The earlier state is unchanged: an untracked stage is still a later dot.
-    expect(dots.map((dot) => dot.state)).toEqual([
-      'done',
-      'done',
-      'done',
-      'later',
-      'later',
-      'later',
-    ]);
+    expect(dots.map((dot) => dot.recorded)).toEqual([true, true, true, false, false, false]);
+    expect(dots.map((dot) => dot.state)).toEqual(['done', 'done', 'done', 'now', 'later', 'later']);
   });
 
-  it('a stage that is Later because the one before is current is still tracked', () => {
+  it('a stage that is Later because the one before is current has no record yet', () => {
     const dots = organisingStanding(reads({ counts: counts([]) }), today).dots;
-    expect(dots[1]).toMatchObject({ key: 'invite', state: 'now', tracked: true });
-    expect(dots[2]).toMatchObject({ key: 'register', state: 'later', tracked: true });
-    expect(dots[3]).toMatchObject({ key: 'plan', tracked: false });
+    expect(dots[1]).toMatchObject({ key: 'invite', state: 'now', recorded: false });
+    expect(dots[2]).toMatchObject({ key: 'register', state: 'later', recorded: false });
+    expect(dots[3]).toMatchObject({ key: 'plan', state: 'later', recorded: false });
+  });
+
+  it('never says Not tracked yet', () => {
+    const states = [
+      organisingStanding(reads({ counts: counts(['USED'], 1) }), today),
+      organisingStanding(reads({ counts: counts([], 0, true) }), today),
+      organisingStanding(reads(), today, true),
+    ];
+    expect(JSON.stringify(states)).not.toMatch(/Not tracked/i);
   });
 });
 

@@ -247,8 +247,8 @@ export const v18DelegationWords = {
 
 /**
  * Organising list (owner, 6 Dec 2026): programmes grouped as Needs you, On track and Finished. English only until native
- * review. Actions are Title Case; a line states only what the programme's own records say, and a stage with no record
- * says "Not tracked yet". No money and no participant detail is ever worded here.
+ * review. Actions are Title Case; a line states only what the programme's own records say, and a filled stage with no
+ * record is an "Earlier stage", never Done. No money and no participant detail is ever worded here.
  */
 export const v18OrganisingWords = {
   lead: 'Programmes you run, with what needs you first.',
@@ -272,9 +272,6 @@ export const v18OrganisingWords = {
   endedOn: (date: string) => `Ended ${date}`,
   archived: 'Archived',
   stageOf: (step: number, total: number, name: string) => `Stage ${step} of ${total}: ${name}`,
-  stageNotTracked: (step: number, total: number, name: string) =>
-    `Stage ${step} of ${total}: ${name}. Not tracked yet`,
-  notTracked: 'Not tracked yet',
   stagesLabel: 'Stages of this programme',
   stagesLabelFor: (name: string) => `Stages of ${name}`,
   nextFor: (button: string, name: string) => `${button}: ${name}`,
@@ -308,7 +305,8 @@ export const v18OrganisingWords = {
     overlaps: 'Some activities in your plan overlap.',
     review: 'Some activities are waiting for your review.',
   },
-  stageStates: { done: 'Done', now: 'Now', later: 'Later', notTracked: 'Not tracked yet' },
+  /** Spoken only: a filled segment with no record behind it is an "Earlier stage", never "Done". */
+  stageStates: { done: 'Done', now: 'Now', later: 'Later', earlier: 'Earlier stage' },
   howOpen: 'See How It Works',
   howClose: 'Hide How It Works',
   howTitle: 'How organising works',
@@ -372,6 +370,8 @@ export const v18ProgrammeRoomWords = {
   applicationsToAnswer: 'Applications to answer',
   places: 'Places',
   noLimit: 'No limit',
+  stagesGroupLabel: 'Where this programme stands',
+  stageChecking: 'Checking where this programme stands…',
   /** The accessible name of a stage in the room's stage bar: its name, its state and the view it opens. */
   stageLinkName: (stage: string, state: string, view: string) =>
     `${stage}, ${state}, opens ${view}`,
