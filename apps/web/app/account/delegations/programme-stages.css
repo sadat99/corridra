@@ -36,3 +36,70 @@ article.room.programme-room[data-room='v2'] > .room-next .room-next-words b:focu
     inline-size: 100%;
   }
 }
+
+/* The sections of a stage (owner boards J16 and J17): cards in the order the work is done, each with its title, one line of why,
+   and its panel. The panels' own frames give way to the card, so nothing is a card inside a card. */
+article.room.programme-room[data-room='v2'] .room-stage-body {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+article.room.programme-room[data-room='v2'] .programme-card-why {
+  margin: 0;
+  padding: var(--space-2) var(--space-4) 0;
+}
+article.room.programme-room[data-room='v2'] .programme-stage-card-body {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+article.room.programme-room[data-room='v2']
+  .programme-stage-card-body
+  > :is(.detail-card, .delivery-view) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: none;
+}
+/* A panel with nothing to show (no registered company yet) leaves no empty card behind. */
+article.room.programme-room[data-room='v2']
+  .programme-stage-card:has(> .programme-stage-card-body > section[hidden]:only-child) {
+  display: none;
+}
+article.room.programme-room[data-room='v2'] .programme-people-card > .programme-card-why {
+  padding-block-end: 0;
+}
+/* The Report stage's one row of actions. */
+article.room.programme-room[data-room='v2'] .programme-report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+article.room.programme-room[data-room='v2'] .programme-open-tasks {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+article.room.programme-room[data-room='v2'] .programme-open-tasks > li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  padding-block: var(--space-2);
+  border-block-start: 1px solid var(--line);
+}
+article.room.programme-room[data-room='v2'] .programme-open-tasks > li:first-child {
+  border-block-start: 0;
+}
+/* A section whose panel draws its own cards (Invite a participant and Invitations, Registered). */
+article.room.programme-room[data-room='v2'] .programme-stage-bare {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}

@@ -1,13 +1,11 @@
 'use client';
 import { lazy, Suspense, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { useRoomV2 } from './programme-room-context';
 
 const ProgrammePricing = lazy(() =>
   import('./programme-pricing').then((module) => ({ default: module.ProgrammePricing })),
 );
 
-// "Charge Participants" in one programme's Terms and fees (CORRIDRA_UX_ROOM_V2). It opens the charge steps of the shared
+// "Charge Participants" in one programme's Plan the days stage (CORRIDRA_UX_ROOM_V2). It opens the charge steps of the shared
 // fee schedules for this programme only: pick a schedule, preview, then record the fees for several people, all or none.
 export function ProgrammeCharge({
   subject,
@@ -23,8 +21,6 @@ export function ProgrammeCharge({
   onChanged: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  // Inside the organising room the button sits in the money card once that card is drawn.
-  const slot = useRoomV2()?.chargeSlot ?? null;
   const charge = (
     <div className="programme-charge">
       <button
@@ -49,5 +45,5 @@ export function ProgrammeCharge({
       )}
     </div>
   );
-  return slot ? createPortal(charge, slot) : charge;
+  return charge;
 }

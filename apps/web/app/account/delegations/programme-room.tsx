@@ -1,13 +1,5 @@
 'use client';
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ComponentProps,
-  type ReactNode,
-} from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CorridraIcon } from '../../../components/corridra-icon';
 import { mrLabels } from '../../../components/mr/labels';
 import {
@@ -19,13 +11,11 @@ import {
   programmeDecisions,
   programmeFacts,
   programmeGlance,
-  programmeGlanceCounts,
   programmeNextStep,
   programmeRoadSteps,
   programmeStage,
   roomGroups,
   roomViewLabels,
-  roomViewLabelsV2,
   type ApplicationCounts,
   type BoardingCounts,
   type ChecklistTerms,
@@ -38,7 +28,7 @@ import {
 } from '../../../lib/programme-room';
 import { useParticipantView, type ParticipantScope } from './participant-client';
 import { useChecklistTerms } from './programme-checklist';
-import { RoomV2Provider, useRoomV2, useTaskSlots } from './programme-room-context';
+import { RoomV2Provider, useTaskSlots } from './programme-room-context';
 import { useApplicationCounts } from './programme-page-client';
 import { useProgrammeGlance } from './programme-projections';
 import { ProgrammeStageRow } from './programme-stage-v18';
@@ -46,12 +36,16 @@ import {
   landingStage,
   programmeStageLine,
   roomStages,
+  sectionDomId,
+  sectionOfAddress,
   stageNext,
   stageOfAddress,
   stageTiles,
+  type RoomSectionKey,
   type RoomStageKey,
   type StageReads,
 } from '../../../lib/programme-stages';
+import { StageCard } from './programme-stage-sections';
 import { ProjectionReader, RoomStages, type HeardProjection } from './programme-stages';
 import { v18ProgrammeRoomWords } from '../../../lib/ux/account-v18-words';
 
@@ -64,6 +58,8 @@ import { v18ProgrammeRoomWords } from '../../../lib/ux/account-v18-words';
 // projection do not already read, and shows only counts and states, never a participant's own answers.
 type LensKey =
   | RoomLensKey
+  | RoomMemberKey
+  | RoomSectionKey
   | 'companies'
   | 'agenda'
   | 'results'
@@ -88,15 +84,12 @@ function Stage({
   counts,
   projection,
   onInvite,
-  links,
   checking = false,
   v18 = false,
 }: {
   counts: BoardingCounts | null;
   projection?: ProgrammeGlanceSource | null;
   onInvite?: () => void;
-  /** The organising room: the view each stage opens. */
-  links?: ComponentProps<typeof ProgrammeStageRow>['links'];
   /** Customer account v18: the horizontal six-segment bar the request Room draws (programme-stage-v18.tsx). */
   v18?: boolean;
   /** Before the first read answers: the six stages stand grey, unnamed for assistive technology, and the line says
@@ -109,7 +102,6 @@ function Stage({
         counts={counts}
         projection={projection}
         onInvite={onInvite}
-        links={links}
         checking={checking}
       />
     );
@@ -273,58 +265,28 @@ const boardingTiles = new Set(['registered', 'open']);
 
 // "At a glance" and "Needs your attention" (Overview). The boarding tiles come from the participants read; the
 // readiness, meeting and attention lines come from the programme projection where the projections are on.
-/** How many checklist facts the organising room shows before See All (canvas: the first three). */
-const checklistTop = 3;
-
-// The programme checklist. The earlier room keeps it as a closed disclosure; the organising room shows the first three
-// facts and a See All button that opens the rest and folds them back.
+// The programme checklist: a closed disclosure of the facts already read.
 function Checklist({ rows }: { rows: ChecklistFact[] }) {
-  const inRoomV2 = useRoomV2() !== null;
-  const [all, setAll] = useState(false);
-  const shown = (
-    <dl className="programme-tiles programme-checklist">
-      {(inRoomV2 && !all ? rows.slice(0, checklistTop) : rows).map((row) => (
-        <div key={row.key} data-known={row.known ? undefined : 'false'}>
-          <dt>{row.fact}</dt>
-          <dd>
-            {row.value}
-            {row.note ? <small> {row.note}</small> : null}
-          </dd>
-        </div>
-      ))}
-    </dl>
-  );
-  const note = (
-    <p className="programme-card-note">
-      Facts from this programme&apos;s records. Corridra does not judge whether it is ready.
-    </p>
-  );
-  if (!inRoomV2)
-    return (
-      <details className="programme-card programme-checklist-card" aria-label="Programme checklist">
-        <summary>
-          <h5 className="programme-card-title">Programme checklist ({rows.length})</h5>
-        </summary>
-        {shown}
-        {note}
-      </details>
-    );
   return (
-    <section className="programme-card programme-checklist-card" aria-label="Programme checklist">
-      <h5 className="programme-card-title">Programme checklist ({rows.length})</h5>
-      {shown}
-      {rows.length > checklistTop ? (
-        <button
-          type="button"
-          className="text-link programme-checklist-more"
-          aria-expanded={all}
-          onClick={() => setAll(!all)}
-        >
-          {all ? 'Show Top 3' : `See All ${rows.length}`}
-        </button>
-      ) : null}
-      {note}
-    </section>
+    <details className="programme-card programme-checklist-card" aria-label="Programme checklist">
+      <summary>
+        <h5 className="programme-card-title">Programme checklist ({rows.length})</h5>
+      </summary>
+      <dl className="programme-tiles programme-checklist">
+        {rows.map((row) => (
+          <div key={row.key} data-known={row.known ? undefined : 'false'}>
+            <dt>{row.fact}</dt>
+            <dd>
+              {row.value}
+              {row.note ? <small> {row.note}</small> : null}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p className="programme-card-note">
+        Facts from this programme&apos;s records. Corridra does not judge whether it is ready.
+      </p>
+    </details>
   );
 }
 
@@ -336,12 +298,9 @@ function Glance({
   termsOn,
   onOpen,
   host,
-  applications = null,
   checking = false,
   countsChecking = false,
 }: {
-  /** The public page's application count; the organising room shows it as Applied. */
-  applications?: ApplicationCounts | null;
   counts: BoardingCounts | null;
   projection: Parameters<typeof programmeGlance>[1];
   projectionsOn: boolean;
@@ -356,20 +315,11 @@ function Glance({
   /** True until the first participants read answers; the boarding tiles then say they are checking. */
   countsChecking?: boolean;
 }) {
-  const inRoomV2 = useRoomV2() !== null;
   // A tile not known yet waits while its read is still on its way, and says "Not measured yet" only after it.
-  // The organising room heads the card with Invited, Applied, Registered and Places when any is known; Registered then
-  // is said there once. With none known the earlier tiles and sentence stay as they were.
-  const headCounts = inRoomV2 ? programmeGlanceCounts(counts, applications, terms) : [];
-  const tiles = programmeGlance(counts, projection, projectionsOn)
-    .filter(
-      (tile) =>
-        !(tile.key === 'registered' && headCounts.some((count) => count.key === 'registered')),
-    )
-    .map((tile) => ({
-      ...tile,
-      waiting: !tile.known && (boardingTiles.has(tile.key) ? countsChecking : checking),
-    }));
+  const tiles = programmeGlance(counts, projection, projectionsOn).map((tile) => ({
+    ...tile,
+    waiting: !tile.known && (boardingTiles.has(tile.key) ? countsChecking : checking),
+  }));
   const coverage = meetingCoverage(projection);
   const attention = programmeAttention(projection);
   const checklist = projectionsOn || termsOn ? programmeChecklist(counts, projection, terms) : [];
@@ -377,16 +327,6 @@ function Glance({
     <>
       <section ref={host} className="programme-card programme-glance-card" aria-label="At a glance">
         <h5 className="programme-card-title">At a glance</h5>
-        {headCounts.length > 0 ? (
-          <dl className="programme-tiles programme-glance-counts">
-            {headCounts.map((count) => (
-              <div key={count.key}>
-                <dt>{count.label}</dt>
-                <dd>{count.value}</dd>
-              </div>
-            ))}
-          </dl>
-        ) : null}
         <dl className="programme-tiles">
           {tiles.map((tile) => (
             <div key={tile.key} data-known={tile.known ? undefined : 'false'}>
@@ -404,7 +344,7 @@ function Glance({
           Counts only. Participants&apos; quotes, contacts and costs stay private to them.
         </p>
       </section>
-      {!inRoomV2 && checklist.length > 0 ? <Checklist rows={checklist} /> : null}
+      {checklist.length > 0 ? <Checklist rows={checklist} /> : null}
       {projectionsOn ? (
         <section
           className="programme-card programme-attention-card"
@@ -535,7 +475,6 @@ function Facts({
   checklistOn: boolean;
   host?: (node: HTMLElement | null) => void;
 }) {
-  const inRoomV2 = useRoomV2() !== null;
   const tiles = programmeFacts(counts, projection, terms, applications);
   const coverage = meetingCoverage(projection);
   // Only facts that were read: a row whose record is not loaded is left out, not called unknown.
@@ -567,7 +506,7 @@ function Facts({
           Counts only. Participants&apos; quotes, contacts and costs stay private to them.
         </p>
       </section>
-      {!inRoomV2 && checklist.length > 0 ? <Checklist rows={checklist} /> : null}
+      {checklist.length > 0 ? <Checklist rows={checklist} /> : null}
     </>
   );
 }
@@ -586,8 +525,6 @@ function LiveGlance(props: {
   onOpen: (target: 'people' | 'plan') => (() => void) | undefined;
   /** Decisions-first: the facts replace the glance and attention cards. */
   facts?: { applications: ApplicationCounts | null };
-  /** The application count for the organising room's Applied figure. */
-  applications?: ApplicationCounts | null;
 }) {
   const { subject, issuer, workspaceId, programmeId } = props.scope;
   const { host, ...view } = useProgrammeGlance(
@@ -628,7 +565,6 @@ function LiveGlance(props: {
           terms={props.terms}
           termsOn={props.termsOn}
           onOpen={props.onOpen}
-          applications={props.applications}
           host={host}
           checking={checking}
           countsChecking={props.countsChecking}
@@ -743,9 +679,7 @@ export function ProgrammeRoom({
   // section is then scrolled to.
   const groups: readonly { key: ViewKey; label: string; members: readonly RoomMemberKey[] }[] =
     roomV2 ? roomStages : roomGroups;
-  const viewLabels: Partial<Record<RoomMemberKey, string>> = roomV2
-    ? roomViewLabelsV2
-    : roomViewLabels;
+  const viewLabels: Partial<Record<RoomMemberKey, string>> = roomViewLabels;
   const viewOf = (view: string): ViewKey | null =>
     roomV2
       ? stageOfAddress(view)
@@ -769,10 +703,19 @@ export function ProgrammeRoom({
   );
   // v18: a view asked for after the room was drawn (the live page's Create Invitation Code) opens at once.
   const [askedTurn, setAskedTurn] = useState(openLens?.turn ?? 0);
+  // The organising room scrolls to the section an address names; an old member key goes to the section that now holds it.
+  const reach = useCallback(
+    (hash: string) => {
+      const section = roomV2 ? sectionOfAddress(hash.slice(`#${programmeId}-`.length)) : null;
+      document
+        .getElementById(section ? sectionDomId(programmeId, section) : hash.slice(1))
+        ?.scrollIntoView();
+    },
+    [roomV2, programmeId],
+  );
   useEffect(() => {
-    if (!linked) return;
-    document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
-  }, [linked]);
+    if (linked) reach(window.location.hash);
+  }, [linked, reach]);
   const [reads, setReads] = useState(0);
   // Choosing a view moves focus to it (Wave 6, Q-01), so the person lands on what they chose. In the organising room that
   // is the title of the Next Step card, which sits first under the stages.
@@ -795,87 +738,106 @@ export function ProgrammeRoom({
     );
   }, [lens, roomV2, programmeId]);
   const [onScreen, watch] = useOnScreen();
-  // Run opens with the payments awaiting a check, drawn into this place by the finances panel.
-  const [checkSlot, setCheckSlot] = useState<HTMLElement | null>(null);
   const tasks = useTaskSlots();
-  const [chargeSlot, setChargeSlot] = useState<HTMLElement | null>(null);
-  // The room shows five groups. Each group holds the views it always held, mounted under their own section ids
+  // The earlier room shows five groups. Each group holds the views it always held, mounted under their own section ids
   // (`${programmeId}-<view>`); a view that has no panel is not there, and a group with no view is not offered.
+  // The organising room shows six stages (lib/programme-stages.ts roomStages): each holds its sections in the order the work
+  // is done, one card each, and a stage with no section is not offered.
+  const [actionsSlot, setActionsSlot] = useState<HTMLElement | null>(null);
   const panels: Partial<Record<ViewKey, ReactNode>> = {};
-  for (const group of groups) {
-    const present = group.members.filter((member) => parts[member]);
-    if (present.length === 0) continue;
-    panels[group.key] = (
-      <>
-        {roomV2 && group.key === 'run' && parts.money ? (
-          <div ref={setCheckSlot} className="room-check-slot" />
-        ) : null}
-        {present.map((member) => {
-          const view = (
-            <>
-              {parts[member]}
-              {member === 'money' && sharedMoneyNote && library && (
-                <p className="programme-note">
-                  {roomV2 ? (
-                    <>
-                      {v18ProgrammeRoomWords.feeSchedulesLine}{' '}
-                      <a className="text-link" href={library.feeSchedules}>
-                        {v18ProgrammeRoomWords.feeSchedulesLink}
-                      </a>
-                    </>
-                  ) : (
-                    <>
-                      Fee schedules, templates and series are shared across your programmes. Open
-                      the{' '}
-                      <a className="text-link" href={library.feeSchedules}>
-                        Library
-                      </a>
-                      .
-                    </>
-                  )}
-                </p>
-              )}
-              {member === 'money' && sharedMoneyNote && !library && (
-                <p className="programme-note">
-                  Fee schedules, pricing templates and series are shared across your programmes and
-                  are in the Templates and Pricing, Series and Exports tabs of this page.
-                </p>
-              )}
-              {member === 'results' && sharedMoneyNote && library && (
-                <p className="programme-note">
-                  Programme exports are shared across your programmes.{' '}
-                  <a className="text-link" href={library.exports}>
-                    {roomV2 ? v18ProgrammeRoomWords.exportsLink : 'Exports'}
-                  </a>
-                </p>
-              )}
-              {member === 'results' && sharedMoneyNote && !library && (
-                <p className="programme-note">
-                  Programme exports are shared across your programmes and are in the Pricing, Series
-                  and Exports tab of this page.
-                </p>
-              )}
-            </>
-          );
-          return member === group.key ? (
-            <div key={member}>{view}</div>
-          ) : (
-            <section
-              key={member}
-              id={`${programmeId}-${member}`}
-              // The eligibility panel and the programme report name themselves with the same words, so their wrapper does not repeat the landmark.
-              aria-label={
-                roomV2 && (member === 'eligibility' || member === 'report')
-                  ? undefined
-                  : viewLabels[member]
-              }
+  if (roomV2) {
+    for (const stage of roomStages) {
+      const sections = stage.sections.flatMap((section) => {
+        if (section.key === 'actions')
+          return [
+            <div
+              key="actions"
+              ref={setActionsSlot}
+              id={sectionDomId(programmeId, 'actions')}
+              className="programme-report-actions-slot"
+            />,
+          ];
+        const panel = parts[section.key];
+        if (!panel) return [];
+        if (section.bare)
+          return [
+            <div
+              key={section.key}
+              id={sectionDomId(programmeId, section.key)}
+              data-section={section.key}
+              className="programme-stage-bare"
             >
-              {view}
-            </section>
-          );
-        })}
-      </>
-    );
+              {panel}
+            </div>,
+          ];
+        return [
+          <StageCard key={section.key} programmeId={programmeId} section={section.key}>
+            {panel}
+            {section.key === 'terms' && sharedMoneyNote && library ? (
+              <p className="programme-note">
+                {v18ProgrammeRoomWords.feeSchedulesLine}{' '}
+                <a className="text-link" href={library.feeSchedules}>
+                  {v18ProgrammeRoomWords.feeSchedulesLink}
+                </a>
+              </p>
+            ) : null}
+          </StageCard>,
+        ];
+      });
+      if (sections.length > 0) panels[stage.key] = <>{sections}</>;
+    }
+  } else {
+    for (const group of roomGroups) {
+      const present = group.members.filter((member) => parts[member]);
+      if (present.length === 0) continue;
+      panels[group.key] = (
+        <>
+          {present.map((member) => {
+            const view = (
+              <>
+                {parts[member]}
+                {member === 'money' && sharedMoneyNote && library && (
+                  <p className="programme-note">
+                    Fee schedules, templates and series are shared across your programmes. Open the{' '}
+                    <a className="text-link" href={library.feeSchedules}>
+                      Library
+                    </a>
+                    .
+                  </p>
+                )}
+                {member === 'money' && sharedMoneyNote && !library && (
+                  <p className="programme-note">
+                    Fee schedules, pricing templates and series are shared across your programmes
+                    and are in the Templates and Pricing, Series and Exports tabs of this page.
+                  </p>
+                )}
+                {member === 'results' && sharedMoneyNote && library && (
+                  <p className="programme-note">
+                    Programme exports are shared across your programmes.{' '}
+                    <a className="text-link" href={library.exports}>
+                      Exports
+                    </a>
+                  </p>
+                )}
+                {member === 'results' && sharedMoneyNote && !library && (
+                  <p className="programme-note">
+                    Programme exports are shared across your programmes and are in the Pricing,
+                    Series and Exports tab of this page.
+                  </p>
+                )}
+              </>
+            );
+            return member === group.key ? (
+              <div key={member}>{view}</div>
+            ) : (
+              <section key={member} id={`${programmeId}-${member}`} aria-label={viewLabels[member]}>
+                {view}
+              </section>
+            );
+          })}
+        </>
+      );
+    }
   }
   const available = groups.filter((item) => item.key === 'overview' || panels[item.key]);
   const [read, setRead] = useState<Live>(nothingRead);
@@ -1033,7 +995,6 @@ export function ProgrammeRoom({
         countsChecking={checking}
         onOpen={onOpen}
         facts={decisions ? { applications } : undefined}
-        applications={applications}
       />
     ) : decisions ? (
       <Facts
@@ -1051,7 +1012,6 @@ export function ProgrammeRoom({
         terms={terms}
         termsOn={termsOn}
         onOpen={onOpen}
-        applications={applications}
         countsChecking={checking}
       />
     )
@@ -1090,8 +1050,8 @@ export function ProgrammeRoom({
     return () => window.removeEventListener('hashchange', onHash);
   }, [roomV2, programmeId]);
   useEffect(() => {
-    if (hashTurn > 0) document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
-  }, [hashTurn]);
+    if (hashTurn > 0) reach(window.location.hash);
+  }, [hashTurn, reach]);
   const viewed = roomV2 && lens ? stageOfAddress(lens) : null;
   const stageLine = checking ? null : programmeStageLine(live.counts, projection, new Date());
   const next = stageNext(viewed ?? 'setup', stageReads);
@@ -1250,18 +1210,8 @@ export function ProgrammeRoom({
     <RoomV2Provider
       value={{
         reads,
-        checkSlot,
         tasks,
-        chargeSlot,
-        setChargeSlot,
-        known: {
-          awaiting: applications ? applications.awaiting : null,
-          places: terms
-            ? terms.maximum === null
-              ? v18ProgrammeRoomWords.noLimit
-              : String(terms.maximum)
-            : null,
-        },
+        actionsSlot,
       }}
     >
       {room}

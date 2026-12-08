@@ -159,7 +159,7 @@ export function RoomStages({
             >
               {stage.label}
             </h4>
-            {stages[stage.key]}
+            <div className="room-stage-body">{stages[stage.key]}</div>
           </section>
         ) : null,
       )}

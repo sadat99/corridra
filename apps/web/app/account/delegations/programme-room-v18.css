@@ -541,7 +541,7 @@ article.room.programme-room[data-account='v18'][data-room='v2'] .task-meta {
 
 /* The report and the places read as plain rows: one hairline between rows, the label left, the figure beside it. */
 article.room.programme-room[data-account='v18'][data-room='v2']
-  :is(section[aria-label='Programme report'], section[aria-label='Who can take part and how many'])
+  :is([data-section='report'], [data-section='eligibility'])
   table
   :is(th, td) {
   padding: var(--space-2) var(--space-3) var(--space-2) 0;
@@ -550,16 +550,9 @@ article.room.programme-room[data-account='v18'][data-room='v2']
   font-size: var(--text-sm);
 }
 article.room.programme-room[data-account='v18'][data-room='v2']
-  :is(section[aria-label='Programme report'], section[aria-label='Who can take part and how many'])
+  :is([data-section='report'], [data-section='eligibility'])
   table
   tr:first-child
   :is(th, td) {
   border-top: 0;
-}
-
-/* The two Results cards use the same inner spacing as the cards of Participants, so the view stays within its length. */
-article.room.programme-room[data-account='v18'][data-room='v2']
-  :is([id$='-report'], [id$='-results'])
-  > section.detail-card {
-  padding: var(--space-4);
 }

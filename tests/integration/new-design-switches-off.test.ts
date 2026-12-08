@@ -198,9 +198,9 @@ describe('customer account v18 switch', () => {
     expect(room).not.toContain('room-group-purpose');
     expect(room).toContain('<RoomStages');
     expect(room).not.toContain('SixSteps');
-    expect(room).toContain(
-      '!inRoomV2 && checklist.length > 0 ? <Checklist rows={checklist} /> : null',
-    );
+    // The checklist is drawn by the earlier room's glance and facts only; the organising room's stages hold no checklist.
+    expect(room).toContain('checklist.length > 0 ? <Checklist rows={checklist} /> : null');
+    expect(room).not.toContain('inRoomV2');
     // The earlier room keeps its view buttons and its Reload and Refresh buttons.
     expect(room).toContain('aria-label="Programme views"');
     expect(room).toContain('onRefresh={reading ? refresh : undefined}');
@@ -223,13 +223,12 @@ describe('customer account v18 switch', () => {
     // The table, the owner portals and the agenda portals hang on the slots the room offers, which only the organising room gives.
     expect(read(dir + 'programme-room.tsx')).toContain('<RoomV2Provider');
     expect(read(dir + 'programme-room.tsx')).toContain(') : (\n    room\n  );');
-    expect(read(dir + 'programme-coordination.tsx')).toContain("part === 'plan' ? room?.tasks");
+    expect(read(dir + 'programme-coordination.tsx')).toContain("part === 'tasks' ? room?.tasks");
     expect(read(dir + 'programme-reminders.tsx')).toContain('<h5>Who does what</h5>');
     expect(read(dir + 'programme-projections.tsx')).toContain('Edit Schedule for {row.title}');
     expect(read(dir + 'programme-economics.tsx')).toContain("? 'Programme finances'");
-    expect(read(dir + 'programme-charge.tsx')).toContain(
-      'return slot ? createPortal(charge, slot) : charge;',
-    );
+    // Charge Participants is its own section in Plan the days; it draws where it is put, with no slot to find.
+    expect(read(dir + 'programme-charge.tsx')).toContain('return charge;');
   });
   it('the phone New Programme button is drawn only on the Organising tab with the Organising list on', () => {
     const hub = read('apps/web/app/account/delegation-hub/page.tsx');

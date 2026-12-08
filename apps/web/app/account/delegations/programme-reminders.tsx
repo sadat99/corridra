@@ -206,7 +206,7 @@ function ScopedReminders({
       aria-label="Programme reminders"
       aria-busy={busy || phase === 'loading'}
     >
-      <h4>Reminders</h4>
+      {grid ? null : <h4>Reminders</h4>}
       {phase === 'loading' && <p role="status">Loading reminders…</p>}
       {phase === 'unavailable' && <p role="status">{notice}</p>}
       {(phase === 'denied' || phase === 'failed') && (

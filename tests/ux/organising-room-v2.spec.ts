@@ -206,6 +206,8 @@ const view = (page: Page, name: string) =>
   page.getByRole('group', { name: 'Programme views' }).getByRole('button', { name, exact: true });
 const group = (page: Page, key: string) => page.locator(`[id="${programmeId}-${key}"]`);
 const json = (body: unknown) => (route: Route) => route.fulfill({ json: body });
+// A section of a stage is a card named by its title (StageCard), found by its id so a stage that is not shown is not searched.
+const section = (page: Page, key: string) => page.locator(`[id="${programmeId}-${key}"]`);
 
 const termsAnswers = {
   'customer-programme-terms': (route: Route) => {
@@ -235,7 +237,7 @@ test('01: the six stages stand in one row in the order of the work, each a butto
   await expect(page.getByRole('group', { name: 'Programme views' })).toHaveCount(0);
 });
 
-test('02: the public page is in Set up, with its share links, and not in Invite', async ({
+test('02: the public page status and Edit are in Set up, and Copy Link with Share and More are in Invite, once', async ({
   page,
 }) => {
   await open(page, {
@@ -252,42 +254,41 @@ test('02: the public page is in Set up, with its share links, and not in Invite'
       }),
     },
   });
-  const publicPage = group(page, 'setup').locator('section[aria-label="Public page"]');
-  await expect(publicPage).toBeVisible();
-  // Copy Link and Edit the Page stay in view; the rest sit in one Share and More menu and none is lost.
-  for (const name of ['Copy Link', 'Edit the Page'])
+  const publicPage = section(page, 'page');
+  await expect(publicPage.getByRole('heading', { name: 'Public page' })).toBeVisible();
+  // Set up holds the status, Edit the Page and Take the Page Down; the link and Copy Link are in Invite, not here.
+  for (const name of ['Edit the Page', 'Take the Page Down'])
     await expect(publicPage.getByRole('button', { name })).toBeVisible();
-  await expect(publicPage.getByRole('button', { name: 'Take the Page Down' })).toHaveCount(0);
-  const more = publicPage.getByRole('button', { name: 'Share and More' });
+  await expect(publicPage.getByRole('button', { name: 'Copy Link' })).toHaveCount(0);
+  await expect(publicPage.getByRole('button', { name: 'Share and More' })).toHaveCount(0);
+  await stage(page, 'Invite').click();
+  const share = section(page, 'share');
+  await expect(share.getByRole('heading', { name: 'Share the public page' })).toBeVisible();
+  await expect(share.getByRole('button', { name: 'Copy Link' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Copy Link' })).toHaveCount(1);
+  const more = share.getByRole('button', { name: 'Share and More' });
   await expect(more).toHaveAttribute('aria-haspopup', 'menu');
   await expect(more).toHaveAttribute('aria-expanded', 'false');
   expect((await more.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await more.click();
   await expect(more).toHaveAttribute('aria-expanded', 'true');
-  for (const name of ['Share on WhatsApp', 'Share on Facebook', 'Take the Page Down'])
-    await expect(publicPage.getByRole('menuitem', { name })).toBeVisible();
+  for (const name of ['Share on WhatsApp', 'Share on Facebook'])
+    await expect(share.getByRole('menuitem', { name })).toBeVisible();
   // Escape closes the menu and puts focus back on its button.
   await page.keyboard.press('Escape');
   await expect(more).toHaveAttribute('aria-expanded', 'false');
   await expect(more).toBeFocused();
-  await stage(page, 'Invite').click();
-  await expect(group(page, 'invite')).toBeVisible();
-  await expect(group(page, 'invite').locator('section[aria-label="Public page"]')).toHaveCount(0);
-  await expect(
-    group(page, 'invite').getByRole('button', { name: 'Take the Page Down' }),
-  ).toHaveCount(0);
   // Taking the page down keeps its confirmation: nothing is sent while the person answers no.
   await stage(page, 'Set up').click();
   page.once('dialog', (dialog) => void dialog.dismiss());
-  await publicPage.getByRole('button', { name: 'Share and More' }).click();
-  await publicPage.getByRole('menuitem', { name: 'Take the Page Down' }).click();
+  await publicPage.getByRole('button', { name: 'Take the Page Down' }).click();
 });
 
 test('03: who can take part and how many is one card in Set up, and the places command is unchanged', async ({
   page,
 }) => {
   const seen = await open(page, { answers: termsAnswers });
-  const card = group(page, 'eligibility');
+  const card = section(page, 'eligibility');
   await expect(card.getByRole('heading', { name: 'Who can take part and how many' })).toBeVisible();
   // No sub-tabs, both sections stacked, and exactly one form that sets places.
   await expect(card.getByRole('radiogroup')).toHaveCount(0);
@@ -330,29 +331,31 @@ test('03: who can take part and how many is one card in Set up, and the places c
   expect(typeof sent.input.commandId).toBe('string');
 });
 
-test('04: reminders sit under the tasks in Plan the days, and the report is in Report with its notes word for word', async ({
+test('04: reminders sit under the tasks and the agenda in Plan the days, and the report is in Report with its notes word for word', async ({
   page,
 }) => {
   await open(page, { answers: termsAnswers });
   await stage(page, 'Plan the days').click();
-  const plan = group(page, 'plan');
-  const reminders = group(page, 'reminders');
-  await expect(plan.getByRole('heading', { name: 'Tasks and attendance' })).toBeVisible();
+  const tasks = section(page, 'tasks');
+  const reminders = section(page, 'reminders');
+  await expect(tasks.getByRole('heading', { name: 'Tasks', exact: true })).toBeVisible();
   await expect(reminders.getByRole('heading', { name: 'Reminders', exact: true })).toBeVisible();
   const [tasksBox, remindersBox] = await Promise.all([
-    plan.getByRole('heading', { name: 'Tasks and attendance' }).boundingBox(),
-    reminders.getByRole('heading', { name: 'Reminders', exact: true }).boundingBox(),
+    tasks.boundingBox(),
+    reminders.boundingBox(),
   ]);
   expect(remindersBox!.y).toBeGreaterThan(tasksBox!.y);
-  await expect(plan.getByText('Programme report')).toHaveCount(0);
+  await expect(page.getByText('Programme report', { exact: true })).toHaveCount(0);
   await stage(page, 'Report').click();
-  const report = group(page, 'report');
-  await expect(report.getByRole('heading', { name: 'Programme report' })).toBeVisible();
+  const report = section(page, 'report');
+  await expect(
+    report.getByRole('heading', { name: 'Programme report', exact: true }),
+  ).toBeVisible();
   await expect(report).toContainText(
     'Feedback and results are reported by participants and shown only if they chose to share them. Nothing here is confirmed by Corridra, and no message is sent to anyone.',
   );
   await stage(page, 'Plan the days').click();
-  await expect(plan).toContainText(
+  await expect(tasks).toContainText(
     'Tasks, capacity and attendance are your own records. Nothing here is confirmed by Corridra, and no message is sent to anyone.',
   );
 });
@@ -411,15 +414,13 @@ test('06: with the Library on, Save as Template opens the Library templates view
     route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Library</title>' }),
   );
   await expect(page.getByRole('tab', { name: 'Templates' })).toHaveCount(0);
-  // Report points to the exports view and Run, where the money is, to the fee schedules view of this workspace.
+  // Report points to the exports view and Set up, where the terms and fees are, to the fee schedules view of this workspace.
   await stage(page, 'Report').click();
-  await expect(
-    page.getByRole('link', { name: 'Open Exports in the Library', exact: true }),
-  ).toHaveAttribute(
+  await expect(page.getByRole('link', { name: 'Exports', exact: true })).toHaveAttribute(
     'href',
     `/account/delegation-hub/library?workspace=${workspaceId}&view=exports`,
   );
-  await stage(page, 'Run').click();
+  await stage(page, 'Set up').click();
   await expect(
     page.getByRole('link', { name: 'Open Fee Schedules in the Library', exact: true }),
   ).toHaveAttribute(
@@ -435,7 +436,9 @@ test('06: with the Library on, Save as Template opens the Library templates view
   expect(url.searchParams.get('capture')).toBe(programme.id);
 });
 
-test('07: payments awaiting a check open Run, each currency on its own line', async ({ page }) => {
+test('07: payments awaiting a check are in Run and the totals, each currency on its own table, are in Report', async ({
+  page,
+}) => {
   await open(page, {
     answers: {
       ...termsAnswers,
@@ -472,22 +475,24 @@ test('07: payments awaiting a check open Run, each currency on its own line', as
     },
   });
   await stage(page, 'Run').click();
-  const run = group(page, 'run');
-  const awaiting = run.getByText('Awaiting Your Check (1)');
-  await expect(awaiting).toBeVisible();
-  // They are the top of Run, above the money records, and no longer in Set up.
-  const [awaitingBox, eurBox] = await Promise.all([
-    awaiting.boundingBox(),
-    run.getByRole('table', { name: 'EUR' }).first().boundingBox(),
-  ]);
-  expect(awaitingBox!.y).toBeLessThan(eurBox!.y);
+  const payments = section(page, 'payments');
+  await expect(payments.getByRole('heading', { name: 'Payments to check' })).toBeVisible();
+  await expect(payments.getByText('Awaiting Your Check (1)')).toBeVisible();
+  // They are in Run only: not in Set up and not with the totals of Report.
   await expect(group(page, 'setup').getByText('Awaiting Your Check (1)')).toHaveCount(0);
-  // Each currency is its own table, never summed or converted into another.
-  await expect(run.getByRole('table', { name: 'EUR' }).first()).toBeVisible();
-  await expect(run.getByRole('table', { name: 'USD' }).first()).toBeVisible();
+  // The money stays in Report, where each currency is its own table, never summed or converted into another.
+  await expect(payments.getByRole('table')).toHaveCount(0);
+  await stage(page, 'Report').click();
+  const money = section(page, 'totals');
+  await expect(money.getByRole('heading', { name: 'Money' })).toBeVisible();
+  await expect(money.getByText('Awaiting Your Check (1)')).toHaveCount(0);
+  await expect(money.getByRole('table', { name: 'EUR' }).first()).toBeVisible();
+  await expect(money.getByRole('table', { name: 'USD' }).first()).toBeVisible();
 });
 
-test('08: Charge Participants opens from Run for this programme only', async ({ page }) => {
+test('08: Charge Participants opens from Plan the days for this programme only', async ({
+  page,
+}) => {
   await open(page, {
     answers: {
       ...termsAnswers,
@@ -510,9 +515,11 @@ test('08: Charge Participants opens from Run for this programme only', async ({ 
       'view=templates': json({ workspaceId, templates: [], expiresAt: later() }),
     },
   });
-  await stage(page, 'Run').click();
-  await group(page, 'run').getByRole('button', { name: 'Charge Participants' }).click();
-  const charge = group(page, 'run').getByRole('region', { name: 'Charge participants' });
+  await stage(page, 'Plan the days').click();
+  const charges = section(page, 'charges');
+  await expect(charges.getByRole('heading', { name: 'Charges' })).toBeVisible();
+  await charges.getByRole('button', { name: 'Charge Participants' }).click();
+  const charge = charges.getByRole('region', { name: 'Charge participants' });
   await expect(charge).toBeVisible();
   // This programme only: its name is said, and there is no programme picker or fee schedule editor.
   await expect(charge).toContainText(programme.name);
@@ -563,7 +570,7 @@ for (const width of [1440, 1024, 768, 390])
   }) => {
     await open(page, { width, answers: { 'view=page': pageAnswer, ...termsAnswers } });
     const setup = group(page, 'setup');
-    const publicPage = setup.locator('section[aria-label="Public page"]');
+    const publicPage = section(page, 'page');
     const dates = setup.getByRole('button', { name: 'Programme Dates and Details' });
     await expect(publicPage).toBeVisible();
     await expect(dates).toBeVisible();
@@ -782,12 +789,12 @@ for (const width of [1440, 390])
   }) => {
     await open(page, { width, answers: peopleAnswers });
     await stage(page, 'Invite').click();
-    const people = group(page, 'people');
-    const counts = people
-      .getByRole('list', { name: 'Counts' })
-      .or(people.locator('dl[aria-label="Counts"]'));
+    const people = section(page, 'invitations');
+    // The counts head the stage as tiles, once, and not again inside the panel.
+    const counts = page.locator('dl.programme-stage-tiles');
     await expect(counts).toContainText('Invitations');
     await expect(counts).toContainText('Registered');
+    await expect(page.locator('dl[aria-label="Counts"]')).toHaveCount(0);
     const invite = people.getByRole('region', { name: 'Invite a participant' });
     await expect(invite).toBeVisible();
     // Same form, same consent box, same action.
@@ -796,17 +803,17 @@ for (const width of [1440, 390])
     await expect(
       invite.getByRole('button', { name: /^Create (Sample )?Invitation Code/ }),
     ).toBeVisible();
-    const lists = [
-      people.getByRole('region', { name: 'Invitations' }),
-      people.getByRole('region', { name: 'Consented registrations' }),
-    ];
+    const invitations = people.getByRole('region', { name: 'Invitations' });
+    await expect(invitations).toBeVisible();
     const top = async (locator: Locator) => (await locator.boundingBox())!.y;
-    for (const list of lists) {
-      await expect(list).toBeVisible();
-      expect(await top(invite)).toBeLessThan(await top(list));
-    }
-    await expect(lists[0]).toContainText(/No (sample )?invitations yet\./);
-    await expect(lists[1]).toContainText('No consented registrations yet.');
+    expect(await top(invite)).toBeLessThan(await top(invitations));
+    await expect(invitations).toContainText(/No (sample )?invitations yet\./);
+    // Registered people are in Register, not here.
+    await expect(people.getByRole('region', { name: 'Registered' })).toHaveCount(0);
+    await stage(page, 'Register').click();
+    const registered = section(page, 'registered').getByRole('region', { name: 'Registered' });
+    await expect(registered).toBeVisible();
+    await expect(registered).toContainText('No consented registrations yet.');
     // The capacity rows are plain text, not capital letters.
     const rows = people.locator('th[scope="row"]').first();
     if (await rows.count())
@@ -816,6 +823,7 @@ for (const width of [1440, 390])
         () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
       ),
     ).toBe(true);
+    await stage(page, 'Invite').click();
     for (const target of await invite.getByRole('button').all())
       expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     const result = await new AxeBuilder({ page }).analyze();
@@ -1023,7 +1031,7 @@ test('17: Plan the days is one task table with the owner list in each row and th
   await expect(plan.getByRole('button', { name: 'Save Task' })).toBeVisible();
 });
 
-test('18: Terms are in Set up and the money is in Run, with Charge Participants in the money card and each currency apart', async ({
+test('18: Terms are in Set up, Charge Participants in Plan the days and the money in Report, each currency apart', async ({
   page,
 }) => {
   await open(page, {
@@ -1052,14 +1060,22 @@ test('18: Terms are in Set up and the money is in Run, with Charge Participants 
   await expect(
     programmeTerms.getByText('Publish the First Version', { exact: true }),
   ).toBeVisible();
-  await stage(page, 'Run').click();
-  const money = group(page, 'run').getByRole('region', { name: 'Programme finances' });
-  await expect(group(page, 'run').getByRole('region', { name: 'Programme terms' })).toHaveCount(0);
-  await expect(money.getByRole('heading', { name: 'Money you record' })).toBeVisible();
-  for (const label of ['Totals by currency', 'Participants', 'Entries, newest first'])
+  await stage(page, 'Plan the days').click();
+  await expect(
+    section(page, 'charges').getByRole('button', { name: 'Charge Participants' }),
+  ).toBeVisible();
+  await stage(page, 'Report').click();
+  const money = section(page, 'totals');
+  await expect(group(page, 'report').getByRole('region', { name: 'Programme terms' })).toHaveCount(
+    0,
+  );
+  await expect(money.getByRole('heading', { name: 'Money', exact: true })).toBeVisible();
+  for (const label of ['Totals by currency', 'Participants'])
     await expect(money.getByRole('heading', { name: label })).toBeVisible();
+  // Record an Amount and the entries are append-only records: closed, but still there.
   await expect(money.getByText('Record an Amount', { exact: true })).toBeVisible();
-  await expect(money.getByRole('button', { name: 'Charge Participants' })).toBeVisible();
+  await expect(money.getByText('Entries, newest first', { exact: true })).toBeVisible();
+  await expect(money.getByRole('button', { name: 'Charge Participants' })).toHaveCount(0);
   // Each currency keeps its own table; nothing is summed or converted.
   await expect(money.getByRole('table', { name: 'EUR' })).toContainText('500.00');
   await expect(money.getByRole('table', { name: 'USD' })).toContainText('1200.00');
@@ -1071,7 +1087,7 @@ test('19: Report is plain rows with every reported-by label, a Meeting results c
 }) => {
   await open(page, { query: '?library=1', answers: planAnswers });
   await stage(page, 'Report').click();
-  const report = group(page, 'report');
+  const report = section(page, 'report');
   for (const label of [
     'Active participants (you recorded)',
     'Attendance (you recorded)',
@@ -1084,12 +1100,18 @@ test('19: Report is plain rows with every reported-by label, a Meeting results c
   const label = report.getByRole('rowheader').first();
   expect(await label.evaluate((node) => getComputedStyle(node).textTransform)).toBe('none');
   expect(await label.evaluate((node) => getComputedStyle(node).fontFamily)).not.toMatch(/mono/i);
-  const meeting = group(page, 'results').getByRole('region', { name: 'Programme results' });
+  const meeting = section(page, 'results');
+  // A projection is read once its card is on screen, so the card is brought into view first.
+  await meeting.scrollIntoViewIfNeeded();
   await expect(meeting.getByRole('heading', { name: 'Meeting results' })).toBeVisible();
   await expect(meeting).toContainText('Not shared: no participant has allowed meeting counts yet.');
-  await expect(
-    group(page, 'results').getByRole('link', { name: 'Open Exports in the Library' }),
-  ).toBeVisible();
+  // The one row of actions closes the stage: Exports, Save as Template and Archive Programme, each once.
+  const actions = section(page, 'actions');
+  await expect(actions.getByRole('link', { name: 'Exports', exact: true })).toBeVisible();
+  await expect(actions.getByRole('button', { name: 'Save as Template' })).toBeVisible();
+  await expect(actions.getByRole('button', { name: 'Archive Programme' })).toBeVisible();
+  const boxes = await Promise.all([meeting.boundingBox(), actions.boundingBox()]);
+  expect(boxes[1]!.y).toBeGreaterThan(boxes[0]!.y);
 });
 
 for (const width of [1440, 390])
@@ -1102,11 +1124,11 @@ for (const width of [1440, 390])
       await expect(stageNav(page)).toBeVisible();
       // Axe reads the stage once its panels have answered, so a panel still on its way cannot change the heading order.
       const answered = {
-        Invite: group(page, 'people'),
-        Register: group(page, 'register'),
+        Invite: section(page, 'invitations'),
+        Register: section(page, 'registered'),
         'Plan the days': group(page, 'plan').getByRole('table', { name: 'Tasks and schedule' }),
-        Run: group(page, 'money').getByRole('heading', { name: 'Money you record' }),
-        Report: group(page, 'report').getByRole('rowheader', { name: 'Tasks (you recorded)' }),
+        Run: section(page, 'payments').getByRole('heading', { name: 'Payments to check' }),
+        Report: section(page, 'report').getByRole('rowheader', { name: 'Tasks (you recorded)' }),
       }[name]!;
       await expect(answered).toBeVisible();
       expect(
@@ -1306,26 +1328,29 @@ for (const width of [360, 390, 768, 1024, 1440])
 test('24: an old address opens the stage that now holds its section and shows the section', async ({
   page,
 }) => {
-  const lands: [string, string][] = [
+  const lands: [string, string, string?][] = [
     ['overview', 'Set up'],
     ['eligibility', 'Set up'],
     ['terms', 'Set up'],
     ['page', 'Set up'],
-    ['people', 'Invite'],
+    ['people', 'Invite', 'invitations'],
     ['applications', 'Register'],
     ['companies', 'Register'],
     ['agenda', 'Plan the days'],
     ['reminders', 'Plan the days'],
-    ['money', 'Run'],
+    ['money', 'Run', 'payments'],
     ['results', 'Report'],
     ['plan', 'Plan the days'],
     ['report', 'Report'],
     ['run', 'Run'],
   ];
-  for (const [old, name] of lands) {
+  for (const [old, name, held] of lands) {
     await open(page, { answers: termsAnswers, query: `#${programmeId}-${old}` });
     await expect(stage(page, name), old).toHaveAttribute('aria-current', 'page');
-    await expect(page.locator(`[id="${programmeId}-${old}"]`), old).toBeVisible();
+    // An old key shows the section that now holds it; a card with nothing to show (no company yet) is drawn but not visible.
+    const target = page.locator(`[id="${programmeId}-${held ?? old}"]`);
+    if (old === 'companies') await expect(target, old).toBeAttached();
+    else await expect(target, old).toBeVisible();
   }
 });
 
@@ -1346,7 +1371,7 @@ test('26: what is typed in Invite is still there after a trip to Run and back, a
   await open(page, { answers: peopleAnswers });
   // No invitation yet: the first thing that asks the owner is Invite.
   await expect(stage(page, 'Invite')).toHaveAttribute('aria-current', 'page');
-  const label = group(page, 'people').getByLabel('Invitation label');
+  const label = section(page, 'invitations').getByLabel('Invitation label');
   await label.fill('Synthetic buyer from Hanoi');
   await stage(page, 'Run').click();
   await expect(label).toBeHidden();
@@ -1359,4 +1384,131 @@ test('27: with the switch off the room has five views and no stages', async ({ p
   await expect(page.getByRole('group', { name: 'Programme views' })).toBeVisible();
   await expect(stageNav(page)).toHaveCount(0);
   await expect(page.getByRole('region', { name: 'Your next step' })).toHaveCount(1);
+});
+
+// What each stage holds, in the order of the work (owner board J16, 8 Dec 2026). Cards that need a read the fixture does not give
+// (no company yet, no applications) are drawn but not shown, so the shown titles are a run of this list, in this order.
+const stageCards: Record<string, string[]> = {
+  'Set up': ['Programme', 'Who can take part and how many', 'Terms and fees', 'Public page'],
+  Invite: ['Invite a participant', 'Invitations', 'Share the public page'],
+  Register: ['Applications to answer', 'Registered', 'Companies and readiness'],
+  'Plan the days': ['Tasks', 'Agenda', 'Reminders', 'Charges'],
+  Run: ['Attendance', 'Payments to check', 'Tasks still open'],
+  Report: ['Money', 'Programme report', 'Meeting results'],
+};
+const stageKeys: Record<string, string> = {
+  'Set up': 'setup',
+  Invite: 'invite',
+  Register: 'register',
+  'Plan the days': 'plan',
+  Run: 'run',
+  Report: 'report',
+};
+const contentAnswers = { 'view=page': pageAnswer, ...planAnswers, ...peopleAnswers };
+
+test('28: each stage opens with its Next Step and at most four tiles, then its cards in the order of the work, each with one line of why', async ({
+  page,
+}) => {
+  await open(page, { answers: contentAnswers });
+  for (const [name, expected] of Object.entries(stageCards)) {
+    await stage(page, name).click();
+    const body = page.locator(`[id="${programmeId}-${stageKeys[name]}"]`);
+    const titles = body.locator('h4.programme-card-title');
+    await expect(titles.first()).toBeVisible();
+    const shown = await titles.evaluateAll((nodes) =>
+      nodes
+        .filter((node) => (node as HTMLElement).offsetParent !== null)
+        .map((n) => n.textContent!),
+    );
+    // Every shown title is one of the stage's, and they run in the order of the list.
+    const order = shown.map((title) => expected.indexOf(title));
+    expect(order, name + ': ' + shown.join(' | ')).not.toContain(-1);
+    expect(order, name).toEqual([...order].sort((a, b) => a - b));
+    // The Next Step card is the first block under the line, above every card and any tile.
+    const next = page.locator('article.programme-room > .room-next');
+    const nextTop = (await next.boundingBox())!.y;
+    for (const title of await titles.all()) {
+      if (!(await title.isVisible())) continue;
+      expect((await title.boundingBox())!.y, name).toBeGreaterThan(nextTop);
+    }
+    expect(await page.locator('dl.programme-stage-tiles > div').count(), name).toBeLessThanOrEqual(
+      4,
+    );
+    // Each card says why it is there: one why paragraph, with the board's words (a long one wraps inside its card).
+    for (const card of await body.locator('.programme-stage-card').all()) {
+      if (!(await card.isVisible())) continue;
+      const why = card.locator(':scope > .programme-card-why');
+      await expect(why, name).toHaveCount(1);
+      expect((await why.textContent())!.trim().length, name).toBeGreaterThan(10);
+    }
+  }
+});
+
+test('29: a command is drawn in one stage only: Copy Link, Create Invitation Code, Charge Participants and Archive Programme', async ({
+  page,
+}) => {
+  await open(page, { answers: contentAnswers });
+  for (const name of stageNames) await stage(page, name).click();
+  // Every stage that was opened stays in the page (hidden), so each command is counted across all of them.
+  for (const [button, count] of [
+    [/^Copy Link$/, 1],
+    [/^Create (Sample )?Invitation Code/, 1],
+    [/^Charge Participants$/, 1],
+    [/^Archive Programme$/, 1],
+    [/^Save as Template$/, 1],
+  ] as const)
+    await expect(page.locator('button').filter({ hasText: button }), String(button)).toHaveCount(
+      count,
+    );
+  // Where each one lives.
+  await expect(
+    section(page, 'share')
+      .locator('button')
+      .filter({ hasText: /^Copy Link$/ }),
+  ).toHaveCount(1);
+  await expect(
+    section(page, 'charges')
+      .locator('button')
+      .filter({ hasText: /^Charge Participants$/ }),
+  ).toHaveCount(1);
+  await expect(
+    section(page, 'actions')
+      .locator('button')
+      .filter({ hasText: /^Archive Programme$/ }),
+  ).toHaveCount(1);
+});
+
+test('30: no link destination is repeated in the room, with the More menu closed or open', async ({
+  page,
+}) => {
+  await open(page, { query: '?library=1', answers: contentAnswers });
+  for (const name of stageNames) {
+    await stage(page, name).click();
+    for (const menu of [false, true]) {
+      if (menu) await page.getByRole('button', { name: /^More actions for / }).click();
+      const hrefs = await page
+        .locator('main a[href]:visible')
+        .evaluateAll((nodes) =>
+          nodes.map((node) => (node as HTMLAnchorElement).getAttribute('href')),
+        );
+      expect(new Set(hrefs).size, `${name}, menu ${menu}: ${hrefs.join(' ')}`).toBe(hrefs.length);
+      if (menu) await page.keyboard.press('Escape');
+    }
+  }
+});
+
+test('31: Archive Programme in Report asks first, in the row, and Keep returns focus to the button', async ({
+  page,
+}) => {
+  await open(page, { answers: contentAnswers });
+  await stage(page, 'Report').click();
+  const archive = section(page, 'actions').getByRole('button', { name: 'Archive Programme' });
+  await archive.click();
+  const confirm = section(page, 'actions').getByRole('group', {
+    name: 'Confirm archiving ' + programme.name,
+  });
+  await expect(confirm).toContainText('Archive this programme? You can restore it later.');
+  await confirm.getByRole('button', { name: 'Keep ' + programme.name }).click();
+  await expect(confirm).toHaveCount(0);
+  await expect(archive).toBeFocused();
 });

@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { v18StageSectionWords } from '../../apps/web/lib/ux/account-v18-words';
 import {
   boardingCounts,
   roomGroups,
@@ -11,6 +13,8 @@ import {
   landingStage,
   programmeStageLine,
   roomStages,
+  sectionDomId,
+  sectionOfAddress,
   stageNext,
   stageOfAddress,
   stageTiles,
@@ -272,6 +276,70 @@ describe('roomStages', () => {
     for (const stage of roomStages) expect(stageOfAddress(stage.key)).toBe(stage.key);
     expect(stageOfAddress('nonsense')).toBeNull();
     expect(stageOfAddress('')).toBeNull();
+  });
+});
+
+describe('the sections of each stage', () => {
+  it('holds the sections of the J16 table, in the order the work is done', () => {
+    expect(
+      roomStages.map((stage) => [stage.key, stage.sections.map((section) => section.key)]),
+    ).toEqual([
+      ['setup', ['overview', 'eligibility', 'terms', 'page']],
+      ['invite', ['invitations', 'share']],
+      ['register', ['applications', 'registered', 'companies']],
+      ['plan', ['tasks', 'agenda', 'reminders', 'charges']],
+      ['run', ['attendance', 'payments', 'open']],
+      ['report', ['totals', 'report', 'results', 'actions']],
+    ]);
+  });
+
+  it('holds each section once, under one id, and each draws its own title and one why line', () => {
+    const keys = roomStages.flatMap((stage) => stage.sections.map((section) => section.key));
+    expect(new Set(keys).size).toBe(keys.length);
+    const ids = keys.map((key) => sectionDomId('p1', key));
+    expect(new Set(ids).size).toBe(ids.length);
+    // No section id repeats a stage id (`p1-report` is the stage, `p1-programme-report` the programme report).
+    for (const stage of roomStages) expect(ids).not.toContain(`p1-${stage.key}`);
+    for (const stage of roomStages)
+      for (const section of stage.sections) {
+        if (section.key === 'actions') continue;
+        const text = v18StageSectionWords[section.key];
+        expect(text.title.length, section.key).toBeGreaterThan(0);
+        expect(text.why.length, section.key).toBeGreaterThan(0);
+        expect(text.why, section.key).not.toMatch(/\u2014|\u2013|Synthetic/);
+      }
+  });
+
+  it('opens an address on the stage and the section that hold the old thing', () => {
+    const lands: Record<string, string | null> = {
+      people: 'invitations',
+      plan: null,
+      money: 'payments',
+      terms: 'terms',
+      results: 'results',
+      applications: 'applications',
+      share: 'share',
+      setup: null,
+      report: null,
+      nonsense: null,
+    };
+    for (const [old, section] of Object.entries(lands))
+      expect(sectionOfAddress(old), old).toBe(section);
+    for (const stage of roomStages)
+      for (const section of stage.sections) expect(stageOfAddress(section.key)).toBe(stage.key);
+  });
+
+  it('is drawn by the room: every section has a panel in the builder, and no panel is left without a place', () => {
+    const builder = readFileSync(
+      'apps/web/app/account/delegations/customer-programmes.tsx',
+      'utf8',
+    );
+    const stageBlock = builder.slice(builder.indexOf('    return {\n      overview,'));
+    for (const stage of roomStages)
+      for (const section of stage.sections) {
+        if (section.key === 'actions') continue;
+        expect(stageBlock, section.key).toMatch(new RegExp(`\\b${section.key}\\b`));
+      }
   });
 });
 

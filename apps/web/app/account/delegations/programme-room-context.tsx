@@ -6,20 +6,10 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 export type RoomV2 = {
   /** Counts up each time the person moves to another view, so a panel that shows records can read them again. */
   reads: number;
-  /** Where payments awaiting a check are drawn, at the top of Terms and fees. Null until that view is drawn. */
-  checkSlot: HTMLElement | null;
   /** The task table of Programme and meetings: the places its panels draw into, one row per task. */
   tasks: TaskSlots;
-  /** Where Charge Participants is drawn, inside the money card. Null until that card is drawn. */
-  chargeSlot: HTMLElement | null;
-  setChargeSlot: (node: HTMLElement | null) => void;
-  /** Counts the room already reads for the Overview; one that is not known is null, never zero. */
-  known: {
-    /** Applications waiting for an answer. */
-    awaiting: number | null;
-    /** The maximum places, or the words "No limit" when the terms are read and set none. */
-    places: string | null;
-  };
+  /** Where the Report stage's one row of actions (Exports, Save as Template, Archive Programme) is drawn. Null until that stage is drawn. */
+  actionsSlot: HTMLElement | null;
 };
 
 /** The places in a task row that other panels draw into: the owner cell, the when cell and the row's edit panel. */

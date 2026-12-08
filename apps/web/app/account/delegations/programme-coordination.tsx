@@ -4,6 +4,7 @@ import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { outcomeLabels } from './participant-results';
 import { useReadWhenRoomMoves, useRoomV2 } from './programme-room-context';
 import { v18ProgrammeRoomWords } from '../../../lib/ux/account-v18-words';
+import { StatusPill } from '../move/status-pill';
 
 type Status = 'OPEN' | 'IN_PROGRESS' | 'DONE' | 'CANCELLED';
 type Task = {
@@ -53,11 +54,12 @@ type Props = {
   workspaceId: string;
   programmeId: string;
   /**
-   * The organising room (CORRIDRA_UX_ROOM_V2) draws this panel twice: the attendance and tasks under Programme and
-   * meetings, and the programme report under Results. The places are set in one place only, under Participants and
-   * eligibility, so the plan part has no second form for them. Without a part the panel is whole, as before.
+   * The organising room (CORRIDRA_UX_ROOM_V2) draws this panel by stage, each time with its own part: the task table
+   * (`tasks`, Plan the days), attendance (Run), the tasks still open (Run) and the programme report (Report). The places
+   * are set in one place only, under Set up, so no part has a second form for them. Without a part the panel is whole,
+   * as the earlier room draws it.
    */
-  part?: 'plan' | 'report';
+  part?: 'tasks' | 'attendance' | 'open' | 'report';
 };
 
 const statusLabels: Record<Status, string> = {
@@ -199,7 +201,7 @@ function ScopedCoordination(props: Props) {
   const { subject, issuer, workspaceId, programmeId, part } = props;
   // In the organising room the tasks are one table whose owner, when and edit cells other panels draw into.
   const room = useRoomV2();
-  const grid = part === 'plan' ? room?.tasks : undefined;
+  const grid = part === 'tasks' ? room?.tasks : undefined;
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed' | 'denied' | 'unavailable'>(
     'loading',
   );
@@ -582,6 +584,64 @@ function ScopedCoordination(props: Props) {
         </button>
       </form>
     );
+  const attendanceList = report ? (
+    report.participants.length === 0 ? (
+      <p className="ux-empty">No registered participants yet.</p>
+    ) : (
+      <ul>
+        {report.participants.map((p) => (
+          <li key={p.registrationId}>
+            <strong>{p.label}</strong> ·{' '}
+            {p.state !== 'ACTIVE'
+              ? p.state === 'WITHDRAWN'
+                ? 'withdrawn'
+                : 'removed'
+              : p.attendance === 'ATTENDED'
+                ? 'attended'
+                : p.attendance === 'ABSENT'
+                  ? 'absent'
+                  : 'not recorded'}
+            {p.state === 'ACTIVE' && (
+              <>
+                {' '}
+                <button
+                  type="button"
+                  className="text-link"
+                  disabled={busy || p.attendance === 'ATTENDED'}
+                  onClick={() => mark(p.registrationId, p.attendanceVersion, 'ATTENDED')}
+                >
+                  Mark Attended for {p.label}
+                </button>{' '}
+                <button
+                  type="button"
+                  className="text-link"
+                  disabled={busy || p.attendance === 'ABSENT'}
+                  onClick={() => mark(p.registrationId, p.attendanceVersion, 'ABSENT')}
+                >
+                  Mark Absent for {p.label}
+                </button>
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
+    )
+  ) : null;
+  // Run: the tasks that are not done or cancelled, read only; the table in Plan the days is where they are changed.
+  const stillOpen = tasks.filter((t) => t.status === 'OPEN' || t.status === 'IN_PROGRESS');
+  const openTasks =
+    stillOpen.length === 0 ? (
+      <p className="ux-empty">{v18ProgrammeRoomWords.tasksTable.nothingOpen}</p>
+    ) : (
+      <ul className="programme-open-tasks">
+        {stillOpen.map((t) => (
+          <li key={t.id}>
+            <span>{t.title}</span>
+            <StatusPill words={statusLabels[t.status]} />
+          </li>
+        ))}
+      </ul>
+    );
   const avg = report ? averageRating(report.feedback.ratingSum, report.feedback.ratingCount) : null;
   const over =
     report &&
@@ -592,32 +652,26 @@ function ScopedCoordination(props: Props) {
     <section
       className="detail-card"
       aria-label={
-        part === 'report'
-          ? 'Programme report'
+        part
+          ? undefined
           : realCustomerInput()
             ? 'Programme coordination'
             : 'Sample programme coordination'
       }
       aria-busy={busy || status === 'loading'}
     >
-      <h4>
-        {part === 'report'
-          ? 'Programme report'
-          : part === 'plan'
-            ? 'Tasks and attendance'
-            : 'Coordinate and report'}
-      </h4>
+      {part ? null : <h4>Coordinate and report</h4>}
       {part === 'report' ? (
         <p>
           Feedback and results are reported by participants and shown only if they chose to share
           them. Nothing here is confirmed by Corridra, and no message is sent to anyone.
         </p>
-      ) : part === 'plan' ? (
+      ) : part === 'tasks' ? (
         <p>
           Tasks, capacity and attendance are your own records. Nothing here is confirmed by
           Corridra, and no message is sent to anyone.
         </p>
-      ) : (
+      ) : part ? null : (
         <p>
           Tasks, capacity and attendance are your own records. Feedback and results are reported by
           participants and shown only if they chose to share them. Nothing here is confirmed by
@@ -645,7 +699,7 @@ function ScopedCoordination(props: Props) {
         <>
           {notice && <p role="status">{notice}</p>}
           {error && <p role="alert">{error}</p>}
-          {part !== 'plan' && (
+          {(!part || part === 'report') && (
             <>
               <h5>Programme report as of {report.asOf}</h5>
               <table>
@@ -785,7 +839,11 @@ function ScopedCoordination(props: Props) {
 
           {part !== 'report' && (
             <>
-              {grid ? (
+              {part === 'attendance' ? (
+                attendanceList
+              ) : part === 'open' ? (
+                openTasks
+              ) : grid ? (
                 <>
                   <div className="task-table-head">
                     <h5 id={'tasks-table-' + programmeId}>
@@ -905,101 +963,11 @@ function ScopedCoordination(props: Props) {
                     </button>
                   )}
                   {editing === 'new' ? taskForm : null}
-                  <h5>Attendance</h5>
-                  {report.participants.length === 0 ? (
-                    <p className="ux-empty">No registered participants yet.</p>
-                  ) : (
-                    <ul>
-                      {report.participants.map((p) => (
-                        <li key={p.registrationId}>
-                          <strong>{p.label}</strong> ·{' '}
-                          {p.state !== 'ACTIVE'
-                            ? p.state === 'WITHDRAWN'
-                              ? 'withdrawn'
-                              : 'removed'
-                            : p.attendance === 'ATTENDED'
-                              ? 'attended'
-                              : p.attendance === 'ABSENT'
-                                ? 'absent'
-                                : 'not recorded'}
-                          {p.state === 'ACTIVE' && (
-                            <>
-                              {' '}
-                              <button
-                                type="button"
-                                className="text-link"
-                                disabled={busy || p.attendance === 'ATTENDED'}
-                                onClick={() =>
-                                  mark(p.registrationId, p.attendanceVersion, 'ATTENDED')
-                                }
-                              >
-                                Mark Attended for {p.label}
-                              </button>{' '}
-                              <button
-                                type="button"
-                                className="text-link"
-                                disabled={busy || p.attendance === 'ABSENT'}
-                                onClick={() =>
-                                  mark(p.registrationId, p.attendanceVersion, 'ABSENT')
-                                }
-                              >
-                                Mark Absent for {p.label}
-                              </button>
-                            </>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
                 </>
               ) : (
                 <>
                   <h5>Attendance</h5>
-                  {report.participants.length === 0 ? (
-                    <p className="ux-empty">No registered participants yet.</p>
-                  ) : (
-                    <ul>
-                      {report.participants.map((p) => (
-                        <li key={p.registrationId}>
-                          <strong>{p.label}</strong> ·{' '}
-                          {p.state !== 'ACTIVE'
-                            ? p.state === 'WITHDRAWN'
-                              ? 'withdrawn'
-                              : 'removed'
-                            : p.attendance === 'ATTENDED'
-                              ? 'attended'
-                              : p.attendance === 'ABSENT'
-                                ? 'absent'
-                                : 'not recorded'}
-                          {p.state === 'ACTIVE' && (
-                            <>
-                              {' '}
-                              <button
-                                type="button"
-                                className="text-link"
-                                disabled={busy || p.attendance === 'ATTENDED'}
-                                onClick={() =>
-                                  mark(p.registrationId, p.attendanceVersion, 'ATTENDED')
-                                }
-                              >
-                                Mark Attended for {p.label}
-                              </button>{' '}
-                              <button
-                                type="button"
-                                className="text-link"
-                                disabled={busy || p.attendance === 'ABSENT'}
-                                onClick={() =>
-                                  mark(p.registrationId, p.attendanceVersion, 'ABSENT')
-                                }
-                              >
-                                Mark Absent for {p.label}
-                              </button>
-                            </>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
+                  {attendanceList}
 
                   <h5>Tasks</h5>
                   {tasks.length === 0 ? (
@@ -1052,7 +1020,11 @@ function ScopedCoordination(props: Props) {
                   {taskForm}
                 </>
               )}
-              <p>Messages to participants, schedules and change notices are not available here.</p>
+              {part === 'tasks' || !part ? (
+                <p>
+                  Messages to participants, schedules and change notices are not available here.
+                </p>
+              ) : null}
             </>
           )}
         </>

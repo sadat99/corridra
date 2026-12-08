@@ -139,29 +139,94 @@ export const unreadStages: readonly StageSegment[] = checkingStages.map((stage) 
 );
 
 /**
- * Where each thing of the room is, by stage (owner board J16, 8 Dec 2026): the single table of what is where. Each member
- * is a panel the room already holds, kept under its own section id (`<programme id>-<member>`). Moving a thing is
+ * Where each thing of the room is, by stage (owner board J16, 8 Dec 2026): the single table of what is where. Each stage holds
+ * sections, drawn from the panels the room already holds (the old members keep their address). A section's id is `<programme id>-<key>`. Moving a thing is
  * editing one row; a stage is a view of the room, drawn one at a time.
  */
 export type RoomStageKey = ProgrammeStepKey;
+/** A section of a stage: one card, in the order the work is done. The key names its panel (`RoomPanels`) and its words. */
+export type RoomSectionKey =
+  | 'overview'
+  | 'eligibility'
+  | 'terms'
+  | 'page'
+  | 'invitations'
+  | 'share'
+  | 'applications'
+  | 'registered'
+  | 'companies'
+  | 'tasks'
+  | 'agenda'
+  | 'reminders'
+  | 'charges'
+  | 'attendance'
+  | 'payments'
+  | 'open'
+  | 'totals'
+  | 'report'
+  | 'results'
+  | 'actions';
+/** `bare`: the panel draws its own cards (title and why line), so the room adds none. */
+export type RoomSection = { key: RoomSectionKey; bare?: boolean };
 export const roomStages: readonly {
   key: RoomStageKey;
   number: number;
   label: string;
   members: readonly RoomMemberKey[];
+  sections: readonly RoomSection[];
 }[] = [
   {
     key: 'setup',
     number: 1,
     label: 'Set up',
     members: ['overview', 'eligibility', 'terms', 'page'],
+    sections: [{ key: 'overview' }, { key: 'eligibility' }, { key: 'terms' }, { key: 'page' }],
   },
-  { key: 'invite', number: 2, label: 'Invite', members: ['people'] },
-  { key: 'register', number: 3, label: 'Register', members: ['applications', 'companies'] },
-  { key: 'plan', number: 4, label: 'Plan the days', members: ['plan', 'reminders', 'agenda'] },
-  { key: 'run', number: 5, label: 'Run', members: ['money'] },
-  { key: 'report', number: 6, label: 'Report', members: ['report', 'results'] },
+  {
+    key: 'invite',
+    number: 2,
+    label: 'Invite',
+    members: ['people'],
+    sections: [{ key: 'invitations', bare: true }, { key: 'share' }],
+  },
+  {
+    key: 'register',
+    number: 3,
+    label: 'Register',
+    members: ['applications', 'companies'],
+    sections: [{ key: 'applications' }, { key: 'registered', bare: true }, { key: 'companies' }],
+  },
+  {
+    key: 'plan',
+    number: 4,
+    label: 'Plan the days',
+    members: ['plan', 'reminders', 'agenda'],
+    sections: [{ key: 'tasks' }, { key: 'agenda' }, { key: 'reminders' }, { key: 'charges' }],
+  },
+  {
+    key: 'run',
+    number: 5,
+    label: 'Run',
+    members: ['money'],
+    sections: [{ key: 'attendance' }, { key: 'payments' }, { key: 'open' }],
+  },
+  {
+    key: 'report',
+    number: 6,
+    label: 'Report',
+    members: ['report', 'results'],
+    sections: [
+      { key: 'totals' },
+      { key: 'report' },
+      { key: 'results' },
+      { key: 'actions', bare: true },
+    ],
+  },
 ];
+
+/** The id of a section in the page. The programme report is `programme-report`, since `report` names the stage. */
+export const sectionDomId = (programmeId: string, key: RoomSectionKey) =>
+  `${programmeId}-${key === 'report' ? 'programme-report' : key}`;
 
 /**
  * The stage an address names. A stage key names itself; every earlier view key (the five views and the sections inside
@@ -170,9 +235,26 @@ export const roomStages: readonly {
  */
 export function stageOfAddress(view: string): RoomStageKey | null {
   return (
-    roomStages.find((item) => item.key === view || item.members.some((member) => member === view))
-      ?.key ?? null
+    roomStages.find(
+      (item) =>
+        item.key === view ||
+        item.members.some((member) => member === view) ||
+        item.sections.some((section) => section.key === view),
+    )?.key ?? null
   );
+}
+
+/** Where an old member key now lives, as a section: the one an address is scrolled to. Null for a stage key or anything else. */
+const sectionOfOld: Record<string, RoomSectionKey> = {
+  people: 'invitations',
+  money: 'payments',
+};
+export function sectionOfAddress(view: string): RoomSectionKey | null {
+  if (roomStages.some((stage) => stage.key === view)) return null;
+  if (sectionOfOld[view]) return sectionOfOld[view]!;
+  for (const stage of roomStages)
+    for (const section of stage.sections) if (section.key === view) return section.key;
+  return null;
 }
 
 /** What the stage views read: the same reads the room already makes, each null where it is not read. */

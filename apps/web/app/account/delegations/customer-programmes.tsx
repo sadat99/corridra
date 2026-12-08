@@ -10,7 +10,7 @@ import { ProgrammeProjectionPanel } from './programme-projections';
 import { realCustomerInput } from '@corridra/domain/customer-input-mode';
 import { customerProvenanceAllowed } from '@corridra/domain/customer-input-mode';
 import { ProgrammeContext } from './programme-context';
-import { ProgrammeRoom } from './programme-room';
+import { ProgrammeRoom, type RoomPanels } from './programme-room';
 import { SubTabs, openSubTab, resolveSubTabsAgain } from '../../../components/ux/sub-tabs';
 import { pp } from '../../../lib/i18n/programme-pages';
 import { useCallback, useEffect, useRef, useState, lazy, Suspense } from 'react';
@@ -737,6 +737,7 @@ function ScopedProgrammes({
         onSaveAsTemplate={
           room2 && framedRoom && templatesEnabled ? () => saveAsTemplate(p.id) : undefined
         }
+        exportsHref={room2 && library ? libraryHref('exports', workspaceId) : undefined}
         onChanged={applyChange}
         onStale={(note) => {
           if (note) setStaleNote(note);
@@ -747,6 +748,184 @@ function ScopedProgrammes({
         }}
       />
     ) : null;
+  // What the programme room draws, by name. The earlier room draws each panel whole; the organising room (CORRIDRA_UX_ROOM_V2)
+  // draws the same panels by stage, each with the part its stage holds (lib/programme-stages.ts roomStages).
+  const panelsFor = (p: Programme): RoomPanels => {
+    const scope = { subject, issuer, workspaceId, programmeId: p.id };
+    const projection = (view: 'companies' | 'agenda' | 'results') =>
+      projectionsEnabled ? <ProgrammeProjectionPanel {...scope} view={view} /> : null;
+    // Results (Wave 5): the two meeting counts where the projections are on, and a plain line where they are off. A count
+    // that is not available is never shown as zero.
+    const results = participantsEnabled ? (
+      projectionsEnabled ? (
+        <ProgrammeProjectionPanel {...scope} view="results" />
+      ) : (
+        <p className="programme-note">Meeting counts are not available for this programme.</p>
+      )
+    ) : null;
+    const pageOn = participantsEnabled && pagesEnabled && p.archived !== true;
+    const pagePart = (part?: 'page' | 'share') =>
+      pageOn ? (
+        <Suspense fallback={<p role="status">Loading the public page…</p>}>
+          <ProgrammePage
+            {...scope}
+            programmeName={p.name}
+            queueInBoard={board}
+            part={part}
+            onChanged={() => setPageChanges((all) => ({ ...all, [p.id]: (all[p.id] ?? 0) + 1 }))}
+          />
+        </Suspense>
+      ) : null;
+    const overview = contextEnabled ? <ProgrammeContext {...scope} /> : null;
+    const people = (part?: 'invite' | 'registered' | 'board') =>
+      participantsEnabled ? (
+        <Suspense
+          fallback={
+            <p role="status">
+              {' '}
+              {realCustomerInput()
+                ? 'Loading participant tools…'
+                : 'Loading sample participant tools…'}{' '}
+            </p>
+          }
+        >
+          <ProgrammeParticipants
+            {...scope}
+            missionSharesEnabled={missionSharesEnabled}
+            archived={p.archived === true}
+            boardEnabled={board}
+            applicationsOn={pagesEnabled && p.archived !== true}
+            pageChanges={pageChanges[p.id] ?? 0}
+            part={part}
+          />
+        </Suspense>
+      ) : null;
+    const coordination = (part?: 'tasks' | 'attendance' | 'open' | 'report') =>
+      coordinationEnabled ? (
+        <Suspense
+          fallback={
+            <p role="status">
+              {' '}
+              {realCustomerInput()
+                ? 'Loading coordination tools…'
+                : 'Loading sample coordination tools…'}{' '}
+            </p>
+          }
+        >
+          <ProgrammeCoordination {...scope} part={part} />
+        </Suspense>
+      ) : null;
+    const sharedCount = missionSharesEnabled && (
+      <ProgrammeSharedObjectiveCount
+        subject={subject}
+        issuer={issuer}
+        workspaceId={workspaceId}
+        programmeId={p.id}
+      />
+    );
+    const terms = (part?: 'terms' | 'eligibility') =>
+      participantsEnabled && termsEnabled ? (
+        <Suspense
+          fallback={
+            <p role="status">
+              {part === 'eligibility'
+                ? 'Loading eligibility and places…'
+                : 'Loading terms and places…'}
+            </p>
+          }
+        >
+          <ProgrammeTerms {...scope} coordinationEnabled={coordinationEnabled} part={part} />
+        </Suspense>
+      ) : null;
+    const economics = (part?: 'payments' | 'totals') =>
+      participantsEnabled && economicsEnabled ? (
+        <Suspense
+          fallback={
+            <p role="status">
+              {' '}
+              {realCustomerInput()
+                ? 'Loading finance tools…'
+                : 'Loading sample finance tools…'}{' '}
+            </p>
+          }
+        >
+          <ProgrammeEconomics {...scope} compact={board || room2} part={part} />
+        </Suspense>
+      ) : null;
+    if (!room2)
+      return {
+        companies: projection('companies'),
+        agenda: projection('agenda'),
+        results,
+        page: pagePart(),
+        overview,
+        people: people(),
+        plan:
+          participantsEnabled && (coordinationEnabled || missionSharesEnabled) ? (
+            <>
+              {sharedCount}
+              {coordination()}
+            </>
+          ) : null,
+        terms: terms(),
+        money: economics(),
+      };
+    const reminders =
+      participantsEnabled && termsEnabled ? (
+        <Suspense fallback={<p role="status">Loading reminders…</p>}>
+          <ProgrammeReminders {...scope} coordinationEnabled={coordinationEnabled} />
+        </Suspense>
+      ) : null;
+    const applications = board ? (
+      people('board')
+    ) : pageOn ? (
+      <Suspense fallback={<p role="status">Loading the applications…</p>}>
+        <ProgrammePage {...scope} programmeName={p.name} part="applications" />
+      </Suspense>
+    ) : null;
+    return {
+      overview,
+      eligibility: terms('eligibility'),
+      terms: terms('terms'),
+      page: pagePart('page'),
+      invitations: people('invite'),
+      share: pagePart('share'),
+      applications,
+      registered: board ? null : people('registered'),
+      companies: projection('companies'),
+      tasks:
+        participantsEnabled && (coordinationEnabled || missionSharesEnabled) ? (
+          <>
+            {sharedCount}
+            {coordination('tasks')}
+          </>
+        ) : null,
+      agenda: projection('agenda'),
+      reminders,
+      charges:
+        participantsEnabled &&
+        economicsEnabled &&
+        templatesEnabled &&
+        pricingEnabled &&
+        p.archived !== true ? (
+          <Suspense fallback={<p role="status">Loading fee schedules…</p>}>
+            <ProgrammeCharge
+              subject={subject}
+              issuer={issuer}
+              workspaceId={workspaceId}
+              programme={{ id: p.id, name: p.name }}
+              onChanged={() => void load()}
+            />
+          </Suspense>
+        ) : null,
+      attendance: participantsEnabled ? coordination('attendance') : null,
+      payments: economics('payments'),
+      open: participantsEnabled ? coordination('open') : null,
+      totals: economics('totals'),
+      report: participantsEnabled ? coordination('report') : null,
+      results,
+    };
+  };
   const programmeList = (
     <>
       <h2 className={roomEnabled && visibleRows.length > 0 ? 'sr-only' : undefined}>
@@ -857,230 +1036,7 @@ function ScopedProgrammes({
                   v18={v18}
                   roomV2={room2}
                   openLens={roomLens?.programmeId === p.id ? roomLens : null}
-                  panels={{
-                    companies: projectionsEnabled ? (
-                      <ProgrammeProjectionPanel
-                        subject={subject}
-                        issuer={issuer}
-                        workspaceId={workspaceId}
-                        programmeId={p.id}
-                        view="companies"
-                      />
-                    ) : null,
-                    agenda: projectionsEnabled ? (
-                      <ProgrammeProjectionPanel
-                        subject={subject}
-                        issuer={issuer}
-                        workspaceId={workspaceId}
-                        programmeId={p.id}
-                        view="agenda"
-                      />
-                    ) : null,
-                    // Results (Wave 5): the two meeting counts where the projections are on, and a plain line
-                    // where they are off. A count that is not available is never shown as zero.
-                    results: participantsEnabled ? (
-                      projectionsEnabled ? (
-                        <ProgrammeProjectionPanel
-                          subject={subject}
-                          issuer={issuer}
-                          workspaceId={workspaceId}
-                          programmeId={p.id}
-                          view="results"
-                        />
-                      ) : (
-                        <p className="programme-note">
-                          Meeting counts are not available for this programme.
-                        </p>
-                      )
-                    ) : null,
-                    page:
-                      participantsEnabled && pagesEnabled && p.archived !== true ? (
-                        <Suspense fallback={<p role="status">Loading the public page…</p>}>
-                          <ProgrammePage
-                            subject={subject}
-                            issuer={issuer}
-                            workspaceId={workspaceId}
-                            programmeId={p.id}
-                            programmeName={p.name}
-                            queueInBoard={board}
-                            part={room2 ? 'page' : undefined}
-                            onChanged={() =>
-                              setPageChanges((all) => ({ ...all, [p.id]: (all[p.id] ?? 0) + 1 }))
-                            }
-                          />
-                        </Suspense>
-                      ) : null,
-                    // The applications queue of the public page, under Participants and eligibility. With the people
-                    // board on, the board holds the applications and this is not drawn.
-                    applications:
-                      room2 &&
-                      !board &&
-                      participantsEnabled &&
-                      pagesEnabled &&
-                      p.archived !== true ? (
-                        <Suspense fallback={<p role="status">Loading the applications…</p>}>
-                          <ProgrammePage
-                            subject={subject}
-                            issuer={issuer}
-                            workspaceId={workspaceId}
-                            programmeId={p.id}
-                            programmeName={p.name}
-                            part="applications"
-                          />
-                        </Suspense>
-                      ) : null,
-                    overview: contextEnabled ? (
-                      <ProgrammeContext
-                        subject={subject}
-                        issuer={issuer}
-                        workspaceId={workspaceId}
-                        programmeId={p.id}
-                      />
-                    ) : null,
-                    people: participantsEnabled ? (
-                      <Suspense
-                        fallback={
-                          <p role="status">
-                            {' '}
-                            {realCustomerInput()
-                              ? 'Loading participant tools…'
-                              : 'Loading sample participant tools…'}{' '}
-                          </p>
-                        }
-                      >
-                        <ProgrammeParticipants
-                          subject={subject}
-                          issuer={issuer}
-                          workspaceId={workspaceId}
-                          missionSharesEnabled={missionSharesEnabled}
-                          programmeId={p.id}
-                          archived={p.archived === true}
-                          boardEnabled={board}
-                          applicationsOn={pagesEnabled && p.archived !== true}
-                          pageChanges={pageChanges[p.id] ?? 0}
-                        />
-                      </Suspense>
-                    ) : null,
-                    plan:
-                      participantsEnabled && (coordinationEnabled || missionSharesEnabled) ? (
-                        <>
-                          {missionSharesEnabled && (
-                            <ProgrammeSharedObjectiveCount
-                              subject={subject}
-                              issuer={issuer}
-                              workspaceId={workspaceId}
-                              programmeId={p.id}
-                            />
-                          )}
-                          {coordinationEnabled && (
-                            <Suspense
-                              fallback={
-                                <p role="status">
-                                  {' '}
-                                  {realCustomerInput()
-                                    ? 'Loading coordination tools…'
-                                    : 'Loading sample coordination tools…'}{' '}
-                                </p>
-                              }
-                            >
-                              <ProgrammeCoordination
-                                subject={subject}
-                                issuer={issuer}
-                                workspaceId={workspaceId}
-                                programmeId={p.id}
-                                part={room2 ? 'plan' : undefined}
-                              />
-                            </Suspense>
-                          )}
-                        </>
-                      ) : null,
-                    // Reminders sit under the tasks in Programme and meetings; the programme report is in Results.
-                    reminders:
-                      room2 && participantsEnabled && termsEnabled ? (
-                        <Suspense fallback={<p role="status">Loading reminders…</p>}>
-                          <ProgrammeReminders
-                            subject={subject}
-                            issuer={issuer}
-                            workspaceId={workspaceId}
-                            programmeId={p.id}
-                            coordinationEnabled={coordinationEnabled}
-                          />
-                        </Suspense>
-                      ) : null,
-                    report:
-                      room2 && participantsEnabled && coordinationEnabled ? (
-                        <Suspense fallback={<p role="status">Loading the programme report…</p>}>
-                          <ProgrammeCoordination
-                            subject={subject}
-                            issuer={issuer}
-                            workspaceId={workspaceId}
-                            programmeId={p.id}
-                            part="report"
-                          />
-                        </Suspense>
-                      ) : null,
-                    terms:
-                      participantsEnabled && termsEnabled ? (
-                        <Suspense fallback={<p role="status">Loading terms and places…</p>}>
-                          <ProgrammeTerms
-                            subject={subject}
-                            issuer={issuer}
-                            workspaceId={workspaceId}
-                            programmeId={p.id}
-                            coordinationEnabled={coordinationEnabled}
-                            part={room2 ? 'terms' : undefined}
-                          />
-                        </Suspense>
-                      ) : null,
-                    // Who can take part and how many places: the eligibility and places sections of the terms read.
-                    eligibility:
-                      room2 && participantsEnabled && termsEnabled ? (
-                        <Suspense fallback={<p role="status">Loading eligibility and places…</p>}>
-                          <ProgrammeTerms
-                            subject={subject}
-                            issuer={issuer}
-                            workspaceId={workspaceId}
-                            programmeId={p.id}
-                            coordinationEnabled={coordinationEnabled}
-                            part="eligibility"
-                          />
-                        </Suspense>
-                      ) : null,
-                    money:
-                      participantsEnabled && economicsEnabled ? (
-                        <>
-                          <Suspense
-                            fallback={
-                              <p role="status">
-                                {' '}
-                                {realCustomerInput()
-                                  ? 'Loading finance tools…'
-                                  : 'Loading sample finance tools…'}{' '}
-                              </p>
-                            }
-                          >
-                            <ProgrammeEconomics
-                              subject={subject}
-                              issuer={issuer}
-                              workspaceId={workspaceId}
-                              programmeId={p.id}
-                              compact={board || room2}
-                            />
-                          </Suspense>
-                          {room2 && templatesEnabled && pricingEnabled && p.archived !== true && (
-                            <Suspense fallback={<p role="status">Loading fee schedules…</p>}>
-                              <ProgrammeCharge
-                                subject={subject}
-                                issuer={issuer}
-                                workspaceId={workspaceId}
-                                programme={{ id: p.id, name: p.name }}
-                                onChanged={() => void load()}
-                              />
-                            </Suspense>
-                          )}
-                        </>
-                      ) : null,
-                  }}
+                  panels={panelsFor(p)}
                 />
               ) : (
                 <>

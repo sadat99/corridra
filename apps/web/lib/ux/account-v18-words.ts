@@ -396,6 +396,7 @@ export const v18ProgrammeRoomWords = {
     when: 'When',
     edit: 'Edit',
     notScheduled: 'Not scheduled',
+    nothingOpen: 'Every task is done or cancelled.',
     noOwner: 'No one yet',
     addActivityTitle: 'Add an activity',
     addActivityLine:
@@ -429,6 +430,93 @@ export const v18ProgrammeRoomWords = {
     `${stage}, ${state}, opens ${view}`,
   planningNote:
     'This page is for planning. These are your own records. Corridra does not collect, hold or send money.',
+} as const;
+
+/**
+ * The sections of each stage of the organising room (owner boards J16 and J17, 8 Dec 2026): a title and one line saying why the
+ * section exists. English only until native review. A section the board does not place keeps the words its panel already used.
+ */
+export const v18StageSectionWords = {
+  overview: { title: 'Programme', why: 'The basics people see first.' },
+  eligibility: {
+    title: 'Who can take part and how many',
+    why: 'People are checked against these rules. Places are the minimum to run and the maximum.',
+  },
+  terms: {
+    title: 'Terms and fees',
+    why: 'The rules people accept, and what you will record as fees. Each currency stays on its own line and is never added to another.',
+  },
+  page: {
+    title: 'Public page',
+    why: 'The page where people can apply. Publish it when the set up is right.',
+  },
+  invitations: {
+    title: 'Invite a participant',
+    why: "Give a label only you see. Add an email only with the person's permission. Corridra creates a one-time code, shown once.",
+    cards: {
+      invite:
+        "Give a label only you see. Add an email only with the person's permission. Corridra creates a one-time code, shown once.",
+      list: 'Every code with its state. Email Invitation sends the code only when you press it.',
+    },
+  },
+  share: {
+    title: 'Share the public page',
+    why: 'People without a code can apply here. You answer each application in the next stage.',
+  },
+  applications: {
+    title: 'Applications to answer',
+    why: 'You decide who gets a place. Their words are their own statement; Corridra does not check them.',
+  },
+  registered: {
+    title: 'Registered',
+    why: 'Each person who registered, with a way to end their programme access.',
+  },
+  companies: {
+    title: 'Companies and readiness',
+    why: 'Which companies are registered and whether their terms and profile are current.',
+  },
+  tasks: {
+    title: 'Tasks',
+    why: 'Who does what, and when. One table. Choosing an owner records it; nothing is sent to them.',
+  },
+  agenda: {
+    title: 'Agenda',
+    why: 'The timed days, in the programme time zone. Each activity says who attends.',
+  },
+  reminders: { title: 'Reminders', why: 'Your own notes for the days. Nothing is sent.' },
+  charges: {
+    title: 'Charges',
+    why: 'Record what each person owes, per currency. Corridra holds no money.',
+  },
+  attendance: {
+    title: 'Attendance',
+    why: 'You write down who came. Corridra does not watch the event.',
+  },
+  payments: {
+    title: 'Payments to check',
+    why: 'A participant says they paid. Check your own bank, then mark it received.',
+  },
+  open: { title: 'Tasks still open', why: 'What has not been done yet.' },
+  totals: {
+    title: 'Money',
+    why: 'Per currency. Never converted or added together.',
+  },
+  report: {
+    title: 'Programme report',
+    why: 'Only what people agreed to share and what you recorded. Consent notes are kept word for word.',
+  },
+  results: {
+    title: 'Meeting results',
+    why: 'Counts only for meetings people chose to share.',
+  },
+  /** Plan the days: Charges draws only the button; Run: no payment waiting. */
+  shareNotPublished: 'Publish the public page in Set up, then share it here.',
+  /** Report: the one row of actions at the end of the stage. */
+  actions: {
+    exports: 'Exports',
+    saveAsTemplate: 'Save as Template',
+    archive: 'Archive Programme',
+  },
 } as const;
 
 /**

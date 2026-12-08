@@ -366,23 +366,23 @@ function ScopedTerms({
     set(current.includes(value) ? current.filter((x) => x !== value) : [...current, value]);
   const t = state?.terms.current ?? null;
   const e = state?.eligibility.current ?? null;
-  const heading =
-    part === 'terms'
-      ? 'Programme terms'
-      : part === 'eligibility'
-        ? 'Who can take part and how many'
-        : 'Terms, eligibility and places';
   // With a part, the sections are stacked and the part owns the ones it draws; without one, the tab chooses.
   const shows = (section: Tab) =>
     part ? (section === 'terms') === (part === 'terms') : tab === section;
   return (
     <section
       className="detail-card"
-      aria-label={part ? heading : 'Programme terms, eligibility and places'}
+      aria-label={
+        part === 'terms'
+          ? 'Programme terms'
+          : part === 'eligibility'
+            ? undefined
+            : 'Programme terms, eligibility and places'
+      }
       aria-busy={busy || phase === 'loading'}
     >
-      <h4>{heading}</h4>
-      {part !== 'eligibility' && (
+      {part ? null : <h4>Terms, eligibility and places</h4>}
+      {part === 'eligibility' ? null : (
         <p>
           Set what participants agree to, who can take part and how many places there are. This
           records your decisions only; nothing is sent to anyone.

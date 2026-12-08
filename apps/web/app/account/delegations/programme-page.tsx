@@ -7,8 +7,8 @@ import { pp } from '../../../lib/i18n/programme-pages';
 import { errorAfterChange, type NamedFields } from './form-error';
 import { customerHeaders, useCommandIds } from './pricing-client';
 import { useReadWhenRoomMoves, useRoomV2 } from './programme-room-context';
-import { MenuButton, OverflowMenu } from '../../../components/ux/overflow-menu';
-import { v18ProgrammeRoomWords } from '../../../lib/ux/account-v18-words';
+import { OverflowMenu } from '../../../components/ux/overflow-menu';
+import { v18ProgrammeRoomWords, v18StageSectionWords } from '../../../lib/ux/account-v18-words';
 import {
   type Decision,
   decisionLabel,
@@ -42,7 +42,7 @@ type Props = {
    * The organising room (CORRIDRA_UX_ROOM_V2) draws the panel in two places: the public page itself (status, link, share,
    * edit, take down) under Overview, and the applications under Participants and eligibility. Without a part it is whole.
    */
-  part?: 'page' | 'applications';
+  part?: 'page' | 'applications' | 'share';
 };
 // What the organiser types. Lists are typed one item per line; the planned programme marks each line.
 export type Draft = {
@@ -361,7 +361,10 @@ function ScopedPage({
     try {
       // The people board owns the applications read (one read per programme), so this panel reads only the page.
       const [page, list] = await Promise.all(
-        (queueInBoard || part === 'page' ? ['page'] : ['page', 'applications']).map((kind) =>
+        (queueInBoard || part === 'page' || part === 'share'
+          ? ['page']
+          : ['page', 'applications']
+        ).map((kind) =>
           fetch(`/api/customer-programme-pages?view=${kind}&${scope}`, {
             cache: 'no-store',
             credentials: 'same-origin',
@@ -618,6 +621,59 @@ function ScopedPage({
 
   const url = view.address && origin ? `${origin}/delegations/${view.address}` : '';
   const shown = view.state === 'OPEN' || view.state === 'CLOSED';
+
+  // Invite: the public page's address and the one Copy Link of the room, with the share kit folded into Share and More.
+  if (part === 'share')
+    return (
+      <div className="programme-page-panel">
+        {shown && url ? (
+          <>
+            <p className="programme-page-address">
+              <a className="text-link" href={url} target="_blank" rel="noopener noreferrer">
+                {url}
+              </a>
+            </p>
+            <div className="guide-actions-row">
+              <button type="button" className="text-link" onClick={() => void copyLink(url)}>
+                {pp('pp.share.copy')}
+              </button>
+              <OverflowMenu
+                label={v18ProgrammeRoomWords.shareAndMore}
+                trigger={<span>{v18ProgrammeRoomWords.shareAndMore}</span>}
+                className="programme-page-more"
+                align="start"
+              >
+                <a
+                  role="menuitem"
+                  tabIndex={-1}
+                  className="ux-menu-row"
+                  href={`https://wa.me/?text=${encodeURIComponent(`${view.copy?.title ?? ''} ${url}`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {pp('pp.share.whatsapp')}
+                </a>
+                <a
+                  role="menuitem"
+                  tabIndex={-1}
+                  className="ux-menu-row"
+                  href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {pp('pp.share.facebook')}
+                </a>
+              </OverflowMenu>
+            </div>
+            <p role="status" className={copied ? 'programme-note' : 'sr-only'}>
+              {copied}
+            </p>
+          </>
+        ) : (
+          <p className="programme-note">{v18StageSectionWords.shareNotPublished}</p>
+        )}
+      </div>
+    );
 
   const applicationsBlock = view.version > 0 && !queueInBoard && (
     <section aria-label={pp('pp.org.applications.label')} className="programme-page-applications">
@@ -950,36 +1006,34 @@ function ScopedPage({
         </p>
       )}
       {error && <p role="alert">{error}</p>}
-      {shown && url && (
+      {shown && url && !roomV2 && (
         <>
           <p className="programme-page-address">
             <a className="text-link" href={url} target="_blank" rel="noopener noreferrer">
               {url}
             </a>
           </p>
-          {roomV2 ? null : (
-            <div className="guide-actions-row">
-              <button type="button" className="text-link" onClick={() => void copyLink(url)}>
-                {pp('pp.share.copy')}
-              </button>
-              <a
-                className="text-link"
-                href={`https://wa.me/?text=${encodeURIComponent(`${view.copy?.title ?? ''} ${url}`)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {pp('pp.share.whatsapp')}
-              </a>
-              <a
-                className="text-link"
-                href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {pp('pp.share.facebook')}
-              </a>
-            </div>
-          )}
+          <div className="guide-actions-row">
+            <button type="button" className="text-link" onClick={() => void copyLink(url)}>
+              {pp('pp.share.copy')}
+            </button>
+            <a
+              className="text-link"
+              href={`https://wa.me/?text=${encodeURIComponent(`${view.copy?.title ?? ''} ${url}`)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {pp('pp.share.whatsapp')}
+            </a>
+            <a
+              className="text-link"
+              href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {pp('pp.share.facebook')}
+            </a>
+          </div>
           <p role="status" className={copied ? 'programme-note' : 'sr-only'}>
             {copied}
           </p>
@@ -993,7 +1047,7 @@ function ScopedPage({
               ? pp('pp.org.edit')
               : pp('pp.org.editAgain')}
         </button>
-        {shown && !roomV2 && (
+        {shown && (
           <button
             type="button"
             className="text-link"
@@ -1002,47 +1056,6 @@ function ScopedPage({
           >
             {pp('pp.org.takeDown')}
           </button>
-        )}
-        {shown && url && roomV2 && (
-          <button type="button" className="text-link" onClick={() => void copyLink(url)}>
-            {pp('pp.share.copy')}
-          </button>
-        )}
-        {shown && roomV2 && (
-          <OverflowMenu
-            label={v18ProgrammeRoomWords.shareAndMore}
-            trigger={<span>{v18ProgrammeRoomWords.shareAndMore}</span>}
-            className="programme-page-more"
-            align="start"
-          >
-            {url ? (
-              <>
-                <a
-                  role="menuitem"
-                  tabIndex={-1}
-                  className="ux-menu-row"
-                  href={`https://wa.me/?text=${encodeURIComponent(`${view.copy?.title ?? ''} ${url}`)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {pp('pp.share.whatsapp')}
-                </a>
-                <a
-                  role="menuitem"
-                  tabIndex={-1}
-                  className="ux-menu-row"
-                  href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {pp('pp.share.facebook')}
-                </a>
-              </>
-            ) : null}
-            <MenuButton data-menu-close="" disabled={busy} onClick={() => void takeDown()}>
-              {pp('pp.org.takeDown')}
-            </MenuButton>
-          </OverflowMenu>
         )}
       </div>
       {part !== 'page' && applicationsBlock}
