@@ -590,6 +590,22 @@ function ScopedProgrammes({
   };
   // The organising room: an address that names another programme (#<programme id>-<stage>, from a card on the Organising list or
   // a link into this page) switches the room to that programme, and the picker follows. The earlier room is left as it was.
+  // A card on the Organising list is a Next soft navigation: this page renders before the router has put the new address in the
+  // history, so the first render above can see no hash. Once mounted the address is current, and the programme it names is
+  // chosen before the list has answered, so the room never opens (or writes an address for) the first programme instead.
+  useEffect(() => {
+    if (!room2) return;
+    const id = /^#([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i.exec(
+      window.location.hash,
+    );
+    if (!id) return;
+    const named = id[1]!.toLowerCase();
+    if (new URLSearchParams(window.location.search).get('programme')) return;
+    void Promise.resolve().then(() => {
+      setChosenId((current) => current ?? named);
+      setLinkTarget((current) => current ?? named);
+    });
+  }, [room2]);
   const followHash = useRef<(id: string) => void>(() => {});
   followHash.current = (id) => {
     // A popstate that dropped ?programme= leaves the first programme showing: only a different programme is switched to.
