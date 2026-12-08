@@ -165,10 +165,15 @@ type Seen = { method: string; url: string; body: unknown };
 type Options = {
   width?: number;
   query?: string;
+  /** The programme is archived (the list is asked for with ?archived=1). */
+  archived?: boolean;
   /** Answers by path fragment; a function gets the request, anything else is the JSON body. */
   answers?: Record<string, (route: Route) => Promise<void> | void>;
 };
-async function open(page: Page, { width = 1440, query = '', answers = {} }: Options = {}) {
+async function open(
+  page: Page,
+  { width = 1440, query = '', answers = {}, archived = false }: Options = {},
+) {
   const seen: Seen[] = [];
   await page.setViewportSize({ width, height: 900 });
   await page.route('**/api/customer-programme-*', async (route) => {
@@ -185,7 +190,12 @@ async function open(page: Page, { width = 1440, query = '', answers = {} }: Opti
   });
   await page.route('**/api/customer-programmes*', (route) =>
     route.fulfill({
-      json: { workspaceId, programmes: [programme], nextAfter: null, synthetic: true },
+      json: {
+        workspaceId,
+        programmes: [archived ? { ...programme, archived: true } : programme],
+        nextAfter: null,
+        synthetic: true,
+      },
     }),
   );
   await page.route('**' + fixturePath + '*', (route) =>
@@ -1609,4 +1619,11 @@ test('34: with every page read and none open, Run says every task is done or can
   });
   await stage(page, 'Run').click();
   await expect(section(page, 'open').getByText('Every task is done or cancelled.')).toBeVisible();
+});
+
+// Review fix (8 Dec 2026): an archived programme stands at Report in its room and lands there, as the list card says.
+test('35: an archived programme opens its room on Report', async ({ page }) => {
+  await open(page, { query: '?archived=1', archived: true, answers: termsAnswers });
+  await expect(stage(page, 'Report')).toHaveAttribute('aria-current', 'page');
+  await expect(stageNav(page).locator('[aria-current="page"]')).toHaveCount(1);
 });

@@ -352,6 +352,12 @@ describe('where the room opens and what each stage says', () => {
     ...over,
   });
 
+  it('an archived programme lands on Report whatever else asks, and an unarchived one does not', () => {
+    expect(landingStage(reads({ counts: null }), now, true)).toBe('report');
+    expect(landingStage(reads({ counts: counts([]) }), now, true)).toBe('report');
+    expect(landingStage(reads({ counts: counts([]) }), now, false)).toBe('invite');
+  });
+
   it('opens on Set up without counts', () => {
     expect(landingStage(reads({ counts: null }), now)).toBe('setup');
   });

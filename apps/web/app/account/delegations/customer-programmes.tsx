@@ -994,6 +994,7 @@ function ScopedProgrammes({
               {roomEnabled ? (
                 <ProgrammeRoom
                   programmeId={p.id}
+                  archived={p.archived === true}
                   name={p.name}
                   purpose={p.reportingPurpose}
                   notes={

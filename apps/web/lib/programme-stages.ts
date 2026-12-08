@@ -270,7 +270,9 @@ export type StageReads = {
  * to answer, plan overlaps or activities to review, no invitation yet), else the stage the programme is at. Without counts
  * it is Set up.
  */
-export function landingStage(reads: StageReads, now: Date): RoomStageKey {
+export function landingStage(reads: StageReads, now: Date, archived = false): RoomStageKey {
+  // An archived programme stands at Report whatever else is open (its own flag records it).
+  if (archived) return 'report';
   if (!reads.counts) return 'setup';
   const asking = programmeDecisions(reads.counts, reads.projection, reads.applications).find(
     (decision) =>
@@ -287,7 +289,7 @@ export function landingStage(reads: StageReads, now: Date): RoomStageKey {
     };
     return asking.key === 'boarding' ? 'invite' : to[asking.target];
   }
-  const line = programmeStageLine(reads.counts, reads.projection, now);
+  const line = programmeStageLine(reads.counts, reads.projection, now, archived);
   return line ? programmeRoadSteps[line.now - 1]!.key : 'setup';
 }
 

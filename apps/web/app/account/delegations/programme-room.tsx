@@ -646,8 +646,11 @@ export function ProgrammeRoom({
   v18 = false,
   roomV2 = false,
   openLens = null,
+  archived = false,
 }: {
   programmeId: string;
+  /** The programme is archived: the room opens at Report and its stage line stands there. */
+  archived?: boolean;
   name: string;
   purpose: string;
   /** The lines the programme list shows under the name, kept word for word. */
@@ -1026,7 +1029,7 @@ export function ProgrammeRoom({
     !participantsEnabled || (heard !== null && (!projectionsEnabled || projectionAnswered));
   const stageAvailable = roomStages.filter((stage) => panels[stage.key]);
   if (roomV2 && lens === null && landReady) {
-    const wanted = landingStage(stageReads, new Date());
+    const wanted = landingStage(stageReads, new Date(), archived);
     const land = stageAvailable.find((stage) => stage.key === wanted) ?? stageAvailable[0];
     if (land) {
       setLens(land.key);
@@ -1053,7 +1056,9 @@ export function ProgrammeRoom({
     if (hashTurn > 0) reach(window.location.hash);
   }, [hashTurn, reach]);
   const viewed = roomV2 && lens ? stageOfAddress(lens) : null;
-  const stageLine = checking ? null : programmeStageLine(live.counts, projection, new Date());
+  const stageLine = checking
+    ? null
+    : programmeStageLine(live.counts, projection, new Date(), archived);
   const next = stageNext(viewed ?? 'setup', stageReads);
   const onNext = () => {
     const action = next.action;
