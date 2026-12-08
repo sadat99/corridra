@@ -364,6 +364,16 @@ describe('the Participants view and the link lines (roomV2)', () => {
     expect(programmes).toContain('if (id === chosenNow.current) return;');
     expect(programmes).toContain('if (!room2) return;');
   });
+  it('chooses the programme the address names after mount too, because a soft navigation renders before the address is current', () => {
+    const programmes = source('customer-programmes.tsx');
+    expect(programmes).toContain('setChosenId((current) => current ?? named);');
+    expect(programmes).toContain('setLinkTarget((current) => current ?? named);');
+    // Only in the organising room, and never over an explicit ?programme=.
+    expect(programmes).toMatch(/if \(!room2\) return;\s+const id = \/\^#/);
+    expect(programmes).toContain(
+      "new URLSearchParams(window.location.search).get('programme')) return;",
+    );
+  });
   it('sends the Answer Applications button to the people board when it is on', () => {
     expect(room).toContain("view: boardFirst ? 'board' : 'applications',");
     expect(room).toContain("if (goTo.view === 'board') target.focus({ preventScroll: true });");

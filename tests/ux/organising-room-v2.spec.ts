@@ -47,13 +47,24 @@ test.beforeAll(async () => {
     stdin: {
       contents: `import { createRoot } from 'react-dom/client';
         import { WorkspaceShell } from ${from('components/workspace-shell.tsx')};
+        import { useInsertionEffect } from 'react';
         import { CustomerProgrammes } from ${from('app/account/delegations/customer-programmes.tsx')};
         import { ProgrammeRoomStyles } from ${from('app/account/delegations/programme-room-styles.tsx')};
         import ${from('app/account/delegations/programme-frame.css')};
         const earlier = new URLSearchParams(location.search).get('room') === 'earlier';
         const library = new URLSearchParams(location.search).get('library') === '1';
+        // A Next soft navigation: the page renders first and the router puts the new address (with its hash) in the history
+        // afterwards, in an insertion effect, so the first render still sees the old address.
+        const soft = new URLSearchParams(location.search).get('soft');
+        function SoftAddress() {
+          useInsertionEffect(() => {
+            if (soft) history.pushState(null, '', location.pathname + location.search + '#' + soft);
+          }, []);
+          return null;
+        }
         createRoot(document.getElementById('app')).render(
           <WorkspaceShell title={<span className="sr-only">Plan delegations</span>} quietTitle customer>
+            <SoftAddress />
             <ProgrammeRoomStyles />
             <CustomerProgrammes subject="synthetic-alice" issuer=${JSON.stringify(issuer)}
               workspaceId=${JSON.stringify(workspaceId)} participantsEnabled coordinationEnabled termsEnabled
@@ -173,12 +184,21 @@ type Options = {
   archived?: boolean;
   /** A second programme in the workspace's list. */
   second?: boolean;
+  /** The programmes list answers this many milliseconds late. */
+  listDelay?: number;
   /** Answers by path fragment; a function gets the request, anything else is the JSON body. */
   answers?: Record<string, (route: Route) => Promise<void> | void>;
 };
 async function open(
   page: Page,
-  { width = 1440, query = '', answers = {}, archived = false, second = false }: Options = {},
+  {
+    width = 1440,
+    query = '',
+    answers = {},
+    archived = false,
+    second = false,
+    listDelay = 0,
+  }: Options = {},
 ) {
   const seen: Seen[] = [];
   await page.setViewportSize({ width, height: 900 });
@@ -194,8 +214,9 @@ async function open(
     if (own) return own[1](route);
     await route.fulfill({ status: 503, json: { error: 'unavailable' } }).catch(() => {});
   });
-  await page.route('**/api/customer-programmes*', (route) =>
-    route.fulfill({
+  await page.route('**/api/customer-programmes*', async (route) => {
+    if (listDelay) await new Promise((done) => setTimeout(done, listDelay));
+    await route.fulfill({
       json: {
         workspaceId,
         programmes: [
@@ -205,8 +226,8 @@ async function open(
         nextAfter: null,
         synthetic: true,
       },
-    }),
-  );
+    });
+  });
   await page.route('**' + fixturePath + '*', (route) =>
     route.fulfill({ contentType: 'text/html', body: html }),
   );
@@ -1841,4 +1862,52 @@ test('41: when reads keep failing, the room says Try Again and never Reload or R
     expect(text, name).not.toMatch(/\b(Reload|Refresh)\b/);
   }
   await expect(page.getByRole('button', { name: 'Try Again' }).first()).toBeVisible();
+});
+
+// Live bug (8 Dec 2026, after #754): a card on the Organising list is a Next soft navigation. The page renders before the
+// router has put the new address in the history, so the first render sees no hash; the programmes list also arrives a moment
+// later. The room must still open the programme and the stage the address names, never the first programme in the list.
+test('42: a soft navigation with a late list opens the programme and the stage the address names, not the first programme', async ({
+  page,
+}) => {
+  await open(page, {
+    second: true,
+    listDelay: 500,
+    query: `?soft=${programmeCId}-invite`,
+    answers: termsAnswers,
+  });
+  const room = (name: string) => page.getByRole('article', { name });
+  await expect(room('Synthetic third delegation')).toBeVisible();
+  await expect(room('Synthetic commercial delegation')).toHaveCount(0);
+  await expect(stage(page, 'Invite')).toHaveAttribute('aria-current', 'page');
+  // The address names the programme asked for, and was never rewritten to the first one.
+  await expect(page).toHaveURL(new RegExp(`#${programmeCId}-invite$`));
+});
+
+test('43: the address is never rewritten to another programme while the list is still coming', async ({
+  page,
+}) => {
+  await open(page, {
+    second: true,
+    listDelay: 1500,
+    query: `?soft=${programmeBId}-run`,
+    answers: termsAnswers,
+  });
+  await page.waitForTimeout(700);
+  await expect(page).toHaveURL(new RegExp(`#${programmeBId}-run$`));
+  await expect(page.getByRole('article', { name: 'Synthetic second delegation' })).toBeVisible();
+  await expect(stage(page, 'Run')).toHaveAttribute('aria-current', 'page');
+});
+
+test('44: an address with a programme and no stage opens that programme on the stage the room lands on', async ({
+  page,
+}) => {
+  await open(page, {
+    second: true,
+    listDelay: 300,
+    query: `?soft=${programmeCId}`,
+    answers: termsAnswers,
+  });
+  await expect(page.getByRole('article', { name: 'Synthetic third delegation' })).toBeVisible();
+  await expect(stageNav(page).locator('[aria-current="page"]')).toHaveCount(1);
 });
