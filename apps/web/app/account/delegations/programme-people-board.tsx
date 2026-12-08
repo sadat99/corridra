@@ -28,6 +28,7 @@ import {
   type BoardRow,
   type ReadState,
 } from './programme-people-board-model';
+import { readFetch } from './programme-reads';
 
 // ADR-084 slice S3 (CORRIDRA_DELEGATION_BOARD): applications, invitations and registrations in one list with the
 // next decision first. It reads what the organiser already reads (the page's applications list, once; the participants
@@ -87,7 +88,7 @@ export function ProgrammePeopleBoard(props: Props) {
         else setRead(kind);
       };
       try {
-        const response = await fetch(
+        const response = await readFetch(
           `/api/customer-programme-pages?view=applications&workspaceId=${workspaceId}&programmeId=${programmeId}` +
             (after ? `&after=${after}` : ''),
           { cache: 'no-store', credentials: 'same-origin', headers },

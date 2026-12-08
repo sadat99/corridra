@@ -6,6 +6,8 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 export type RoomV2 = {
   /** Counts up each time the person moves to another view, so a panel that shows records can read them again. */
   reads: number;
+  /** Reads the room's counts, line and every open panel again. A private view that ran out of time asks for this, so nobody is told to reload. */
+  changed: () => void;
   /** The task table of Programme and meetings: the places its panels draw into, one row per task. */
   tasks: TaskSlots;
   /** Where the Report stage's one row of actions (Exports, Save as Template, Archive Programme) is drawn. Null until that stage is drawn. */

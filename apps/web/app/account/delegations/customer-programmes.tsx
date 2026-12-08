@@ -194,7 +194,6 @@ function ScopedProgrammes({
   const shownNow = useRef<string[]>([]);
   // The programme the room shows right now, so history navigation can keep it mounted (hidden) like the filter buttons do.
   const chosenNow = useRef<string | undefined>(undefined);
-  const chosenIdNow = useRef<string | null>(null);
   const setArchivedFilter = (on: boolean) => {
     setMounted((current) => new Set([...current, ...shownNow.current]));
     setShowArchived(on);
@@ -555,7 +554,6 @@ function ScopedProgrammes({
   useEffect(() => {
     shownNow.current = visibleRows.map((p) => p.id);
     chosenNow.current = chosenProgramme;
-    chosenIdNow.current = chosenId;
   });
   // The Archived filter and a link to one programme work over every page: the remaining pages load by themselves until the
   // programme asked for is found (or, with the filter on, until there are no more), so an empty list is never a half answer.
@@ -594,8 +592,8 @@ function ScopedProgrammes({
   // a link into this page) switches the room to that programme, and the picker follows. The earlier room is left as it was.
   const followHash = useRef<(id: string) => void>(() => {});
   followHash.current = (id) => {
-    // The address wins over what a popstate just restored: compare with the programme that was asked for, not the first one.
-    if (id === chosenIdNow.current) return;
+    // A popstate that dropped ?programme= leaves the first programme showing: only a different programme is switched to.
+    if (id === chosenNow.current) return;
     choose(id);
     // A programme in the Archived list opens that list, as a link from outside does.
     setLinkTarget(id);

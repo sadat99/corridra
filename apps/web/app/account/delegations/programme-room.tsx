@@ -28,6 +28,7 @@ import {
 } from '../../../lib/programme-room';
 import { useParticipantView, type ParticipantScope } from './participant-client';
 import { useChecklistTerms } from './programme-checklist';
+import { programmeChanged } from './programme-reads';
 import { RoomV2Provider, useTaskSlots } from './programme-room-context';
 import { useApplicationCounts } from './programme-page-client';
 import { useProgrammeGlance } from './programme-projections';
@@ -865,7 +866,36 @@ export function ProgrammeRoom({
     return () => clearTimeout(timer);
   }, [roomV2, lens, waited]);
   const checking = reading && heard === null && !waited;
-  const refresh = () => setReads((count) => count + 1);
+  const refresh = useCallback(() => setReads((count) => count + 1), []);
+  // One refresh signal (owner, 8 Dec 2026): any command of this room that the server accepted (an invitation, an answer, a
+  // revoke, a plan or task change, terms, attendance, a charge, archive or restore), and the tab coming back into focus, read
+  // the counts, the projection and the Next Step again, so the stage line never waits for a reload.
+  const refreshNow = useRef(refresh);
+  useEffect(() => {
+    refreshNow.current = refresh;
+  });
+  useEffect(() => {
+    if (!roomV2) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const soon = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (!document.hidden) refreshNow.current();
+      }, 300);
+    };
+    const visible = () => {
+      if (!document.hidden) soon();
+    };
+    window.addEventListener(programmeChanged, soon);
+    window.addEventListener('focus', soon);
+    document.addEventListener('visibilitychange', visible);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener(programmeChanged, soon);
+      window.removeEventListener('focus', soon);
+      document.removeEventListener('visibilitychange', visible);
+    };
+  }, [roomV2]);
   // The programme projection is read inside the glance; its agenda also marks the "Plan the days" stage. The
   // terms read runs here, beside it, so neither waits for the other (nor does the Overview wait for either).
   const [readProjection, setReadProjection] = useState<HeardProjection | null>(null);
@@ -1235,6 +1265,7 @@ export function ProgrammeRoom({
     <RoomV2Provider
       value={{
         reads,
+        changed: refresh,
         tasks,
         actionsSlot,
       }}

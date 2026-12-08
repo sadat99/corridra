@@ -4,6 +4,7 @@ import type {
   PendingPaymentDeclarations,
 } from '@corridra/auth/customer-programme-economics';
 import { TermsError } from './terms-client';
+import { writeFetch } from './programme-reads';
 
 // Payment declarations: a participant says they paid, the organiser checks. A declaration is not proof of bank receipt.
 const object = (v: unknown): v is Record<string, unknown> =>
@@ -112,7 +113,7 @@ export function declarationApi(subject: string, issuer: string): DeclarationApi 
     async post(input) {
       let r: Response;
       try {
-        r = await fetch(url, {
+        r = await writeFetch(url, {
           method: 'POST',
           cache: 'no-store',
           credentials: 'same-origin',

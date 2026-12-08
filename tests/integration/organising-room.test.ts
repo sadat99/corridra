@@ -358,6 +358,12 @@ describe('the Participants view and the link lines (roomV2)', () => {
       /\.org-stage-line\[data-variant='row'\] \.mr-stage \{\s*display: grid;/,
     );
   });
+  it('switches programme when the address names another one, and the picker follows', () => {
+    const programmes = source('customer-programmes.tsx');
+    expect(programmes).toContain("window.addEventListener('hashchange', onHash);");
+    expect(programmes).toContain('if (id === chosenNow.current) return;');
+    expect(programmes).toContain('if (!room2) return;');
+  });
   it('sends the Answer Applications button to the people board when it is on', () => {
     expect(room).toContain("view: boardFirst ? 'board' : 'applications',");
     expect(room).toContain("if (goTo.view === 'board') target.focus({ preventScroll: true });");

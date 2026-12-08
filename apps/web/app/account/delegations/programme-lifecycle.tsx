@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom';
 import { MenuAnchor, MenuButton, OverflowMenu } from '../../../components/ux/overflow-menu';
 import { useRoomV2 } from './programme-room-context';
 import { v18StageSectionWords as stageWords } from '../../../lib/ux/account-v18-words';
+import { writeFetch } from './programme-reads';
 
 // Rename, archive and restore one programme (CRUD gap G7). The database owns every rule; this only asks and shows the answer.
 export type LifecycleProgramme = {
@@ -32,7 +33,7 @@ type Request = {
 
 export async function changeProgramme(request: Request): Promise<Outcome> {
   try {
-    const response = await fetch('/api/customer-programme-lifecycle', {
+    const response = await writeFetch('/api/customer-programme-lifecycle', {
       method: 'POST',
       credentials: 'same-origin',
       cache: 'no-store',

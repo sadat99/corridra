@@ -13,6 +13,7 @@ import { Place } from '../../../components/ux/flag';
 import { placeName } from '../request-words';
 import { v18ProgrammeRoomWords } from '../../../lib/ux/account-v18-words';
 import { useReadWhenRoomMoves, useRoomV2 } from './programme-room-context';
+import { readFetch, writeFetch } from './programme-reads';
 
 type Identity = { subject: string; issuer: string };
 // What a confirmed save reports back to the form that sent it.
@@ -76,7 +77,7 @@ function useProjection<T extends { expiresAt: string }>(identity: Identity, quer
     request.current = controller;
     const ticket = ++sequence.current;
     try {
-      const response = await fetch('/api/customer-programme-projections?' + queryText, {
+      const response = await readFetch('/api/customer-programme-projections?' + queryText, {
         credentials: 'same-origin',
         cache: 'no-store',
         headers: {
@@ -170,7 +171,7 @@ function useProjection<T extends { expiresAt: string }>(identity: Identity, quer
     setBusy(true);
     setNotice('');
     try {
-      const response = await fetch('/api/customer-programme-projections', {
+      const response = await writeFetch('/api/customer-programme-projections', {
         method: 'POST',
         credentials: 'same-origin',
         headers: { ...headers, 'content-type': 'application/json' },
@@ -649,7 +650,9 @@ function OwnerPanel(
           )}
           {!d ? (
             <p role="status">
-              Not measured yet: programme data is loading or has expired. Refresh to read it again.
+              {inRoom
+                ? 'Not measured yet: programme data is loading or could not be read. Try Again.'
+                : 'Not measured yet: programme data is loading or has expired. Refresh to read it again.'}
             </p>
           ) : d.meetings.scheduled === null || d.meetings.qualifiedHeld === null ? (
             <p>
@@ -673,7 +676,11 @@ function OwnerPanel(
           )}
         </>
       ) : !d ? (
-        <p role="status">Programme data is loading or has expired. Refresh to read it again.</p>
+        <p role="status">
+          {inRoom
+            ? 'Programme data is loading or could not be read. Try Again.'
+            : 'Programme data is loading or has expired. Refresh to read it again.'}
+        </p>
       ) : props.view === 'companies' ? (
         <>
           <p>

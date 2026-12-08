@@ -35,6 +35,10 @@ const programme = {
   synthetic: true,
   version: 1,
 };
+const programmeBId = '00000000-0000-4000-8000-0000000000b2';
+const programmeB = { ...programme, id: programmeBId, name: 'Synthetic second delegation' };
+const programmeCId = '00000000-0000-4000-8000-0000000000c3';
+const programmeC = { ...programme, id: programmeCId, name: 'Synthetic third delegation' };
 const later = () => new Date(Date.now() + 10 * 60_000).toISOString();
 
 test.beforeAll(async () => {
@@ -167,12 +171,14 @@ type Options = {
   query?: string;
   /** The programme is archived (the list is asked for with ?archived=1). */
   archived?: boolean;
+  /** A second programme in the workspace's list. */
+  second?: boolean;
   /** Answers by path fragment; a function gets the request, anything else is the JSON body. */
   answers?: Record<string, (route: Route) => Promise<void> | void>;
 };
 async function open(
   page: Page,
-  { width = 1440, query = '', answers = {}, archived = false }: Options = {},
+  { width = 1440, query = '', answers = {}, archived = false, second = false }: Options = {},
 ) {
   const seen: Seen[] = [];
   await page.setViewportSize({ width, height: 900 });
@@ -192,7 +198,10 @@ async function open(
     route.fulfill({
       json: {
         workspaceId,
-        programmes: [archived ? { ...programme, archived: true } : programme],
+        programmes: [
+          archived ? { ...programme, archived: true } : programme,
+          ...(second ? [programmeB, programmeC] : []),
+        ],
         nextAfter: null,
         synthetic: true,
       },
@@ -1693,4 +1702,143 @@ test('37: after five seconds without an answer the room opens on its current sta
   const tiles = page.locator('dl.programme-stage-tiles');
   await expect(tiles).toContainText('Not measured yet');
   await expect(tiles.getByText('0', { exact: true })).toHaveCount(0);
+});
+
+// Owner report (8 Dec 2026): a card opens its own programme, and a changed address switches the room to the one it names.
+test('38: an address naming another programme opens that programme, and a changed address switches to a third', async ({
+  page,
+}) => {
+  await open(page, { second: true, query: `#${programmeBId}-plan`, answers: termsAnswers });
+  const room = (name: string) => page.getByRole('article', { name });
+  await expect(room('Synthetic second delegation')).toBeVisible();
+  await expect(room('Synthetic commercial delegation')).toHaveCount(0);
+  await expect(stage(page, 'Plan the days')).toHaveAttribute('aria-current', 'page');
+  // The address changes while the room is open: a third programme, at its stage (not the first in the list).
+  await page.evaluate((id) => {
+    window.location.hash = `${id}-run`;
+  }, programmeCId);
+  await expect(room('Synthetic third delegation')).toBeVisible();
+  await expect(room('Synthetic second delegation')).toBeHidden();
+  await expect(stage(page, 'Run')).toHaveAttribute('aria-current', 'page');
+  await expect(page).toHaveURL(new RegExp(`programme=${programmeCId}`));
+  // And back to the first.
+  await page.evaluate((id) => {
+    window.location.hash = `${id}-report`;
+  }, programmeId);
+  await expect(room('Synthetic commercial delegation')).toBeVisible();
+  await expect(room('Synthetic third delegation')).toBeHidden();
+});
+
+// Owner report (8 Dec 2026): a stage line, its tiles and its Next Step follow an action, with no reload.
+test('39: after an invitation is created the Invitations count changes without a reload', async ({
+  page,
+}) => {
+  let invited = 0;
+  const seen = await open(page, {
+    answers: {
+      ...termsAnswers,
+      'customer-programme-participants': (route) => {
+        if (route.request().method() === 'POST') {
+          invited = 1;
+          return route.fulfill({
+            status: 201,
+            json: {
+              id: '00000000-0000-4000-8000-0000000000e1',
+              programmeId,
+              expiresAt: later(),
+              issued: true,
+              token: 'A'.repeat(43),
+              canEmail: false,
+              synthetic: true,
+            },
+          });
+        }
+        return route.fulfill({
+          json: {
+            synthetic: true,
+            workspaceId,
+            programmeId,
+            invitations: Array.from({ length: invited }, () => ({
+              id: '00000000-0000-4000-8000-0000000000e1',
+              label: 'Synthetic participant invitation',
+              expiresAt: later(),
+              status: 'ISSUED',
+            })),
+            registrations: [],
+            nextInvitationAfter: null,
+            nextRegistrationAfter: null,
+            expiresAt: later(),
+          },
+        });
+      },
+    },
+  });
+  await stage(page, 'Invite').click();
+  const tiles = page.locator('dl.programme-stage-tiles');
+  await expect(tiles.locator('div', { hasText: 'Invitations' }).locator('dd')).toHaveText('0');
+  const form = section(page, 'invitations');
+  await form.getByLabel(/I have permission to share this/).check();
+  await form.getByRole('button', { name: /^Create (Sample )?Invitation Code/ }).click();
+  await expect(tiles.locator('div', { hasText: 'Invitations' }).locator('dd')).toHaveText('1');
+  expect(seen.filter((s) => s.method === 'POST').length).toBe(1);
+});
+
+// Owner report (8 Dec 2026): a read that fails for a moment recovers by itself, and nothing asks for a reload.
+test('40: a first read that returns 500 and then 200 recovers by itself, with no Try Again left', async ({
+  page,
+}) => {
+  let asked = 0;
+  const seen = await open(page, {
+    answers: {
+      ...termsAnswers,
+      'customer-programme-participants': (route) => {
+        asked += 1;
+        if (asked === 1) return route.fulfill({ status: 500, json: { error: 'failed' } });
+        return route.fulfill({
+          json: {
+            synthetic: true,
+            workspaceId,
+            programmeId,
+            invitations: [],
+            registrations: [],
+            nextInvitationAfter: null,
+            nextRegistrationAfter: null,
+            expiresAt: later(),
+          },
+        });
+      },
+    },
+  });
+  await stage(page, 'Invite').click();
+  await expect(
+    page.locator('dl.programme-stage-tiles div', { hasText: 'Invitations' }).locator('dd'),
+  ).toHaveText('0');
+  await expect(page.getByRole('button', { name: 'Try Again' })).toHaveCount(0);
+  expect(
+    seen.filter((s) => s.url.includes('customer-programme-participants')).length,
+  ).toBeGreaterThan(1);
+});
+
+test('41: when reads keep failing, the room says Try Again and never Reload or Refresh', async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  const fail = (route: Route) => route.fulfill({ status: 500, json: { error: 'failed' } });
+  await open(page, {
+    answers: {
+      'customer-programme-participants': fail,
+      'customer-programme-coordination': fail,
+      'customer-programme-economics': fail,
+      'customer-programme-terms': fail,
+      'customer-programme-projections': fail,
+      'customer-programme-pages': fail,
+    },
+  });
+  for (const name of stageNames) {
+    await stage(page, name).click();
+    await page.waitForTimeout(1800);
+    const text = await page.locator('article.programme-room').innerText();
+    expect(text, name).not.toMatch(/\b(Reload|Refresh)\b/);
+  }
+  await expect(page.getByRole('button', { name: 'Try Again' }).first()).toBeVisible();
 });

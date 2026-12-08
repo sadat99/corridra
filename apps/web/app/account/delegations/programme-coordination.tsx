@@ -5,6 +5,7 @@ import { outcomeLabels } from './participant-results';
 import { useReadWhenRoomMoves, useRoomV2 } from './programme-room-context';
 import { v18ProgrammeRoomWords } from '../../../lib/ux/account-v18-words';
 import { StatusPill } from '../move/status-pill';
+import { inRoomWords, viewExpired, readFetch, writeFetch } from './programme-reads';
 
 type Status = 'OPEN' | 'IN_PROGRESS' | 'DONE' | 'CANCELLED';
 type Task = {
@@ -242,14 +243,17 @@ function ScopedCoordination(props: Props) {
     setAssignee('');
     intent.current = null;
   }, []);
+  const changed = useRoomV2()?.changed;
   const lose = useCallback(
     (to: 'denied' | 'failed' | 'unavailable', message: string) => {
+      // In the room a view that ran out of time is read again by the room; nobody is told to reload.
+      if (changed && message === viewExpired) return changed();
       if (timer.current) clearTimeout(timer.current);
       clear();
       setStatus(to);
-      setNotice(message);
+      setNotice(changed ? inRoomWords(message) : message);
     },
-    [clear],
+    [clear, changed],
   );
   const load = useCallback(
     async (keepNotice = false) => {
@@ -266,8 +270,8 @@ function ScopedCoordination(props: Props) {
           signal: controller.signal,
         };
         const [a, b] = await Promise.all([
-          fetch('/api/customer-programme-coordination?view=report&' + scopeQuery, options),
-          fetch(
+          readFetch('/api/customer-programme-coordination?view=report&' + scopeQuery, options),
+          readFetch(
             '/api/customer-programme-coordination?view=tasks&pageSize=100&' + scopeQuery,
             options,
           ),
@@ -337,7 +341,7 @@ function ScopedCoordination(props: Props) {
     if (nextAfter === null || busy) return;
     setBusy(true);
     try {
-      const r = await fetch(
+      const r = await readFetch(
         '/api/customer-programme-coordination?view=tasks&pageSize=100&afterSeq=' +
           nextAfter +
           '&' +
@@ -371,7 +375,7 @@ function ScopedCoordination(props: Props) {
     setBusy(true);
     setError('');
     try {
-      const r = await fetch('/api/customer-programme-coordination', {
+      const r = await writeFetch('/api/customer-programme-coordination', {
         method: 'POST',
         cache: 'no-store',
         credentials: 'same-origin',
