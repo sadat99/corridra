@@ -629,19 +629,34 @@ function ScopedCoordination(props: Props) {
   ) : null;
   // Run: the tasks that are not done or cancelled, read only; the table in Plan the days is where they are changed.
   const stillOpen = tasks.filter((t) => t.status === 'OPEN' || t.status === 'IN_PROGRESS');
-  const openTasks =
-    stillOpen.length === 0 ? (
-      <p className="ux-empty">{v18ProgrammeRoomWords.tasksTable.nothingOpen}</p>
-    ) : (
-      <ul className="programme-open-tasks">
-        {stillOpen.map((t) => (
-          <li key={t.id}>
-            <span>{t.title}</span>
-            <StatusPill words={statusLabels[t.status]} />
-          </li>
-        ))}
-      </ul>
-    );
+  // Only the tasks loaded so far are known: while more pages exist, "every task is done" is not claimed.
+  const moreTasks =
+    nextAfter !== null ? (
+      <button type="button" className="text-link" disabled={busy} onClick={() => void older()}>
+        Show More Tasks
+      </button>
+    ) : null;
+  const openTasks = (
+    <>
+      {stillOpen.length === 0 ? (
+        <p className="ux-empty">
+          {nextAfter === null
+            ? v18ProgrammeRoomWords.tasksTable.nothingOpen
+            : v18ProgrammeRoomWords.tasksTable.nothingOpenYet}
+        </p>
+      ) : (
+        <ul className="programme-open-tasks">
+          {stillOpen.map((t) => (
+            <li key={t.id}>
+              <span>{t.title}</span>
+              <StatusPill words={statusLabels[t.status]} />
+            </li>
+          ))}
+        </ul>
+      )}
+      {moreTasks}
+    </>
+  );
   const avg = report ? averageRating(report.feedback.ratingSum, report.feedback.ratingCount) : null;
   const over =
     report &&

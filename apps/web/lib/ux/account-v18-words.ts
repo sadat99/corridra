@@ -397,6 +397,7 @@ export const v18ProgrammeRoomWords = {
     edit: 'Edit',
     notScheduled: 'Not scheduled',
     nothingOpen: 'Every task is done or cancelled.',
+    nothingOpenYet: 'No open task among the tasks loaded so far.',
     noOwner: 'No one yet',
     addActivityTitle: 'Add an activity',
     addActivityLine:

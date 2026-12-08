@@ -1550,3 +1550,63 @@ test('32: with the people board on, Register holds the Registered card with Revo
   await expect(registered.getByRole('button', { name: 'Revoke Programme Access' })).toBeVisible();
   await expect(registered.getByRole('button', { name: 'Edit Label' })).toBeVisible();
 });
+
+// Review fix (8 Dec 2026): "Every task is done or cancelled" is claimed only when every page of tasks was read.
+test('33: Run does not claim every task is done while more pages of tasks exist, and Show More Tasks loads them', async ({
+  page,
+}) => {
+  const [first, second] = coordinationTasks;
+  await open(page, {
+    answers: {
+      ...planAnswers,
+      'customer-programme-coordination': (route: Route) => {
+        const url = route.request().url();
+        if (route.request().method() === 'POST') return route.fulfill({ json: { ok: true } });
+        if (url.includes('view=report')) return route.fulfill({ json: coordinationReport });
+        return route.fulfill({
+          json: url.includes('afterSeq=')
+            ? { workspaceId, programmeId, tasks: [second], nextAfter: null, expiresAt: later() }
+            : {
+                workspaceId,
+                programmeId,
+                tasks: [{ ...first, status: 'DONE' }],
+                nextAfter: 1,
+                expiresAt: later(),
+              },
+        });
+      },
+    },
+  });
+  await stage(page, 'Run').click();
+  const still = section(page, 'open');
+  await expect(still.getByText('Every task is done or cancelled.')).toHaveCount(0);
+  await expect(still.getByText('No open task among the tasks loaded so far.')).toBeVisible();
+  await still.getByRole('button', { name: 'Show More Tasks' }).click();
+  await expect(still.getByText(second!.title)).toBeVisible();
+  await expect(still.getByRole('button', { name: 'Show More Tasks' })).toHaveCount(0);
+});
+
+test('34: with every page read and none open, Run says every task is done or cancelled', async ({
+  page,
+}) => {
+  await open(page, {
+    answers: {
+      ...planAnswers,
+      'customer-programme-coordination': (route: Route) => {
+        const url = route.request().url();
+        if (url.includes('view=report')) return route.fulfill({ json: coordinationReport });
+        return route.fulfill({
+          json: {
+            workspaceId,
+            programmeId,
+            tasks: coordinationTasks.map((task) => ({ ...task, status: 'DONE' })),
+            nextAfter: null,
+            expiresAt: later(),
+          },
+        });
+      },
+    },
+  });
+  await stage(page, 'Run').click();
+  await expect(section(page, 'open').getByText('Every task is done or cancelled.')).toBeVisible();
+});
