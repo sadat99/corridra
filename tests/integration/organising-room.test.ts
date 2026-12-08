@@ -339,6 +339,10 @@ describe('the Participants view and the link lines (roomV2)', () => {
     expect(people).toContain('Revoke Programme Access');
     expect(people).toContain('Load More Registrations');
   });
+  it('sends the Answer Applications button to the people board when it is on', () => {
+    expect(room).toContain("view: boardFirst ? 'board' : 'applications',");
+    expect(room).toContain("if (goTo.view === 'board') target.focus({ preventScroll: true });");
+  });
   it('shows no code, count or list as zero when the lists are only a sample, and no second count row', () => {
     // The counts sit once, as tiles at the head of Invite and Register (stageTiles), not again inside the panel.
     expect(people).not.toContain('programme-people-counts');

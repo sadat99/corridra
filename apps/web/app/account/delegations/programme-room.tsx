@@ -1065,7 +1065,11 @@ export function ProgrammeRoom({
     if (!action) return;
     if (action.kind === 'stage') return choose(action.to);
     choose('register');
-    setGoTo((last) => ({ view: 'applications', turn: (last?.turn ?? 0) + 1 }));
+    // With the people board on, the applications are the board, a region that takes focus once it has them; otherwise the section.
+    setGoTo((last) => ({
+      view: boardFirst ? 'board' : 'applications',
+      turn: (last?.turn ?? 0) + 1,
+    }));
   };
   const room = (
     <article

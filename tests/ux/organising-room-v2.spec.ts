@@ -1627,3 +1627,55 @@ test('35: an archived programme opens its room on Report', async ({ page }) => {
   await expect(stage(page, 'Report')).toHaveAttribute('aria-current', 'page');
   await expect(stageNav(page).locator('[aria-current="page"]')).toHaveCount(1);
 });
+
+// Review fix (8 Dec 2026): the Answer Applications button reaches the people board when it is on, and focuses it.
+test('36: with the people board on, the Answer Applications button scrolls to and focuses the board', async ({
+  page,
+}) => {
+  const application = {
+    id: '00000000-0000-4000-8000-000000030001',
+    status: 'SUBMITTED',
+    displayLabel: 'Synthetic applicant 1',
+    statement: 'Synthetic statement 1: a small sample company that wants to meet buyers.',
+    appliedAt: '2026-11-02T09:00:00Z',
+    decisionVersion: 1,
+  };
+  await open(page, {
+    query: '?board=1',
+    answers: {
+      ...termsAnswers,
+      'view=applications': json({ applications: [application], nextAfter: null }),
+      'view=page': json({
+        version: 1,
+        state: 'OPEN',
+        address: 'qa-test-programme',
+        closesAt: '2027-01-28T23:59:00.000Z',
+        applications: 1,
+        awaiting: 1,
+        sample: true,
+        copy: { title: 'Synthetic commercial delegation' },
+      }),
+      'customer-programme-participants': json({
+        synthetic: true,
+        workspaceId,
+        programmeId,
+        invitations: [],
+        registrations: [],
+        nextInvitationAfter: null,
+        nextRegistrationAfter: null,
+        expiresAt: later(),
+      }),
+    },
+  });
+  await stage(page, 'Invite').click();
+  const card = page.getByRole('region', { name: 'Your next step' });
+  await stage(page, 'Register').click();
+  const answer = card.getByRole('button', { name: /^Answer \d+ Application/ });
+  await expect(answer).toBeVisible();
+  await stage(page, 'Set up').click();
+  await stage(page, 'Register').click();
+  await answer.click();
+  const board = page.locator('.people-board');
+  await expect(board).toBeFocused();
+  await expect(board).toBeInViewport();
+});
