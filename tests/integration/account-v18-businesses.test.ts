@@ -288,3 +288,13 @@ describe('the list on and off', () => {
       expect(source(path), path).not.toMatch(/[–—]/);
   });
 });
+
+describe('My businesses draws each business once', () => {
+  it('has no second Requests block repeating the businesses, Start a Request and Open My Work below the cards', () => {
+    // Owner, 8 Dec 2026: the lower "Requests" section repeated every business card and the My Work link. The business card is the
+    // one place; New Request starts a request and My Work lists them.
+    const page = source('app/account/businesses/page.tsx');
+    expect(page).not.toContain('<BusinessRequests');
+    expect(page).not.toContain("from './business-requests'");
+  });
+});
