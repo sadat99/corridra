@@ -856,7 +856,15 @@ export function ProgrammeRoom({
   );
   const reading = participantsEnabled && onScreen;
   const live = reading ? read : nothingRead;
-  const checking = reading && heard === null;
+  // A read that never answers must not keep the room closed: after five seconds it opens on its current stage and the
+  // counts it could not read say "Not measured yet".
+  const [waited, setWaited] = useState(false);
+  useEffect(() => {
+    if (!roomV2 || lens !== null || waited) return;
+    const timer = setTimeout(() => setWaited(true), 5000);
+    return () => clearTimeout(timer);
+  }, [roomV2, lens, waited]);
+  const checking = reading && heard === null && !waited;
   const refresh = () => setReads((count) => count + 1);
   // The programme projection is read inside the glance; its agenda also marks the "Plan the days" stage. The
   // terms read runs here, beside it, so neither waits for the other (nor does the Overview wait for either).
@@ -1026,9 +1034,17 @@ export function ProgrammeRoom({
   const [projectionAnswered, setProjectionAnswered] = useState(false);
   const onAnswered = useCallback(() => setProjectionAnswered(true), []);
   const landReady =
-    !participantsEnabled || (heard !== null && (!projectionsEnabled || projectionAnswered));
+    waited ||
+    !participantsEnabled ||
+    (heard !== null && (!projectionsEnabled || projectionAnswered));
   const stageAvailable = roomStages.filter((stage) => panels[stage.key]);
-  if (roomV2 && lens === null && landReady) {
+  const availableNow = useRef(stageAvailable);
+  useEffect(() => {
+    availableNow.current = stageAvailable;
+  });
+  // An address that names a stage this programme does not have (a panel that is off) lands like no address at all.
+  const unavailable = lens !== null && !stageAvailable.some((stage) => stage.key === lens);
+  if (roomV2 && (lens === null || unavailable) && landReady) {
     const wanted = landingStage(stageReads, new Date(), archived);
     const land = stageAvailable.find((stage) => stage.key === wanted) ?? stageAvailable[0];
     if (land) {
@@ -1044,7 +1060,7 @@ export function ProgrammeRoom({
       const prefix = `#${programmeId}-`;
       const hash = window.location.hash;
       const stage = hash.startsWith(prefix) ? stageOfAddress(hash.slice(prefix.length)) : null;
-      if (!stage) return;
+      if (!stage || !availableNow.current.some((available) => available.key === stage)) return;
       setLens(stage);
       setOpened((current) => (current.has(stage) ? current : new Set(current).add(stage)));
       setHashTurn((turn) => turn + 1);

@@ -1679,3 +1679,18 @@ test('36: with the people board on, the Answer Applications button scrolls to an
   await expect(board).toBeFocused();
   await expect(board).toBeInViewport();
 });
+
+// Review note (8 Dec 2026): a participants read that never answers does not keep the room closed.
+test('37: after five seconds without an answer the room opens on its current stage, with unread counts "Not measured yet"', async ({
+  page,
+}) => {
+  test.setTimeout(40_000);
+  await open(page, {
+    answers: { ...termsAnswers, 'customer-programme-participants': () => new Promise(() => {}) },
+  });
+  await expect(stageNav(page).locator('[aria-current="page"]')).toHaveCount(1, { timeout: 12_000 });
+  await stage(page, 'Invite').click();
+  const tiles = page.locator('dl.programme-stage-tiles');
+  await expect(tiles).toContainText('Not measured yet');
+  await expect(tiles.getByText('0', { exact: true })).toHaveCount(0);
+});

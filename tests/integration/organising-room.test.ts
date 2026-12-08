@@ -339,6 +339,11 @@ describe('the Participants view and the link lines (roomV2)', () => {
     expect(people).toContain('Revoke Programme Access');
     expect(people).toContain('Load More Registrations');
   });
+  it('lands like no address when the address names a stage this programme does not have, and waits at most five seconds', () => {
+    expect(room).toContain('const unavailable = lens !== null && !stageAvailable.some');
+    expect(room).toContain('(lens === null || unavailable) && landReady');
+    expect(room).toContain('setTimeout(() => setWaited(true), 5000)');
+  });
   it('sends the Answer Applications button to the people board when it is on', () => {
     expect(room).toContain("view: boardFirst ? 'board' : 'applications',");
     expect(room).toContain("if (goTo.view === 'board') target.focus({ preventScroll: true });");
