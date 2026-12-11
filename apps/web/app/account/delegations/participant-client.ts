@@ -56,7 +56,7 @@ const text = (v: unknown, min: number, max: number): v is string =>
   typeof v === 'string' && v.length >= min && v.length <= max;
 const date = (v: unknown): v is string => typeof v === 'string' && Number.isFinite(Date.parse(v));
 const syntheticLabel = (v: unknown): v is string =>
-  text(v, 11, 120) && customerLabelAllowed(v) && !/[\u0000-\u001f\u007f]/u.test(v);
+  text(v, 1, 120) && customerLabelAllowed(v) && !/[\u0000-\u001f\u007f]/u.test(v);
 export function parseParticipantView(value: unknown, scope: ParticipantScope): View {
   if (
     !object(value) ||
