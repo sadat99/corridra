@@ -627,7 +627,7 @@ function ScopedParticipants(props: Props) {
         </button>
       )}
       {error && <p role="alert">{error}</p>}
-      {view.notice && <p role="status">{view.notice}</p>}
+      {view.notice && !(inRoom && view.status === 'failed') && <p role="status">{view.notice}</p>}
       {labelNote && <p role="status">{labelNote}</p>}
       {view.status !== 'loading' && !inRoom && (
         <button
