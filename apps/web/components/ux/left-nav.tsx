@@ -83,6 +83,7 @@ export function LeftNavFrame({
   foot,
   narrow = 'drawer',
   bar,
+  surface,
   children,
 }: {
   /** The id of the navigation element inside `nav`; the menu button and collapse control point at it. */
@@ -102,6 +103,8 @@ export function LeftNavFrame({
   narrow?: 'drawer' | 'tabs';
   /** With `narrow="tabs"`: the shell's own bottom tabs, drawn after the page; their stylesheet shows them below 1024 px only. */
   bar?: ReactNode;
+  /** A style marker for the whole frame (data-surface). The staff shell sets "operator-account" (operator-account.css). */
+  surface?: string;
   children: ReactNode;
 }) {
   const state = useSyncExternalStore(subscribeLeftNav, readLeftNav, readServerLeftNav);
@@ -167,6 +170,7 @@ export function LeftNavFrame({
       className="ux-leftnav-frame"
       data-collapsed={wide && collapsed ? 'true' : 'false'}
       data-narrow={narrow}
+      {...(surface ? { 'data-surface': surface } : {})}
       lang={lang}
       dir={dir}
     >

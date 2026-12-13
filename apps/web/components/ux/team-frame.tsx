@@ -4,6 +4,7 @@
 // button in the header. Sign-in and recovery pages under /operator keep the plain
 // public frame. Owner: WS-E.
 import './shells.css';
+import './operator-account.css';
 import { usePathname } from 'next/navigation';
 import { useEffect, type ReactNode } from 'react';
 import { useLanguage } from '../language-provider';
@@ -86,6 +87,7 @@ export function TeamFrame({
     <TeamDeskV41Context.Provider value={deskV41}>
       <LeftNavFrame
         navId="workspace-navigation"
+        surface="operator-account"
         lang={meta.html}
         dir={meta.dir}
         words={{

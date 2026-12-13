@@ -1,0 +1,516 @@
+/* The operator account look (ADR-099, owner 13 Dec 2026): the light Corridra home language on the staff pages. White cards on
+   the page tone, one 1 px line, 24 px card corners, hairline rows, a grey pill track for the family row, quiet pills with a
+   dot, 44 px buttons with an 8 px corner. One stylesheet, tokens only (no raw colour, no px type size), read through one
+   marker: every rule starts at [data-surface='operator-account'], which the team frame draws and nothing else does. Customer
+   and contributor pages never carry it. The header sits outside the frame, so its rules use the frame marker through :has().
+
+   Parts a later page body takes by class name (ADR-099 commits 3 to 5): oa-card, oa-list and oa-row (with oa-row-main,
+   oa-row-title, oa-row-note), oa-pill (tone by data-tone), oa-segments, oa-tabs, oa-bar, oa-fold, oa-mini, oa-map and
+   oa-route. Pages that exist today are skinned through their own shared classes (page head, family row, segments, rows,
+   empty states, fields, buttons, the account menu and the dialog) and change no markup. Owner: corridra-builder. */
+
+/* ---------------------------------------------------------------- Header (outside the frame) ---------------------- */
+/* The page title in the header (the breadcrumb) must stay readable at every width. Below 1024 px the header is one row: the
+   menu button, the orb, the title (it takes the room that is left and only then gives way, with an ellipsis), the status
+   and the tools. The wordmark gives way first (the orb names the link), so the tools never wrap to a second row. */
+@media (max-width: 1023.98px) {
+  .site-shell:has([data-surface='operator-account']) > .ux-team-header {
+    flex-wrap: nowrap;
+    gap: var(--space-2);
+  }
+  .site-shell:has([data-surface='operator-account']) > .ux-team-header .brand .brand-word {
+    display: none;
+  }
+  .site-shell:has([data-surface='operator-account']) > .ux-team-header .ux-team-breadcrumb {
+    flex: 1 1 auto;
+    min-width: 5rem;
+    max-width: none;
+  }
+  .site-shell:has([data-surface='operator-account']) > .ux-team-header .ux-app-status {
+    flex: none;
+  }
+  .site-shell:has([data-surface='operator-account']) > .ux-team-header .ux-team-tools {
+    flex: none;
+    flex-wrap: nowrap;
+    gap: var(--space-2);
+    margin-inline-start: auto;
+  }
+}
+/* Below 640 px the title is not drawn in the header (the page's own title is directly under it), so the tools take the
+   right edge and the status sits beside the orb. */
+@media (max-width: 639.98px) {
+  .site-shell:has([data-surface='operator-account']) > .ux-team-header .ux-app-status {
+    margin-inline-end: auto;
+  }
+}
+.site-shell:has([data-surface='operator-account'])
+  > .ux-team-header
+  .ux-team-breadcrumb
+  li:last-child {
+  font-family: var(--serif);
+  font-size: var(--text-lead);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+/* The status is a quiet pill with a dot, the same family as the page pills. */
+.site-shell:has([data-surface='operator-account']) > .ux-team-header .ux-app-status {
+  gap: var(--space-2);
+  border-color: transparent;
+  background: var(--cv-gold-bg);
+  color: var(--cv-gold-ink);
+  font-weight: 500;
+}
+.site-shell:has([data-surface='operator-account']) > .ux-team-header .ux-app-status::before {
+  content: '';
+  inline-size: var(--space-2);
+  block-size: var(--space-2);
+  border-radius: 50%;
+  background: var(--cv-gold);
+}
+.site-shell:has([data-surface='operator-account'])
+  > .ux-team-header
+  .ux-app-status[data-live='true'] {
+  background: var(--cv-green-bg);
+  color: var(--cv-green-ink);
+}
+.site-shell:has([data-surface='operator-account'])
+  > .ux-team-header
+  .ux-app-status[data-live='true']::before {
+  background: var(--cv-green);
+}
+/* The account menu: a white surface with the 1 px line, rows of 44 px and an 8 px corner (menus open under the header). */
+.site-shell:has([data-surface='operator-account']) .ux-menu-panel {
+  border-color: var(--cv-line);
+  border-radius: var(--radius-md);
+  background: var(--cv-white);
+  box-shadow: var(--shadow-2);
+}
+.site-shell:has([data-surface='operator-account']) .ux-menu-row {
+  min-height: 44px;
+  border-radius: var(--radius-sm);
+}
+.site-shell:has([data-surface='operator-account']) .ux-menu-row:hover {
+  background: var(--cv-tint);
+}
+
+/* ---------------------------------------------------------------- Page head ------------------------------------------ */
+/* One serif title, a quiet lead line, no rule under it: the page begins with its name. */
+[data-surface='operator-account'] .ux-page-heading {
+  border-bottom: 0;
+}
+[data-surface='operator-account'] .ux-page-heading h1 {
+  font-family: var(--serif);
+  font-size: var(--text-h1);
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+[data-surface='operator-account'] .ux-page-heading .ux-frame-lead,
+[data-surface='operator-account'] .ux-page-heading > p {
+  color: var(--cv-ink-2);
+  font-size: var(--text-lead);
+  line-height: 1.45;
+}
+
+/* ---------------------------------------------------------------- Family row and segments ------------------------- */
+/* The grey pill track with a white current pill. The links, aria-current and the 44 px targets are the shared ones. */
+[data-surface='operator-account'] .ux-desk-segments ul,
+[data-surface='operator-account'] .ux-subtabs-segmented > .ux-subtabs-list,
+[data-surface='operator-account'] .oa-segments {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  max-width: 100%;
+  margin: 0;
+  padding: var(--space-1);
+  border: 0;
+  border-radius: 999px;
+  background: var(--cv-seg);
+  list-style: none;
+}
+[data-surface='operator-account'] .ux-desk-segments a,
+[data-surface='operator-account'] .ux-subtabs-segmented .ux-subtabs-tab,
+[data-surface='operator-account'] .oa-segments :is(a, button) {
+  min-height: 44px;
+  padding-inline: var(--space-5);
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--cv-ink-2);
+  font: 500 var(--text-base) var(--font-ui);
+  box-shadow: none;
+}
+[data-surface='operator-account'] .ux-desk-segments a:hover,
+[data-surface='operator-account'] .ux-subtabs-segmented .ux-subtabs-tab:hover,
+[data-surface='operator-account'] .oa-segments :is(a, button):hover {
+  background: color-mix(in srgb, var(--cv-white) 60%, transparent);
+  color: var(--ink);
+}
+[data-surface='operator-account'] .ux-desk-segments a[aria-current='page'],
+[data-surface='operator-account'] .ux-team-family a[aria-current='true'],
+[data-surface='operator-account'] .ux-subtabs-segmented .ux-subtabs-tab[aria-selected='true'],
+[data-surface='operator-account']
+  .oa-segments
+  :is(a, button)[aria-current]:not([aria-current='false']),
+[data-surface='operator-account'] .oa-segments button[aria-pressed='true'] {
+  background: var(--cv-white);
+  box-shadow: var(--shadow-1);
+  color: var(--ink);
+  font-weight: 600;
+}
+@media (max-width: 39.99rem) {
+  [data-surface='operator-account'] .ux-desk-segments a,
+  [data-surface='operator-account'] .ux-subtabs-segmented .ux-subtabs-tab,
+  [data-surface='operator-account'] .oa-segments :is(a, button) {
+    padding-inline: var(--space-4);
+  }
+}
+/* The joined filter (Show: My missions, All, ...) takes the same pill track. */
+[data-surface='operator-account'] .ux-segments-row {
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 0;
+  border-radius: 999px;
+  background: var(--cv-seg);
+  overflow: visible;
+}
+[data-surface='operator-account'] .ux-segment,
+[data-surface='operator-account'] .ux-segment + .ux-segment {
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--cv-ink-2);
+}
+[data-surface='operator-account'] .ux-segment:has(input:checked) {
+  background: var(--cv-white);
+  box-shadow: var(--shadow-1);
+  color: var(--ink);
+}
+/* Underlined tabs (a place with a few tabs under its pills). */
+[data-surface='operator-account'] .oa-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  border-bottom: 1px solid var(--cv-line);
+  list-style: none;
+}
+[data-surface='operator-account'] .oa-tabs :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding-inline: var(--space-3);
+  border: 0;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+  background: none;
+  color: var(--cv-ink-3);
+  font: 600 var(--text-base) var(--font-ui);
+  text-decoration: none;
+  cursor: pointer;
+}
+[data-surface='operator-account']
+  .oa-tabs
+  :is(a, button)[aria-current]:not([aria-current='false']) {
+  border-bottom-color: var(--cv-brand);
+  color: var(--ink);
+}
+[data-surface='operator-account'] .oa-tabs :is(a, button):focus-visible,
+[data-surface='operator-account'] .oa-segments :is(a, button):focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+[data-surface='operator-account'] .oa-tabs em {
+  padding: 0 var(--space-2);
+  border-radius: 999px;
+  background: var(--cv-chip);
+  color: var(--cv-brand);
+  font-size: var(--text-xs);
+  font-style: normal;
+}
+
+/* ---------------------------------------------------------------- Buttons and fields -------------------------------- */
+/* 44 px buttons with an 8 px corner. Title Case words come from the copy; nothing here changes case. */
+[data-surface='operator-account'] :is(.button, .button-secondary, .primary-link, .secondary-link),
+[data-surface='operator-account'] .oa-btn {
+  min-height: 44px;
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-base);
+  font-weight: 600;
+  letter-spacing: 0;
+  box-shadow: none;
+}
+[data-surface='operator-account'] :is(.button, .primary-link) {
+  border-color: var(--cv-brand);
+  background: var(--cv-brand);
+  color: var(--cv-white);
+}
+[data-surface='operator-account'] :is(.button, .primary-link):hover:not(:disabled) {
+  border-color: var(--action-hover);
+  background: var(--action-hover);
+  box-shadow: none;
+  transform: none;
+}
+[data-surface='operator-account'] :is(.button-secondary, .secondary-link),
+[data-surface='operator-account'] .oa-btn {
+  border: 1px solid var(--cv-rule);
+  background: var(--cv-white);
+  color: var(--ink);
+}
+[data-surface='operator-account'] :is(.button-secondary, .secondary-link):hover:not(:disabled),
+[data-surface='operator-account'] .oa-btn:hover:not(:disabled) {
+  border-color: var(--ink);
+  background: var(--cv-white);
+}
+/* Fields and selects: 48 px, 8 px corner, one rule colour. */
+[data-surface='operator-account'] :is(.field, .ux-workspace) :is(input, select, textarea) {
+  min-height: 48px;
+  border-color: var(--cv-rule);
+  border-radius: var(--radius-sm);
+  background: var(--cv-white);
+  color: var(--ink);
+}
+[data-surface='operator-account'] .field :is(input, select, textarea):hover {
+  border-color: var(--ink);
+}
+[data-surface='operator-account'] .field {
+  color: var(--cv-ink-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+/* ---------------------------------------------------------------- Cards, rows, pills ------------------------------- */
+/* A card is white with the one 1 px line and the 24 px corner; a list card clips its rows to the same corner. */
+[data-surface='operator-account'] .oa-card,
+[data-surface='operator-account'] .oa-list,
+[data-surface='operator-account'] .oa-fold,
+[data-surface='operator-account'] .oa-map {
+  border: 1px solid var(--cv-line);
+  border-radius: var(--radius-card-v18);
+  background: var(--cv-white);
+}
+[data-surface='operator-account'] .oa-card {
+  padding: var(--space-5) var(--space-6);
+}
+[data-surface='operator-account'] .oa-list,
+[data-surface='operator-account'] .oa-map {
+  overflow: hidden;
+}
+[data-surface='operator-account'] .oa-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border-top: 1px solid var(--cv-hair);
+  color: var(--ink);
+  text-decoration: none;
+}
+[data-surface='operator-account'] .oa-list > .oa-row:first-child {
+  border-top: 0;
+}
+[data-surface='operator-account'] a.oa-row:hover {
+  background: var(--cv-page);
+}
+[data-surface='operator-account'] .oa-row-main {
+  flex: 1 1 15rem;
+  min-width: 0;
+}
+[data-surface='operator-account'] .oa-row-title {
+  display: block;
+  font-size: var(--text-base);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+[data-surface='operator-account'] .oa-row-note {
+  display: block;
+  color: var(--cv-ink-3);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+/* The row list the pages draw today (links with a title and cells) takes the same hairlines and a calm hover. */
+[data-surface='operator-account'] .ux-rows ul {
+  border-top-color: var(--cv-hair);
+}
+[data-surface='operator-account'] .ux-row {
+  border-bottom-color: var(--cv-hair);
+}
+[data-surface='operator-account'] .ux-row-link:hover {
+  background: var(--cv-tint);
+}
+[data-surface='operator-account'] .ux-row-cell {
+  color: var(--cv-ink-3);
+}
+/* Status pills: a dot and a word, 28 px high. The word carries the meaning; colour only supports it. */
+[data-surface='operator-account'] .oa-pill,
+[data-surface='operator-account'] .ux-badge,
+[data-surface='operator-account'] .ux-kit-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 28px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: 999px;
+  background: var(--cv-page);
+  color: var(--cv-ink-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+[data-surface='operator-account'] .oa-pill::before {
+  content: '';
+  inline-size: var(--space-2);
+  block-size: var(--space-2);
+  flex: none;
+  border-radius: 50%;
+  background: var(--cv-grey);
+}
+[data-surface='operator-account'] .oa-pill[data-tone='late'] {
+  background: var(--critical-surface);
+  color: var(--critical);
+}
+[data-surface='operator-account'] .oa-pill[data-tone='late']::before {
+  background: var(--critical);
+}
+[data-surface='operator-account'] .oa-pill[data-tone='ok'] {
+  background: var(--cv-green-bg);
+  color: var(--cv-green-ink);
+}
+[data-surface='operator-account'] .oa-pill[data-tone='ok']::before {
+  background: var(--cv-green);
+}
+[data-surface='operator-account'] .oa-pill[data-tone='now'] {
+  background: var(--cv-chip);
+  color: var(--cv-brand);
+}
+[data-surface='operator-account'] .oa-pill[data-tone='now']::before {
+  background: var(--cv-brand);
+}
+[data-surface='operator-account'] .oa-pill[data-tone='warn'] {
+  background: var(--cv-gold-bg);
+  color: var(--cv-gold-ink);
+}
+[data-surface='operator-account'] .oa-pill[data-tone='warn']::before {
+  background: var(--cv-gold);
+}
+/* The bar under a page title: one sentence on the left, the actions on the right, wrapping under it on a phone. */
+[data-surface='operator-account'] .oa-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+}
+[data-surface='operator-account'] .oa-bar > p {
+  flex: 1 1 16rem;
+  min-width: 0;
+  margin: 0;
+  color: var(--cv-ink-2);
+}
+[data-surface='operator-account'] .oa-bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+/* A closed fold: one line with a name and a quiet hint, the same card family. */
+[data-surface='operator-account'] .oa-fold {
+  padding: 0 var(--space-5);
+}
+[data-surface='operator-account'] .oa-fold > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-height: 44px;
+  padding-block: var(--space-3);
+  font-weight: 600;
+  cursor: pointer;
+}
+[data-surface='operator-account'] .oa-fold > summary > span {
+  color: var(--cv-ink-3);
+  font-weight: 400;
+}
+/* The side column: mini rows under a card, and the route rows of the map card. */
+[data-surface='operator-account'] .oa-mini {
+  display: flex;
+  flex-direction: column;
+  padding-block: var(--space-3);
+  border-top: 1px solid var(--cv-hair);
+}
+[data-surface='operator-account'] .oa-mini:first-of-type {
+  border-top: 0;
+}
+[data-surface='operator-account'] .oa-map svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  background: var(--cv-tint);
+}
+[data-surface='operator-account'] .oa-route {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 56px;
+  padding-inline: var(--space-5);
+  border-top: 1px solid var(--cv-hair);
+  color: var(--ink);
+  text-decoration: none;
+}
+[data-surface='operator-account'] a.oa-route:hover {
+  background: var(--cv-page);
+}
+[data-surface='operator-account'] .oa-route-count {
+  margin-inline-start: auto;
+  color: var(--cv-ink-3);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------------------------- Empty states and the dialog ---------------------- */
+/* An empty state is a card in the same family: one sentence, at most one action, left aligned. */
+[data-surface='operator-account'] .ux-empty {
+  padding: var(--space-5) var(--space-6);
+  border: 1px solid var(--cv-line);
+  border-radius: var(--radius-card-v18);
+  background: var(--cv-white);
+}
+/* The dialog (the Authenticator and the other pop-ups of a staff page): the card family, a 24 px corner. */
+[data-surface='operator-account'] dialog.ux-dialog {
+  border-color: var(--cv-line);
+  border-radius: var(--radius-card-v18);
+  background: var(--cv-white);
+}
+[data-surface='operator-account'] .ux-dialog-head h2 {
+  font-family: var(--serif);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+@media (forced-colors: active) {
+  [data-surface='operator-account']
+    .oa-segments
+    :is(a, button)[aria-current]:not([aria-current='false']),
+  [data-surface='operator-account'] .ux-desk-segments a[aria-current='page'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+/* The jump strip some pages draw above their sections (Money): the same pill family, with room around the words. */
+[data-surface='operator-account'] .ux-operator-workbench {
+  border-radius: var(--radius-card-v18);
+}
+[data-surface='operator-account'] .ux-operator-workbench button {
+  min-height: 44px;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--cv-rule);
+  border-radius: 999px;
+  background: var(--cv-white);
+  color: var(--ink);
+  font: 500 var(--text-base) var(--font-ui);
+}
