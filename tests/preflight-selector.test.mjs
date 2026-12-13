@@ -12,10 +12,10 @@ const read = (spec) => readFileSync(`${dir}/${spec}`, 'utf8');
 test('a change to a short-named component selects the spec that renders it', () => {
   const picked = selectOperatorSpecs(
     ['apps/web/components/mr/road.tsx'],
-    ['ux-view-as-samples.spec.ts', 'workspace.spec.ts'],
+    ['d6-mission-page.spec.ts', 'workspace.spec.ts'],
     read,
   );
-  assert.ok(picked.includes(`${dir}/ux-view-as-samples.spec.ts`), picked.join(', '));
+  assert.ok(picked.includes(`${dir}/d6-mission-page.spec.ts`), picked.join(', '));
 });
 
 test('short names match whole words only', () => {

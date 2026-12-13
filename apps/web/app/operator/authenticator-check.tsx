@@ -31,11 +31,14 @@ export function AuthenticatorCheck({
   act,
   returnTo,
   tenant,
+  heading = true,
 }: {
   busy: boolean;
   act: (work: () => Promise<unknown>) => Promise<boolean>;
   returnTo: ReturnTarget;
   tenant: string;
+  /** The panel heading. The pop-up has its own title, so it asks for the description line only. */
+  heading?: boolean;
 }) {
   const [checking, setChecking] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
@@ -87,12 +90,16 @@ export function AuthenticatorCheck({
   const invalid = result?.kind === 'invalid-code';
   return (
     <>
-      <PanelHeading
-        title="Confirm a sensitive action"
-        eyebrow="Settings and access"
-        icon="lock"
-        description="Use a fresh code from your authenticator app to continue a protected action."
-      />
+      {heading ? (
+        <PanelHeading
+          title="Confirm a sensitive action"
+          eyebrow="Settings and access"
+          icon="lock"
+          description="Use a fresh code from your authenticator app to continue a protected action."
+        />
+      ) : (
+        <p>Use a fresh code from your authenticator app to continue a protected action.</p>
+      )}
       <div className="ux-authenticator-guidance">
         <p>
           Stay signed in while you verify. Invitation access requires a check made within the last

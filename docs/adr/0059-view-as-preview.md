@@ -1,5 +1,7 @@
 # ADR 059: View-as preview for owners and admins
 
+Superseded by ADR-099 for the route and switch; audit history stays. ([ADR-099](0099-operator-account-redesign-work-business-authenticator-dialog-view-as-retired.md): the page, its switch and its method gate are removed, the audit function and its rows are kept.)
+
 Status: accepted on 23 October 2026 by the owner's answer "yes to both, as long as safe" to `docs/product/phase0-view-as-proposal.md`. Stage 1 only. The ten decisions in that proposal were taken at their proposed defaults, listed below. Each later stage is a separate change.
 
 ## Decision

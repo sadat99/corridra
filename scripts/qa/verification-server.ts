@@ -68,7 +68,6 @@ const env = {
   CORRIDRA_AI_ENABLED: 'true',
   CORRIDRA_NETWORK_ENABLED: 'true',
   CORRIDRA_OWNER_PAGE_ENABLED: 'true',
-  CORRIDRA_VIEW_AS_ENABLED: 'true',
   // Program flags (section 5.4): on here, off in production until the owner sets them.
   CORRIDRA_UX_SHELLS_V2: 'true',
   CORRIDRA_UX_MISSIONS_V2: 'true',

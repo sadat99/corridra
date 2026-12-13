@@ -146,16 +146,6 @@ describe('the Road legend', () => {
     expect(html).toContain(`<p class="mr-road-legend-note">${say('mr.road.legend')}</p>`);
   });
 
-  it('is decorative wherever the read-only view-as samples draw it', () => {
-    const source = readFileSync(
-      resolve('apps/web/app/operator/view-as/[role]/sample-screens.tsx'),
-      'utf8',
-    );
-    const roads = source.match(/<Road\b[^>]*>/g) ?? [];
-    expect(roads.length).toBeGreaterThan(0);
-    for (const road of roads) expect(road).toMatch(/\bdecorative\b/);
-  });
-
   it('renders no explanation when the legend is off', async () => {
     const { Road } = await load('road');
     const html = renderToStaticMarkup(

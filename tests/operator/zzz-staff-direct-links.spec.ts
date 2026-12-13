@@ -6,7 +6,7 @@ import { ensureRoleScope } from './role-scope';
 
 // Direct-link denial in the real app (Operator OS Option D: navigation grants nothing). A person whose role may not open
 // a page, and who types its address, is refused exactly as before the new shell: the same server redirect or the same
-// note, first in the page, with a way back to Today. The menu, the Business landing, the family rows and All Tools never offered the page; this proves the
+// note, first in the page, with a way back to Today. The menu and the family rows never offered the page; this proves the
 // server still turns the address away. Needs the team shell and section addresses on, so it runs in the
 // production-switch step (it skips elsewhere). It adds one workspace per role, so it runs after the page budget spec.
 const productionSwitches =
@@ -68,12 +68,12 @@ test('sections: a role that may not open one lands on Today with the refusal not
 }) => {
   test.setTimeout(300_000);
   const scope = await scopes(page);
-  // The place that would have offered it: the Business landing (Routes and Settings, System Status) or the Network
+  // The page that would have offered it: Money, under Business (Routes and Settings, System Status) or the Network
   // family row (Helpers).
   for (const [role, path, row, offeredOn] of [
-    ['operator', '/operator/settings', 'Routes and Settings', '/operator/business'],
+    ['operator', '/operator/settings', 'Routes and Settings', '/operator/commercial'],
     ['viewer', '/operator/network', 'Helpers', '/operator/research'],
-    ['reviewer', '/operator/health', 'System Status', '/operator/business'],
+    ['reviewer', '/operator/health', 'System Status', '/operator/commercial'],
   ] as const) {
     await page.goto(`${path}?workspace=${scope[role]}`, { waitUntil: 'domcontentloaded' });
     // The address stays; the workspace shows Today with the refusal note first in the page.
@@ -93,43 +93,46 @@ test('sections: a role that may not open one lands on Today with the refusal not
   }
 });
 
-test('OV3-04 the Business landing lists only what the role may open, and a signed-out visit goes to sign in', async ({
+test('OV3-04 the old Business address leads to Money for every role, with the workspace kept, and a signed-out visit goes to sign in', async ({
   page,
 }) => {
   test.setTimeout(300_000);
   const scope = await scopes(page);
   const seed = JSON.parse(await readFile('.cache/part03-browser.json', 'utf8'));
-  const six = [
-    'Money',
-    'Reports',
-    'Routes and Settings',
-    'Team and Access',
-    'System Status',
-    'All Tools',
-  ];
-  for (const [role, tenant, rows] of [
-    ['owner', seed.tenantId, six],
-    ['admin', scope.admin, six],
-    ['operator', scope.operator, ['Money', 'Reports', 'System Status', 'All Tools']],
-    ['reviewer', scope.reviewer, ['Money', 'Reports', 'All Tools']],
-    ['viewer', scope.viewer, ['Money', 'Reports', 'All Tools']],
+  for (const [role, tenant] of [
+    ['owner', seed.tenantId],
+    ['admin', scope.admin],
+    ['operator', scope.operator],
+    ['reviewer', scope.reviewer],
+    ['viewer', scope.viewer],
   ] as const) {
-    await page.goto(`/operator/business?workspace=${tenant}`, { waitUntil: 'domcontentloaded' });
-    await expect(page.getByRole('heading', { level: 1, name: 'Business' }), role).toBeVisible();
+    // The Business list is not a page (ADR-099): its address redirects to Money, never a 404.
+    const response = await page.goto(`/operator/business?workspace=${tenant}`, {
+      waitUntil: 'domcontentloaded',
+    });
+    expect(response!.status(), role).toBe(200);
+    expect(new URL(page.url()).pathname, role).toBe('/operator/commercial');
+    expect(new URL(page.url()).searchParams.get('workspace'), role).toBe(tenant);
+    await expect(page.getByRole('heading', { level: 1, name: 'Money' }), role).toBeVisible();
+    // The Business row is the lit row and opens the same page.
     await expect(
-      page.getByRole('list', { name: 'Business pages' }).getByRole('link'),
+      page.locator('#workspace-navigation').getByRole('link', { name: 'Business', exact: true }),
       role,
-    ).toHaveText([...rows]);
+    ).toHaveAttribute('href', `/operator/commercial?workspace=${tenant}`);
     await expect(page.locator('main a.ux-back'), role).toHaveCount(0);
+  }
+  for (const old of ['/operator/all-tools', '/operator/view-as/customer']) {
+    await page.goto(old, { waitUntil: 'domcontentloaded' });
+    expect(new URL(page.url()).pathname, old).toBe('/operator/commercial');
   }
   await page.context().clearCookies();
   await page.goto('/operator/business');
   await page.waitForURL(/\/operator\/signin/);
-  // Business is a parent, never a sign-in return: signing in comes back to Today.
-  expect(new URL(page.url()).searchParams.get('next')).toBe('/operator');
+  // The redirect runs before sign-in and names no role: signing in comes back to a page the person may open.
+  expect(new URL(page.url()).searchParams.get('next') ?? '').toMatch(/^\/operator/);
 });
 
-test('OV3-06 the pages under Business and the Invoice Issuer have exactly one back link, to their parent', async ({
+test('OV3-06 the Business pages are top pages with no back link; the owner page and the Invoice Issuer have exactly one, to Routes and Settings', async ({
   page,
 }) => {
   test.setTimeout(300_000);
@@ -142,37 +145,23 @@ test('OV3-06 the pages under Business and the Invoice Issuer have exactly one ba
     '/operator/settings',
     '/operator/audit',
     '/operator/operations',
-    '/operator/all-tools',
+    '/operator/missions',
+    '/operator/research',
   ]) {
-    await page.goto(path + w, { waitUntil: 'domcontentloaded' });
-    await expect(page.locator('main a.ux-back'), path).toHaveCount(1);
-    await expect(page.locator('main a.ux-back'), path).toHaveText('Back to Business');
-    await expect(page.locator('main a.ux-back'), path).toHaveAttribute(
-      'href',
-      `/operator/business${w}`,
-    );
-    expect(
-      await page
-        .locator('main a[href]')
-        .evaluateAll(
-          (links, target) => links.filter((a) => a.getAttribute('href') === target).length,
-          `/operator/business${w}`,
-        ),
-      `${path} no second link to Business`,
-    ).toBe(1);
-  }
-  // A top page has none.
-  for (const path of ['/operator/missions', '/operator/research', '/operator/business']) {
     await page.goto(path + w, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('main#main'), path).toBeVisible();
     await expect(page.locator('main a.ux-back'), path).toHaveCount(0);
   }
-  // The Invoice Issuer goes back to All Tools (owner decision N6); it exists in the second pass only.
+  await page.goto('/operator/owner' + w, { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('main a.ux-back')).toHaveCount(1);
+  await expect(page.locator('main a.ux-back')).toHaveText('Back to Routes and Settings');
+  await expect(page.locator('main a.ux-back')).toHaveAttribute('href', `/operator/settings${w}`);
+  // The Invoice Issuer exists in the second pass only.
   if (pagesExist) {
     await page.goto(`/operator/invoice-issuer${w}`, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('main a.ux-back')).toHaveCount(1);
-    await expect(page.locator('main a.ux-back')).toHaveText('Back to All Tools');
-    await expect(page.locator('main a.ux-back')).toHaveAttribute('href', `/operator/all-tools${w}`);
+    await expect(page.locator('main a.ux-back')).toHaveText('Back to Routes and Settings');
+    await expect(page.locator('main a.ux-back')).toHaveAttribute('href', `/operator/settings${w}`);
     await expect(page.getByRole('link', { name: /Back to Your Workspace/i })).toHaveCount(0);
   }
 });
@@ -196,13 +185,13 @@ test(
       expect(inbox!.status()).toBe(404);
       await expect(page.getByText('This page isn’t here.')).toBeVisible();
     }
-    // The Inbox is a tab of the Commercial Work family row, and an operator is not offered it.
+    // The Inbox is a tab of the Work family row, and an operator is not offered it.
     await page.goto(`/operator/missions?workspace=${scope.operator}`, {
       waitUntil: 'domcontentloaded',
     });
     await expect(
       page
-        .getByRole('navigation', { name: 'Commercial Work pages' })
+        .getByRole('navigation', { name: 'Work pages' })
         .getByRole('link', { name: 'Inbox', exact: true }),
     ).toHaveCount(0);
 

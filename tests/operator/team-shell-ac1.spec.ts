@@ -12,10 +12,6 @@ test.afterAll(async () => {
   await fixture.close();
 });
 
-const rgb = (hex: string) => {
-  const n = parseInt(hex.slice(1), 16);
-  return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
-};
 const channel = (c: number) => {
   const v = c / 255;
   return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
@@ -60,23 +56,33 @@ async function open(page: Page, width: number, height = 900, extra: Record<strin
   void extra;
 }
 
-test('the current place is the cobalt fill with a white stripe, bold, and reads 4.5:1', async ({
+// The token's colour as the browser resolves it (the sidebar draws only tokens; this reads them the same way).
+const token = (page: Page, name: string) =>
+  page.evaluate((property) => {
+    const probe = document.createElement('span');
+    probe.style.backgroundColor = `var(${property})`;
+    document.body.append(probe);
+    const colour = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return colour;
+  }, name);
+
+test('the current place is the tinted row in the brand colour, bold, and reads 4.5:1 (ADR-099)', async ({
   page,
 }) => {
   await open(page, 1440);
   const current = page.locator('#workspace-navigation a[aria-current="page"]').first();
   const style = await current.evaluate((el) => {
     const s = getComputedStyle(el);
-    return { bg: s.backgroundColor, color: s.color, weight: s.fontWeight, shadow: s.boxShadow };
+    return { bg: s.backgroundColor, color: s.color, weight: s.fontWeight };
   });
-  expect(style.bg).toBe(rgb('#2856c5'));
+  expect(style.bg).toBe(await token(page, '--cv-tint'));
+  expect(style.color).toBe(await token(page, '--brand'));
   expect(Number(style.weight)).toBeGreaterThanOrEqual(600);
-  // The white stripe is kept: cobalt against navy is about 2.4 to 1 and Stronger Colours relies on it.
-  expect(style.shadow).toContain('rgb(255, 255, 255)');
   expect(ratio(style.color, style.bg)).toBeGreaterThanOrEqual(4.5);
 });
 
-test('hover is the lighter navy and keeps 4.5:1', async ({ page }) => {
+test('hover is the subtle surface and keeps 4.5:1', async ({ page }) => {
   await open(page, 1440);
   const other = page
     .locator('#workspace-navigation')
@@ -86,7 +92,7 @@ test('hover is the lighter navy and keeps 4.5:1', async ({ page }) => {
     bg: getComputedStyle(el).backgroundColor,
     color: getComputedStyle(el).color,
   }));
-  expect(style.bg).toBe(rgb('#263c56'));
+  expect(style.bg).toBe(await token(page, '--surface-2'));
   expect(ratio(style.color, style.bg)).toBeGreaterThanOrEqual(4.5);
 });
 
@@ -107,7 +113,7 @@ test('OV3-01 the owner rows keep their labels and order: five rows at most, no h
   await open(page, 1440);
   const names = await page.locator('#workspace-navigation a').allTextContents();
   // Delegations is drawn only while programme applications are offered, which this fixture does not say.
-  expect(names.map((n) => n.trim())).toEqual(['Today', 'Commercial Work', 'Network', 'Business']);
+  expect(names.map((n) => n.trim())).toEqual(['Today', 'Work', 'Network', 'Business']);
   await expect(
     page.locator(
       '#workspace-navigation .ux-team-menu-heading, #workspace-navigation .ux-team-menu-foot',

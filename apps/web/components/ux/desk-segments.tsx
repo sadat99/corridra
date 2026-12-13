@@ -53,6 +53,8 @@ export function useDeskPlace(place: DeskPlaceId): DeskPlaceId {
   if (Object.hasOwn(deskOwnPages, place)) return place;
   // A section the loaded role may not open shows Today (the workspace says so there), so the header is Today's
   // and never the title and purpose line of a page that is not on screen. Until the role is known nothing moves.
+  // The Authenticator is a pop-up over Today (ADR-099), so the page behind it keeps Today's header.
+  if (section === 'workspace-authenticator') return 'home';
   if (section && isDeskPlace(section) && role !== null && !deskPlaceAllowed(section, role))
     return 'home';
   if (section) return isDeskPlace(section) ? section : place;

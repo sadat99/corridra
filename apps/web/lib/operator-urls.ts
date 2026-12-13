@@ -43,7 +43,7 @@ export const reservedOperatorSegments = [
   'all-tools',
   // The Delegations overview and its programme pages.
   'delegations',
-  // The Business landing list (operator v3, OV3-04).
+  // The Business list and All Tools stopped being pages (ADR-099); the proxy sends both to Business, Money.
   'business',
 ] as const;
 

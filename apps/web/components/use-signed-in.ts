@@ -1,6 +1,5 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
 import { useEffect, useSyncExternalStore } from 'react';
 import { sessionChanged } from './session-events';
 import { teamSessionHinted } from '../lib/team-session-hint';
@@ -35,8 +34,6 @@ function subscribe(listener: () => void) {
 }
 
 const current = () => latest;
-// The customer preview for staff makes no network request at all and shows no one signed in.
-export const isQuiet = (path: string | null) => Boolean(path?.startsWith('/operator/view-as'));
 // The server never knows who is signed in, so the page is built signed out and updated after load.
 const signedOutOnServer = () => null;
 
@@ -63,7 +60,6 @@ async function readSignedIn(path: string, signal: AbortSignal) {
  */
 export function useSignedIn(accounts: boolean): SignedIn {
   useEffect(() => {
-    if (isQuiet(window.location.pathname)) return;
     let controller = new AbortController();
     function check() {
       controller.abort();
@@ -109,8 +105,7 @@ export function useSignedIn(accounts: boolean): SignedIn {
 
 /** The header's latest answer, for the footer: it makes no request of its own. */
 export function useSignedInSeen(): SignedIn {
-  const who = useSyncExternalStore(subscribe, current, signedOutOnServer);
-  return isQuiet(usePathname()) ? null : who;
+  return useSyncExternalStore(subscribe, current, signedOutOnServer);
 }
 
 const settledNow = () => settled;

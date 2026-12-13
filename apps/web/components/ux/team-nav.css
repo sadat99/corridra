@@ -1,6 +1,6 @@
-/* Navigation v1, Team shell: the dark sidebar and the second-level row. Colours come from the AC
+/* Navigation v1, Team shell: the sidebar of the other shells (the staff menu is light, see the end of this file) and the second-level row. Colours come from the AC
    tokens; every target is at least 44 px; focus is always visible. Owner: S4. */
-nav.ux-team-sidebar {
+nav.ux-team-sidebar:where(:not([data-menu='staff'])) {
   display: grid;
   gap: var(--space-2);
   padding: var(--space-3);
@@ -11,29 +11,29 @@ nav.ux-team-sidebar {
 /* Colour on the navy panel. left-nav.css sets a quiet grey on `.ux-leftnav-panel .ux-team-sidebar a` at
    1024 px and wider; the panel selectors below are one class stronger so the text and the icons (which
    take currentColor) stay white in every state, including the collapsed rail where icons are all there is. */
-nav.ux-team-sidebar a,
-nav.ux-team-sidebar a span,
-.ux-leftnav-panel nav.ux-team-sidebar a,
-.ux-leftnav-panel nav.ux-team-sidebar a:hover,
-.ux-leftnav-panel nav.ux-team-sidebar a[aria-current] {
+nav.ux-team-sidebar:where(:not([data-menu='staff'])) a,
+nav.ux-team-sidebar:where(:not([data-menu='staff'])) a span,
+.ux-leftnav-panel nav.ux-team-sidebar:where(:not([data-menu='staff'])) a,
+.ux-leftnav-panel nav.ux-team-sidebar:where(:not([data-menu='staff'])) a:hover,
+.ux-leftnav-panel nav.ux-team-sidebar:where(:not([data-menu='staff'])) a[aria-current] {
   color: var(--ac-paper);
   opacity: 1;
 }
-nav.ux-team-sidebar a:hover {
+nav.ux-team-sidebar:where(:not([data-menu='staff'])) a:hover {
   background: var(--ac-surface-navy);
 }
-nav.ux-team-sidebar a[aria-current] {
+nav.ux-team-sidebar:where(:not([data-menu='staff'])) a[aria-current] {
   background: var(--ac-surface-navy-hover);
   font-weight: 600;
 }
-nav.ux-team-sidebar a:focus-visible {
+nav.ux-team-sidebar:where(:not([data-menu='staff'])) a:focus-visible {
   outline: 3px solid var(--ac-paper);
   outline-offset: 2px;
 }
 
 /* The command palette: the dialog the Search button and Ctrl K open (docs/revamp/specs/navigation-v1/command-palette-search.md).
    AC tokens only; every target is at least 44 px; text is never below 12 px; selection and expiry never rely on colour alone. */
-nav.ux-team-sidebar .operator-icon {
+nav.ux-team-sidebar:where(:not([data-menu='staff'])) .operator-icon {
   flex: none;
 }
 .ux-palette {
@@ -491,7 +491,7 @@ nav.ux-team-sidebar .operator-icon {
   }
 }
 @media (forced-colors: active) {
-  nav.ux-team-sidebar a[aria-current='page'] {
+  nav.ux-team-sidebar:where(:not([data-menu='staff'])) a[aria-current='page'] {
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }
@@ -648,19 +648,12 @@ body:has(.ux-team-header) .corner-dock:not(.header-help) {
 /* Operator desk (CORRIDRA_UX_OPERATOR_DESK): five groups at 48 px rows and a second labelled list of pinned queues at
    44 px rows, under a quiet rule. Presentation only; every link keeps its address. */
 
-/* The staff menu (operator v3): five rows on one navy bar, no heading, no foot, no switch. AC tokens only; every
-   target is at least 44 px; focus is the white ring of the navy panel above. Nothing here applies unless the menu
-   carries data-menu="staff". */
+/* The staff menu (operator v3, light since ADR-099): five rows, no heading, no foot, no switch. Tokens only; every row is
+   44 px high with an 8 px radius; the lit row is the pale blue tint with brand-coloured words. Nothing here applies
+   unless the menu carries data-menu="staff". */
 nav.ux-team-sidebar[data-menu='staff'] {
   align-content: start;
-}
-nav.ux-team-sidebar[data-menu='staff'] a {
-  min-height: 44px;
-  font-size: var(--text-base);
-  font-weight: 500;
-}
-nav.ux-team-sidebar[data-menu='staff'] a:hover {
-  background: var(--ac-surface-navy-hover);
+  color: var(--ink);
 }
 nav.ux-team-sidebar[data-menu='staff'] ul {
   display: grid;
@@ -669,15 +662,31 @@ nav.ux-team-sidebar[data-menu='staff'] ul {
   padding: 0;
   list-style: none;
 }
-/* The lit item is the cobalt row (--selected) with a white edge stripe: cobalt against navy is about 2.4 to 1 and the
-   Stronger Colours setting relies on the stripe (comfort.css), so the stripe stays, in white. */
-nav.ux-team-sidebar[data-menu='staff'] a[aria-current] {
-  background: var(--selected);
-  font-weight: 600;
-  box-shadow: inset 3px 0 0 var(--ac-paper);
+nav.ux-team-sidebar[data-menu='staff'] a {
+  min-height: 44px;
+  border-radius: var(--radius-sm);
+  color: var(--text-2);
+  font-size: var(--text-base);
+  font-weight: 500;
+  box-shadow: none;
 }
-[dir='rtl'] nav.ux-team-sidebar[data-menu='staff'] a[aria-current] {
-  box-shadow: inset -3px 0 0 var(--ac-paper);
+nav.ux-team-sidebar[data-menu='staff'] a:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+nav.ux-team-sidebar[data-menu='staff'] a[aria-current] {
+  background: var(--cv-tint);
+  color: var(--brand);
+  font-weight: 600;
+}
+nav.ux-team-sidebar[data-menu='staff'] a:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+nav.ux-team-sidebar[data-menu='staff'] .operator-icon {
+  flex: none;
+  width: 1.375rem;
+  height: 1.375rem;
 }
 @media (forced-colors: active) {
   nav.ux-team-sidebar[data-menu='staff'] a[aria-current] {
@@ -685,47 +694,19 @@ nav.ux-team-sidebar[data-menu='staff'] a[aria-current] {
     outline-offset: -2px;
   }
 }
-/* Below 1024 px the drawer that holds the menu is the same navy, edge to edge. */
+/* Below 1024 px the drawer carries the padding, so the menu inside it is flush and square. */
 @media (max-width: 1023.98px) {
-  .ux-leftnav-panel:has(nav[data-menu='staff']) {
-    background: var(--ac-navy);
-    border-inline-end-color: var(--ac-surface-navy-hover);
-    scrollbar-color: var(--ac-border-strong) var(--ac-surface-navy);
-  }
-  .ux-leftnav-panel:has(nav[data-menu='staff']) .ux-leftnav-close {
-    color: var(--ac-paper);
-  }
-  .ux-leftnav-panel:has(nav[data-menu='staff']) .ux-leftnav-close:hover {
-    background: var(--ac-surface-navy);
-  }
-  .ux-leftnav-panel:has(nav[data-menu='staff']) .ux-leftnav-close:focus-visible {
-    outline-color: var(--ac-paper);
-  }
-  /* The drawer carries the padding, so the menu inside it is flush and square. */
   .ux-leftnav-panel > nav.ux-team-sidebar[data-menu='staff'] {
     padding: 0;
     border-radius: 0;
   }
 }
-/* 1024 px and wider: the whole bar is navy, from the brand down, and it scrolls with the page instead of holding
-   its own scroll. The bar's column stays painted for the full window height (the fixed backdrop of left-nav.css),
-   so a short page still shows one unbroken navy column. */
+/* 1024 px and wider: the column is the white sidebar with a hairline on its inner edge, from the brand down, and the
+   menu scrolls with the page instead of holding its own scroll. */
 @media (min-width: 1024px) {
   .site-shell:has(nav[data-menu='staff'])::before {
-    background: var(--ac-navy);
-    border-inline-end: 0;
-  }
-  .site-shell:has(nav[data-menu='staff']) > .ux-app-header .brand {
-    background: var(--ac-navy);
-    color: var(--ac-paper);
-  }
-  .site-shell:has(nav[data-menu='staff']) > .ux-app-header .brand:focus-visible {
-    outline: 3px solid var(--ac-paper);
-    outline-offset: -5px;
-  }
-  /* The brand rule: orb and wordmark turn white on navy. */
-  .site-shell:has(nav[data-menu='staff']) > .ux-app-header .brand :is(.brand-mark, .brand-word) {
-    color: var(--ac-paper);
+    background: var(--cv-white);
+    border-inline-end: 1px solid var(--cv-line);
   }
   .ux-leftnav-frame:has(nav[data-menu='staff']) .ux-leftnav-rail {
     position: static;
@@ -734,7 +715,6 @@ nav.ux-team-sidebar[data-menu='staff'] a[aria-current] {
     width: auto;
     inset: auto;
     align-self: stretch;
-    background: var(--ac-navy);
   }
   .ux-leftnav-frame:has(nav[data-menu='staff']) .ux-leftnav-page {
     grid-row: 1;
@@ -749,20 +729,6 @@ nav.ux-team-sidebar[data-menu='staff'] a[aria-current] {
   }
   .ux-leftnav-panel:has(nav[data-menu='staff']) .ux-leftnav-collapse {
     margin-top: var(--space-4);
-    color: var(--ac-paper);
-  }
-  .ux-leftnav-panel:has(nav[data-menu='staff']) .ux-leftnav-collapse:hover {
-    background: var(--ac-surface-navy);
-  }
-  .ux-leftnav-panel:has(nav[data-menu='staff']) .ux-leftnav-collapse:focus-visible {
-    outline-color: var(--ac-paper);
-  }
-}
-/* After the navy corner rules above, so it wins: in forced colours the brand takes the system text colour. */
-@media (forced-colors: active) {
-  .site-shell:has(nav[data-menu='staff']) > .ux-app-header .brand,
-  .site-shell:has(nav[data-menu='staff']) > .ux-app-header .brand :is(.brand-mark, .brand-word) {
-    color: CanvasText;
   }
 }
 

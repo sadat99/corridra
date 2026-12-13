@@ -256,7 +256,7 @@ const underlineOf = (page: Page, selector: string) =>
   );
 
 /**
- * The Team sidebar is five rows at most (operator v3: Today, Commercial Work, Delegations, Network, Business); an owner
+ * The Team sidebar is five rows at most (operator v3: Today, Work, Delegations, Network, Business); an owner
  * and a viewer see the same four unless programme applications are offered, so the role arriving no longer changes
  * the rows in this environment. The sidebar is ready when its Business row is in the page (at 800 wide the sidebar is
  * a closed drawer, so the row is waited for as attached, not visible).

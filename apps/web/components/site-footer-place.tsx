@@ -8,7 +8,6 @@ import { SiteFooterV44 } from './site-footer-v44';
 import { SiteFooterView } from './site-footer-view';
 import { signedInShellFor } from '../lib/ux/shells';
 import { isBarePublicPage } from '../lib/ux/bare-pages';
-import { isQuiet } from './use-signed-in';
 
 // Home page v4.3: the pack footer and its stylesheet load only while the switch is on, so an off build ships neither.
 const SiteFooterPack = dynamic(() => import('./site-footer-pack').then((m) => m.SiteFooterPack));
@@ -57,7 +56,7 @@ export function SiteFooterPlace({
       />
     );
   if (!shells || !signedInShellFor(pathname))
-    return homeV43 && pathname !== '/plan' && !isQuiet(pathname) ? (
+    return homeV43 && pathname !== '/plan' ? (
       <SiteFooterPack realUse={realUse} accessDoors={accessDoors} />
     ) : (
       <SiteFooterView

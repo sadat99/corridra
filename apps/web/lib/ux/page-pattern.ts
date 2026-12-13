@@ -8,13 +8,10 @@ import { teamSectionHref, workspaceQuery } from './shells';
 
 type SectionId = (typeof workspaceSections)[number]['id'];
 /**
- * A team page that is not one of the seventeen places and has its own address: the Inbox, the Business landing, All
- * Tools, the Supply pages and the Delegations pages (a programme page is reached from the Delegations overview).
+ * A team page that is not one of the seventeen places and has its own address: the Inbox, the Supply pages and the Delegations pages (a programme page is reached from the Delegations overview).
  */
 export const deskOwnPages = {
   inbox: '/operator/inbox',
-  business: '/operator/business',
-  'all-tools': '/operator/all-tools',
   supply: '/operator/supply',
   'supply-dnc': '/operator/supply/do-not-contact',
   'supply-mission': '/operator/supply',
@@ -126,14 +123,6 @@ const places: Record<DeskPlaceId, { title?: string; purpose: string }> = {
     purpose: 'Readiness reviews, budgets, documents and effort records for each route.',
   },
   owner: { purpose: 'What is blocked, what is still open and which features are switched on.' },
-  business: {
-    title: 'Business',
-    purpose: 'Money, reports, routes, access and the health of the system. Checked now and then.',
-  },
-  'all-tools': {
-    title: 'All Tools',
-    purpose: 'Every page you can open in this workspace.',
-  },
   inbox: {
     title: 'Inbox',
     purpose: 'Problem reports, erasure requests, programme applications and helper interest.',

@@ -663,12 +663,13 @@ test('the team header shows the inbox as an icon with its unread count, the webs
   await expect(help).toBeFocused();
   const menu = header.getByRole('button', { name: 'Account menu' });
   await menu.click();
-  await expect(page.getByRole('menuitem', { name: 'Authenticator' })).toHaveAttribute(
-    'href',
-    /authenticator/,
-  );
   await expect(page.getByRole('menuitem', { name: 'Sign Out' })).toBeVisible();
+  // ADR-099: with the workspace on screen the Authenticator opens as a pop-up over it, and Escape returns to the avatar.
+  await page.getByRole('menuitem', { name: 'Authenticator' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Authenticator' });
+  await expect(dialog).toBeVisible();
   await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
   await expect(menu).toBeFocused();
 });
 

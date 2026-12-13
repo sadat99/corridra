@@ -90,7 +90,7 @@ test.describe('the phone drawer', () => {
           (el) => el.getBoundingClientRect().height,
         ),
       );
-      // Today, Commercial Work, Network and Business (no applications in this fixture, so no Delegations row).
+      // Today, Work, Network and Business (no applications in this fixture, so no Delegations row).
       expect(targets).toHaveLength(4);
       for (const height of targets) expect(height).toBeGreaterThanOrEqual(44);
     });

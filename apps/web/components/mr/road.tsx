@@ -48,7 +48,7 @@ export function Road({
   labels?: RoadLabels;
   showLegend?: boolean;
   /**
-   * A picture of the Road inside a read-only sample (the operator view-as stage): the legend keeps its
+   * A picture of the Road inside a read-only sample: the legend keeps its
    * shapes and words but renders no control, so nothing in the sample can be pressed or focused.
    */
   decorative?: boolean;

@@ -18,7 +18,7 @@ import { revealThenFocus } from '../lib/ux/anchor-focus';
 
 // The public footer while CORRIDRA_UX_HOME_V43 is on (owner, 26 Nov 2026, via the Guardian: "update as per attachment
 // 100% correctly"): Solutions, Explore, Already working with us, then the legal row. Each of the 16 destinations of the
-// Option B footer is here once. The request page (/plan), the staff preview and the signed-in quiet footer keep theirs.
+// Option B footer is here once. The request page (/plan), and the signed-in quiet footer keep theirs.
 const quiet = [
   '/source',
   '/machinery',
@@ -124,64 +124,62 @@ export function SiteFooterPack({
             </div>
           </details>
         </nav>
-        {pathname?.startsWith('/operator/view-as') ? null : (
-          <section className="gfp-access" aria-labelledby="gfp-access-title">
-            <h2 id="gfp-access-title" className="gfp-title">
-              {word(v43('foot.access'))}
-            </h2>
-            {who ? (
-              <Link
-                prefetch={false}
-                className="button-secondary"
-                href={who === 'staff' ? '/operator' : '/account'}
-              >
-                {t('footer.openWorkspace')}
-              </Link>
-            ) : (
-              <>
-                <ul>
-                  {accessDoors ? (
-                    accessDoorList.map((door) => (
-                      <li key={door.id}>
-                        <Link
-                          prefetch={false}
-                          href={door.href}
-                          aria-current={pathname === door.href ? 'page' : undefined}
-                        >
-                          <span lang="en">{door.title}</span>
-                        </Link>
-                      </li>
-                    ))
-                  ) : (
-                    <>
-                      <li>
-                        <Link prefetch={false} href="/account">
-                          {word(v43('foot.customer'))}
-                        </Link>
-                      </li>
-                      <li>
-                        <Link prefetch={false} href="/operator">
-                          {word(v43('foot.team'))}
-                        </Link>
-                      </li>
-                      <li>
-                        <Link prefetch={false} href="/contributor">
-                          {word(v43('foot.helper'))}
-                        </Link>
-                      </li>
-                    </>
-                  )}
-                  <li>
-                    <Link prefetch={false} href="/workspace">
-                      {t('footer.openWorkspace')}
-                    </Link>
-                  </li>
-                </ul>
-                <p className="gfp-note">{word(v43('foot.access.note'))}</p>
-              </>
-            )}
-          </section>
-        )}
+        <section className="gfp-access" aria-labelledby="gfp-access-title">
+          <h2 id="gfp-access-title" className="gfp-title">
+            {word(v43('foot.access'))}
+          </h2>
+          {who ? (
+            <Link
+              prefetch={false}
+              className="button-secondary"
+              href={who === 'staff' ? '/operator' : '/account'}
+            >
+              {t('footer.openWorkspace')}
+            </Link>
+          ) : (
+            <>
+              <ul>
+                {accessDoors ? (
+                  accessDoorList.map((door) => (
+                    <li key={door.id}>
+                      <Link
+                        prefetch={false}
+                        href={door.href}
+                        aria-current={pathname === door.href ? 'page' : undefined}
+                      >
+                        <span lang="en">{door.title}</span>
+                      </Link>
+                    </li>
+                  ))
+                ) : (
+                  <>
+                    <li>
+                      <Link prefetch={false} href="/account">
+                        {word(v43('foot.customer'))}
+                      </Link>
+                    </li>
+                    <li>
+                      <Link prefetch={false} href="/operator">
+                        {word(v43('foot.team'))}
+                      </Link>
+                    </li>
+                    <li>
+                      <Link prefetch={false} href="/contributor">
+                        {word(v43('foot.helper'))}
+                      </Link>
+                    </li>
+                  </>
+                )}
+                <li>
+                  <Link prefetch={false} href="/workspace">
+                    {t('footer.openWorkspace')}
+                  </Link>
+                </li>
+              </ul>
+              <p className="gfp-note">{word(v43('foot.access.note'))}</p>
+            </>
+          )}
+        </section>
       </div>
       <div className="guide-footer-bottom gfp-legal">
         <span className="guide-footer-copy">© 2026 Corridra</span>

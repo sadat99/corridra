@@ -79,16 +79,8 @@ describe('with the home v4.4 switch off: the footer everywhere else', () => {
     '/operator/forgot-password',
     '/operator/reset-password',
     '/operator/setup',
-    '/operator/view-as/owner',
   ])('%s keeps the full footer when shells are on', async (path) => {
     expect(full(await footer(path, { realUse: true, shells: true }))).toBe(true);
-  });
-  it('the staff customer preview keeps the full footer but offers no account actions', async () => {
-    const html = await footer('/operator/view-as/owner', { realUse: true, shells: true });
-    expect(full(html)).toBe(true);
-    expect(html).not.toContain('guide-footer-actions');
-    expect(html).not.toContain('href="/plan"');
-    expect(html).not.toContain('href="/signin"');
   });
   it.each(['/account', '/operator', '/contributor'])(
     '%s keeps the full footer when the shells switch is off',
@@ -145,7 +137,6 @@ describe('with the home v4.4 switch on: one footer on every page', () => {
     '/operator/signin',
     '/operator/forgot-password',
     '/operator/setup',
-    '/operator/view-as/owner',
   ])('%s shows the new footer with the privacy link and every destination', async (path) => {
     const html = await footer(path, { realUse: true, shells: true, homeV44: true });
     expect(v44(html)).toBe(true);
@@ -185,17 +176,10 @@ describe('with the home v4.4 switch on: one footer on every page', () => {
     expect(sample).toContain('href="/privacy"');
     expect(sample).not.toBe(real);
   });
-  it('offers sign-in outside the staff preview, and no account action inside it', async () => {
+  it('offers sign-in on a public page', async () => {
     expect(await footer('/', { realUse: true, shells: true, homeV44: true })).toContain(
       'href="/signin"',
     );
-    const preview = await footer('/operator/view-as/owner', {
-      realUse: true,
-      shells: true,
-      homeV44: true,
-    });
-    expect(preview).not.toContain('href="/signin"');
-    expect(preview).not.toContain('hv7-footer-actions');
   });
   it('sends the network link to its access door while the doors are on, and shows the three doors', async () => {
     const html = await footer('/', {

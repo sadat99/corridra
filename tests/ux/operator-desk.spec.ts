@@ -311,7 +311,7 @@ for (const width of [320, 390, 768, 1440]) {
     // Delegations is drawn only while programme applications are offered, which this fixture does not say.
     expect(await nav.getByRole('link').allInnerTexts()).toEqual([
       'Today',
-      'Commercial Work',
+      'Work',
       'Network',
       'Business',
     ]);

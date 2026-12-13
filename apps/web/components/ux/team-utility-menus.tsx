@@ -1,7 +1,7 @@
 'use client';
-// The team header's account menu behind the avatar (Navigation v1, UtilityMenus board): who is signed in and
-// their access, the places an Admin-less role has no other door to (Authenticator, and Health and Readiness
-// for a role that may open them), and Sign Out last. Below 640 px the language and help menus are in here
+// The team header's account menu behind the avatar (Navigation v1, UtilityMenus board; ADR-099): who is signed in and
+// their access, the Authenticator (a pop-up over the page in view), Your Problem Reports where offered, Health and
+// Readiness for a role that may open them, and Sign Out last. Below 640 px the language and help menus are in here
 // too, so nothing is lost on a phone. It reads only what the team shell already knows (the role); it makes
 // no call of its own and grants nothing: each page and action still checks on the server. Owner: S4.
 import './utility-menus.css';
@@ -20,6 +20,12 @@ import { forgetDeviceRecents } from '../../lib/ux/palette-recents';
 import { sectionForSlug } from '../../lib/operator-urls';
 import { currentTeamSection } from '../../lib/ux/shells';
 import { teamAccountLinks, type TeamPlaceId } from '../../lib/ux/team-map';
+import {
+  openAuthenticatorDialog,
+  readAuthenticatorHosted,
+  readServerAuthenticatorDialog,
+  subscribeAuthenticatorDialog,
+} from '../../lib/ux/authenticator-dialog';
 import { readServerTeamFlags, readTeamFlags, subscribeTeamFlags } from '../../lib/ux/team-flags';
 import {
   readServerTeamContext,
@@ -132,6 +138,12 @@ export function TeamAccountMenu({ whatsappHref }: { whatsappHref?: string | null
     () => '',
   );
   const { offered } = useLanguage();
+  // The pop-up exists only where the workspace is on the page; a mission room or the owner page links to the address.
+  const popUp = useSyncExternalStore(
+    subscribeAuthenticatorDialog,
+    readAuthenticatorHosted,
+    readServerAuthenticatorDialog,
+  );
   const place = (currentTeamSection(pathname, hash, sectionForSlug) || 'home') as TeamPlaceId;
   const plain = pathname !== '/operator' && !sectionForSlug(pathname.split('/')[2] ?? '');
   const links = teamAccountLinks(
@@ -159,11 +171,19 @@ export function TeamAccountMenu({ whatsappHref }: { whatsappHref?: string | null
       ) : null}
       {links.length > 0 ? (
         <div role="group" aria-label="Account" className="ux-menu-group">
-          {links.map((link) => (
-            <PlaceLink key={link.id} href={link.href} current={link.current} plain={plain}>
-              {link.label}
-            </PlaceLink>
-          ))}
+          {links.map((link) =>
+            // The Authenticator is a pop-up over the page in view (ADR-099); where the workspace is not on the page its
+            // row stays a link to the address.
+            link.id === 'workspace-authenticator' && popUp ? (
+              <MenuButton key={link.id} data-menu-close onClick={openAuthenticatorDialog}>
+                {link.label}
+              </MenuButton>
+            ) : (
+              <PlaceLink key={link.id} href={link.href} current={link.current} plain={plain}>
+                {link.label}
+              </PlaceLink>
+            ),
+          )}
         </div>
       ) : null}
       {/* Below 640 px the language and help menus are not in the header row; they are here, so nothing is lost. */}

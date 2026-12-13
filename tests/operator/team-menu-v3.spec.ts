@@ -4,7 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { fixtureTenant, startMenuFixture } from './team-menu-v3-fixture';
 
 // The operator v3 staff menu in a browser, with the real stylesheets (the menu fixture): five rows of plain links
-// (Today, Commercial Work, Delegations, Network, Business), no heading, no foot, no workspace switch, no expander and
+// (Today, Work, Delegations, Network, Business), no heading, no foot, no workspace switch, no expander and
 // no number; the bar is navy to the window's edge and scrolls with the page; each role sees only the rows it may
 // open; the icon rail and the phone drawer keep working; and the same menu is drawn whatever the team desk switch
 // says (it no longer chooses the menu). OV3-01 and OV3-02 carry the new rules; the case ids are in the test names.
@@ -41,7 +41,7 @@ async function open(
 const full = 'supply=on&reports=on&programmes=on&owner=on&issuer=on';
 const w = `?workspace=${fixtureTenant}`;
 
-const fiveRows = ['Today', 'Commercial Work', 'Delegations', 'Network', 'Business'];
+const fiveRows = ['Today', 'Work', 'Delegations', 'Network', 'Business'];
 
 test('OV3-01 five rows in order: every row one plain link, no heading, no foot, no expander and no number', async ({
   page,
@@ -59,11 +59,12 @@ test('OV3-01 five rows in order: every row one plain link, no heading, no foot, 
   const href = (name: string) =>
     sidebar.getByRole('link', { name, exact: true }).getAttribute('href');
   expect(await href('Today')).toBe(`/operator${w}`);
-  expect(await href('Commercial Work')).toBe(`/operator/missions${w}`);
+  expect(await href('Work')).toBe(`/operator/missions${w}`);
   // Guardian G78, option B: Delegations opens the overview.
   expect(await href('Delegations')).toBe(`/operator/delegations${w}`);
   expect(await href('Network')).toBe(`/operator/research${w}`);
-  expect(await href('Business')).toBe(`/operator/business${w}`);
+  // ADR-099: Business opens Money, the first page every role may open under it.
+  expect(await href('Business')).toBe(`/operator/commercial${w}`);
   await expect(sidebar.getByRole('link', { name: 'Today', exact: true })).toHaveAttribute(
     'aria-current',
     'page',
@@ -75,10 +76,8 @@ test('OV3-01 section addresses off: the old # links, workspace kept', async ({ p
   const sidebar = await open(page, 'v41=on&urls=off');
   const href = (name: string) =>
     sidebar.getByRole('link', { name, exact: true }).getAttribute('href');
-  expect(await href('Commercial Work')).toBe(
-    `/operator?workspace=${fixtureTenant}#workspace-missions`,
-  );
-  expect(await href('Business')).toBe(`/operator/business?workspace=${fixtureTenant}`);
+  expect(await href('Work')).toBe(`/operator?workspace=${fixtureTenant}#workspace-missions`);
+  expect(await href('Business')).toBe(`/operator?workspace=${fixtureTenant}#workspace-commercial`);
 });
 
 test('OV3-01 the menu is the same whatever the team desk switch says; without the Inbox page its pages open the Settings tabs', async ({
@@ -99,8 +98,8 @@ test('OV3-01 the menu is the same whatever the team desk switch says; without th
     'href',
     `/operator/settings?workspace=${fixtureTenant}&tab=settings-applications`,
   );
-  // The Inbox is a tab of the Commercial Work family row; without the Inbox page it opens the Settings tab.
-  const family = page.getByRole('navigation', { name: 'Commercial Work pages' });
+  // The Inbox is a tab of the Work family row; without the Inbox page it opens the Settings tab.
+  const family = page.getByRole('navigation', { name: 'Work pages' });
   await expect(family.getByRole('link', { name: 'Inbox', exact: true })).toHaveAttribute(
     'href',
     `/operator/settings?workspace=${fixtureTenant}&tab=settings-reports`,
@@ -112,7 +111,7 @@ test('OV3-01 each role sees only the rows it may open; Delegations only while th
 }) => {
   const seen = async (query: string) =>
     (await open(page, `v41=on&${query}`)).locator('a').allInnerTexts();
-  const four = ['Today', 'Commercial Work', 'Network', 'Business'];
+  const four = ['Today', 'Work', 'Network', 'Business'];
   expect(await seen('role=operator&supply=on&programmes=on')).toEqual(four);
   expect(await seen('role=reviewer&supply=on&programmes=on')).toEqual(four);
   expect(await seen('role=viewer')).toEqual(four);
@@ -122,7 +121,7 @@ test('OV3-01 each role sees only the rows it may open; Delegations only while th
   expect(await seen('role=none&supply=on&programmes=on')).toEqual(await seen('role=viewer'));
 });
 
-test('OV3-01 the lit row follows the address: a page of the row lights it, a queue tab lights Commercial Work, applications too', async ({
+test('OV3-01 the lit row follows the address: a page of the row lights it, a queue tab lights Work, applications too', async ({
   page,
 }) => {
   const lit = async (path: string) => {
@@ -132,22 +131,23 @@ test('OV3-01 the lit row follows the address: a page of the row lights it, a que
     return [await link.innerText(), await link.getAttribute('aria-current')];
   };
   // "page" only where the row's own address is open; "true" on another page of the row or a page inside it.
-  expect(await lit('/operator/missions')).toEqual(['Commercial Work', 'page']);
-  expect(await lit('/operator/missions/abc')).toEqual(['Commercial Work', 'true']);
-  expect(await lit('/operator/meetings')).toEqual(['Commercial Work', 'true']);
-  expect(await lit('/operator/inbox')).toEqual(['Commercial Work', 'true']);
-  expect(await lit('/operator/inbox?tab=erasure')).toEqual(['Commercial Work', 'true']);
-  expect(await lit('/operator/inbox?tab=services')).toEqual(['Commercial Work', 'true']);
-  expect(await lit('/operator/inbox?tab=applications')).toEqual(['Commercial Work', 'true']);
+  expect(await lit('/operator/missions')).toEqual(['Work', 'page']);
+  expect(await lit('/operator/missions/abc')).toEqual(['Work', 'true']);
+  expect(await lit('/operator/meetings')).toEqual(['Work', 'true']);
+  expect(await lit('/operator/inbox')).toEqual(['Work', 'true']);
+  expect(await lit('/operator/inbox?tab=erasure')).toEqual(['Work', 'true']);
+  expect(await lit('/operator/inbox?tab=services')).toEqual(['Work', 'true']);
+  expect(await lit('/operator/inbox?tab=applications')).toEqual(['Work', 'true']);
   expect(await lit('/operator/research')).toEqual(['Network', 'page']);
   expect(await lit('/operator/sources')).toEqual(['Network', 'true']);
   expect(await lit('/operator/evidence')).toEqual(['Network', 'true']);
   expect(await lit('/operator/network')).toEqual(['Network', 'true']);
   expect(await lit('/operator/supply')).toEqual(['Network', 'true']);
   expect(await lit('/operator/supply/missions/abc')).toEqual(['Network', 'true']);
-  expect(await lit('/operator/business')).toEqual(['Business', 'page']);
+  // Money is the page the Business row opens: the row is the page itself there, and the parent on every other page.
+  expect(await lit('/operator/commercial')).toEqual(['Business', 'page']);
+  expect(await lit('/operator#workspace-commercial')).toEqual(['Business', 'page']);
   for (const path of [
-    '/operator/commercial',
     '/operator/delivery',
     '/operator/settings',
     '/operator/assistance',
@@ -160,8 +160,6 @@ test('OV3-01 the lit row follows the address: a page of the row lights it, a que
     '/operator/health',
     '/operator/readiness',
     '/operator/invoice-issuer',
-    '/operator/all-tools',
-    '/operator#workspace-commercial',
     '/operator/settings?tab=settings-policies',
   ])
     expect(await lit(path), path).toEqual(['Business', 'true']);
@@ -173,13 +171,10 @@ test('OV3-01 the lit row follows the address: a page of the row lights it, a que
   expect(
     await lit('/operator/delegations/independent/0f8fad5b-d9cb-469f-a165-70867728950e'),
   ).toEqual(['Delegations', 'true']);
-  // An old address of a queue inside Settings still lights Commercial Work (the workspace sends it on to the Inbox).
-  expect(await lit('/operator/settings?tab=settings-erasure')).toEqual(['Commercial Work', 'true']);
-  expect(await lit('/operator/settings?tab=settings-applications')).toEqual([
-    'Commercial Work',
-    'true',
-  ]);
-  expect(await lit('/operator/settings?tab=settings-reports')).toEqual(['Commercial Work', 'true']);
+  // An old address of a queue inside Settings still lights Work (the workspace sends it on to the Inbox).
+  expect(await lit('/operator/settings?tab=settings-erasure')).toEqual(['Work', 'true']);
+  expect(await lit('/operator/settings?tab=settings-applications')).toEqual(['Work', 'true']);
+  expect(await lit('/operator/settings?tab=settings-reports')).toEqual(['Work', 'true']);
   // A tab chosen on the page changes ?tab= without a page load; the menu follows it.
   await page.evaluate(() => {
     const url = new URL(window.location.href);
@@ -285,16 +280,16 @@ test('the header names the place in plain text and the bell is called Notificati
   const crumb = page.getByRole('navigation', { name: 'You are in' });
   await expect(crumb.locator('li').last()).toHaveText('Missions');
   await expect(crumb.locator('li').last()).toHaveAttribute('aria-current', 'page');
-  await expect(crumb).toContainText('Commercial Work');
+  await expect(crumb).toContainText('Work');
   await expect(crumb).not.toContainText('Synthetic request operations');
   await expect(crumb.getByRole('link')).toHaveCount(0);
   await open(page, `v41=on&${full}`, { width: 1440 }, '/operator/health');
   await expect(page.getByRole('navigation', { name: 'You are in' })).toContainText('Business');
   await expect(page.getByRole('navigation', { name: 'You are in' })).toContainText('System Status');
-  await open(page, `v41=on&${full}`, { width: 1440 }, '/operator/all-tools');
+  await open(page, `v41=on&${full}`, { width: 1440 }, '/operator/commercial');
   await expect(
     page.getByRole('navigation', { name: 'You are in' }).locator('li').last(),
-  ).toHaveText('All Tools');
+  ).toHaveText('Money');
   await expect(page.getByRole('button', { name: 'Notifications' })).toBeVisible();
   // On a phone only the destination shows, and on a small phone the breadcrumb is hidden.
   await open(page, `v41=on&${full}`, { width: 768 }, '/operator/missions');
@@ -306,7 +301,7 @@ test('the header names the place in plain text and the bell is called Notificati
   await expect(page.getByRole('navigation', { name: 'You are in' })).toBeHidden();
 });
 
-test('the bar is navy to the edge and scrolls with the page', async ({ page }) => {
+test('the bar is light to the edge and scrolls with the page (ADR-099)', async ({ page }) => {
   const sidebar = await open(page, `v41=on&${full}&tall=on`, { width: 1440, height: 700 });
   const facts = () =>
     page.evaluate(() => {
@@ -334,9 +329,19 @@ test('the bar is navy to the edge and scrolls with the page', async ({ page }) =
   expect(before.navOverflow).toBe('visible');
   expect(before.navScrolls).toBe(false);
   expect(before.railLeft).toBe(0);
-  // One navy: the painted column, the menu and the brand corner are the same colour.
-  expect(before.column).toBe(before.nav);
-  expect(before.brand).toBe(before.nav);
+  // Light: the painted column is white (the token), the menu is that column or clear over it, and the brand corner is
+  // no longer navy.
+  const white = await page.evaluate(() => {
+    const probe = document.createElement('span');
+    probe.style.backgroundColor = 'var(--cv-white)';
+    document.body.append(probe);
+    const colour = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return colour;
+  });
+  expect(before.column).toBe(white);
+  expect([white, 'rgba(0, 0, 0, 0)']).toContain(before.nav);
+  expect(before.brand).not.toBe('rgb(24, 40, 61)');
   expect(before.pageLeft).toBeGreaterThanOrEqual(before.railRight);
   await page.evaluate(() => window.scrollTo(0, 300));
   const after = await facts();
@@ -520,7 +525,7 @@ test('OV3-02 no team page draws a workspace control, on the pages that mount the
     '/operator/supply/missions/123e4567-e89b-42d3-a456-426614174000',
     '/operator/missions/123e4567-e89b-42d3-a456-426614174000',
     '/operator/owner',
-    '/operator/business',
+    '/operator/commercial',
   ]) {
     const sidebar = await open(page, 'v41=on&supply=on', { width: 1440 }, address);
     await expect(page.locator('select'), address).toHaveCount(0);
@@ -630,8 +635,9 @@ test('OV3-01 (keep) search: a page is found by the word the menu shows, and Assi
     /Open Audit.*Team and Access/s,
   ]);
   await expect((await search(on, 'inbox')).filter({ hasText: 'Open Inbox' })).toHaveCount(1);
+  // All Tools is not a page any more (ADR-099): the search finds no row for it.
   await expect((await search(on, 'all tools')).filter({ hasText: 'Open All Tools' })).toHaveCount(
-    1,
+    0,
   );
   await expect((await search(on, 'supply')).filter({ hasText: 'Open Supply' })).toHaveCount(1);
   await expect(

@@ -6,7 +6,7 @@ import { FactLabel, NotConfirmedLabel } from './fact-label';
 import { LanguageSwitcher } from './language-switcher';
 import { useT } from './language-provider';
 import { BrandLockup } from './site-header';
-import { isQuiet, useSignedInSeen, useSignedInSettled } from './use-signed-in';
+import { useSignedInSeen, useSignedInSettled } from './use-signed-in';
 import { accessDoors as accessDoorList } from '../lib/access-doors';
 import type { MessageKey } from '../lib/i18n/messages';
 import './site-footer.css';
@@ -87,7 +87,7 @@ export function SiteFooterView({
 }: {
   realUse: boolean;
   /**
-   * CORRIDRA_UX_ACCESS_DOORS (Owner, 14 Nov 2026). Signed out, outside the staff preview and the compact /plan footer,
+   * CORRIDRA_UX_ACCESS_DOORS (Owner, 14 Nov 2026). Signed out, outside the compact /plan footer,
    * three access doors replace the Sign In button and the "Already working with us?" line, and every family group
    * starts closed on a phone. Unset, nothing here changes.
    */
@@ -107,16 +107,14 @@ export function SiteFooterView({
   // The public header has already asked who is signed in; a signed-in person is never offered sign-in here.
   const who = useSignedInSeen();
   const known = useSignedInSettled();
-  // The staff customer preview is inert and offers no account actions (the header hides them there too).
   const pathname = usePathname();
-  const preview = isQuiet(pathname);
   // The request page is a form with a length budget, so its footer is the compact one: the same links, actions and
   // trust words, with the trust legend folded (S13 under the S5 brief, owner confirmed, 9 November 2026, relayed by
   // the conductor: "proceed with /plan proposal"). Every other page keeps the full footer.
   const compact = pathname === '/plan';
   // The doors show in the server HTML (signed out) and give way to the workspace button once a person is known.
-  const doors = accessDoors && !compact && !preview && !who;
-  // Where the doors show, every group starts closed on a phone; signed in and in the staff preview Buy Abroad stays
+  const doors = accessDoors && !compact && !who;
+  // Where the doors show, every group starts closed on a phone; signed in Buy Abroad stays
   // open as before, and the compact footer is already closed.
   const startsOpen = !compact && !doors;
   // Folded, the summary carries the legend's own opening words, so the body does not say them twice.
@@ -148,7 +146,7 @@ export function SiteFooterView({
             <span className="sr-only">Corridra</span>
           </Link>
           {trimmed ? null : <p className="guide-footer-promise">{t('footer.tagline')}</p>}
-          {preview || (trimmed && doors) ? null : (
+          {trimmed && doors ? null : (
             <div className="guide-footer-actions">
               {trimmed ? null : (
                 <Link prefetch={false} className="primary-link" href="/plan">

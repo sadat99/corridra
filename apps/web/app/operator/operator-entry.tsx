@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { WorkspaceShell } from '../../components/workspace-shell';
-import { TeamSectionBack } from '../../components/ux/team-back-link';
 import { TeamSecondLevel } from '../../components/ux/team-second-level';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
@@ -100,7 +99,6 @@ export async function OperatorEntry({
     <WorkspaceShell
       eyebrow={header.eyebrow}
       title={header.title}
-      above={shellsV2 ? <TeamSectionBack /> : undefined}
       lead={header.lead}
       className={header.className}
     >

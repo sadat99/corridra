@@ -81,9 +81,10 @@ test('the navy bar keeps white text and icons in every state, and in the collaps
 }) => {
   for (const width of [1024, 1280, 1440]) {
     const sidebar = await open(page, 'owner', '#workspace-missions', width);
-    await expect(
-      sidebar.getByRole('link', { name: 'Commercial Work', exact: true }),
-    ).toHaveAttribute('aria-current', 'page');
+    await expect(sidebar.getByRole('link', { name: 'Work', exact: true })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
     // Current item, a plain item, a hovered item, an Admin summary: at least 3:1 for icons, 4.5:1 for text.
     const selectors = [
       '#workspace-navigation a[aria-current]',
@@ -176,26 +177,22 @@ test('an operator has no Routes and Settings, finds only the Authenticator in th
   page,
 }) => {
   // Health and Readiness are for owner and admin only (owner ruling, 25 Nov 2026; KI-40 superseded).
-  const sidebar = await open(page, 'operator', '#workspace-authenticator');
+  const sidebar = await open(page, 'operator');
   await expect(sidebar.getByRole('link', { name: 'Routes and Settings', exact: true })).toHaveCount(
     0,
   );
   expect(await sidebar.getByRole('link').allInnerTexts()).toEqual([
     'Today',
-    'Commercial Work',
+    'Work',
     'Network',
     'Business',
   ]);
-  // No sidebar item claims the Authenticator page; the account menu carries it.
-  await expect(sidebar.locator('[aria-current]')).toHaveCount(0);
+  // No sidebar item claims the Authenticator (a pop-up over the page, ADR-099); the account menu carries it.
+  await expect(sidebar.locator('[aria-current]')).toHaveText(['Today']);
   const menu = page.locator('header.ux-app-header').getByRole('button', { name: 'Account menu' });
   await menu.click();
   for (const name of ['Authenticator', 'Sign Out'])
     await expect(page.getByRole('menuitem', { name, exact: true })).toBeVisible();
-  await expect(page.getByRole('menuitem', { name: 'Authenticator', exact: true })).toHaveAttribute(
-    'aria-current',
-    'page',
-  );
   // Nothing an operator may not open is offered, Health and Readiness included.
   for (const name of ['Health', 'Readiness', 'Audit', 'Team and Access', 'Settings'])
     await expect(page.getByRole('menuitem', { name, exact: true })).toHaveCount(0);
@@ -270,7 +267,7 @@ test('the keyboard keeps the selected option in view in a long list (Actions)', 
 test('an owner finds only the Authenticator in the avatar menu, with Health and Readiness in System Status', async ({
   page,
 }) => {
-  await open(page, 'owner', '#workspace-authenticator');
+  await open(page, 'owner');
   const menu = page.locator('header.ux-app-header').getByRole('button', { name: 'Account menu' });
   await menu.click();
   await expect(page.getByRole('menuitem', { name: 'Authenticator', exact: true })).toBeVisible();
@@ -278,12 +275,11 @@ test('an owner finds only the Authenticator in the avatar menu, with Health and 
   await expect(page.getByRole('menuitem', { name: 'Sign Out', exact: true })).toBeVisible();
 });
 
-test('choosing the Authenticator from the Account menu switches the section, with section addresses off', async ({
+test('choosing the Authenticator from the Account menu opens a pop-up over the section in view, with section addresses off', async ({
   page,
 }) => {
-  // With the address switch off the menu links are `#` addresses: a plain anchor changes the hash and the workspace
-  // switches section (a router link to the same page would change the address and leave the old section on screen).
-  // The switch-on case needs the real router and is in the verification spec ws-e/team-shell.
+  // ADR-099: the Authenticator is a dialog over the page the person was on, not a section of its own. The section
+  // stays behind it, Escape closes it and focus returns to the avatar.
   await open(page, 'operator', '#workspace-missions', 1280, true, false);
   const menu = page.locator('header.ux-app-header').getByRole('button', { name: 'Account menu' });
   await expect(page.locator('#workspace-missions')).toBeVisible();
@@ -291,13 +287,14 @@ test('choosing the Authenticator from the Account menu switches the section, wit
   // Health and Readiness are for owner and admin only: an operator's menu does not offer them.
   await expect(page.getByRole('menuitem', { name: 'Health', exact: true })).toHaveCount(0);
   await page.getByRole('menuitem', { name: 'Authenticator', exact: true }).click();
-  await expect(page.locator('#workspace-authenticator')).toBeVisible();
-  await expect(page.locator('#workspace-missions')).toHaveCount(0);
-  await menu.click();
-  await expect(page.getByRole('menuitem', { name: 'Authenticator', exact: true })).toHaveAttribute(
-    'aria-current',
-    'page',
-  );
+  const dialog = page.getByRole('dialog', { name: 'Authenticator' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('#workspace-authenticator')).toBeAttached();
+  await expect(page.locator('#workspace-missions')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(menu).toBeFocused();
+  await expect(page.locator('#workspace-missions')).toBeVisible();
 });
 
 test('an owner moves from Health in System Status to the Authenticator in the Account menu, with section addresses off', async ({
@@ -321,13 +318,13 @@ test('an owner moves from Health in System Status to the Authenticator in the Ac
   const menu = page.locator('header.ux-app-header').getByRole('button', { name: 'Account menu' });
   await menu.click();
   await page.getByRole('menuitem', { name: 'Authenticator', exact: true }).click();
-  await expect(page.locator('#workspace-authenticator')).toBeVisible();
-  await expect(page.locator('#ops-health')).toHaveCount(0);
-  await menu.click();
-  await expect(page.getByRole('menuitem', { name: 'Authenticator', exact: true })).toHaveAttribute(
-    'aria-current',
-    'page',
-  );
+  // The pop-up sits over System Status (Health stays behind it); Escape puts the person back where they were.
+  const dialog = page.getByRole('dialog', { name: 'Authenticator' });
+  await expect(dialog).toBeVisible();
+  await expect(page.locator('#ops-health')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('#ops-health')).toBeVisible();
 });
 
 test('the team inbox panel offers no Mark All Read and asks for no server count, because the staff inbox cannot answer either', async ({

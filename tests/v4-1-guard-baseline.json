@@ -9,8 +9,6 @@
     "apps/web/app/operator/missions.tsx": 3,
     "apps/web/app/operator/operations.tsx": 2,
     "apps/web/app/operator/review-settings.tsx": 3,
-    "apps/web/app/operator/view-as/[role]/page.tsx": 1,
-    "apps/web/app/operator/view-as/[role]/sample-screens.tsx": 3,
     "apps/web/app/plan/intake.tsx": 3,
     "apps/web/app/plan/plan-side.tsx": 2,
     "apps/web/app/privacy/page.tsx": 3,

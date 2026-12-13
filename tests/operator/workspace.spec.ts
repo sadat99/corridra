@@ -731,7 +731,15 @@ test('all 18 operator destinations render with scoped audit, working policy jump
   for (const section of workspaceSections) {
     await openSection(page, section.id);
     const panel = page.locator('#' + section.id);
-    await expect(panel.getByRole('heading').first()).toBeVisible();
+    // The Authenticator is a pop-up (ADR-099): its heading is the dialog's title, over the page it opened from.
+    await expect(
+      (section.id === 'workspace-authenticator'
+        ? page.getByRole('dialog', { name: 'Authenticator' })
+        : panel
+      )
+        .getByRole('heading')
+        .first(),
+    ).toBeVisible();
     for (const width of [1440, 1024, 768, 390]) {
       await page.setViewportSize({ width, height: 1000 });
       expect(

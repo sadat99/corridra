@@ -219,7 +219,6 @@ async function localSetup(): Promise<Local> {
     CORRIDRA_AI_ENABLED: 'true',
     CORRIDRA_NETWORK_ENABLED: 'true',
     CORRIDRA_OWNER_PAGE_ENABLED: 'true',
-    CORRIDRA_VIEW_AS_ENABLED: 'true',
     ...Object.fromEntries(uxFlags.map((name) => [name, 'true'])),
     CORRIDRA_NEON_AUTH_ENABLED: 'true',
     CORRIDRA_CUSTOMER_OPEN_ADMISSION: 'synthetic-only',

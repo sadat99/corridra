@@ -4,8 +4,8 @@ import { sectionForSlug } from '../../apps/web/lib/operator-urls';
 import { startMenuFixture } from './team-menu-v3-fixture';
 
 // The browser side of the per-role reach baseline (tests/integration/option-d-staff-reach.test.ts). For each role the
-// real sidebar (five rows), the family rows and strips of every page it reaches, the Business landing, the All Tools
-// page and the account menu (operator v3, OV3-07: nothing becomes unreachable) are read in a
+// real sidebar (five rows), the family rows and strips of every page it reaches, the search palette (which replaced the
+// All Tools page, ADR-099) and the account menu (operator v3, OV3-07: nothing becomes unreachable) are read in a
 // browser (the menu fixture, with the real stylesheets and components, section addresses on, the team desk switch
 // off so the shell draws the strips). Every address becomes the place it opens; together with the links inside the
 // page bodies (a fixed table, the same before and after) the set must EQUAL what the role reached on menu v3. The
@@ -38,12 +38,7 @@ function placeOf(href: string): string {
   if (section) return section;
   const tab = url.searchParams.get('tab');
   if (first === 'inbox') return tab ? 'inbox:' + tab : 'inbox';
-  if (
-    ['owner', 'supply', 'invoice-issuer', 'problem-reports', 'all-tools', 'business'].includes(
-      first,
-    )
-  )
-    return first;
+  if (['owner', 'supply', 'invoice-issuer', 'problem-reports'].includes(first)) return first;
   // The Delegations overview (the Programmes row since Guardian G78, option B). The one place on it that menu v3
   // reached is the applications list its Applications view links to; the overview and programme pages themselves are
   // new work (inventory rows S06-01 and S07-01, still counted as missing), so they add no place to this baseline.
@@ -88,12 +83,27 @@ async function reach(page: Page, role: string) {
       href.startsWith('/operator'),
     );
     const strip = await hrefsIn(page, '.ux-desk-segments');
-    const tools = await hrefsIn(page, '.ux-all-tools');
-    const landing = await hrefsIn(page, '.ux-business-list');
-    return [...sidebar, ...strip, ...tools, ...landing];
+    return [...sidebar, ...strip];
   };
+  // The search palette lists every place the role may open, on every page (Ctrl K), as the pages of Business had.
+  await openPage(page, role, '/operator');
+  await page.keyboard.press('Control+K');
+  const palette = page.locator('dialog.ux-palette[open]');
+  await expect(palette).toBeVisible();
+  // The Actions scope lists every place the role may open (ADR-099: the palette is the index All Tools was).
+  await palette.getByRole('button', { name: 'Actions' }).click();
+  const offered = (await hrefsIn(page, 'dialog.ux-palette[open]')).filter((href) =>
+    href.startsWith('/operator'),
+  );
+  await page.keyboard.press('Escape');
+  for (const href of offered) found.add(placeOf(href));
   const seen = new Set<string>();
-  const queue = ['/operator', '/operator/business', '/operator/all-tools'];
+  const queue = [
+    '/operator',
+    ...offered
+      .map((href) => new URL(href, 'https://corridra.test').pathname)
+      .filter((next) => /^\/operator\/[a-z-]+$/.test(next)),
+  ];
   while (queue.length > 0) {
     const path = queue.shift()!;
     if (seen.has(path)) continue;
@@ -119,14 +129,11 @@ async function reach(page: Page, role: string) {
     found.add(placeOf(href));
   await page.keyboard.press('Escape');
   for (const place of [...found]) for (const more of inPage(place, role)) found.add(more);
-  // The index and the Business landing are ways in, not places a role needed before; they are never counted.
-  found.delete('all-tools');
-  found.delete('business');
   return [...found].sort();
 }
 
 for (const role of ['owner', 'admin', 'operator', 'reviewer', 'viewer'])
-  test(`OV3-07 ${role}: the sidebar, the rows, Business, All Tools and the account menu reach exactly what the role reached before`, async ({
+  test(`OV3-07 ${role}: the sidebar, the rows, Business, the search palette and the account menu reach exactly what the role reached before`, async ({
     page,
   }) => {
     test.setTimeout(120_000);
@@ -157,7 +164,8 @@ test('every old address of a section is still a section address (the 18 words)',
     'controls',
   ])
     expect(sectionForSlug(word), word).not.toBeNull();
-  // No target resolves to the All Tools page by accident.
+  // The retired pages are no section either: the proxy redirects them.
   expect(sectionForSlug('all-tools')).toBeNull();
+  expect(sectionForSlug('business')).toBeNull();
   expect(sectionForSlug('delegations')).toBeNull();
 });

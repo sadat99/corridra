@@ -52,6 +52,15 @@ import { subscribeToHash } from '../../lib/address-store';
 import { SubTabs, resolveSubTabsAgain } from '../../components/ux/sub-tabs';
 import { authenticatorReturnTarget } from '../../lib/authenticator-check';
 import { AuthenticatorCheck } from './authenticator-check';
+import { Dialog } from '../../components/ux/dialog';
+import {
+  closeAuthenticatorDialog,
+  hostAuthenticatorDialog,
+  readAuthenticatorDialog,
+  readServerAuthenticatorDialog,
+  subscribeAuthenticatorDialog,
+} from '../../lib/ux/authenticator-dialog';
+import { workspaceQuery } from '../../lib/ux/shells';
 import { SourcesPanel } from './sources-panel';
 import { useOperatorFlags } from './operator-flags';
 import { deskStatusPlace, isDeskPlace } from '../../lib/ux/page-pattern';
@@ -177,6 +186,7 @@ function TenantWorkspace({
   programmeApplications: boolean;
   turnedAway: boolean;
 }) {
+  const router = useRouter();
   const { supplySources, teamDeskV41: deskV41 } = useOperatorFlags();
   const edited = useRef(false);
   const memberCommand = useRef<{ key: string; id: string } | null>(null);
@@ -338,7 +348,20 @@ function TenantWorkspace({
     window.location.replace(next.href);
   }, [loaded, currentRole, fragment, deskV41]);
   // One panel is in view at a time. Every panel stays mounted so entries survive a switch.
-  const view = sectionAllowed ? panelFor(sectionId) : 'overview';
+  // The Authenticator is a pop-up (ADR-099): opened from the account menu it sits over the page in view; opened by its
+  // address (#workspace-authenticator or /operator/authenticator) it sits over Today.
+  const authenticatorByAddress =
+    sectionAllowed && panelFor(sectionId) === 'workspace-authenticator';
+  const authenticatorAsked = useSyncExternalStore(
+    subscribeAuthenticatorDialog,
+    readAuthenticatorDialog,
+    readServerAuthenticatorDialog,
+  );
+  useEffect(() => hostAuthenticatorDialog(), []);
+  // Going anywhere by address (the "Back to" link in the pop-up, a menu link) ends a pop-up the menu asked for.
+  useEffect(() => closeAuthenticatorDialog(), [fragment]);
+  const authenticatorOpen = loaded && (authenticatorByAddress || authenticatorAsked);
+  const view = sectionAllowed && !authenticatorByAddress ? panelFor(sectionId) : 'overview';
   // With the shells switch on only the section in view is rendered (D14); open forms keep their
   // drafts through useFormDraft. Off, every panel stays mounted and is only hidden.
   const shown = (panel: string) => !shellsV2 || view === panel;
@@ -517,6 +540,14 @@ function TenantWorkspace({
     )
       return;
     switchTenant(next);
+  }
+  // Closing the pop-up goes back to the section the person came from (the one before it), or to Today.
+  function closeAuthenticator() {
+    closeAuthenticatorDialog();
+    if (!authenticatorByAddress) return;
+    const back = authenticatorReturnTarget(sectionOfFragment(nav.previous), currentRole);
+    if (back) window.location.hash = back.href;
+    else router.push('/operator' + workspaceQuery(tenant));
   }
   const menuV3 = useContext(TeamDeskV41Context);
   const chooseRef = useRef(chooseTenant);
@@ -911,21 +942,25 @@ function TenantWorkspace({
               more={loadMore}
             />
           )}
-          {shown('workspace-authenticator') && (
-            <section
-              id="workspace-authenticator"
-              tabIndex={-1}
-              className="operator-section workspace-panel ux-panel"
-              hidden={view !== 'workspace-authenticator'}
-            >
+          <Dialog
+            open={authenticatorOpen}
+            onClose={closeAuthenticator}
+            title="Authenticator"
+            keepMounted
+            returnFocusTo={() =>
+              document.querySelector<HTMLElement>('.ux-util-avatar .ux-menu-button')
+            }
+          >
+            <section id="workspace-authenticator" tabIndex={-1} className="ux-authenticator-dialog">
               <AuthenticatorCheck
                 busy={busy}
                 act={act}
                 returnTo={authenticatorReturnTarget(sectionOfFragment(nav.previous), currentRole)}
                 tenant={tenant}
+                heading={false}
               />
             </section>
-          )}
+          </Dialog>
           {shown('workspace-settings') && ['owner', 'admin'].includes(data.role) && (
             <div className="ux-panel" hidden={view !== 'workspace-settings'}>
               {/* Team desk v4.1 (units D17 and D18): one row only under the title. The lists are on the Inbox page. */}

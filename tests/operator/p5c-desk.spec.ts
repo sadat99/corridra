@@ -455,7 +455,7 @@ test.describe('Inbox (D18)', () => {
     // Two rows, in this order (V6): the place row (Missions, Meetings, Inbox) as links, then the one queue tablist.
     await expect(page.locator('main#main [role="tablist"]')).toHaveCount(1);
     await expect(page.locator('main#main nav.ux-desk-segments')).toHaveCount(1);
-    const place = page.getByRole('navigation', { name: 'Commercial Work pages' });
+    const place = page.getByRole('navigation', { name: 'Work pages' });
     await expect(place.getByRole('link')).toHaveText(['Missions', 'Meetings', 'Inbox']);
     await expect(place.locator('[aria-current="page"]')).toHaveText('Inbox');
     expect(
@@ -467,9 +467,9 @@ test.describe('Inbox (D18)', () => {
     ).toBe(true);
     await expect(page.locator('main#main nav.ux-team-second')).toHaveCount(0);
     await expect(tabs.nth(0)).toHaveAttribute('aria-selected', 'true');
-    // The menu lights Commercial Work (the row that holds the Inbox) as the parent of the page in view, with no number.
+    // The menu lights Work (the row that holds the Inbox) as the parent of the page in view, with no number.
     const menu = page.locator('#workspace-navigation');
-    const item = menu.getByRole('link', { name: 'Commercial Work', exact: true });
+    const item = menu.getByRole('link', { name: 'Work', exact: true });
     await expect(item).toHaveAttribute('href', `/operator/missions?workspace=${fixtureTenant}`);
     await expect(item).toHaveAttribute('aria-current', 'true');
     await expect(menu.locator('[aria-current]')).toHaveCount(1);

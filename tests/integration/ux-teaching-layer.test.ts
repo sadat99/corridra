@@ -405,7 +405,6 @@ describe('the stylesheets of the teaching layer', () => {
       // The Organising list card and the programme room draw the one thin line through components/ux/organising-stage-line.tsx,
       // which imports the row look itself; neither screen imports the stylesheet.
       'app/account/delegations/programme-room-styles.tsx',
-      'app/operator/view-as/[role]/sample-screens.tsx',
       'app/about/page.tsx',
       'app/operator/problem-report-queue.tsx',
       'app/operator/supply/supply-ui.tsx',

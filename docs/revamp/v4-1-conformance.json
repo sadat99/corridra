@@ -1295,44 +1295,6 @@
       "notes": ""
     },
     {
-      "route": "/operator/all-tools",
-      "file": "apps/web/app/operator/all-tools/page.tsx",
-      "wave": "D",
-      "decisions": {
-        "L1": "not_assessed",
-        "L2": "not_assessed",
-        "L3": "not_assessed",
-        "L4": "n/a",
-        "L5": "n/a",
-        "L6": "n/a",
-        "L7": "n/a",
-        "L8": "n/a",
-        "L9": "n/a",
-        "L10": "not_assessed"
-      },
-      "evidence": [],
-      "notes": ""
-    },
-    {
-      "route": "/operator/business",
-      "file": "apps/web/app/operator/business/page.tsx",
-      "wave": "D",
-      "decisions": {
-        "L1": "not_assessed",
-        "L2": "not_assessed",
-        "L3": "not_assessed",
-        "L4": "n/a",
-        "L5": "n/a",
-        "L6": "n/a",
-        "L7": "n/a",
-        "L8": "n/a",
-        "L9": "n/a",
-        "L10": "not_assessed"
-      },
-      "evidence": [],
-      "notes": ""
-    },
-    {
       "route": "/operator/delegations",
       "file": "apps/web/app/operator/delegations/page.tsx",
       "wave": "D",
@@ -1676,25 +1638,6 @@
         "apps/web/app/operator/country-name.tsx"
       ],
       "notes": "Team desk v4.1 unit D19: the shared header with its own purpose line. L1: the country of the candidate shows its mark and name. L10: the source of the candidate is written without a source stamp; not built here. Behind CORRIDRA_UX_TEAM_DESK_V41 (off by default; off, the page is unchanged). Not verified: a signed-in pass on the live site; six-width screenshots are not in the repository."
-    },
-    {
-      "route": "/operator/view-as/[role]",
-      "file": "apps/web/app/operator/view-as/[role]/page.tsx",
-      "wave": "D",
-      "decisions": {
-        "L1": "not_assessed",
-        "L2": "not_assessed",
-        "L3": "not_assessed",
-        "L4": "n/a",
-        "L5": "n/a",
-        "L6": "n/a",
-        "L7": "n/a",
-        "L8": "n/a",
-        "L9": "n/a",
-        "L10": "not_assessed"
-      },
-      "evidence": [],
-      "notes": ""
     },
     {
       "route": "/plan",

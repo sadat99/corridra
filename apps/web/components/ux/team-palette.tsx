@@ -565,7 +565,7 @@ export function TeamPalette({
       });
     }
   if (scope === 'all' || scope === 'actions')
-    for (const action of filterActions(actions, query).slice(0, scope === 'actions' ? 20 : 4))
+    for (const action of filterActions(actions, query).slice(0, scope === 'actions' ? 40 : 4))
       entries.push({ ...action, match: mark });
   const active = selectionIndex(selected, entries.length);
   // The keyboard moves the selection while focus stays in the field, so the list is scrolled to keep it in view.
