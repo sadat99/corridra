@@ -965,3 +965,156 @@
   flex-wrap: nowrap;
   white-space: nowrap;
 }
+
+/* ---------------------------------------------------------------- Work, Delegations, Network (ADR-099, commit 4) ----- */
+/* Every tab row on a staff page is the one grey pill track: the family row (Missions, Meetings, Inbox), the segment rows of a
+   page, the tabs of a page (Delegations views, Money) and the Show filter. A track holds its pills on a phone by wrapping
+   whole pills onto a second line (never a sideways scroll), so its ends take the card corner instead of a full pill. */
+[data-surface='operator-account'] .ux-desk-frame .ux-desk-segments ul,
+[data-surface='operator-account'] .ux-subtabs > .ux-subtabs-list[role='tablist'] {
+  display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+  overflow: visible;
+  gap: var(--space-1);
+  margin-block: 0 var(--space-4);
+  padding: var(--space-1);
+  border: 0;
+  border-radius: 999px;
+  background: var(--cv-seg);
+}
+[data-surface='operator-account'] .ux-desk-frame .ux-desk-segments ul {
+  margin-block: 0;
+}
+[data-surface='operator-account'] .ux-subtabs > .ux-subtabs-list[role='tablist'] > .ux-subtabs-tab {
+  flex: 0 1 auto;
+  min-height: 44px;
+  padding: 0 var(--space-5);
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--cv-ink-2);
+  font: 500 var(--text-base) var(--font-ui);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  box-shadow: none;
+}
+[data-surface='operator-account']
+  .ux-subtabs
+  > .ux-subtabs-list[role='tablist']
+  > .ux-subtabs-tab:hover {
+  background: color-mix(in srgb, var(--cv-white) 60%, transparent);
+  color: var(--ink);
+}
+[data-surface='operator-account']
+  .ux-subtabs
+  > .ux-subtabs-list[role='tablist']
+  > .ux-subtabs-tab[aria-selected='true'] {
+  background: var(--cv-white);
+  box-shadow: var(--shadow-1);
+  color: var(--ink);
+  font-weight: 600;
+}
+@media (max-width: 39.99rem) {
+  [data-surface='operator-account'] .ux-desk-frame .ux-desk-segments ul,
+  [data-surface='operator-account'] .ux-subtabs > .ux-subtabs-list[role='tablist'],
+  [data-surface='operator-account'] .ux-segments .ux-segments-row {
+    border-radius: var(--radius-card-v18);
+  }
+  [data-surface='operator-account']
+    .ux-subtabs
+    > .ux-subtabs-list[role='tablist']
+    > .ux-subtabs-tab {
+    padding-inline: var(--space-3);
+    font-size: var(--text-sm);
+  }
+}
+/* The Show filter keeps its track and its pills on a phone, where the shared phone rule would draw separate chips. */
+[data-surface='operator-account'] .ux-segments .ux-segments-row {
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 0;
+  border-radius: 999px;
+  background: var(--cv-seg);
+  overflow: visible;
+}
+[data-surface='operator-account'] .ux-segments .ux-segment,
+[data-surface='operator-account'] .ux-segments .ux-segment + .ux-segment {
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--cv-ink-2);
+  font-weight: 500;
+}
+[data-surface='operator-account'] .ux-segments .ux-segment:has(input:checked) {
+  background: var(--cv-white);
+  box-shadow: var(--shadow-1);
+  color: var(--ink);
+  font-weight: 600;
+}
+[data-surface='operator-account'] .ux-segments legend {
+  color: var(--cv-ink-2);
+}
+@media (max-width: 39.99rem) {
+  [data-surface='operator-account'] .ux-segments .ux-segment {
+    padding-inline: var(--space-4);
+  }
+}
+
+/* Empty and state panels: the card family, one 1 px line all round (no heavy left edge), a quiet label and left aligned
+   words. The tone of a panel that is not empty is kept by its label and its words, not by a coloured edge. */
+[data-surface='operator-account'] .ux-state {
+  padding: var(--space-5) var(--space-6);
+  border: 1px solid var(--cv-line);
+  border-radius: var(--radius-card-v18);
+  background: var(--cv-white);
+}
+[data-surface='operator-account'] .ux-state-label {
+  color: var(--cv-ink-3);
+}
+[data-surface='operator-account'] .ux-state [role] > p:first-child:not(:last-child) {
+  color: var(--ink);
+}
+[data-surface='operator-account']
+  .ux-state:is([data-state='denied'], [data-state='expired'], [data-state='revoked']) {
+  border-color: var(--cv-gold);
+}
+[data-surface='operator-account'] .ux-state[data-state='unavailable'] {
+  border-color: var(--critical);
+}
+
+/* The quiet footer of a staff page: one line that wraps in whole parts, and the language as a small quiet pill, so the
+   language button never crowds the links or the copyright. */
+.site-shell:has([data-surface='operator-account']) > .hv7-footer-quiet {
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-5);
+  padding-block: var(--space-3);
+}
+.site-shell:has([data-surface='operator-account']) > .hv7-footer-quiet .lang-switcher > summary {
+  min-height: 44px;
+  padding-inline: var(--space-4);
+  border-color: var(--cv-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--cv-ink-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+@media (max-width: 39.99rem) {
+  .site-shell:has([data-surface='operator-account']) > .hv7-footer-quiet {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+  .site-shell:has([data-surface='operator-account']) > .hv7-footer-quiet > span {
+    grid-column: 1 / -1;
+    order: 3;
+    color: var(--cv-ink-3);
+  }
+  .site-shell:has([data-surface='operator-account']) > .hv7-footer-quiet .lang-switcher {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}

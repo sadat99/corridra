@@ -182,6 +182,23 @@ test.describe('Delegations overview (S06)', () => {
     expect(reads.independent).toBe(0);
   });
 
+  test('ADR-099: the three views are one grey track that wraps on a phone and never scrolls sideways', async ({
+    page,
+  }) => {
+    await open(page, '/operator/delegations', { width: 390, height: 844 });
+    await expect(tabs(page)).toHaveCount(3);
+    const list = page.getByRole('tablist', { name: 'Delegations views' });
+    const fit = await list.evaluate((node) => ({
+      fits: node.scrollWidth <= node.clientWidth + 1,
+      page: document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+      underline: getComputedStyle(node).borderBottomWidth,
+      wrap: getComputedStyle(node).flexWrap,
+    }));
+    expect(fit).toEqual({ fits: true, page: true, underline: '0px', wrap: 'wrap' });
+    for (const tab of await tabs(page).all())
+      expect((await tab.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  });
+
   for (const role of ['admin'])
     test(`an ${role} sees the same three views`, async ({ page }) => {
       await open(page, '/operator/delegations', { role });

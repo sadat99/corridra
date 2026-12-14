@@ -1,5 +1,5 @@
-/* Option D, S06 and S07: the Delegations page and the two programme pages. Lines and spacing group the rows; a row is
-   not a card. Tokens only. */
+/* Option D, S06 and S07: the Delegations page and the two programme pages, in the operator account look (ADR-099): the
+   rows of a list sit in one white card with the 1 px line and 24 px corner, divided by hairlines. Tokens only. */
 .del-page {
   margin-block-start: var(--space-4);
 }
@@ -40,7 +40,7 @@
 }
 .del-summary {
   margin: 0;
-  color: var(--muted);
+  color: var(--cv-ink-3);
   font-size: var(--text-sm);
 }
 .del-rows {
@@ -48,14 +48,21 @@
   gap: 0;
   margin: 0;
   padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--cv-line);
+  border-radius: var(--radius-card-v18);
+  background: var(--cv-white);
   list-style: none;
 }
 .del-row {
   display: grid;
   gap: var(--space-2);
-  padding-block: var(--space-3);
-  border-block-start: 1px solid var(--line);
+  padding: var(--space-4) var(--space-5);
+  border-block-start: 1px solid var(--cv-hair);
   min-inline-size: 0;
+}
+.del-row:first-child {
+  border-block-start: 0;
 }
 .del-row > p {
   margin: 0;

@@ -1,9 +1,12 @@
-/* Operator v3 Missions toolbar (OV3-12, OV3-13). Tokens only (tests/design-system.test.mjs). The Show pills, then Type,
-   Stage and Route on one line, then Refresh Missions; every control is a 44 px target. */
+/* Operator v3 Missions toolbar (OV3-12, OV3-13), in the operator account look (ADR-099). Tokens only
+   (tests/design-system.test.mjs). Line one: the Show pills, with Refresh Missions at the far end. Line two: Type, Stage and
+   Route as 48 px selects (a closed fold on a phone). Under them the focus views, a pill row (a closed fold on a phone).
+   Every control is a 44 px target or more. */
 .missions-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
+  justify-content: space-between;
   gap: var(--space-3) var(--space-4);
   min-width: 0;
   margin-block-end: var(--space-3);
@@ -11,9 +14,11 @@
 .missions-toolbar > * {
   min-width: 0;
 }
-/* The three selects share one row from 40 rem; under that the fold holds them closed and they stack. */
+/* The three selects share one row from 40 rem; under that the fold holds them closed and they stack. They take the
+   whole line under the Show pills. */
 .missions-selects {
-  flex: 1 1 auto;
+  flex: 1 1 100%;
+  order: 3;
 }
 .missions-selects-row {
   display: grid;
@@ -24,6 +29,7 @@
 @media (min-width: 40rem) {
   .missions-selects-row {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    max-inline-size: 48rem;
   }
 }
 .missions-selects-row .field {
@@ -31,10 +37,20 @@
 }
 .missions-selects-row select {
   width: 100%;
-  min-height: 44px;
+  min-height: 48px;
 }
 .missions-toolbar .missions-refresh {
   min-height: 44px;
+}
+/* The shared phone rule makes a text-link button a full row; Refresh is as wide as its words, at the end of the Show line. */
+.ux-operator-home
+  .ux-workspace-body
+  .missions-home
+  .missions-toolbar
+  > button.missions-refresh.text-link:not(.ux-back):not([hidden]) {
+  flex: 0 0 auto;
+  width: auto;
+  margin: 0;
 }
 /* The quiet line for a filter an old address still carries: words and one link, never a control that is not there. */
 .missions-also {
@@ -52,4 +68,46 @@
   .missions-selects > summary {
     display: none;
   }
+}
+
+/* The focus views: one row of quiet pills from 40 rem (the fold's summary is hidden), one closed fold on a phone. The
+   buttons keep their words and their 44 px height; a label never wraps inside its pill. */
+.mission-focus {
+  margin-block-end: var(--space-3);
+}
+@media (min-width: 40rem) {
+  .mission-focus > summary {
+    display: none;
+  }
+}
+.missions-home .mission-focus .mission-lenses {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+}
+@media (min-width: 40rem) {
+  .missions-home .mission-focus .mission-lenses {
+    margin-block-start: 0;
+  }
+}
+.missions-home .mission-focus .mission-lenses > button {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--cv-rule);
+  border-radius: 999px;
+  background: var(--cv-white);
+  color: var(--ink);
+  font: 500 var(--text-base) var(--font-ui);
+  white-space: nowrap;
+}
+.missions-home .mission-focus .mission-lenses > button:hover:not(:disabled) {
+  border-color: var(--ink);
+}
+.missions-home .mission-focus .mission-lenses > button:disabled {
+  border-color: var(--cv-line);
+  background: transparent;
+  color: var(--cv-ink-3);
 }

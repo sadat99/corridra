@@ -161,6 +161,65 @@ test('OV3-12: on a phone Type, Stage and Route sit in a closed fold that says ho
   await expect(fold.locator('summary')).toHaveText('Type, Stage and Route (1 chosen)');
 });
 
+test('ADR-099: the five focus views are a pill row on a desktop and a closed fold on a phone, with the same buttons', async ({
+  page,
+}) => {
+  const labels = [
+    'Awaiting qualification',
+    'China sourcing',
+    'China machinery',
+    'Spain buyer access',
+    'Delegation portfolio',
+  ];
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page);
+  const group = page.getByRole('group', { name: 'Mission focus views' });
+  await expect(group.getByRole('button')).toHaveText(labels);
+  await expect(group.getByRole('button').first()).toBeVisible();
+  await expect(page.locator('details.mission-focus > summary')).toBeHidden();
+  await page.setViewportSize({ width: 390, height: 844 });
+  const fold = page.locator('details.mission-focus');
+  await expect(fold).not.toHaveAttribute('open', '');
+  await expect(fold.locator('summary')).toHaveText('Focus views');
+  await expect(group.getByRole('button').first()).toBeHidden();
+  await fold.locator('summary').click();
+  await expect(group.getByRole('button')).toHaveText(labels);
+});
+
+test('ADR-099: a focus view sets its filter and the page names nothing it does not show', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const asked = await open(page);
+  await page
+    .getByRole('group', { name: 'Mission focus views' })
+    .getByRole('button', { name: 'Awaiting qualification' })
+    .click();
+  await expect.poll(() => last(asked).get('stage')).toBe('QUALIFICATION');
+  await expect(page.getByRole('combobox', { name: 'Stage', exact: true })).toHaveValue(
+    'QUALIFICATION',
+  );
+});
+
+test('ADR-099: the Show pills wrap inside their own track and nothing scrolls sideways at 390', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  const fits = await page.evaluate(() => {
+    const row = document.querySelector<HTMLElement>('.missions-toolbar .ux-segments-row')!;
+    const edge = document.documentElement.clientWidth;
+    return {
+      page: document.documentElement.scrollWidth <= edge,
+      track: row.scrollWidth <= row.clientWidth + 1,
+      inside: Array.from(row.querySelectorAll('label')).every(
+        (l) => l.getBoundingClientRect().right <= edge,
+      ),
+    };
+  });
+  expect(fits).toEqual({ page: true, track: true, inside: true });
+});
+
 test('OV3-13: no Owner, Whose missions or Not updated since control is drawn, and no old Show missions select', async ({
   page,
 }) => {
