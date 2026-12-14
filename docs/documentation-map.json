@@ -2037,6 +2037,11 @@
       "path": "docs/v3/history/ledger-before-customer-redesign-records-2026-12-04.md",
       "classification": "Historical evidence snapshot",
       "use": "Exact hashed ledger at ac14b91, before the 4 Dec 2026 customer redesign records added the redesign state and shortened older lines; use the current ledger for live state."
+    },
+    {
+      "path": "docs/v3/history/ledger-before-adr099-records-2026-12-13.md",
+      "classification": "Historical evidence snapshot",
+      "use": "Exact hashed ledger at 65954c97, before the 13 Dec 2026 ADR-099 operator account records replaced the Resume lead and shortened older lines; use the current ledger for live state."
     }
   ]
 }

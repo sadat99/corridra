@@ -6457,3 +6457,16 @@ Checks at f236a8f0, all exit 0:
 - NOT verified: real devices, screen readers, Safari, Firefox, forced colours; live check of the fixes after deploy.
 
 **Next action.** Conductor pushes, PR 754 merges on exact-head green; next run records the squash SHA and does an isolated-stylesheet check of the list page. Tested head 865d86f2 (code); not pushed.
+
+## 2026-12-13, Claude Code, Operator account redesign ADR-099 (branch claude/serene-ritchie-7onbpx, 11 commits, not pushed)
+
+- Request and why: owner, 13 Dec 2026, first hand: "yes build it in code AND MERGE WHEN GREEN"; "MAKE SURE THE ALIGNEMENTS AND HIERARCHY IS CORRECT AND NO UI IS BROKEN OR MISALIGNED!!!". ADR-099 stays Accepted.
+- Changed (behaviour), commits 5c0c4a51 to 7edd8dbf (since bc9c6c4d): sidebar row shown as Work (key and addresses kept); Business opens its first allowed page (Money, Reports, System) and /operator/business and /operator/all-tools stop being pages, old addresses redirect; light sidebar; Authenticator as a pop-up (stays open while a code is checked, fresh each time); token-only operator-account.css and one-row header; Today redesign (greeting, Do This First, Then, route map, Coming Up, Waiting On Others); Work, Delegations and Network restyle; Business strip and page-length fixes; refused owner pages return to Money, retired form posts get 303; one edge and one track style per level, compact account menu, panel flat in both shells. View As retired: /operator/view-as, its samples, its tests and CORRIDRA_VIEW_AS_ENABLED handling removed; ADR-059 superseded by ADR-099 for route and switch.
+- Records: PLAN_STATUS View-as row and proposal status moved PARTLY BUILT to NOT VALID; Option D and operator-v3 rows keep PARTLY BUILT with the 13 Dec note.
+- Verification: the code run's receipts were not passed to the scribe, so no test result is claimed for the code. Records run: authority check, v3-context verify, tests/documents.test.mjs and prettier (exit codes in the final report).
+- NOT done or deferred: Business tab re-composition (Numbers inside Money, Next Actions, Blocked and Gaps, single People list, Tools); "View and edit in one page" for programmes; Done today and Undo All on Today; header breadcrumb showing the mission name; Today "Counts, no ..." truncation at 1440; Today Preview caption above the greeting; inline-link touch targets (Open gaps, Review activation blockers, 18-19px); Network second row has no lit item; older static canvas boards out of date. Owner-only: delete Vercel CORRIDRA_VIEW_AS_ENABLED. Pre-existing failures: NOT added to KNOWN_ISSUES until the verifier confirms them against origin/main.
+- Preserved: no migration, auth, RLS, money or event change recorded; Option D has no off switch; closed real-operation gates unchanged; native review gate OPEN.
+- NOT verified: real devices, screen readers, Safari, Firefox, forced colours; deployment.
+- Decision for the conductor: rule 6 (Guardian PASS) against the owner's "merge when green".
+
+**Next action.** Push once, open the PR, CI green on exact head, merge, verify the deployment, then record PR number and squash SHA. Tested head 7edd8dbf; not pushed.

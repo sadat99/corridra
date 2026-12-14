@@ -731,6 +731,14 @@
       "bytes": 10245,
       "sha256": "272085a3d8a7ce04b8edc771ef9a05fecb1c9de115307e619c3a7d1d3cc67f48",
       "meaning": "Exact active ledger at main-line commit ac14b91 (last commit that changed it), before the 4 Dec 2026 records for the customer redesign branch (draft PR 736) added the redesign state and shortened the 30 Nov to 1 Dec merge list, decisions-board and install lines to keep the always-read guides within 36 KiB. Historical evidence and recovery references remain preserved; not current acceptance."
+    },
+    {
+      "sourcePath": "docs/V3_LEDGER.md",
+      "sourceCommit": "65954c97",
+      "archive": "docs/v3/history/ledger-before-adr099-records-2026-12-13.md",
+      "bytes": 10081,
+      "sha256": "9d3b92b24a386ae84be0412002e3d13210cb77d42dd89a02d670256b88bab067",
+      "meaning": "Exact active ledger at 65954c97 (last commit that changed it), before the 13 Dec 2026 records for the ADR-099 operator account branch replaced the Resume lead and shortened the customer redesign, install-state, decisions-board and 1 Dec owner lines to keep the always-read guides within 36 KiB. Historical evidence and recovery references remain preserved; not current acceptance."
     }
   ],
   "productVision": "docs/product/corridra-product-vision-v2.1.md",
