@@ -6461,3 +6461,16 @@ Checks at f236a8f0, all exit 0:
 - NOT verified: real devices, screen readers, Safari, Firefox, forced colours; deployment.
 
 **Next action.** Push once, open the PR, CI green on exact head, merge, verify the deployment, then record PR number and squash SHA. Tested head 385696a1; not pushed.
+
+## 2026-12-14, Claude Code, PR 758 merged and tablet tidy (branch claude/serene-ritchie-7onbpx, fifth work)
+
+- Request and why: record the merge of PR 758 (ADR-099 operator account redesign) and a tablet tidy of the Business tabs.
+- Merge: squash ea88fb28bb00ee03c0aa2cca8294a02c31d75c2a, 14 Dec 2026. CI on exact head a9c9566a all 23 checks green (verification and validate included); main CI on ea88fb28 all 23 green; Vercel deployment success. Owner confirmed "Counts pass" for the Guardian PASS (merge when green). KI-72 and KI-73 already recorded, both fail on clean main.
+- Changed: commit 08636c2f, CSS only, apps/web/components/ux/operator-account.css. On one-page Business workspace pages (Routes and Settings, Assistance, Control Center) main has no .ux-desk-frame, so the underlined in-page tab rules did not apply and the row fell back to a grey pill track that wrapped. Rules now match :is(.ux-desk-frame, .ux-business-row). Tabs wrap as whole tabs from the left edge; desk-frame pages keep their one-row scroll below 30rem.
+- Verification: Q-02 team-quality.spec 10 passed unchanged; p5c-desk, lane3-delegations, ov3-nav, team-menu-v3, zz-l21-staff-page-budget 156 passed; design-system and v4-1 guard tests 53 passed, no baseline raised; 114 vitest passed; typecheck, lint, prettier exit 0.
+- Noted, not touched: at 1024 the top header looks cramped on Business pages (pre-existing).
+- Not built: Business tab re-composition (Numbers inside Money, Next Actions, Blocked and Gaps, single People list, Tools); programme "View and edit in one page"; Done today and Undo All on Today; mission name in header breadcrumb; Today Preview caption above greeting; inline-link touch targets (Open gaps, Review activation blockers, 18 to 19px); Network second row has no lit item.
+- Owner-only open: delete Vercel env CORRIDRA_VIEW_AS_ENABLED; the user must change the password they once pasted in chat (no credential written here).
+- Preserved: CSS only, no migration, auth, RLS, money or event change; closed real-operation gates unchanged.
+
+**Next action.** Push 08636c2f when asked, open the PR, CI green on exact head, merge, verify deployment. Tested head 08636c2f; not pushed.

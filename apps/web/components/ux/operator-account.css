@@ -970,7 +970,10 @@
    a row of separate chips, so no page ever shows two pill tracks, and a track is never mistaken for a filter. An
    underlined row behaves as the shared row does (sub-tabs.css): whole tabs wrap, and in the desk frame below 30 rem it
    is one row that scrolls inside itself. */
-[data-skin='operator-account'] .ux-desk-frame .ux-desk-segments:not(.ux-team-family) ul,
+[data-skin='operator-account']
+  :is(.ux-desk-frame, .ux-business-row)
+  .ux-desk-segments:not(.ux-team-family)
+  ul,
 [data-skin='operator-account'] .ux-subtabs > .ux-subtabs-list[role='tablist'] {
   display: flex;
   max-width: 100%;
@@ -982,14 +985,23 @@
   border-radius: 0;
   background: transparent;
 }
-[data-skin='operator-account'] .ux-desk-frame .ux-desk-segments:not(.ux-team-family) ul {
+[data-skin='operator-account']
+  :is(.ux-desk-frame, .ux-business-row)
+  .ux-desk-segments:not(.ux-team-family)
+  ul {
   margin-block: 0;
 }
-[data-skin='operator-account'] .ux-desk-frame .ux-desk-segments:not(.ux-team-family) li,
+[data-skin='operator-account']
+  :is(.ux-desk-frame, .ux-business-row)
+  .ux-desk-segments:not(.ux-team-family)
+  li,
 [data-skin='operator-account'] .ux-subtabs > .ux-subtabs-list[role='tablist'] > .ux-subtabs-tab {
   flex: none;
 }
-[data-skin='operator-account'] .ux-desk-frame .ux-desk-segments:not(.ux-team-family) a,
+[data-skin='operator-account']
+  :is(.ux-desk-frame, .ux-business-row)
+  .ux-desk-segments:not(.ux-team-family)
+  a,
 [data-skin='operator-account'] .ux-subtabs > .ux-subtabs-list[role='tablist'] > .ux-subtabs-tab {
   min-height: 44px;
   padding: 0 var(--space-4);
@@ -1003,7 +1015,7 @@
 }
 /* The first tab starts on the page's left edge, as the title and the pill track above it do. */
 [data-skin='operator-account']
-  .ux-desk-frame
+  :is(.ux-desk-frame, .ux-business-row)
   .ux-desk-segments:not(.ux-team-family)
   li:first-child
   a,
@@ -1013,7 +1025,10 @@
   > .ux-subtabs-tab:first-child {
   padding-inline-start: 0;
 }
-[data-skin='operator-account'] .ux-desk-frame .ux-desk-segments:not(.ux-team-family) a:hover,
+[data-skin='operator-account']
+  :is(.ux-desk-frame, .ux-business-row)
+  .ux-desk-segments:not(.ux-team-family)
+  a:hover,
 [data-skin='operator-account']
   .ux-subtabs
   > .ux-subtabs-list[role='tablist']
@@ -1023,7 +1038,7 @@
   box-shadow: inset 0 -3px 0 var(--cv-line);
 }
 [data-skin='operator-account']
-  .ux-desk-frame
+  :is(.ux-desk-frame, .ux-business-row)
   .ux-desk-segments:not(.ux-team-family)
   a[aria-current='page'],
 [data-skin='operator-account']
@@ -1037,7 +1052,7 @@
 }
 /* A pill track holds its pills on a phone by wrapping whole pills onto a second line (never a sideways scroll), so its ends
    take the card corner instead of a full pill. */
-[data-skin='operator-account'] .ux-desk-frame .ux-team-family ul {
+[data-skin='operator-account'] :is(.ux-desk-frame, .ux-business-row) .ux-team-family ul {
   display: inline-flex;
   flex-wrap: wrap;
   max-width: 100%;
@@ -1050,7 +1065,7 @@
   background: var(--cv-seg);
 }
 @media (max-width: 39.99rem) {
-  [data-skin='operator-account'] .ux-desk-frame .ux-team-family ul {
+  [data-skin='operator-account'] :is(.ux-desk-frame, .ux-business-row) .ux-team-family ul {
     border-radius: var(--radius-card-v18);
   }
   /* The three pills of Work (Missions, Meetings, Inbox) stand in one line on the narrowest phone, so the row costs one line
@@ -1242,30 +1257,71 @@
    Controls) are quieter: underlined tabs with no track, on the same row where there is room and under it where there
    is not, so the two levels read as strip, then tabs, and the pair costs one row of page length, not two. */
 /* A page with no Business strip (Today) draws an empty row, which takes no room. */
-[data-skin='operator-account'] .ux-desk-frame .ux-business-row:empty {
+[data-skin='operator-account'] .ux-business-row:empty {
   display: none;
 }
-[data-skin='operator-account'] .ux-desk-frame .ux-business-row {
+[data-skin='operator-account'] .ux-business-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: start;
   gap: var(--space-3);
   margin-block: var(--space-3) var(--space-4);
 }
-[data-skin='operator-account'] .ux-desk-frame .ux-business-row > nav.ux-desk-segments {
+[data-skin='operator-account'] .ux-business-row > nav.ux-desk-segments {
   min-width: 0;
   max-width: 100%;
   margin: 0;
 }
-[data-skin='operator-account']
-  .ux-desk-frame
-  .ux-business-row
-  > nav.ux-desk-segments:not(.ux-team-family) {
+[data-skin='operator-account'] .ux-business-row > nav.ux-desk-segments:not(.ux-team-family) {
   justify-self: stretch;
   min-width: 0;
 }
-[data-skin='operator-account'] .ux-desk-frame .ux-business-strip a {
+[data-skin='operator-account'] .ux-business-strip a {
   padding-inline: var(--space-4);
+}
+/* The open page's own tabs are whole underlined tabs that wrap under the strip when the row is full (never a track). Below
+   30 rem the desk frame keeps its one row that scrolls inside itself (sub-tabs.css); a page outside the desk frame wraps
+   at every width, so no tab is ever pushed past the edge. Every tab starts at the row's left edge, so a tab that wraps
+   lines up with the first; the space between tabs is a margin after each tab (a row gap would also give the edge cue room). The tabs inside a page (the owner page's Status,
+   Blocked) wrap the same way. */
+@media (min-width: 30rem) {
+  [data-skin='operator-account'] .ux-business-row .ux-desk-segments:not(.ux-team-family) ul {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+}
+[data-skin='operator-account']
+  :not(.ux-desk-frame)
+  > .ux-business-row
+  .ux-desk-segments:not(.ux-team-family)
+  ul {
+  flex-wrap: wrap;
+}
+[data-skin='operator-account']
+  .ux-business-row
+  .ux-desk-segments:not(.ux-team-family)
+  li:not(:last-child),
+[data-skin='operator-account']
+  .ux-subtabs
+  > .ux-subtabs-list[role='tablist']
+  > .ux-subtabs-tab:not(:last-child) {
+  margin-inline-end: var(--space-6);
+}
+[data-skin='operator-account'] .ux-business-row .ux-desk-segments:not(.ux-team-family) a,
+[data-skin='operator-account'] .ux-subtabs > .ux-subtabs-list[role='tablist'] > .ux-subtabs-tab {
+  padding-inline: 0;
+}
+@media (max-width: 39.99rem) {
+  [data-skin='operator-account']
+    .ux-business-row
+    .ux-desk-segments:not(.ux-team-family)
+    li:not(:last-child),
+  [data-skin='operator-account']
+    .ux-subtabs
+    > .ux-subtabs-list[role='tablist']
+    > .ux-subtabs-tab:not(:last-child) {
+    margin-inline-end: var(--space-5);
+  }
 }
 
 /* The back link of the owner page and the Invoice Issuer sits in the same column as every other page (x = 328 at 1440):
