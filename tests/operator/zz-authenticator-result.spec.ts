@@ -187,9 +187,14 @@ test('the authenticator panel says each check result beside the field and keeps 
       await expect(panel).toBeHidden();
       await openSection(page, 'workspace-sources');
       await expect(locator).toHaveValue(unsaved);
-      // Moving between sections keeps the result; it belongs to this workspace page.
+      // The pop-up starts fresh each time it opens (ADR-099): an old "Code accepted at" line is never shown again,
+      // because the five-minute window it speaks of may have run out. The unsaved entry above is kept (workspace tab).
       await openSection(page, 'workspace-authenticator');
-      await expect(notice).toContainText('Code accepted at');
+      await expect(panel).toBeVisible();
+      await expect(notice).toHaveCount(0);
+      await expect(field).toHaveValue('');
+      await page.keyboard.press('Escape');
+      await expect(panel).toBeHidden();
     });
 
     await test.step('while checking, the form is busy and Enter or a second submit sends nothing more', async () => {

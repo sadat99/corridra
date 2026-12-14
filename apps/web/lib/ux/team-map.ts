@@ -477,6 +477,8 @@ export type FamilyTab = {
   label: string;
   href: string;
   current: 'page' | 'true' | undefined;
+  /** Drawn as the lit word without a link: the same destination is already linked by the page's own row, so it is linked once. */
+  plain?: true;
 };
 
 /** The two rows whose pages are drawn as a row of links under the page title. */

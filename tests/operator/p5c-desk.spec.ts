@@ -204,7 +204,12 @@ test.describe('Settings (D17)', () => {
     ]);
     // The second row (the tabs that held the lists) is gone: no tablist on the Settings page.
     await expect(page.locator('main#main [role="tablist"]')).toHaveCount(0);
-    await expect(page.locator('main#main nav.ux-desk-segments')).toHaveCount(1);
+    // One row of the page's own pages. The Business strip above it is the other level (ADR-099): it names the five
+    // Business pages, draws the open one lit without a link here (the row links it), so each address is linked once.
+    await expect(
+      page.locator('main#main nav.ux-desk-segments:not(.ux-business-strip)'),
+    ).toHaveCount(1);
+    await expect(page.locator('main#main nav.ux-business-strip')).toHaveCount(1);
     // The lists are not drawn here any more.
     await expect(page.locator('#erasure-queue-title')).toHaveCount(0);
     await expect(page.locator('#problem-report-queue')).toHaveCount(0);
@@ -1077,7 +1082,7 @@ test.describe('Design audit of 24 Nov 2026 (switch on)', () => {
     // The segments of a grouped page: one row, the page in view inside it.
     await openWorkspace(page, '/operator/control-center', { v41: true, width: 320, height: 844 });
     const segments = page.getByRole('navigation', { name: 'Routes and Settings pages' });
-    expect(oneRow(await boxes(page, 'nav.ux-desk-segments li'))).toBe(true);
+    expect(oneRow(await boxes(page, 'nav.ux-desk-segments:not(.ux-business-strip) li'))).toBe(true);
     // One row of 44 px links with its frame, never two.
     expect((await segments.boundingBox())!.height).toBeLessThan(88);
     await expect
@@ -1090,13 +1095,14 @@ test.describe('Design audit of 24 Nov 2026 (switch on)', () => {
       )
       .toBe(true);
     await noSidewaysScroll(page);
-    // From 30 rem the tabs wrap as they did.
+    // From 30 rem the tabs of a page are still one underlined row that scrolls inside itself (ADR-099, owner rule: one
+    // track style per level), never a second line: the row keeps its single-line height and the page does not scroll.
     await open(page, '/operator/inbox', { v41: true, width: 600, height: 844 });
-    expect(
-      await page
-        .getByRole('tablist', { name: 'Inbox lists' })
-        .evaluate((el) => getComputedStyle(el).flexWrap),
-    ).toBe('wrap');
+    const wide = page.getByRole('tablist', { name: 'Inbox lists' });
+    expect(await wide.evaluate((el) => getComputedStyle(el).flexWrap)).toBe('nowrap');
+    expect(oneRow(await boxes(page, '[role="tablist"] > [role="tab"]'))).toBe(true);
+    expect((await wide.boundingBox())!.height).toBeLessThanOrEqual(52);
+    await noSidewaysScroll(page);
   });
 
   for (const width of [600, 768, 1000])

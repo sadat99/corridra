@@ -40,7 +40,7 @@ export function TeamFamilyTabs({
       <ul ref={row}>
         {tabs.map((tab) => (
           <li key={tab.id}>
-            <a href={tab.href} aria-current={tab.current}>
+            <a href={tab.plain ? undefined : tab.href} aria-current={tab.current}>
               {tab.label}
             </a>
           </li>

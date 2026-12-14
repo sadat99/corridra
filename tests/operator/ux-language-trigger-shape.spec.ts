@@ -302,9 +302,9 @@ for (const kind of kinds)
           : language;
         if (!folded(width)) await expect(language).toBeVisible();
         await opener.click();
-        // The customer account menu keeps Language as one row (A2): open it first, then every language is one tap away.
-        if (folded(width) && kind === 'customer')
-          await page.getByRole('menuitem', { name: /^Language/ }).click();
+        // The account menu of both shells keeps Language as one closed row (customer A2; the staff phone menu since the
+        // compact account menu, so Sign Out stays in reach): open it first, then every language is one tap away.
+        if (folded(width)) await page.getByRole('menuitem', { name: /^Language/ }).click();
         for (const name of ['English', 'বাংলা', '中文'])
           await expect(page.getByRole('menuitemradio', { name, exact: true })).toBeVisible();
         await expect(
