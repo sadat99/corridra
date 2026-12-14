@@ -32,6 +32,7 @@ export function AuthenticatorCheck({
   returnTo,
   tenant,
   heading = true,
+  onChecking,
 }: {
   busy: boolean;
   act: (work: () => Promise<unknown>) => Promise<boolean>;
@@ -39,6 +40,8 @@ export function AuthenticatorCheck({
   tenant: string;
   /** The panel heading. The pop-up has its own title, so it asks for the description line only. */
   heading?: boolean;
+  /** Told when a code check starts and ends, so the pop-up around the form can stay open while one is in flight. */
+  onChecking?: (checking: boolean) => void;
 }) {
   const [checking, setChecking] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
@@ -47,6 +50,13 @@ export function AuthenticatorCheck({
   const formRef = useRef<HTMLFormElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const noticeRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    onChecking?.(checking);
+    // A form that goes away mid-check (the address changed under it) must not leave the pop-up locked.
+    return () => {
+      if (checking) onChecking?.(false);
+    };
+  }, [checking, onChecking]);
   useEffect(() => {
     if (busy || !result || !focusAfterResult.current) return;
     focusAfterResult.current = false;

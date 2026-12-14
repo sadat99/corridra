@@ -133,8 +133,13 @@ describe('the pop-up holds the one check, unchanged', () => {
       "const view = sectionAllowed && !authenticatorByAddress ? panelFor(sectionId) : 'overview';",
     );
     expect(source).not.toContain("hidden={view !== 'workspace-authenticator'}");
-    // The result of a check belongs to the workspace page: closing the pop-up keeps it (the old panel stayed mounted).
-    expect(source).toMatch(/title="Authenticator"\s+keepMounted/);
+    // The pop-up stays mounted so its address target exists, but it cannot be closed while a code is being checked, and
+    // the form starts fresh each time it opens or closes, so an old "accepted at" line never outlives its five minutes.
+    expect(source).toMatch(
+      /title="Authenticator"\s+keepMounted\s+locked=\{authenticatorChecking \|\| busy\}/,
+    );
+    expect(source).toContain("key={authenticatorOpen ? 'open' : 'closed'}");
+    expect(source).toContain('onChecking={setAuthenticatorChecking}');
   });
   test('closing goes back to the section the person came from, or to Today', () => {
     expect(authenticatorReturnTarget('workspace-missions', 'operator')).toMatchObject({

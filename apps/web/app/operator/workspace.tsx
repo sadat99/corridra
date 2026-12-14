@@ -204,6 +204,7 @@ function TenantWorkspace({
   const [data, setData] = useState<Snapshot | null>(null),
     [message, setMessage] = useState(''),
     [busy, setBusy] = useState(false),
+    [authenticatorChecking, setAuthenticatorChecking] = useState(false),
     [missionRevision, setMissionRevision] = useState(0);
   const [readFailure, setReadFailure] = useState<'denied' | 'unavailable'>('unavailable');
   const [membersLoaded, setMembersLoaded] = useState(false);
@@ -954,13 +955,18 @@ function TenantWorkspace({
             onClose={closeAuthenticator}
             title="Authenticator"
             keepMounted
+            locked={authenticatorChecking || busy}
             returnFocusTo={() =>
               document.querySelector<HTMLElement>('.ux-util-avatar .ux-menu-button')
             }
           >
             <section id="workspace-authenticator" tabIndex={-1} className="ux-authenticator-dialog">
               <AuthenticatorCheck
+                // A new form each time the pop-up opens or closes: an old "accepted" line is gone before the
+                // five-minute window it speaks of can run out.
+                key={authenticatorOpen ? 'open' : 'closed'}
                 busy={busy}
+                onChecking={setAuthenticatorChecking}
                 act={act}
                 returnTo={authenticatorReturnTarget(sectionOfFragment(nav.previous), currentRole)}
                 tenant={tenant}
