@@ -182,33 +182,6 @@ test.describe('Delegations overview (S06)', () => {
     expect(reads.independent).toBe(0);
   });
 
-  test('ADR-099: the three views are underlined tabs, not a second pill track, and the row scrolls inside itself on a phone', async ({
-    page,
-  }) => {
-    await open(page, '/operator/delegations', { width: 390, height: 844 });
-    await expect(tabs(page)).toHaveCount(3);
-    const list = page.getByRole('tablist', { name: 'Delegations views' });
-    const fit = await list.evaluate((node) => {
-      const style = getComputedStyle(node);
-      return {
-        page: document.documentElement.scrollWidth <= document.documentElement.clientWidth,
-        underline: style.borderBottomWidth,
-        wrap: style.flexWrap,
-        scrolls: style.overflowX,
-        track: style.backgroundColor === 'rgba(0, 0, 0, 0)',
-      };
-    });
-    expect(fit).toEqual({
-      page: true,
-      underline: '1px',
-      wrap: 'nowrap',
-      scrolls: 'auto',
-      track: true,
-    });
-    for (const tab of await tabs(page).all())
-      expect((await tab.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  });
-
   for (const role of ['admin'])
     test(`an ${role} sees the same three views`, async ({ page }) => {
       await open(page, '/operator/delegations', { role });

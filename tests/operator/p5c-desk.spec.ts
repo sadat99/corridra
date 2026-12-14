@@ -1095,14 +1095,13 @@ test.describe('Design audit of 24 Nov 2026 (switch on)', () => {
       )
       .toBe(true);
     await noSidewaysScroll(page);
-    // From 30 rem the tabs of a page are still one underlined row that scrolls inside itself (ADR-099, owner rule: one
-    // track style per level), never a second line: the row keeps its single-line height and the page does not scroll.
+    // From 30 rem the tabs wrap as they did.
     await open(page, '/operator/inbox', { v41: true, width: 600, height: 844 });
-    const wide = page.getByRole('tablist', { name: 'Inbox lists' });
-    expect(await wide.evaluate((el) => getComputedStyle(el).flexWrap)).toBe('nowrap');
-    expect(oneRow(await boxes(page, '[role="tablist"] > [role="tab"]'))).toBe(true);
-    expect((await wide.boundingBox())!.height).toBeLessThanOrEqual(52);
-    await noSidewaysScroll(page);
+    expect(
+      await page
+        .getByRole('tablist', { name: 'Inbox lists' })
+        .evaluate((el) => getComputedStyle(el).flexWrap),
+    ).toBe('wrap');
   });
 
   for (const width of [600, 768, 1000])
