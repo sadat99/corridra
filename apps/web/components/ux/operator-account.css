@@ -1142,6 +1142,7 @@
   color: var(--cv-ink-2);
   font-size: var(--text-sm);
   font-weight: 500;
+  white-space: nowrap;
 }
 /* The footer and the header keep the page's own edges (ADR-099, owner rule on alignment): 24 px on a phone, 60 px on a
    tablet (the shell's 40 px and the page's 20 px) and, beside the 264 px rail, 328 px to 64 px from the right edge
@@ -1206,19 +1207,26 @@
   .site-shell:has([data-skin='operator-account']) > .hv7-footer-quiet .lang-switcher {
     grid-column: 2;
     grid-row: 1 / span 2;
+    align-self: end;
   }
 }
-/* From 24 rem the two links and the language pill share the first row and the copyright is the second, so the quiet line
-   is two short rows and not three. Narrower, the links stack beside the pill as above. */
+/* From 24 rem the two links share the first row, and the copyright and the language pill share the second, so the quiet
+   line is two short rows and not three. Narrower, the links stack beside the pill as above. */
 @media (min-width: 24rem) and (max-width: 39.99rem) {
   .site-shell:has([data-skin='operator-account']) > .hv7-footer-quiet {
-    grid-template-columns: auto auto minmax(0, 1fr);
-    column-gap: var(--space-4);
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--space-5);
+  }
+  .site-shell:has([data-skin='operator-account']) > .hv7-footer-quiet > span {
+    grid-column: 1;
+    grid-row: 2;
+    order: 0;
   }
   .site-shell:has([data-skin='operator-account']) > .hv7-footer-quiet .lang-switcher {
-    grid-column: 3;
-    grid-row: 1;
+    grid-column: 2;
+    grid-row: 2;
     justify-self: end;
+    align-self: center;
   }
 }
 
