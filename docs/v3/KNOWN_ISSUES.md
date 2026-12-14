@@ -485,3 +485,13 @@ Read this before debugging CI or deciding who may merge. Add an entry when a fai
 - **Seen:** the six-segment stage line stacked in one column on the Organising list in production after PR 753. Its `display: grid` rule lived only in the request stage bar stylesheet, which the list page does not import. CI passed because the width fixtures load every site stylesheet.
 - **Why it is not caught:** a rule that a route depends on but does not import is present in the fixture, so the fixture cannot show the gap.
 - **If it recurs or when adding a shared visual part:** render the route with only the stylesheets it imports (an isolated stylesheet render) and check the layout there; do not rely on the all-stylesheets width fixtures. Fixed for the stage line in PR 754.
+
+### KI-72 `ux-gate` axe target-size on `/access/link` (14 December 2026, open, fails on clean origin/main)
+
+- **Seen:** the ux-gate axe check on `/access/link` received 2 target-size violations, expected 0. It also fails on clean origin/main 7a32afc4, so it is not caused by the operator account redesign branch.
+- **If it recurs:** fix the two small targets on that page; do not loosen the axe rule.
+
+### KI-73 `team-palette-layout.spec` line 178 finds a 32px root at 1280, 800 and 390 (14 December 2026, open, fails on clean origin/main)
+
+- **Seen:** `team-palette-layout` line 178 failed three times, at widths 1280, 800 and 390, on a 32px root. Verified on clean origin/main 7a32afc4; it is the only operator-full failure on branch head 385696a1.
+- **If it recurs:** inspect the root size the test reads before changing the assertion.
