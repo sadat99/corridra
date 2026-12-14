@@ -77,8 +77,6 @@
   "/offline": {},
   "/network": {},
   "/operator": {},
-  "/operator/all-tools": {},
-  "/operator/business": {},
   "/operator/delegations": {},
   "/operator/forgot-password": {},
   "/operator/inbox": {

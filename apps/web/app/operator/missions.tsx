@@ -4,6 +4,7 @@ import { OperatorWorkbench, useFormChangeGuard } from '../../components/operator
 import { useOperatorFlags } from './operator-flags';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { AccessState, StatusBadge } from '../../components/access-state';
+import { PhoneFold } from '../../components/phone-fold';
 import { StatusChip } from '../../components/ux/status-chip';
 import type { MissionBrief } from '@corridra/domain/missions';
 import { CommercialMission } from './commercial-mission';
@@ -276,20 +277,28 @@ export function MissionFacts({
         <section aria-labelledby="mission-facts-request">
           <h4 id="mission-facts-request">Request</h4>
           <dl>
-            <dt>What they sell or need</dt>
-            <dd>{m.brief.offer}</dd>
+            {m.brief.offer ? (
+              <>
+                <dt>What they sell or need</dt>
+                <dd>{m.brief.offer}</dd>
+              </>
+            ) : null}
             <dt>Wanted outcomes</dt>
             <dd>{m.brief.outcomes?.length ? m.brief.outcomes.join(', ') : 'Not given'}</dd>
             <dt>Market</dt>
             <dd>
               <Flagged code={placeMark(m.brief.market)}>{m.brief.market}</Flagged>
             </dd>
-            <dt>Travelling</dt>
-            <dd>
-              {m.brief.attendance === 'Yes'
-                ? `Yes, ${m.brief.startDate} to ${m.brief.endDate} (${m.brief.timezone})`
-                : m.brief.attendance}
-            </dd>
+            {m.brief.attendance ? (
+              <>
+                <dt>Travelling</dt>
+                <dd>
+                  {m.brief.attendance === 'Yes'
+                    ? `Yes, ${m.brief.startDate} to ${m.brief.endDate} (${m.brief.timezone})`
+                    : m.brief.attendance}
+                </dd>
+              </>
+            ) : null}
             <dt>Contact</dt>
             <dd>{[m.brief.name, m.brief.email].filter(Boolean).join(' · ') || 'Not given'}</dd>
             {m.brief.website && (
@@ -924,41 +933,45 @@ export function Missions({
         busy={busy}
         onClear={() => change(clearAlsoFiltered(filters))}
       />
-      <div className="hero-actions mission-lenses" role="group" aria-label="Mission focus views">
-        {[
-          { label: 'Awaiting qualification', stage: 'QUALIFICATION', job: '', direction: '' },
-          { label: 'China sourcing', stage: '', job: 'sourcing', direction: 'BD → CN' },
-          {
-            label: 'China machinery',
-            stage: '',
-            job: 'machinery_procurement',
-            direction: 'BD → CN',
-          },
-          { label: 'Spain buyer access', stage: '', job: 'buyers', direction: 'BD → ES' },
-          { label: 'Delegation portfolio', stage: '', job: 'delegations', direction: '' },
-        ].map((view) => (
-          <button
-            key={view.label}
-            disabled={busy || (!!view.direction && !routes.some((r) => r.label === view.direction))}
-            type="button"
-            onClick={() => {
-              if (busy || !confirmChange()) return;
-              setOffset(0);
-              setFilter('open');
-              setScope('');
-              setSince('');
-              setSelected({
-                owner: '',
-                stage: view.stage,
-                job: view.job,
-                route: routes.find((r) => r.label === view.direction)?.id ?? '',
-              });
-            }}
-          >
-            {view.label}
-          </button>
-        ))}
-      </div>
+      <PhoneFold summary="Focus views" className="mission-focus">
+        <div className="hero-actions mission-lenses" role="group" aria-label="Mission focus views">
+          {[
+            { label: 'Awaiting qualification', stage: 'QUALIFICATION', job: '', direction: '' },
+            { label: 'China sourcing', stage: '', job: 'sourcing', direction: 'BD → CN' },
+            {
+              label: 'China machinery',
+              stage: '',
+              job: 'machinery_procurement',
+              direction: 'BD → CN',
+            },
+            { label: 'Spain buyer access', stage: '', job: 'buyers', direction: 'BD → ES' },
+            { label: 'Delegation portfolio', stage: '', job: 'delegations', direction: '' },
+          ].map((view) => (
+            <button
+              key={view.label}
+              disabled={
+                busy || (!!view.direction && !routes.some((r) => r.label === view.direction))
+              }
+              type="button"
+              onClick={() => {
+                if (busy || !confirmChange()) return;
+                setOffset(0);
+                setFilter('open');
+                setScope('');
+                setSince('');
+                setSelected({
+                  owner: '',
+                  stage: view.stage,
+                  job: view.job,
+                  route: routes.find((r) => r.label === view.direction)?.id ?? '',
+                });
+              }}
+            >
+              {view.label}
+            </button>
+          ))}
+        </div>
+      </PhoneFold>
       {queue && (
         <div className="hero-actions mission-pager">
           <p>

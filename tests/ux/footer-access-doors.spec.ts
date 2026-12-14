@@ -259,7 +259,7 @@ test('with the switch off the footer is the one it was: Sign In, the workspace l
 });
 
 // Where the doors do not show, the footer is the one it was: Buy Abroad starts open on a phone.
-test('with the switch on, signed in and in the staff preview Buy Abroad still starts open on a phone', async ({
+test('with the switch on and signed in, Buy Abroad still starts open on a phone', async ({
   page,
 }) => {
   const signedIn = await open(page, { signedIn: true, width: 390 });
@@ -267,8 +267,6 @@ test('with the switch on, signed in and in the staff preview Buy Abroad still st
     'open',
     '',
   );
-  const staff = await open(page, { path: '/operator/view-as/customer', width: 390 });
-  await expect(staff.locator('details.guide-footer-details').first()).toHaveAttribute('open', '');
 });
 
 test('signed in, the doors give way to the workspace button and Sign In never appears', async ({
@@ -286,9 +284,7 @@ test('signed in, the doors give way to the workspace button and Sign In never ap
   await expect(footer.getByRole('link', { name: 'Sign In', exact: true })).toHaveCount(0);
 });
 
-test('the request page keeps its compact footer, and the staff preview shows no account actions', async ({
-  page,
-}) => {
+test('the request page keeps its compact footer', async ({ page }) => {
   const plan = await open(page, { path: '/plan', width: 390 });
   await expect(plan.locator('section.guide-footer-access')).toHaveCount(0);
   await expect(plan).toHaveClass(/guide-footer-compact/);
@@ -296,9 +292,6 @@ test('the request page keeps its compact footer, and the staff preview shows no 
     'href',
     '/signin',
   );
-  const staff = await open(page, { path: '/operator/view-as/customer', width: 390 });
-  await expect(staff.locator('section.guide-footer-access')).toHaveCount(0);
-  await expect(staff.locator('.guide-footer-actions')).toHaveCount(0);
 });
 
 // "ensure that concerned exisitng footer navigation links also get updated if led to the same" (owner, 14 Nov 2026):

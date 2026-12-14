@@ -14,9 +14,9 @@ import { canOpenInbox } from '../../apps/web/lib/ux/team-inbox';
 // Operator OS Option D, Phase 1: the per-role reach baseline. Navigation may regroup, rename and move
 // links; it may not remove or widen what a role can reach. This file computes, for each role and each
 // combination of the server options, the set of places reachable through the sidebar, the page segments,
-// the All Tools index (once it exists) and the account menu, plus the fixed in-page links of the page
+// the search palette (which replaced the All Tools index, ADR-099) and the account menu, plus the fixed in-page links of the page
 // bodies (the same before and after). Operator v3 (OV3-07) draws the menu as five rows, so the walk takes each row and
-// every page under it (the family rows and the Business landing list); the set must still equal the frozen one. The set was generated once on menu v3 (main 878f889, with
+// every page under it (the family rows and the pages under Business); the set must still equal the frozen one. The set was generated once on menu v3 (main 878f889, with
 // CORRIDRA_UX_SHELLS_V2, CORRIDRA_UX_TEAM_DESK_V41 and CORRIDRA_UX_OPERATOR_URLS on) and is frozen in
 // fixtures/option-d-reach-before.json. The same test runs on the new shell and must equal it.
 //
@@ -73,8 +73,6 @@ function keysOfHref(href: string): string[] {
   if (first === 'supply') return ['supply'];
   if (first === 'invoice-issuer') return ['invoice-issuer'];
   if (first === 'problem-reports') return ['problem-reports'];
-  if (first === 'all-tools') return ['all-tools'];
-  if (first === 'business') return ['business'];
   // The Delegations overview (the Programmes row since Guardian G78, option B). The one place on it that menu v3
   // reached is the applications list its Applications view links to; the overview and programme pages themselves are
   // new work (inventory rows S06-01 and S07-01, still counted as missing), so they add no place to this baseline.
@@ -82,14 +80,11 @@ function keysOfHref(href: string): string[] {
   throw new Error('unclassified address ' + href);
 }
 
-type TeamMapApi = typeof teamMapModule & {
-  allToolsFor?: (role: Role, options: Record<string, unknown>) => { items: { href: string }[] }[];
-};
-const api = teamMapModule as TeamMapApi;
+const api = teamMapModule;
 
 /**
- * The addresses the shell offers for one role: the five menu rows, the page under each (a tab of a family row or a row
- * of the Business landing), then the account menu, then All Tools if it exists.
+ * The addresses the shell offers for one role: the five menu rows, the page under each (a tab of a family row or a page
+ * under Business), then the account menu, then the search palette.
  */
 function shellHrefs(role: Role, options: Options, urls: boolean): string[] {
   const menuOptions: Parameters<typeof api.menuEntriesFor>[1] & Options = options;
@@ -107,9 +102,7 @@ function shellHrefs(role: Role, options: Options, urls: boolean): string[] {
     options.problemReports ? { current: false } : undefined,
   ))
     hrefs.push(link.href);
-  if (api.allToolsFor)
-    for (const section of api.allToolsFor(role, { ...options, urls, workspace }))
-      for (const row of section.items) hrefs.push(row.href);
+  for (const link of api.menuPaletteLinks(role, urls, workspace, options)) hrefs.push(link.href);
   return hrefs;
 }
 
@@ -159,9 +152,6 @@ function reach(role: Role, options: Options, urls = true): string[] {
         queue.push(key);
       }
   }
-  // The index page and the Business landing are ways in, not places a role needed before; they are never counted.
-  found.delete('all-tools');
-  found.delete('business');
   return [...found].sort();
 }
 
@@ -233,7 +223,7 @@ describe('navigation reaches nothing a role may not open', () => {
 // classified by its address: a place the navigation reaches, or a named reason it is not reached by navigation.
 const excluded = {
   signin: 'sign-in, setup and recovery pages stay on the plain frame',
-  viewAs: 'staff customer preview (view-as) keeps its own frame',
+  viewAs: 'staff customer preview (view-as), retired by ADR-099: its address redirects to Money',
   contributor: 'the helper side is its own shell',
   api: 'staff API only: no page',
   publicDelivery: 'public delivery links',
@@ -413,19 +403,16 @@ describe('recovery: with the Inbox page absent the lists stay reachable', () => 
     });
 });
 
-describe('All Tools lists every permitted place once, for every role', () => {
-  const allTools = api.allToolsFor!;
+describe('the search palette lists every permitted place once, for every role', () => {
   for (const role of roles)
     for (const options of combos)
-      it(`${caseKey(role, options)}: each place once, with a plain line`, () => {
-        const rows = allTools(role, { ...options, urls: true, workspace }).flatMap(
-          (section) => section.items,
-        );
+      it(`${caseKey(role, options)}: each place once, with a word`, () => {
+        const rows = api.menuPaletteLinks(role, true, workspace, options);
         const ids = rows.map((row) => row.id);
         expect(new Set(ids).size).toBe(ids.length);
         const hrefs = rows.map((row) => row.href);
         expect(new Set(hrefs).size).toBe(hrefs.length);
-        for (const row of rows) expect(row.line.length, row.id).toBeGreaterThan(0);
+        for (const row of rows) expect(row.label.length, row.id).toBeGreaterThan(0);
       });
 });
 

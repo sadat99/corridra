@@ -30,9 +30,10 @@ import {
   readTeamNavOptions,
   subscribeTeamNavOptions,
 } from '../../lib/ux/team-nav-options';
-import { menuFamilyFor } from '../../lib/ux/team-map';
+import { businessStripFor, menuFamilyFor } from '../../lib/ux/team-map';
 import { PageFrameLead } from './page-frame';
 import { SegmentLinks } from './sub-tabs';
+import { BusinessStrip } from './business-strip';
 import { TeamFamilyTabs } from './team-family-tabs';
 
 /** The place in view. `place` is what the server rendered; the address is read once the page is in the browser. */
@@ -53,6 +54,8 @@ export function useDeskPlace(place: DeskPlaceId): DeskPlaceId {
   if (Object.hasOwn(deskOwnPages, place)) return place;
   // A section the loaded role may not open shows Today (the workspace says so there), so the header is Today's
   // and never the title and purpose line of a page that is not on screen. Until the role is known nothing moves.
+  // The Authenticator is a pop-up over Today (ADR-099), so the page behind it keeps Today's header.
+  if (section === 'workspace-authenticator') return 'home';
   if (section && isDeskPlace(section) && role !== null && !deskPlaceAllowed(section, role))
     return 'home';
   if (section) return isDeskPlace(section) ? section : place;
@@ -111,10 +114,36 @@ export function TeamPageSegments({
   const family = /^\/operator\/[^/]+\/[^/]+/.test(pathname)
     ? null
     : menuFamilyFor(current, role, { ...navOptions, urls, workspace: tenant });
+  // The Business pages draw the Business strip (ADR-099); a page inside one (a deeper address) does not.
+  const business = /^\/operator\/[^/]+\/[^/]+/.test(pathname)
+    ? null
+    : businessStripFor(role, { ...navOptions, place: current, urls, workspace: tenant });
+  // A destination is linked once on a page: where the open page's own row already links the page the strip marks
+  // as open (Settings, Team, System), the strip draws that word lit and the row carries the link.
+  const addressOf = (href: string) => {
+    const url = new URL(href, 'http://corridra.invalid');
+    return url.pathname + url.hash;
+  };
+  const rowPlaces = new Set(segments.map((segment) => addressOf(segment.href)));
+  const stripTabs = business
+    ? business.segments.map((tab) =>
+        tab.current && segments.length >= 2 && rowPlaces.has(addressOf(tab.href))
+          ? { ...tab, plain: true as const }
+          : tab,
+      )
+    : [];
   return (
     <>
       {family ? <TeamFamilyTabs label={family.label} tabs={family.segments} /> : null}
-      <SegmentLinks label={label} segments={segments} />
+      {business && business.segments.length > 0 ? (
+        // The strip and the open page's own tabs share one row where there is room, and stack where there is not.
+        <div className="ux-business-row">
+          <BusinessStrip label={business.label} tabs={stripTabs} />
+          <SegmentLinks label={label} segments={segments} />
+        </div>
+      ) : (
+        <SegmentLinks label={label} segments={segments} />
+      )}
     </>
   );
 }

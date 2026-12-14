@@ -5,7 +5,7 @@ import { programmeApplicationsOffered } from '../../lib/programme-applications-o
 import { uxSwitchOn } from '../../lib/ux-switches';
 
 /**
- * What the server tells the staff shell and the All Tools page: which optional pages exist. One source for the layout
+ * What the server tells the staff shell and the search palette: which optional pages exist. One source for the layout
  * and the page, read concurrently. Navigation only: every page and the server still decide who may open what, and a
  * read that fails answers "not offered" (never a fake page).
  *

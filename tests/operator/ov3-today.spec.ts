@@ -133,10 +133,10 @@ test.describe('OV3-09 the view pills are links', () => {
     await open(page, same, '/?v41=on&view=my', 'operator');
     await expect(views(page).getByRole('link')).toHaveCount(3);
     await expect(views(page).getByRole('radio')).toHaveCount(0);
-    await expect(pill(page, 'My Work')).toHaveAttribute('aria-current', 'page');
+    await expect(pill(page, 'Mine')).toHaveAttribute('aria-current', 'page');
     for (const [name, view] of [
-      ['My Work', 'my'],
-      ['Team Operations', 'team'],
+      ['Mine', 'my'],
+      ['Everyone', 'team'],
       ['Business Overview', 'business'],
     ] as const) {
       const href = (await pill(page, name).getAttribute('href'))!;
@@ -144,7 +144,7 @@ test.describe('OV3-09 the view pills are links', () => {
       expect(params.get('view'), name).toBe(view);
       expect(params.get('v41'), `${name} keeps the rest of the address`).toBe('on');
     }
-    await expect(pill(page, 'Team Operations')).not.toHaveAttribute('aria-current', /.*/);
+    await expect(pill(page, 'Everyone')).not.toHaveAttribute('aria-current', /.*/);
   });
 
   test('OV3-09 a plain click switches without a page load, Back returns to the view before, a reload keeps the view', async ({
@@ -155,12 +155,12 @@ test.describe('OV3-09 the view pills are links', () => {
     let loads = 0;
     page.on('load', () => (loads += 1));
     await page.evaluate(() => ((window as unknown as { kept: number }).kept = 7));
-    await pill(page, 'Team Operations').click();
-    await expect(pill(page, 'Team Operations')).toHaveAttribute('aria-current', 'page');
-    await expect(pill(page, 'My Work')).not.toHaveAttribute('aria-current', /.*/);
+    await pill(page, 'Everyone').click();
+    await expect(pill(page, 'Everyone')).toHaveAttribute('aria-current', 'page');
+    await expect(pill(page, 'Mine')).not.toHaveAttribute('aria-current', /.*/);
     await expect(page).toHaveURL(/[?&]view=team/);
     // Focus stays on the pressed pill, and a polite line says what is showing.
-    await expect(pill(page, 'Team Operations')).toBeFocused();
+    await expect(pill(page, 'Everyone')).toBeFocused();
     await expect(
       page.getByRole('status').filter({ hasText: 'Showing Team Operations.' }),
     ).toHaveCount(1);
@@ -168,10 +168,10 @@ test.describe('OV3-09 the view pills are links', () => {
     await pill(page, 'Business Overview').click();
     await expect(page).toHaveURL(/[?&]view=business/);
     await page.goBack();
-    await expect(pill(page, 'Team Operations')).toHaveAttribute('aria-current', 'page');
+    await expect(pill(page, 'Everyone')).toHaveAttribute('aria-current', 'page');
     await expect(page).toHaveURL(/[?&]view=team/);
     await page.goBack();
-    await expect(pill(page, 'My Work')).toHaveAttribute('aria-current', 'page');
+    await expect(pill(page, 'Mine')).toHaveAttribute('aria-current', 'page');
     // Nothing reloaded: the marker set on the page is still there.
     expect(await page.evaluate(() => (window as unknown as { kept: number }).kept)).toBe(7);
     expect(loads).toBe(0);
@@ -191,7 +191,7 @@ test.describe('OV3-09 the view pills are links', () => {
     await pill(page, 'Business Overview').click({ modifiers: ['Control'] });
     const tab = await opened;
     await expect(tab).toHaveURL(/[?&]view=business/);
-    await expect(pill(page, 'My Work')).toHaveAttribute('aria-current', 'page');
+    await expect(pill(page, 'Mine')).toHaveAttribute('aria-current', 'page');
     await expect(page).toHaveURL(/[?&]view=my/);
   });
 
@@ -440,6 +440,8 @@ test('OV3-10 (keep) Unassigned, Overdue and the intake owner are three separate 
     meetingsNextSevenDays: { n: 0 },
   };
   await open(page, () => answer('team', { counts }), '/?v41=on&sections=on&view=team');
+  // The counts sit in the closed fold "Team counts and lists" (ADR-099).
+  await page.getByRole('button', { name: 'Show Team counts and lists' }).click();
   const tiles = page.getByRole('list', { name: 'Team counts' });
   const tile = (name: string) => tiles.getByRole('listitem').filter({ hasText: name });
   await expect(tile('Unassigned')).toContainText('5');
@@ -480,12 +482,13 @@ test('OV3-32 every Today view at 390 and 1440: targets of 44 px, no sideways scr
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await open(page, (url) => answer(url.searchParams.get('view') ?? 'team'), '/?v41=on&view=my');
-    for (const name of ['My Work', 'Team Operations', 'Business Overview']) {
+    for (const name of ['Mine', 'Everyone', 'Business Overview']) {
       await pill(page, name).click();
-      if (name === 'My Work')
-        await page.getByRole('button', { name: 'Show Assigned Work' }).click();
-      if (name === 'Team Operations')
+      if (name === 'Mine') await page.getByRole('button', { name: 'Show Assigned Work' }).click();
+      if (name === 'Everyone') {
+        await page.getByRole('button', { name: 'Show Team counts and lists' }).click();
         await page.getByRole('button', { name: 'Show Assignment exceptions' }).click();
+      }
       await expect(page.locator('.ux-today-view')).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       expect(

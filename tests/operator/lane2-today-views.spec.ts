@@ -158,11 +158,11 @@ const pageLength = (page: Page) =>
 
 test.describe('the view a role opens on', () => {
   for (const [role, opens] of [
-    ['owner', 'Team Operations'],
-    ['admin', 'Team Operations'],
-    ['operator', 'My Work'],
-    ['reviewer', 'My Work'],
-    ['viewer', 'Team Operations'],
+    ['owner', 'Everyone'],
+    ['admin', 'Everyone'],
+    ['operator', 'Mine'],
+    ['reviewer', 'Mine'],
+    ['viewer', 'Everyone'],
   ] as const) {
     test(`${role} opens on ${opens} with no view in the address, and ?view= overrides`, async ({
       page,
@@ -170,12 +170,15 @@ test.describe('the view a role opens on', () => {
       await page.setViewportSize({ width: 1440, height: 900 });
       const calls = await open(page, same, '/?v41=on', role);
       await inUse(page, opens);
-      if (opens === 'Team Operations')
+      if (opens === 'Everyone') {
+        // The counts sit in the closed fold "Team counts and lists" (ADR-099).
+        await page.getByRole('button', { name: 'Show Team counts and lists' }).click();
         await expect(page.getByRole('list', { name: 'Team counts' })).toBeVisible();
+      }
       // The address overrides the role's view, and the other way round.
-      const other = opens === 'My Work' ? 'Team Operations' : 'My Work';
+      const other = opens === 'Mine' ? 'Everyone' : 'Mine';
       await radio(page, other).click();
-      await expect(page).toHaveURL(opens === 'My Work' ? /view=team/ : /view=my/);
+      await expect(page).toHaveURL(opens === 'Mine' ? /view=team/ : /view=my/);
       await page.reload();
       await inUse(page, other);
       // Every pill names its view, so choosing the role's own view again is kept in the address too.
@@ -193,18 +196,19 @@ test.describe('the view a role opens on', () => {
     await expect(headings.first()).toHaveText('Review');
   });
 
-  test('Team Operations as the default view stays within one screen at 1440 and two on a phone', async ({
+  test('Everyone as the default view stays within one screen at 1440 and two on a phone as it opens', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page, same, '/?v41=on', 'owner');
-    await expect(page.getByRole('list', { name: 'Team counts' })).toBeVisible();
+    // As it opens, with the disclosures closed: the counts are one click away in "Team counts and lists".
+    await expect(page.getByRole('button', { name: 'Show Team counts and lists' })).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     expect(await pageLength(page)).toBeLessThanOrEqual(1);
     await page.unrouteAll();
     await page.setViewportSize({ width: 390, height: 844 });
     await open(page, same, '/?v41=on', 'owner');
-    await expect(page.getByRole('list', { name: 'Team counts' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Show Team counts and lists' })).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     expect(await pageLength(page)).toBeLessThanOrEqual(2);
   });
@@ -214,8 +218,8 @@ test('three views; the choice survives a reload', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const calls = await open(page, same, '/?v41=on&view=my', 'operator');
   await expect(views(page).getByRole('link')).toHaveCount(3);
-  await inUse(page, 'My Work');
-  await radio(page, 'Team Operations').click();
+  await inUse(page, 'Mine');
+  await radio(page, 'Everyone').click();
   await expect(page).toHaveURL(/[?&]view=team/);
   await expect.poll(() => calls.some((c) => c.startsWith('team:'))).toBe(true);
 });
@@ -229,8 +233,8 @@ test('My Work shows mine by default, Everyone on request, in four groups with se
   await expect.poll(() => calls).toContain('my:mine');
   for (const name of ['Needs action', 'Waiting', 'Upcoming', 'Review'])
     await expect(page.getByRole('heading', { name, level: 3, exact: true })).toBeVisible();
-  // One "Waiting" on the page: the older Waiting on others row steps aside while the lists are open.
-  await expect(page.getByRole('heading', { name: /^Waiting/ })).toHaveCount(1);
+  // One list named exactly "Waiting"; the side card is a different name, "Waiting On Others" (ADR-099).
+  await expect(page.getByRole('heading', { name: 'Waiting', exact: true })).toHaveCount(1);
   const needs = page.getByRole('region', { name: 'Needs action', exact: true });
   await expect(needs).toContainText('Sample Company 1');
   await expect(needs).toContainText('Overdue');
@@ -385,6 +389,7 @@ test('Team Operations: exact counts, an unavailable one with its reason, and the
     }),
     '/?v41=on&view=team',
   );
+  await page.getByRole('button', { name: 'Show Team counts and lists' }).click();
   const counts = page.getByRole('list', { name: 'Team counts' });
   await expect(counts).toContainText('7Open missions');
   await expect(counts.getByRole('listitem').filter({ hasText: 'Overdue' })).toContainText('0');
@@ -471,7 +476,11 @@ test('a failed view is named with Try Again, and the retry reads it again', asyn
     '/?v41=on&view=team',
   );
   await expect(page.getByText('This view could not be loaded.')).toBeVisible();
-  await page.getByRole('button', { name: 'Try Again' }).first().click();
+  // A failed read is never left hidden in the closed fold: the fold opens by itself and stays open for the retry.
+  await page
+    .getByRole('region', { name: 'Team counts and lists' })
+    .getByRole('button', { name: 'Try Again' })
+    .click();
   await expect(page.getByRole('list', { name: 'Team counts' })).toContainText('5Open missions');
 });
 
@@ -483,13 +492,16 @@ test('every view at 320, 390, 768, 1024, 1440 and 1920: no sideways scroll, 44 p
     await page.setViewportSize({ width, height: 900 });
     await open(page, same, '/?v41=on&view=my');
     for (const [label, name] of [
-      ['my', 'My Work'],
-      ['team', 'Team Operations'],
+      ['my', 'Mine'],
+      ['team', 'Everyone'],
       ['business', 'Business Overview'],
     ] as const) {
       await radio(page, name).click();
       if (label === 'my') await page.getByRole('button', { name: 'Show Assigned Work' }).click();
-      if (label === 'team') await page.getByRole('button', { name: 'Show Team lists' }).click();
+      if (label === 'team') {
+        await page.getByRole('button', { name: 'Show Team counts and lists' }).click();
+        await page.getByRole('button', { name: 'Show Team lists' }).click();
+      }
       await expect(page.locator('.ux-today-view')).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       expect(
@@ -508,6 +520,8 @@ test('every view at 320, 390, 768, 1024, 1440 and 1920: no sideways scroll, 44 p
           .map((e) => (e.textContent ?? '').trim().slice(0, 30)),
       );
       expect(small, `${label} small targets at ${width}`).toEqual([]);
+      // Axe reads the page at rest: a button the last click scrolled under the sticky header is not a layout fault.
+      await page.evaluate(() => window.scrollTo(0, 0));
       const violations = (
         await new AxeBuilder({ page })
           .include('.ux-today')

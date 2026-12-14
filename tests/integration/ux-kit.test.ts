@@ -11,7 +11,7 @@ import {
 } from '../../apps/web/lib/ux/shells';
 import { publishTeamContext, readTeamContext } from '../../apps/web/lib/ux/team-context';
 import {
-  allToolsFor,
+  menuPaletteLinks,
   menuEntriesFor,
   menuEntryForAddress,
   menuPlacesFor,
@@ -126,7 +126,7 @@ describe('field help (UX-09, UX-11)', () => {
 });
 
 describe('role shells (D14)', () => {
-  test('each address belongs to one shell; sign-in pages and the staff preview stay public', () => {
+  test('each address belongs to one shell; sign-in pages stay public', () => {
     expect(signedInShellFor('/operator')).toBe('team');
     expect(signedInShellFor('/operator/missions')).toBe('team');
     expect(signedInShellFor('/operator/missions/0b5a0000-0000-4000-8000-000000000000')).toBe(
@@ -138,7 +138,6 @@ describe('role shells (D14)', () => {
       '/operator/forgot-password',
       '/operator/reset-password',
       '/operator/setup',
-      '/operator/view-as/viewer',
     ])
       expect(signedInShellFor(path), path).toBeNull();
     expect(signedInShellFor('/account')).toBe('customer');
@@ -171,15 +170,13 @@ describe('role shells (D14)', () => {
       'settings',
       'team',
       'status',
-      'allTools',
     ]);
-    // A section is a row, a segment of a row, a line of All Tools, or in the account menu.
+    // A section is a row, a segment of a row, a search palette entry, or in the account menu.
     const reachable = new Set<string>();
     for (const row of menuEntriesFor('owner'))
       for (const page of row.pages)
         for (const place of menuPlacesFor(page, 'owner')) reachable.add(place.id);
-    for (const section of allToolsFor('operator'))
-      for (const row of section.items) reachable.add(row.id);
+    for (const link of menuPaletteLinks('operator', true)) reachable.add(link.id);
     for (const place of teamAccountPlaces('operator')) reachable.add(place.id);
     for (const section of workspaceSections)
       expect(reachable.has(section.id), section.id).toBe(true);

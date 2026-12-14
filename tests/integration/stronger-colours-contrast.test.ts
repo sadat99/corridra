@@ -224,6 +224,12 @@ const pairs: Pair[] = [
   ),
   ...text('--cv-ink-2', ['--cv-seg']),
   ...text('--cv-ink-3', ['--cv-seg']),
+  // The ink of the quiet status pills on the staff pages, on the tint of each pill.
+  ...text('--cv-gold-ink', ['--cv-gold-bg']),
+  ...text('--cv-green-ink', ['--cv-green-bg']),
+  // The selected row of the light staff menu: its words on the tint, and its stripe against the tint.
+  ...text('--brand', ['--cv-tint']),
+  { fg: '--selected', bg: '--cv-tint', min: 3 },
   ...text('--on-action', ['--action', '--action-hover', '--action-pressed']),
   ...text('--on-brand', ['--brand', '--brand-hover', '--brand-deep']),
   ...text('--paper', ['--accent', '--brand-hover']),

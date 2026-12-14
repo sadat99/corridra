@@ -24,7 +24,7 @@ export type DeskRowView = {
 /** The "Late" or "New" chip: an icon and words, so colour is never the only sign. */
 export function DeskChip({ row, observedAt }: { row: DeskRow; observedAt: string }) {
   return (
-    <span className="ux-desk-chip" data-tone={row.late ? 'late' : 'new'}>
+    <span className="ux-desk-chip oa-pill" data-tone={row.late ? 'late' : 'new'}>
       {row.late ? <OperatorIcon name="clock" /> : null}
       {deskChip(row, observedAt)}
     </span>
@@ -205,13 +205,18 @@ export function RegionTable({
 export function DeskFold({
   title,
   summary,
+  forceOpen = false,
   children,
 }: {
   title: string;
   summary?: string | null;
+  /** True while something inside needs to be seen (a failed read with its Try Again), so it is never hidden. */
+  forceOpen?: boolean;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  // A part that needs to be seen opens the fold and it stays open, so the retry does not hide its own result.
+  if (forceOpen && !open) setOpen(true);
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   return (
     <section className="ux-desk-fold" aria-labelledby={`${id}-title`}>
@@ -295,5 +300,130 @@ export function CodeCheckLine({ parts, onConfirm }: { parts: string; onConfirm: 
         Confirm Code
       </button>
     </div>
+  );
+}
+
+/**
+ * "Do This First" (ADR-099): the one item to open next, the first of the list as ordered. It holds no read and no
+ * rule: the words and the address come from the row the page already built. A row with no address of its own (an
+ * erasure request) has no button; its queue tile further down is the one link to that place.
+ */
+export function TodayHero({
+  view,
+  late,
+  position,
+  linkWords,
+}: {
+  view: RegionRowView;
+  late: boolean;
+  /** "First of 3", only when the count is exact. */
+  position: string | null;
+  /** The words of the one button: "Review". */
+  linkWords: string;
+}) {
+  return (
+    <article className="oa-card oa-hero" aria-labelledby="today-first-title">
+      <div className="oa-hero-top">
+        <h3 id="today-first-title" className="oa-eyebrow">
+          Do This First
+        </h3>
+        {view.chip}
+        {position ? <span className="oa-hero-position">{position}</span> : null}
+      </div>
+      <p className="oa-hero-title">
+        {view.reference ? <span className="ux-today41-reference">{view.reference} </span> : null}
+        {view.shown ?? view.what}
+      </p>
+      <p className="oa-hero-note">
+        {view.group}
+        {' · '}
+        {late ? 'It is late, so it comes first.' : 'It is a new request waiting for review.'}
+      </p>
+      {view.href !== null ? (
+        <a
+          className="primary-link oa-hero-action"
+          href={view.href}
+          aria-label={`${linkWords} ${view.reference ? `${view.reference}, ` : ''}${view.what}, ${view.group}`}
+        >
+          {linkWords}
+        </a>
+      ) : null}
+    </article>
+  );
+}
+
+/** The card for a list with nothing to start with: the words are the page's own, never an all-clear it cannot prove. */
+export function TodayEmpty({
+  title,
+  words,
+  calm = false,
+}: {
+  title: string;
+  words: string;
+  /** True only for "You are up to date": every read was whole and nothing waits. */
+  calm?: boolean;
+}) {
+  return (
+    <article
+      className="oa-card oa-hero"
+      data-tone={calm ? 'ok' : undefined}
+      aria-labelledby="today-first-title"
+    >
+      <h3 id="today-first-title" className="oa-hero-title">
+        {title}
+      </h3>
+      <p className="oa-hero-note">{words}</p>
+    </article>
+  );
+}
+
+/**
+ * "Then": the rest of the list as rows, the first three shown. Rows past the first three stay in the page, hidden
+ * until See All; nothing is dropped. Every row has one quiet button with the same address the old table row had.
+ */
+export function ThenList({
+  views,
+  shown,
+  all,
+  listId,
+  action,
+}: {
+  views: RegionRowView[];
+  shown: number;
+  all: boolean;
+  listId: string;
+  action: string;
+}) {
+  return (
+    <ul id={listId} className="oa-list oa-then" aria-label="Then">
+      {views.map(
+        ({ key, reference, what, shown: marked, group, chip, when, whenWord, href }, index) => (
+          <li key={key} className="oa-row" hidden={!all && index >= shown}>
+            <span className="oa-row-main">
+              <span className="oa-row-title">
+                {reference ? <span className="ux-today41-reference">{reference} </span> : null}
+                {marked ?? what}
+              </span>
+              <span className="oa-row-note">
+                {group}
+                {' · '}
+                <span className="ux-today41-when-word">{whenWord} </span>
+                {when}
+              </span>
+            </span>
+            {chip}
+            {href !== null ? (
+              <a
+                className="button-secondary oa-row-action"
+                href={href}
+                aria-label={`${action} ${reference ? `${reference}, ` : ''}${what}, ${group}`}
+              >
+                {action}
+              </a>
+            ) : null}
+          </li>
+        ),
+      )}
+    </ul>
   );
 }

@@ -10,7 +10,7 @@ import {
 import { operatorReturnTo, workspaceSections } from '../../apps/web/lib/workspace-navigation';
 import { teamSectionHref } from '../../apps/web/lib/ux/shells';
 import {
-  allToolsFor,
+  menuPaletteLinks,
   menuEntriesFor,
   menuEntryHref,
   menuPageHref,
@@ -69,7 +69,8 @@ const reserved = [
   // Operator v3 (OV3-04): the Business landing list.
   'business',
 ];
-const reservedWithoutPage = ['delegations'];
+// Retired by ADR-099: no page file is left; the proxy redirects each (tests/integration/retired-addresses.test.ts).
+const reservedWithoutPage = ['delegations', 'view-as', 'all-tools', 'business'];
 const root = join(__dirname, '../../apps/web');
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
 
@@ -92,12 +93,7 @@ describe('the 18 staff sections', () => {
   it('keep the reserved pages under /operator, each a real page', () => {
     expect([...reservedOperatorSegments]).toEqual(reserved);
     for (const word of reserved.filter((entry) => !reservedWithoutPage.includes(entry))) {
-      expect(
-        existsSync(
-          join(root, 'app/operator', word, word === 'view-as' ? '[role]' : '', 'page.tsx'),
-        ),
-        word,
-      ).toBe(true);
+      expect(existsSync(join(root, 'app/operator', word, 'page.tsx')), word).toBe(true);
     }
   });
 });
@@ -126,16 +122,16 @@ describe('every address form of every section', () => {
 });
 
 describe('navigation reaches every section for exactly the roles that may open it', () => {
-  // Through the staff map: the five rows and the pages under them, the segments of each place reached, All Tools and the
-  // account menu.
+  // Through the staff map: the five rows and the pages under them, the segments of each place reached, the search
+  // palette and the account menu.
   const reachable = (role: string) => {
     const ids = new Set<string>();
     const options = { supply: true, problemReports: true, ownerPage: true };
     for (const row of menuEntriesFor(role, options))
       for (const page of row.pages)
         for (const place of menuPlacesFor(page, role)) ids.add(place.id);
-    for (const section of allToolsFor(role, options))
-      for (const row of section.items) if (frozen.some((f) => f[0] === row.id)) ids.add(row.id);
+    for (const link of menuPaletteLinks(role, true, '', options))
+      if (frozen.some((f) => f[0] === link.id)) ids.add(link.id);
     for (const place of [...ids])
       for (const segment of deskSegmentsFor(place as DeskPlaceId, role, {
         urls: true,
@@ -154,7 +150,7 @@ describe('navigation reaches every section for exactly the roles that may open i
       expect([...got].sort()).toEqual([...expected].sort());
     });
   }
-  it('every section is reachable by at least one role from a menu row, All Tools or the account menu', () => {
+  it('every section is reachable by at least one role from a menu row, the search palette or the account menu', () => {
     const ids = new Set<string>();
     for (const role of all) for (const id of reachable(role)) ids.add(id);
     expect([...ids].sort()).toEqual(frozen.map((f) => f[0]).sort());

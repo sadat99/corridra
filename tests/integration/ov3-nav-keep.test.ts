@@ -7,7 +7,7 @@ import {
   sectionForSlug,
 } from '../../apps/web/lib/operator-urls';
 import { operatorReturnTo, workspaceSections } from '../../apps/web/lib/workspace-navigation';
-import { allToolsFor, menuPaletteLinks } from '../../apps/web/lib/ux/team-map';
+import { menuPaletteLinks } from '../../apps/web/lib/ux/team-map';
 
 // Operator v3 (keep) cases: behaviour that must not change. Each passes on main before the staff shell change and
 // after it. They use only what both versions export. The new contract is ov3-nav.test.ts.
@@ -34,7 +34,7 @@ describe('OV3-01 (keep) the command palette and the top-bar Search stay', () => 
           `${role} ${section.id}`,
         ).toBe((section.roles as readonly string[]).includes(role));
       expect(links.map((link) => link.label)).toContain('Missions');
-      expect(links.map((link) => link.label)).toContain('All Tools');
+      expect(links.map((link) => link.label)).not.toContain('All Tools');
     }
   });
 });
@@ -70,6 +70,7 @@ describe('OV3-07 (keep) every old route, # address and deep link still resolves'
       'forgot-password',
       'reset-password',
       'view-as',
+      'business',
       'problem-reports',
       'supply',
       'invoice-issuer',
@@ -78,20 +79,17 @@ describe('OV3-07 (keep) every old route, # address and deep link still resolves'
       'delegations',
     ]) {
       expect([...reservedOperatorSegments], word).toContain(word);
-      if (word !== 'delegations')
+      // View As, All Tools and the Business list stopped being pages (ADR-099); the proxy redirects their addresses.
+      if (!['delegations', 'view-as', 'all-tools', 'business'].includes(word))
         expect(
           existsSync(new URL(`../../apps/web/app/operator/${word}`, import.meta.url)),
           word,
         ).toBe(true);
     }
   });
-  test('OV3-07 (keep) All Tools lists every place a role may open, so nothing is orphaned', () => {
+  test('OV3-07 (keep) the palette finds every place a role may open, so nothing is orphaned', () => {
     for (const role of roles) {
-      const ids = new Set(
-        allToolsFor(role, { ...all, urls: true, workspace }).flatMap((section) =>
-          section.items.map((row) => row.id),
-        ),
-      );
+      const ids = new Set(menuPaletteLinks(role, true, workspace, all).map((link) => link.id));
       for (const section of workspaceSections)
         expect(ids.has(section.id), `${role} ${section.id}`).toBe(
           (section.roles as readonly string[]).includes(role),

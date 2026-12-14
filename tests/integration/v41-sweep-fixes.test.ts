@@ -72,7 +72,6 @@ describe('team desk v4.1 sweep', () => {
       'apps/web/app/operator/company-link-review.tsx',
       'apps/web/app/operator/network.tsx',
       'apps/web/app/operator/customer-real-invoicing.tsx',
-      'apps/web/app/operator/view-as/[role]/sample-screens.tsx',
     ])
       expect(read(path)).toContain('<CountryName code=');
     const operations = read('apps/web/app/operator/operations.tsx');

@@ -7,7 +7,7 @@ import { FactLabel, NotConfirmedLabel } from './fact-label';
 import { LanguageSwitcher } from './language-switcher';
 import { useT } from './language-provider';
 import { doorFor, footerGroups } from './site-footer-view';
-import { isQuiet, useSignedInSeen, useSignedInSettled } from './use-signed-in';
+import { useSignedInSeen, useSignedInSettled } from './use-signed-in';
 import { accessDoors as accessDoorList } from '../lib/access-doors';
 import './site-footer-v44.css';
 
@@ -34,9 +34,8 @@ export function SiteFooterV44({
   const pathname = usePathname();
   const who = useSignedInSeen();
   const known = useSignedInSettled();
-  const preview = isQuiet(pathname);
   const compact = pathname === '/plan';
-  const doors = accessDoors && !workspace && !compact && !preview && !who;
+  const doors = accessDoors && !workspace && !compact && !who;
   // One copy of each link. On a phone each group is a native disclosure (closed, so the page keeps its length); from
   // 701 px every group shows open and its summary is hidden, as in the footer before. Where the browser cannot force a
   // closed group open the groups stay collapsible at every width.
@@ -104,34 +103,32 @@ export function SiteFooterV44({
             <br />
             {t('footer.private')}
           </p>
-          {preview ? null : (
-            <div className="hv7-footer-actions">
-              <Link prefetch={false} className="hv7-footer-button hv7-footer-start" href="/plan">
-                {t('header.start')}
+          <div className="hv7-footer-actions">
+            <Link prefetch={false} className="hv7-footer-button hv7-footer-start" href="/plan">
+              {t('header.start')}
+            </Link>
+            {doors ? null : who ? (
+              <Link
+                prefetch={false}
+                className="hv7-footer-button"
+                href={who === 'staff' ? '/operator' : '/account'}
+              >
+                {t('footer.openWorkspace')}
               </Link>
-              {doors ? null : who ? (
-                <Link
-                  prefetch={false}
-                  className="hv7-footer-button"
-                  href={who === 'staff' ? '/operator' : '/account'}
-                >
-                  {t('footer.openWorkspace')}
+            ) : (
+              <>
+                <Link prefetch={false} className="hv7-footer-button" href="/signin">
+                  {t('footer.signIn')}
                 </Link>
-              ) : (
-                <>
-                  <Link prefetch={false} className="hv7-footer-button" href="/signin">
-                    {t('footer.signIn')}
+                <p>
+                  {t('footer.already')}{' '}
+                  <Link prefetch={false} href="/workspace">
+                    {t('footer.openWorkspace')}
                   </Link>
-                  <p>
-                    {t('footer.already')}{' '}
-                    <Link prefetch={false} href="/workspace">
-                      {t('footer.openWorkspace')}
-                    </Link>
-                  </p>
-                </>
-              )}
-            </div>
-          )}
+                </p>
+              </>
+            )}
+          </div>
           {doors ? (
             <section
               className="hv7-footer-access"

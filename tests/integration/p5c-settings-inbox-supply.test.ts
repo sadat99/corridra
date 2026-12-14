@@ -40,8 +40,6 @@ describe('the Inbox and the Supply pages in the page pattern', () => {
   test('each has a title and one plain purpose line, and is in no group', () => {
     expect(ownPages).toEqual([
       'inbox',
-      'business',
-      'all-tools',
       'supply',
       'supply-dnc',
       'supply-mission',
@@ -123,8 +121,9 @@ describe('the Inbox and the Supply pages in the page pattern', () => {
     // The Inbox folder is a real page, so no section may ever take its word.
     expect(reservedOperatorSegments).toContain('inbox');
     expect(sectionForSlug('inbox')).toBeNull();
-    // All Tools is a real page; Delegations is held for the overview page and is no section either.
-    for (const word of ['all-tools', 'delegations']) {
+    // All Tools and the Business list are retired pages (ADR-099) whose words stay reserved; Delegations is held for the
+    // overview page. None is a section.
+    for (const word of ['all-tools', 'business', 'delegations']) {
       expect(reservedOperatorSegments).toContain(word);
       expect(sectionForSlug(word)).toBeNull();
     }

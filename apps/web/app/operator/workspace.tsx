@@ -52,6 +52,15 @@ import { subscribeToHash } from '../../lib/address-store';
 import { SubTabs, resolveSubTabsAgain } from '../../components/ux/sub-tabs';
 import { authenticatorReturnTarget } from '../../lib/authenticator-check';
 import { AuthenticatorCheck } from './authenticator-check';
+import { Dialog } from '../../components/ux/dialog';
+import {
+  closeAuthenticatorDialog,
+  hostAuthenticatorDialog,
+  readAuthenticatorDialog,
+  readServerAuthenticatorDialog,
+  subscribeAuthenticatorDialog,
+} from '../../lib/ux/authenticator-dialog';
+import { workspaceQuery } from '../../lib/ux/shells';
 import { SourcesPanel } from './sources-panel';
 import { useOperatorFlags } from './operator-flags';
 import { deskStatusPlace, isDeskPlace } from '../../lib/ux/page-pattern';
@@ -101,6 +110,7 @@ export function Workspace({
   problemReports = false,
   programmeApplications = false,
   turnedAway = false,
+  firstName,
 }: {
   tenants: Tenant[];
   initialTenant: string;
@@ -124,6 +134,8 @@ export function Workspace({
   programmeApplications?: boolean;
   /** The server turned this person away from a section address they may not open: Today says so, in the open. */
   turnedAway?: boolean;
+  /** The first word of the signed-in name, from the session, for the Today greeting. */
+  firstName?: string;
 }) {
   const router = useRouter();
   const [tenant, setTenant] = useState(initialTenant);
@@ -149,6 +161,7 @@ export function Workspace({
       problemReports={problemReports}
       programmeApplications={programmeApplications}
       turnedAway={turnedAway}
+      firstName={firstName}
     />
   );
 }
@@ -164,6 +177,7 @@ function TenantWorkspace({
   problemReports,
   programmeApplications,
   turnedAway,
+  firstName,
 }: {
   tenants: Tenant[];
   tenant: string;
@@ -176,7 +190,9 @@ function TenantWorkspace({
   problemReports: boolean;
   programmeApplications: boolean;
   turnedAway: boolean;
+  firstName?: string;
 }) {
+  const router = useRouter();
   const { supplySources, teamDeskV41: deskV41 } = useOperatorFlags();
   const edited = useRef(false);
   const memberCommand = useRef<{ key: string; id: string } | null>(null);
@@ -188,6 +204,7 @@ function TenantWorkspace({
   const [data, setData] = useState<Snapshot | null>(null),
     [message, setMessage] = useState(''),
     [busy, setBusy] = useState(false),
+    [authenticatorChecking, setAuthenticatorChecking] = useState(false),
     [missionRevision, setMissionRevision] = useState(0);
   const [readFailure, setReadFailure] = useState<'denied' | 'unavailable'>('unavailable');
   const [membersLoaded, setMembersLoaded] = useState(false);
@@ -338,7 +355,20 @@ function TenantWorkspace({
     window.location.replace(next.href);
   }, [loaded, currentRole, fragment, deskV41]);
   // One panel is in view at a time. Every panel stays mounted so entries survive a switch.
-  const view = sectionAllowed ? panelFor(sectionId) : 'overview';
+  // The Authenticator is a pop-up (ADR-099): opened from the account menu it sits over the page in view; opened by its
+  // address (#workspace-authenticator or /operator/authenticator) it sits over Today.
+  const authenticatorByAddress =
+    sectionAllowed && panelFor(sectionId) === 'workspace-authenticator';
+  const authenticatorAsked = useSyncExternalStore(
+    subscribeAuthenticatorDialog,
+    readAuthenticatorDialog,
+    readServerAuthenticatorDialog,
+  );
+  useEffect(() => hostAuthenticatorDialog(), []);
+  // Going anywhere by address (the "Back to" link in the pop-up, a menu link) ends a pop-up the menu asked for.
+  useEffect(() => closeAuthenticatorDialog(), [fragment]);
+  const authenticatorOpen = loaded && (authenticatorByAddress || authenticatorAsked);
+  const view = sectionAllowed && !authenticatorByAddress ? panelFor(sectionId) : 'overview';
   // With the shells switch on only the section in view is rendered (D14); open forms keep their
   // drafts through useFormDraft. Off, every panel stays mounted and is only hidden.
   const shown = (panel: string) => !shellsV2 || view === panel;
@@ -518,6 +548,14 @@ function TenantWorkspace({
       return;
     switchTenant(next);
   }
+  // Closing the pop-up goes back to the section the person came from (the one before it), or to Today.
+  function closeAuthenticator() {
+    closeAuthenticatorDialog();
+    if (!authenticatorByAddress) return;
+    const back = authenticatorReturnTarget(sectionOfFragment(nav.previous), currentRole);
+    if (back) window.location.hash = back.href;
+    else router.push('/operator' + workspaceQuery(tenant));
+  }
   const menuV3 = useContext(TeamDeskV41Context);
   const chooseRef = useRef(chooseTenant);
   useEffect(() => {
@@ -616,6 +654,7 @@ function TenantWorkspace({
                 role={data.role}
                 problemReports={problemReports}
                 desk={desk}
+                firstName={firstName}
                 start={
                   deskV41 ? (
                     // Team desk v4.1: the Start card is one closed row. The shortcuts, the administration links and
@@ -911,21 +950,30 @@ function TenantWorkspace({
               more={loadMore}
             />
           )}
-          {shown('workspace-authenticator') && (
-            <section
-              id="workspace-authenticator"
-              tabIndex={-1}
-              className="operator-section workspace-panel ux-panel"
-              hidden={view !== 'workspace-authenticator'}
-            >
+          <Dialog
+            open={authenticatorOpen}
+            onClose={closeAuthenticator}
+            title="Authenticator"
+            keepMounted
+            locked={authenticatorChecking || busy}
+            returnFocusTo={() =>
+              document.querySelector<HTMLElement>('.ux-util-avatar .ux-menu-button')
+            }
+          >
+            <section id="workspace-authenticator" tabIndex={-1} className="ux-authenticator-dialog">
               <AuthenticatorCheck
+                // A new form each time the pop-up opens or closes: an old "accepted" line is gone before the
+                // five-minute window it speaks of can run out.
+                key={authenticatorOpen ? 'open' : 'closed'}
                 busy={busy}
+                onChecking={setAuthenticatorChecking}
                 act={act}
                 returnTo={authenticatorReturnTarget(sectionOfFragment(nav.previous), currentRole)}
                 tenant={tenant}
+                heading={false}
               />
             </section>
-          )}
+          </Dialog>
           {shown('workspace-settings') && ['owner', 'admin'].includes(data.role) && (
             <div className="ux-panel" hidden={view !== 'workspace-settings'}>
               {/* Team desk v4.1 (units D17 and D18): one row only under the title. The lists are on the Inbox page. */}

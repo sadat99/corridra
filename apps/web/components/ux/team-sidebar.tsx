@@ -1,5 +1,5 @@
 'use client';
-// The staff sidebar (operator v3, OV3-01): five rows and nothing else. Today, Commercial Work, Delegations, Network and
+// The staff sidebar (operator v3, OV3-01): five rows and nothing else. Today, Work, Delegations, Network and
 // Business, each one link, shown only where the role may open something in it. No group heading, no foot row, no
 // workspace switch: every staff member has one workspace. Every workspace section, the owner page and the mission page
 // keep their address; lib/ux/team-map.ts says where each is found, the page draws its family row under its title and

@@ -9,13 +9,10 @@ export type SignedInShell = 'team' | 'customer' | 'contributor';
 /** Sign-in and recovery pages under /operator are public pages: they keep the public header. */
 const operatorPublicPages = /^\/operator\/(?:signin|forgot-password|reset-password|setup)(?:\/|$)/;
 
-/**
- * Which signed-in shell a page belongs to, or null for a public page. The staff customer preview
- * (/operator/view-as) keeps its own frame and is left as it is.
- */
+/** Which signed-in shell a page belongs to, or null for a public page. */
 export function signedInShellFor(pathname: string | null | undefined): SignedInShell | null {
   const path = pathname ?? '';
-  if (/^\/operator\/view-as(?:\/|$)/.test(path) || operatorPublicPages.test(path)) return null;
+  if (operatorPublicPages.test(path)) return null;
   if (/^\/operator(?:\/|$)/.test(path)) return 'team';
   if (/^\/account(?:\/|$)/.test(path)) return 'customer';
   if (/^\/contributor(?:\/|$)/.test(path)) return 'contributor';

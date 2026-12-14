@@ -1779,6 +1779,11 @@
       "use": "Proposed 3 Dec 2026 for the owner's team: request messages, free questions, message files and the withdrawal reason shown to the team; control starts closed, installer and enabling owner-only"
     },
     {
+      "path": "docs/adr/0099-operator-account-redesign-work-business-authenticator-dialog-view-as-retired.md",
+      "classification": "Architecture decision",
+      "use": "Accepted 13 Dec 2026: operator account redesign, presentation and navigation only: Work, Business opens Money, the Authenticator as a pop-up, View As retired with its audit history kept; ADR-020 unchanged"
+    },
+    {
       "path": "docs/revamp/specs/route-pack-editor.md",
       "classification": "Owner proposal",
       "use": "Waiting owner: ADR-093 Phase 3 UI spec for the one route pack editor in Settings (completeness, stale marks, fact and pack editing, import dry run and apply, export, one-person publish flow, status change warning, 15 contract questions); spec only, nothing built"
@@ -2032,6 +2037,11 @@
       "path": "docs/v3/history/ledger-before-customer-redesign-records-2026-12-04.md",
       "classification": "Historical evidence snapshot",
       "use": "Exact hashed ledger at ac14b91, before the 4 Dec 2026 customer redesign records added the redesign state and shortened older lines; use the current ledger for live state."
+    },
+    {
+      "path": "docs/v3/history/ledger-before-adr099-records-2026-12-13.md",
+      "classification": "Historical evidence snapshot",
+      "use": "Exact hashed ledger at 65954c97, before the 13 Dec 2026 ADR-099 operator account records replaced the Resume lead and shortened older lines; use the current ledger for live state."
     }
   ]
 }

@@ -57,6 +57,9 @@ html[data-contrast='more'] {
   --caution: color-mix(in srgb, var(--ac-warning) 76%, var(--ac-ink));
   --critical: color-mix(in srgb, var(--ac-critical) 80%, var(--ac-ink));
   --unknown: color-mix(in srgb, var(--ac-unknown) 72%, var(--ac-ink));
+  /* The ink of the quiet status pills (staff pages) reaches 7 to 1 on their tints. */
+  --cv-gold-ink: color-mix(in srgb, var(--ac-warning) 50%, var(--ac-ink));
+  --cv-green-ink: color-mix(in srgb, var(--ac-positive) 50%, var(--ac-ink));
 }
 /* The logo keeps its own cobalt. */
 html[data-contrast='more'] .brand .brand-mark {
@@ -87,7 +90,7 @@ html[data-contrast='more'] :focus-visible {
 }
 /* On the navy regions the ring is white with a navy edge: cobalt on navy is only 2.41 to 1. */
 html[data-contrast='more']
-  :is(.guide-footer, .guide-band, .ac1-player, nav.ux-team-sidebar)
+  :is(.guide-footer, .guide-band, .ac1-player, nav.ux-team-sidebar:where(:not([data-menu='staff'])))
   :focus-visible {
   outline-color: var(--on-brand);
   box-shadow: 0 0 0 2px var(--brand-deep);
@@ -97,11 +100,18 @@ html[data-contrast='more'] .ac1-record-tabs button[aria-selected='true']:focus-v
   outline-color: var(--brand-deep);
 }
 /* The selected item of the navy sidebar carries a stripe: white, because cobalt on navy is only 1.91 to 1. */
-html[data-contrast='more'] nav.ux-team-sidebar {
+html[data-contrast='more'] nav.ux-team-sidebar:where(:not([data-menu='staff'])) {
   --selected: var(--on-brand);
   /* When the list scrolls, its thumb is white on the navy, like the ring and the stripe. */
   scrollbar-width: auto;
   scrollbar-color: var(--on-brand) var(--ac-surface-navy);
+}
+/* The selected row of the light staff menu carries a stripe on its leading edge, so it is not found by colour alone. */
+html[data-contrast='more'] nav.ux-team-sidebar[data-menu='staff'] a[aria-current] {
+  box-shadow: inset 3px 0 0 var(--selected);
+}
+html[data-contrast='more'][dir='rtl'] nav.ux-team-sidebar[data-menu='staff'] a[aria-current] {
+  box-shadow: inset -3px 0 0 var(--selected);
 }
 /* An action filled control on navy is edged in white, so its boundary shows: the fill alone is darker than the navy. */
 html[data-contrast='more'] .guide-footer .guide-footer-actions .primary-link {
@@ -171,6 +181,9 @@ html[data-contrast='more'] :is(.tr-hero, .tr-navy, .tr-reaction, .tr-result) .pr
     --caution: color-mix(in srgb, var(--ac-warning) 76%, var(--ac-ink));
     --critical: color-mix(in srgb, var(--ac-critical) 80%, var(--ac-ink));
     --unknown: color-mix(in srgb, var(--ac-unknown) 72%, var(--ac-ink));
+    /* The ink of the quiet status pills (staff pages) reaches 7 to 1 on their tints. */
+    --cv-gold-ink: color-mix(in srgb, var(--ac-warning) 50%, var(--ac-ink));
+    --cv-green-ink: color-mix(in srgb, var(--ac-positive) 50%, var(--ac-ink));
   }
   /* The logo keeps its own cobalt. */
   html:root .brand .brand-mark {
@@ -200,7 +213,8 @@ html[data-contrast='more'] :is(.tr-hero, .tr-navy, .tr-reaction, .tr-result) .pr
     box-shadow: 0 0 0 2px var(--surface-1);
   }
   /* On the navy regions the ring is white with a navy edge: cobalt on navy is only 2.41 to 1. */
-  html:root :is(.guide-footer, .guide-band, .ac1-player, nav.ux-team-sidebar) :focus-visible {
+  /* prettier-ignore */
+  html:root :is(.guide-footer, .guide-band, .ac1-player, nav.ux-team-sidebar:where(:not([data-menu='staff']))) :focus-visible {
     outline-color: var(--on-brand);
     box-shadow: 0 0 0 2px var(--brand-deep);
   }
@@ -209,11 +223,18 @@ html[data-contrast='more'] :is(.tr-hero, .tr-navy, .tr-reaction, .tr-result) .pr
     outline-color: var(--brand-deep);
   }
   /* The selected item of the navy sidebar carries a stripe: white, because cobalt on navy is only 1.91 to 1. */
-  html:root nav.ux-team-sidebar {
+  html:root nav.ux-team-sidebar:where(:not([data-menu='staff'])) {
     --selected: var(--on-brand);
     /* When the list scrolls, its thumb is white on the navy, like the ring and the stripe. */
     scrollbar-width: auto;
     scrollbar-color: var(--on-brand) var(--ac-surface-navy);
+  }
+  /* The selected row of the light staff menu carries a stripe on its leading edge, so it is not found by colour alone. */
+  html:root nav.ux-team-sidebar[data-menu='staff'] a[aria-current] {
+    box-shadow: inset 3px 0 0 var(--selected);
+  }
+  html:root[dir='rtl'] nav.ux-team-sidebar[data-menu='staff'] a[aria-current] {
+    box-shadow: inset -3px 0 0 var(--selected);
   }
   /* An action filled control on navy is edged in white, so its boundary shows: the fill alone is darker than the navy. */
   html:root .guide-footer .guide-footer-actions .primary-link {

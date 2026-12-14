@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { fixtureTenant, startMenuFixture } from './team-menu-v3-fixture';
 
 // Operator v3, lane A, in a browser with the real stylesheets (the menu fixture, no database): the five-row menu, no
-// workspace control, the family rows, the Business landing, the one back link and the phone drawer. The case ids are in
+// workspace control, the family rows, Business opening Money, the one back link and the phone drawer. The case ids are in
 // the test names. The (keep) cases that need no new code run in ov3-nav-keep.test.ts. The pages that need a server
 // (the owner page, the Invoice Issuer, the customer preview) are checked in zzz-staff-direct-links.spec.ts.
 let fixture: Awaited<ReturnType<typeof startMenuFixture>>;
@@ -35,11 +35,11 @@ const hrefsIn = (page: Page, scope: string) =>
 
 test.describe('OV3-01 five rows', () => {
   for (const [role, rows] of [
-    ['owner', ['Today', 'Commercial Work', 'Delegations', 'Network', 'Business']],
-    ['admin', ['Today', 'Commercial Work', 'Delegations', 'Network', 'Business']],
-    ['operator', ['Today', 'Commercial Work', 'Network', 'Business']],
-    ['reviewer', ['Today', 'Commercial Work', 'Network', 'Business']],
-    ['viewer', ['Today', 'Commercial Work', 'Network', 'Business']],
+    ['owner', ['Today', 'Work', 'Delegations', 'Network', 'Business']],
+    ['admin', ['Today', 'Work', 'Delegations', 'Network', 'Business']],
+    ['operator', ['Today', 'Work', 'Network', 'Business']],
+    ['reviewer', ['Today', 'Work', 'Network', 'Business']],
+    ['viewer', ['Today', 'Work', 'Network', 'Business']],
   ] as const)
     test(`OV3-01 ${role} sees exactly ${rows.length} rows, in order, and no foot row`, async ({
       page,
@@ -74,7 +74,7 @@ test.describe('OV3-02 no workspace control', () => {
 });
 
 test.describe('OV3-03 family rows', () => {
-  test('OV3-03 Commercial Work opens a row of Missions, Meetings and Inbox, with the open page current', async ({
+  test('OV3-03 Work opens a row of Missions, Meetings and Inbox, with the open page current', async ({
     page,
   }) => {
     for (const [path, current] of [
@@ -83,7 +83,7 @@ test.describe('OV3-03 family rows', () => {
       ['/operator/inbox', 'Inbox'],
     ] as const) {
       await open(page, `${all}&role=owner`, path);
-      const row = main(page).getByRole('navigation', { name: 'Commercial Work pages' });
+      const row = main(page).getByRole('navigation', { name: 'Work pages' });
       await expect(row.getByRole('link')).toHaveText(['Missions', 'Meetings', 'Inbox']);
       await expect(row.locator('[aria-current="page"]')).toHaveText(current);
       await expect(row.locator('[aria-current]')).toHaveCount(1);
@@ -120,7 +120,7 @@ test.describe('OV3-03 family rows', () => {
   }) => {
     await open(page, 'role=viewer', '/operator/missions');
     await expect(
-      main(page).getByRole('navigation', { name: 'Commercial Work pages' }).getByRole('link'),
+      main(page).getByRole('navigation', { name: 'Work pages' }).getByRole('link'),
     ).toHaveText(['Missions', 'Meetings']);
     await open(page, 'role=viewer', '/operator/research');
     await expect(main(page).getByRole('navigation', { name: 'Network pages' })).toHaveCount(0);
@@ -131,9 +131,7 @@ test.describe('OV3-03 family rows', () => {
       `${all}&role=owner`,
       '/operator/missions/123e4567-e89b-42d3-a456-426614174000',
     );
-    await expect(main(page).getByRole('navigation', { name: 'Commercial Work pages' })).toHaveCount(
-      0,
-    );
+    await expect(main(page).getByRole('navigation', { name: 'Work pages' })).toHaveCount(0);
   });
   test('OV3-03 the family row fits a phone: no sideways scroll of the page, 44 px tabs', async ({
     page,
@@ -154,72 +152,38 @@ test.describe('OV3-03 family rows', () => {
   });
 });
 
-test.describe('OV3-04 Business landing', () => {
-  const six = [
-    'Money',
-    'Reports',
-    'Routes and Settings',
-    'Team and Access',
-    'System Status',
-    'All Tools',
-  ];
-  for (const [role, rows] of [
-    ['owner', six],
-    ['admin', six],
-    ['operator', ['Money', 'Reports', 'System Status', 'All Tools']],
-    ['reviewer', ['Money', 'Reports', 'All Tools']],
-    ['viewer', ['Money', 'Reports', 'All Tools']],
-  ] as const)
-    test(`OV3-04 ${role} sees ${rows.length} rows whose link names are the titles, each with its line under it`, async ({
+test.describe('OV3-04 (ADR-099) Business opens Money and its pages have no back link', () => {
+  for (const role of ['owner', 'admin', 'operator', 'reviewer', 'viewer'] as const)
+    test(`OV3-04 ${role}: the Business row opens Money, with the workspace kept, and is lit on Money`, async ({
       page,
     }) => {
-      await open(page, `${all}&role=${role}`, '/operator/business');
-      await expect(main(page).getByRole('heading', { level: 1 })).toHaveText('Business');
-      const list = main(page).getByRole('list', { name: 'Business pages' });
-      await expect(list.getByRole('link')).toHaveText([...rows]);
-      await expect(list.locator('li > p')).toHaveCount(rows.length);
-      // No heading repeats the page title inside the list, no count, no card per row.
-      await expect(main(page).getByRole('heading', { level: 2 })).toHaveCount(0);
-      expect(await list.innerText()).not.toMatch(/\d/);
-      // Business is the one lit row, and it is the page itself.
+      await open(page, `${all}&role=${role}`, '/operator/commercial');
+      await expect(
+        sidebar(page).getByRole('link', { name: 'Business', exact: true }),
+      ).toHaveAttribute('href', `/operator/commercial${w}`);
       await expect(sidebar(page).locator('[aria-current]')).toHaveText('Business');
       await expect(sidebar(page).locator('[aria-current]')).toHaveAttribute('aria-current', 'page');
-      // No back link on the landing: it is a top page.
-      await expect(main(page).locator('a.ux-back')).toHaveCount(0);
+      // No list page and no All Tools row.
+      await expect(sidebar(page).getByRole('link', { name: 'All Tools' })).toHaveCount(0);
     });
-  test('OV3-04 each row opens the page it names, with the workspace kept', async ({ page }) => {
-    await open(page, `${all}&role=owner`, '/operator/business');
-    const list = main(page).getByRole('list', { name: 'Business pages' });
-    const href = (name: string) =>
-      list.getByRole('link', { name, exact: true }).getAttribute('href');
-    expect(await href('Money')).toBe(`/operator/commercial${w}`);
-    expect(await href('Reports')).toBe(`/operator/delivery${w}`);
-    expect(await href('Routes and Settings')).toBe(`/operator/settings${w}`);
-    expect(await href('Team and Access')).toBe(`/operator/controls${w}`);
-    expect(await href('System Status')).toBe(`/operator/operations${w}`);
-    expect(await href('All Tools')).toBe(`/operator/all-tools${w}`);
+  test('OV3-04 a page under Business other than Money lights Business as the parent, not as the page', async ({
+    page,
+  }) => {
+    await open(page, `${all}&role=owner`, '/operator/delivery');
+    await expect(sidebar(page).locator('[aria-current]')).toHaveText('Business');
+    await expect(sidebar(page).locator('[aria-current]')).toHaveAttribute('aria-current', 'true');
   });
-  test('OV3-04 one column at every width: rows 56 px at least, no sideways scroll, axe clean', async ({
+  test('OV3-04 the phone and tablet frame stays one column with no sideways scroll, axe clean', async ({
     page,
   }) => {
     for (const width of [320, 390, 768, 1024, 1440]) {
-      await open(page, `${all}&role=owner`, '/operator/business', { width, height: 900 });
+      await open(page, `${all}&role=owner`, '/operator/commercial', { width, height: 900 });
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
         ),
         `${width}`,
       ).toBeLessThanOrEqual(0);
-      const links = await main(page)
-        .getByRole('list', { name: 'Business pages' })
-        .getByRole('link')
-        .all();
-      const left = (await links[0]!.boundingBox())!.x;
-      for (const link of links) {
-        const box = (await link.boundingBox())!;
-        expect(box.height, `${width}`).toBeGreaterThanOrEqual(56);
-        expect(box.x, `${width} one column`).toBe(left);
-      }
       const results = await new AxeBuilder({ page }).include('main#main').analyze();
       expect(
         results.violations.map((v) => v.id),
@@ -239,16 +203,20 @@ test.describe('OV3-04 Business landing', () => {
     '/operator/dashboard',
     '/operator/health',
     '/operator/readiness',
-    '/operator/all-tools',
   ])
-    test(`OV3-04 OV3-06 ${path} has exactly one back link, to Business, above the title`, async ({
+    test(`OV3-04 OV3-06 ${path} is a top page: no back link`, async ({ page }) => {
+      await open(page, `${all}&role=owner`, path);
+      await expect(main(page).locator('a.ux-back')).toHaveCount(0);
+    });
+  for (const path of ['/operator/owner', '/operator/invoice-issuer'])
+    test(`OV3-06 ${path} has exactly one back link, to Routes and Settings, above the title`, async ({
       page,
     }) => {
       await open(page, `${all}&role=owner`, path);
       const back = main(page).locator('a.ux-back');
       await expect(back).toHaveCount(1);
-      await expect(back).toHaveText('Back to Business');
-      await expect(back).toHaveAttribute('href', `/operator/business${w}`);
+      await expect(back).toHaveText('Back to Routes and Settings');
+      await expect(back).toHaveAttribute('href', `/operator/settings${w}`);
       expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       // Before the title in the header, never in the primary slot, and no second link to the same address.
       expect(
@@ -259,17 +227,23 @@ test.describe('OV3-04 Business landing', () => {
         }),
       ).toBe(true);
       await expect(main(page).locator('.ux-frame-primary a.ux-back')).toHaveCount(0);
-      const hrefs = await hrefsIn(page, 'main#main');
-      expect(hrefs.filter((href) => href === `/operator/business${w}`)).toHaveLength(1);
+      // The Settings segments (the page's own tabs) name Routes and Settings as their first place; the back link is the
+      // only other link to it, and nothing else in the page body repeats it.
+      const hrefs = await page.evaluate(() =>
+        Array.from(document.querySelectorAll('main#main a[href]'))
+          .filter((a) => !a.closest('.ux-desk-segments'))
+          .map((a) => a.getAttribute('href')),
+      );
+      expect(hrefs.filter((href) => href === `/operator/settings${w}`)).toHaveLength(1);
     });
-  test('OV3-06 a top page (Missions, Companies, Business, Today) has no back link', async ({
+  test('OV3-06 a top page (Missions, Companies, Money, Today) has no back link', async ({
     page,
   }) => {
     for (const path of [
       '/operator',
       '/operator/missions',
       '/operator/research',
-      '/operator/business',
+      '/operator/commercial',
     ]) {
       await open(page, `${all}&role=owner`, path);
       await expect(main(page).locator('a.ux-back'), path).toHaveCount(0);
@@ -278,7 +252,7 @@ test.describe('OV3-04 Business landing', () => {
   test('OV3-06 the back link is a quiet link: 14 px, no button fill, no sideways scroll at 320 px', async ({
     page,
   }) => {
-    await open(page, `${all}&role=owner`, '/operator/commercial', { width: 320, height: 568 });
+    await open(page, `${all}&role=owner`, '/operator/owner', { width: 320, height: 568 });
     const style = await main(page)
       .locator('a.ux-back')
       .evaluate((el) => {
@@ -299,6 +273,68 @@ test.describe('OV3-04 Business landing', () => {
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       ),
     ).toBeLessThanOrEqual(0);
+  });
+});
+
+test.describe('OV3-04 (ADR-099) the Business strip links the five Business pages and grants nothing', () => {
+  const strip = (page: Page) => main(page).getByRole('navigation', { name: 'Business pages' });
+  for (const [role, labels] of [
+    ['owner', ['Money', 'Reports', 'Team', 'Settings', 'System']],
+    ['admin', ['Money', 'Reports', 'Team', 'Settings', 'System']],
+    ['operator', ['Money', 'Reports', 'System']],
+    ['reviewer', ['Money', 'Reports']],
+    ['viewer', ['Money', 'Reports']],
+  ] as const)
+    test(`OV3-04 ${role} sees the strip with ${labels.length} segments, the open page marked, at every width`, async ({
+      page,
+    }) => {
+      for (const width of [390, 768, 1440]) {
+        await open(page, `${all}&role=${role}`, '/operator/delivery', { width, height: 900 });
+        await expect(strip(page).getByRole('link')).toHaveText([...labels]);
+        await expect(strip(page).locator('[aria-current="page"]')).toHaveText('Reports');
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          ),
+          `${width}`,
+        ).toBeLessThanOrEqual(0);
+        // The strip is drawn once, and the page has one h1 and no back link.
+        await expect(page.getByRole('navigation', { name: 'Business pages' })).toHaveCount(1);
+        await expect(main(page).getByRole('heading', { level: 1 })).toHaveCount(1);
+        await expect(page.locator('.ux-back')).toHaveCount(0);
+      }
+    });
+  test('OV3-04 every segment is an address the role may open: Money, Reports, Team, Settings and System each lead somewhere', async ({
+    page,
+  }) => {
+    await open(page, `${all}&role=owner`, '/operator/commercial');
+    const links = await strip(page)
+      .getByRole('link')
+      .evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+    expect(links).toEqual([
+      `/operator/commercial${w}`,
+      `/operator/delivery${w}`,
+      `/operator/controls${w}`,
+      `/operator/settings${w}`,
+      `/operator/operations${w}`,
+    ]);
+  });
+  test('OV3-04 the strip is not drawn outside Business', async ({ page }) => {
+    await open(page, `${all}&role=owner`, '/operator/missions');
+    await expect(page.getByRole('navigation', { name: 'Business pages' })).toHaveCount(0);
+  });
+  test('OV3-04 the strip and the page tabs share the column of the page title', async ({
+    page,
+  }) => {
+    await open(page, `${all}&role=owner`, '/operator/health');
+    const left = (selector: string) =>
+      page
+        .locator(selector)
+        .first()
+        .evaluate((el) => Math.round(el.getBoundingClientRect().left));
+    expect(await left('main#main h1')).toBe(
+      await left('main#main nav[aria-label="Business pages"]'),
+    );
   });
 });
 

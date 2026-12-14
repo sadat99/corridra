@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { OperatorIcon } from '../../components/operator-icon';
 import { SegmentedFilter } from '../../components/ux/segmented-filter';
 import { formatDate, formatDateTime } from '../../lib/ux/format';
@@ -44,12 +44,17 @@ import {
   CodeCheckLine,
   PartFailure,
   PartFailures,
-  RegionTable,
+  ThenList,
+  TodayEmpty,
+  TodayHero,
   type DeskRowView,
   type RegionRowView,
 } from './today-desk-parts';
 import { useOperatorFlags } from './operator-flags';
-import { TodayViewBody, TodayViewSwitch, viewFromAddress } from './today-views';
+import { TodayViewBody, TodayViewSwitch, viewFromAddress, withQuery } from './today-views';
+import { todayRoutes } from './today-routes';
+import { TodayRouteMap, type MapRoute } from '../../components/ux/today-route-map';
+import { placeName } from '../account/request-words';
 import { defaultTodayView, type TodayView } from '@corridra/auth/team-today-items';
 import { operatorSectionPath } from '../../lib/operator-urls';
 import { Flagged, placeMark } from '../../components/ux/flag';
@@ -114,6 +119,19 @@ type Today = {
   needsCode: { erasure: boolean; problemReports: boolean };
 };
 
+/** "Good morning, Asha": the part of the day from the browser's hour, and a first name only when the session has one. */
+function greeting(hour: number | null, firstName?: string) {
+  const part =
+    hour === null
+      ? 'Hello'
+      : hour < 12
+        ? 'Good morning'
+        : hour < 18
+          ? 'Good afternoon'
+          : 'Good evening';
+  return firstName ? `${part}, ${firstName}` : part;
+}
+
 /** Answered in place of a list when it needs a fresh authenticator check. */
 const needsCode = 'needs-code' as const;
 /** Answered in place of the erasure list when the person is signed out: not a failed check, so no failure line. */
@@ -131,6 +149,10 @@ const readLimit = 50;
 /** Rows shown in "Needs you now" before "Show N More", and rows per group in "This week". */
 const firstRows = 5;
 const weekRows = 3;
+/** "Then" shows the first three rows; See All opens the rest. */
+const thenRows = 3;
+/** The side cards show their first row (the next one); See All opens the rest. */
+const sideRows = 1;
 
 /** Existing, role-checked reads. Nothing here writes, and no new server route is used. */
 async function get(tenant: string, action: string, query: string, signal: AbortSignal) {
@@ -987,7 +1009,6 @@ function DecisionRegion({
   tenant,
   role,
   onRetry,
-  headExtra,
 }: {
   today: Today;
   list: DeskRow[];
@@ -995,8 +1016,6 @@ function DecisionRegion({
   tenant: string;
   role?: string;
   onRetry: () => void;
-  /** Sits at the end of the region's heading row (the Assigned Work toggle of My Work). */
-  headExtra?: ReactNode;
 }) {
   const { filter, all, setAll, choose } = useNeedsFilter();
   const missionPages = useMissionPages();
@@ -1041,7 +1060,7 @@ function DecisionRegion({
       : filter === 'overdue'
         ? 'Nothing is past its due date.'
         : 'No new requests and nothing past its due date.';
-  const more = shownLine(all ? views.length : Math.min(views.length, firstRows), counts[filter]);
+  const more = shownLine(views.length, counts[filter]);
   const queues = decisionCounts(today);
   const erasureFailed = today.erasureRead && today.erasure === null && !today.needsCode.erasure;
   const reportsFailed =
@@ -1152,48 +1171,73 @@ function DecisionRegion({
       { tone: erasure && erasure.overdue > 0 ? 'late' : undefined, plus: erasure?.atLeast },
     ),
   ].filter((item) => item !== null);
+  const [first, ...rest] = views;
+  // "You are up to date" only when every read behind the page was whole and no queue holds anything.
+  const allClear =
+    views.length === 0 &&
+    filter === 'all' &&
+    totals.exact &&
+    items.length === 0 &&
+    !erasureFailed &&
+    !reportsFailed &&
+    !today.teamFailure &&
+    !today.workFailure &&
+    !today.needsCode.erasure &&
+    !today.needsCode.problemReports;
+  const firstRow = deskFilter(list, filter)[0];
   return (
-    <section className="ux-needs ux-today41-region" aria-labelledby="today-decide-title">
-      <header className="ux-today41-head">
-        <h3 id="today-decide-title">Needs your decision</h3>
-        {headExtra}
-      </header>
-      {list.length > 0 && (
-        <SegmentedFilter<NeedsFilter>
-          label="Show"
-          value={filter}
-          onChange={choose}
-          options={[
-            { value: 'all', label: 'All', count: label('all') },
-            { value: 'new', label: 'New', count: label('new') },
-            { value: 'overdue', label: 'Past due', count: label('overdue') },
-          ]}
+    <section className="oa-decide" aria-labelledby="today-decide-title">
+      <h2 id="today-decide-title" className="sr-only">
+        Needs your decision
+      </h2>
+      {first && firstRow ? (
+        <TodayHero
+          view={first}
+          late={firstRow.late}
+          position={counts[filter].exact ? `First of ${counts[filter].count}` : null}
+          linkWords="Review"
         />
-      )}
-      {views.length === 0 ? (
-        <p className="ux-needs-empty">{empty}</p>
+      ) : allClear ? (
+        <TodayEmpty
+          title="You are up to date"
+          calm
+          words="Nothing is waiting for your decision. New items appear here as they arrive."
+        />
       ) : (
-        <RegionTable
-          views={views}
-          firstRows={firstRows}
-          all={all}
-          tableId={tableId}
-          caption="New requests and late work, latest first"
-          whenHeading="Due"
-          action="Review"
-          primary
-        />
+        <TodayEmpty title="Do This First" words={empty} />
       )}
-      {views.length > firstRows && (
-        <button
-          type="button"
-          className="text-link ux-desk-toggle ux-needs-more"
-          aria-expanded={all}
-          aria-controls={tableId}
-          onClick={() => setAll((value) => !value)}
-        >
-          {all ? 'Show Fewer' : `Show ${views.length - firstRows} More`}
-        </button>
+      {(rest.length > 0 || filter !== 'all') && (
+        <div className="oa-then-block">
+          <header className="oa-then-head">
+            <h3>Then</h3>
+            {(list.length > 1 || filter !== 'all') && (
+              <SegmentedFilter<NeedsFilter>
+                label="Show"
+                value={filter}
+                onChange={choose}
+                options={[
+                  { value: 'all', label: 'All', count: label('all') },
+                  { value: 'new', label: 'New', count: label('new') },
+                  { value: 'overdue', label: 'Past due', count: label('overdue') },
+                ]}
+              />
+            )}
+            {rest.length > thenRows && (
+              <button
+                type="button"
+                className="text-link ux-desk-toggle"
+                aria-expanded={all}
+                aria-controls={tableId}
+                onClick={() => setAll((value) => !value)}
+              >
+                {all ? 'Show Top 3' : `See All ${rest.length}`}
+              </button>
+            )}
+          </header>
+          {rest.length > 0 && (
+            <ThenList views={rest} shown={thenRows} all={all} listId={tableId} action="Review" />
+          )}
+        </div>
       )}
       {more && <p className="ux-today-more">{more}</p>}
       {/* One message for each cause, naming every part it took: never the same words twice. */}
@@ -1228,124 +1272,196 @@ function DecisionRegion({
   );
 }
 
-/** "Waiting on others": open missions that are on time and the meetings of the next 7 days, as one closed row. */
-function WaitingRegion({ today, tenant }: { today: Today; tenant: string }) {
-  const [all, setAll] = useState(false);
-  const [why, setWhy] = useState(false);
-  const missionPages = useMissionPages();
-  const tableId = `${useId().replace(/[^a-zA-Z0-9_-]/g, '')}-waiting`;
-  const meetings = (today.work?.upcoming ?? []).filter(
-    (m): m is Meeting & { starts_at: string } => m.starts_at !== null,
-  );
-  const views = [
-    ...waitingMissions(today.open, today.fresh, today.overdue, today.observedAt).map((mission) => ({
-      at: Date.parse(mission.due_at),
-      view: {
-        key: mission.id,
-        reference: shortReference(mission.reference),
-        what: `${mission.brief.objective} · ${mission.brief.market}`,
-        shown: missionShown(mission),
-        group: mission.brief.company,
-        chip: <span className="ux-desk-chip">{stageLabel(mission.status)}</span>,
-        when: <time dateTime={mission.due_at}>{formatDate(mission.due_at)}</time>,
-        whenWord: 'Due',
-        href: missionPages ? missionHref(mission.id, tenant) : '#workspace-missions',
-      } satisfies RegionRowView,
-    })),
-    ...meetings.map((meeting) => ({
-      at: Date.parse(meeting.starts_at),
-      view: {
-        key: `meeting:${meeting.id}`,
-        reference: null,
-        what: meeting.title,
-        group: 'Meeting',
-        chip: null,
-        when: (
-          <>
-            <time dateTime={meeting.starts_at}>{formatDateTime(meeting.starts_at)}</time>
-            <span className="ux-today41-place">
-              {meeting.location?.trim() ? meeting.location : 'Place not entered'}
-            </span>
-          </>
-        ),
-        whenWord: 'Starts',
-        // No address of its own: Meetings is in the menu, and the meetings tile links there when work waits.
-        href: null,
-      } satisfies RegionRowView,
-    })),
-  ]
-    .sort((a, b) => a.at - b.at || (a.view.key < b.view.key ? -1 : 1))
-    .map((item) => item.view);
-  const without = meetings.filter((m) => !m.location || m.location.trim() === '').length;
-  // A meetings read that stopped at one page may hold more: the row then gives no number and never says none.
-  const meetingsCapped = today.work?.meetingsPartial ?? false;
-  // The closed row says how many are listed, or that a part could not be read: never blank, never a false zero.
-  const summary =
-    today.workFailure !== null
-      ? 'Partly not available'
-      : meetingsCapped || today.open.missions.length < today.open.total
-        ? 'On time'
-        : `${views.length} on time`;
+/** The words of one route row: what needs a decision on it, from the rows loaded. Never a count it cannot prove. */
+/** A route label as two places with their marks: two codes ("BD to CN") or two written names ("Bangladesh to China"). */
+function routeLine(label: string, codes: [string, string] | null) {
+  const parts = codes ?? label.split(' to ');
+  if (parts.length !== 2 || parts.some((part) => part.trim() === '')) return null;
+  const place = (value: string) => ({
+    name: codes ? placeName(value) : value.trim(),
+    mark: placeMark(value),
+  });
+  return { from: place(parts[0]), to: place(parts[1]) };
+}
+
+function routeWords(needs: number, partial: boolean) {
+  if (needs > 0)
+    return `${needs}${partial ? '+' : ''} ${needs === 1 && !partial ? 'needs you' : 'need you'}`;
+  return partial ? 'None in the rows loaded' : 'All clear';
+}
+
+/** A card of the side column: a heading, rows, and See All when more rows exist than the first three. */
+function SideCard({
+  title,
+  id,
+  total,
+  hint,
+  children,
+  more,
+}: {
+  title: string;
+  id: string;
+  total: number;
+  /** A quiet line beside the heading (how many are open in all). */
+  hint?: string;
+
+  children: (open: boolean) => ReactNode;
+  more?: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const listId = `${id}-rows`;
   return (
-    <DeskFold title="Waiting on others" summary={summary}>
-      <p className="ux-desk-open-missions">{today.open.total} open in total</p>
-      {views.length === 0 ? (
-        meetingsCapped ? null : (
-          <p className="ux-needs-empty">Nothing is waiting on anyone else.</p>
-        )
-      ) : (
-        <>
-          <p className="ux-today41-lead">On time. Nothing to decide here yet.</p>
-          <RegionTable
-            views={views}
-            firstRows={firstRows}
-            all={all}
-            tableId={tableId}
-            caption="Open missions that are on time and meetings in the next 7 days, soonest first"
-            whenHeading="When"
-            action="Open"
-          />
-        </>
-      )}
-      {views.length > firstRows && (
-        <button
-          type="button"
-          className="text-link ux-desk-toggle ux-needs-more"
-          aria-expanded={all}
-          aria-controls={tableId}
-          onClick={() => setAll((value) => !value)}
-        >
-          {all ? 'Show Fewer' : `Show ${views.length - firstRows} More`}
-        </button>
-      )}
-      {today.open.missions.length < today.open.total && (
-        <p className="ux-today-more">
-          Not every open mission is listed here. The full list is in Missions.
-        </p>
-      )}
-      {meetingsCapped && (
-        <p className="ux-today-more">
-          Meetings here cover the {readLimit} earliest by date. The meetings section lists them all.
-        </p>
-      )}
-      {today.workFailure && (
-        <p className="ux-today-more">Meetings could not be read, so none are listed here.</p>
-      )}
-      {without > 0 && (
-        <p className="ux-today-more ux-desk-place">
-          Place not entered for {without} of {meetings.length} meetings.{' '}
+    <section className="oa-card oa-side-card" aria-labelledby={`${id}-title`}>
+      <header className="oa-side-head">
+        <h2 id={`${id}-title`}>{title}</h2>
+        {hint ? <span className="oa-mini-note">{hint}</span> : null}
+        {total > sideRows && (
           <button
             type="button"
             className="text-link ux-desk-toggle"
-            aria-expanded={why}
-            onClick={() => setWhy((value) => !value)}
+            aria-expanded={open}
+            aria-controls={listId}
+            onClick={() => setOpen((value) => !value)}
           >
-            Why
+            {open ? 'Show Top 3' : `See All ${total}`}
           </button>
-          {why && <span role="note"> No place was entered when the meeting was booked.</span>}
-        </p>
-      )}
-    </DeskFold>
+        )}
+      </header>
+      <div id={listId}>{children(open)}</div>
+      {more}
+    </section>
+  );
+}
+
+/**
+ * The side column of Today: the route map, "Coming Up" (meetings of the next 7 days) and "Waiting On Others" (open
+ * missions that are on time). Every row comes from the reads above; nothing new is read and nothing is written.
+ */
+function TodaySide({ today, tenant }: { today: Today; tenant: string }) {
+  const [why, setWhy] = useState(false);
+  const missionPages = useMissionPages();
+  const sectionLink = useSectionLink(tenant);
+  const reactId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const meetings = (today.work?.upcoming ?? [])
+    .filter((m): m is Meeting & { starts_at: string } => m.starts_at !== null)
+    .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at) || (a.id < b.id ? -1 : 1));
+  const waiting = waitingMissions(today.open, today.fresh, today.overdue, today.observedAt);
+  const without = meetings.filter((m) => !m.location || m.location.trim() === '').length;
+  const meetingsCapped = today.work?.meetingsPartial ?? false;
+  const missionsLink = sectionLink('workspace-missions');
+  const found = todayRoutes(today.fresh, today.overdue, today.open);
+  const routes: MapRoute[] = found.routes.map((route) => ({
+    key: route.label,
+    name: route.places
+      ? `${placeName(route.places[0])} to ${placeName(route.places[1])}`
+      : route.label,
+    codes: route.places,
+    line: routeLine(route.label, route.places),
+    href: route.routeId ? withQuery(missionsLink, { route: route.routeId }) : missionsLink,
+    words: routeWords(route.needs, found.partial),
+    needs: route.needs > 0,
+  }));
+  const notAll = today.open.missions.length < today.open.total;
+  return (
+    <>
+      <TodayRouteMap
+        routes={routes}
+        title="Routes"
+        note={
+          found.partial
+            ? 'Counts cover the missions loaded here. The full list is in Missions.'
+            : null
+        }
+      />
+      <SideCard
+        title="Coming Up"
+        id={`${reactId}-coming`}
+        total={meetings.length}
+        more={
+          without > 0 ? (
+            <p className="oa-mini-note">
+              Place not entered for {without} of {meetings.length} meetings.{' '}
+              <button
+                type="button"
+                className="text-link ux-desk-toggle"
+                aria-expanded={why}
+                onClick={() => setWhy((value) => !value)}
+              >
+                Why
+              </button>
+              {why && <span role="note"> No place was entered when the meeting was booked.</span>}
+            </p>
+          ) : null
+        }
+      >
+        {(open) =>
+          meetings.length === 0 ? (
+            <p className="oa-mini-note">
+              {today.workFailure !== null
+                ? 'Meetings could not be read, so none are listed here.'
+                : meetingsCapped
+                  ? 'Meetings here cover the earliest by date. The meetings section lists them all.'
+                  : 'No meetings in the next 7 days.'}
+            </p>
+          ) : (
+            <ul className="oa-minis">
+              {meetings.map((meeting, index) => (
+                <li key={meeting.id} className="oa-mini" hidden={!open && index >= sideRows}>
+                  <time className="oa-mini-when" dateTime={meeting.starts_at}>
+                    {formatDateTime(meeting.starts_at)}
+                  </time>
+                  <span className="oa-mini-title">{meeting.title}</span>
+                  <span className="oa-mini-note">
+                    {meeting.location?.trim() ? meeting.location : 'Place not entered'}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </SideCard>
+      <SideCard
+        title="Waiting On Others"
+        id={`${reactId}-waiting`}
+        total={waiting.length}
+        more={
+          <>
+            <p className="oa-mini-note">{today.open.total} open in total</p>
+            {notAll && (
+              <p className="oa-mini-note">
+                Not every open mission is listed here. The full list is in Missions.
+              </p>
+            )}
+          </>
+        }
+      >
+        {(open) =>
+          waiting.length === 0 ? (
+            <p className="oa-mini-note">Nothing is waiting on anyone else.</p>
+          ) : (
+            <ul className="oa-minis">
+              {waiting.map((mission, index) => (
+                <li key={mission.id} hidden={!open && index >= sideRows}>
+                  <a
+                    className="oa-mini"
+                    href={missionPages ? missionHref(mission.id, tenant) : '#workspace-missions'}
+                  >
+                    <span className="oa-mini-title">{missionShown(mission)}</span>
+                    <span className="oa-mini-note">
+                      {mission.brief.company}
+                      {' · '}
+                      {stageLabel(mission.status)}
+                      {' · Due '}
+                      <time dateTime={mission.due_at}>{formatDate(mission.due_at)}</time>
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </SideCard>
+    </>
   );
 }
 
@@ -1361,6 +1477,7 @@ export function TodayPanel({
   role,
   problemReports = false,
   desk = false,
+  firstName,
 }: {
   tenant: string;
   revision: number;
@@ -1371,7 +1488,25 @@ export function TodayPanel({
   problemReports?: boolean;
   /** CORRIDRA_UX_OPERATOR_DESK: Today as one table with Also waiting and This week as collapsed rows. */
   desk?: boolean;
+  /** The first word of the signed-in person's name, when the session carries one (never another detail). */
+  firstName?: string;
 }) {
+  // The hour is read after mount, so the server render and the first client render agree.
+  const hour = useSyncExternalStore(
+    () => () => undefined,
+    () => new Date().getHours(),
+    () => null,
+  );
+  // From 64 rem the side column sits beside the list; narrower, it is one closed row under it.
+  const wide = useSyncExternalStore(
+    (notify) => {
+      const query = window.matchMedia('(min-width: 80rem)');
+      query.addEventListener('change', notify);
+      return () => query.removeEventListener('change', notify);
+    },
+    () => window.matchMedia('(min-width: 80rem)').matches,
+    () => false,
+  );
   // Team desk v4.1: read on the server only with the team shell on, and handed down with the other team flags.
   const { teamDeskV41: deskV41 } = useOperatorFlags();
   const [today, setToday] = useState<Today | null>(null);
@@ -1387,6 +1522,7 @@ export function TodayPanel({
   const fallbackView = defaultTodayView(role);
   const view = asked ?? fallbackView;
   const [assignedOpen, setAssignedOpen] = useState(false);
+  const [bodyFailed, setBodyFailed] = useState(false);
   useEffect(() => {
     const read = () => setAsked(viewFromAddress());
     read();
@@ -1515,26 +1651,61 @@ export function TodayPanel({
     const totals = today
       ? deskTotals(today.fresh, today.overdue, today.erasure, rows, erasureUnread, erasureNeedsCode)
       : null;
+    const body = (
+      <TodayViewBody
+        key={view}
+        tenant={tenant}
+        view={view}
+        revision={revision}
+        sectionLink={sectionLinkFor}
+        role={role}
+        onFailed={setBodyFailed}
+      />
+    );
+    const tail = (
+      <div className="oa-folds">
+        {asked === undefined ? null : view === 'team' ? (
+          // Team Operations keeps its counts and lists in one closed row so the page stays one screen.
+          <DeskFold
+            title="Team counts and lists"
+            summary="Counts, no eligible owner, needs action, waiting, upcoming and review"
+            forceOpen={bodyFailed}
+          >
+            {body}
+          </DeskFold>
+        ) : view === 'my' ? (
+          // My Work keeps the page as it opens (one screen); the assigned lists open from this button.
+          <>
+            <div className="oa-today-more">
+              <button
+                type="button"
+                className="text-link ux-desk-toggle"
+                aria-expanded={assignedOpen}
+                onClick={() => setAssignedOpen((open) => !open)}
+              >
+                {assignedOpen ? 'Hide Assigned Work' : 'Show Assigned Work'}
+              </button>
+            </div>
+            {assignedOpen ? body : null}
+          </>
+        ) : (
+          body
+        )}
+        {start}
+      </div>
+    );
     return (
-      <section className="ux-today ux-desk ux-today41" aria-labelledby="today-title">
-        <header className="operator-today-heading">
+      <section className="ux-today ux-desk ux-today41 oa-today" aria-labelledby="today-title">
+        <header className="operator-today-heading oa-today-head">
           <h2 id="today-title">Today</h2>
-          {today && !failure && totals && (
-            <p className="ux-desk-sentence">{deskHeadline(totals, otherDecisions(today))}</p>
-          )}
+          <div className="oa-today-lead">
+            <p className="oa-greeting">{greeting(hour, firstName)}</p>
+            {today && !failure && totals && (
+              <p className="ux-desk-sentence">{deskHeadline(totals, otherDecisions(today))}</p>
+            )}
+          </div>
           <TodayViewSwitch view={view} onChange={setAsked} />
         </header>
-        {/* My Work keeps the page as it opens (one screen); the assigned lists open from the header. */}
-        {asked !== undefined && (view !== 'my' || assignedOpen) ? (
-          <TodayViewBody
-            key={view}
-            tenant={tenant}
-            view={view}
-            revision={revision}
-            sectionLink={sectionLinkFor}
-            role={role}
-          />
-        ) : null}
         {failure ? (
           <div role="status" className="ux-today-state">
             <p>Today&apos;s list could not be loaded. {readFailureWords(failure)}</p>
@@ -1548,9 +1719,14 @@ export function TodayPanel({
           <p role="status" aria-live="polite" className="ux-today-state">
             Loading today&apos;s list.
           </p>
-        ) : view === 'business' ? null : (
-          (() => {
-            const decision = (
+        ) : null}
+        {/* One place for the closed rows in every state, so a read that is under way is never restarted when the list arrives. */}
+        <div
+          className="oa-today-grid"
+          data-side={!failure && today && totals && view !== 'business' ? 'on' : undefined}
+        >
+          <div className="oa-today-main">
+            {!failure && today && totals && view !== 'business' ? (
               <DecisionRegion
                 today={today}
                 list={list}
@@ -1558,39 +1734,28 @@ export function TodayPanel({
                 tenant={tenant}
                 role={role}
                 onRetry={retry}
-                headExtra={
-                  view === 'my' ? (
-                    <button
-                      type="button"
-                      className="text-link ux-desk-toggle"
-                      aria-expanded={assignedOpen}
-                      onClick={() => setAssignedOpen((open) => !open)}
-                    >
-                      {assignedOpen ? 'Hide Assigned Work' : 'Show Assigned Work'}
-                    </button>
-                  ) : null
-                }
               />
-            );
-            // Team Operations puts the decisions and the waiting list in one closed row so the page stays one
-            // screen. With the assigned lists open, My Work leaves out Waiting on others: the lists say it.
-            return view === 'team' ? (
-              <DeskFold
-                title="Decisions and waiting"
-                summary="Needs your decision, waiting on others"
-              >
-                {decision}
-                <WaitingRegion today={today} tenant={tenant} />
-              </DeskFold>
+            ) : null}
+            {tail}
+          </div>
+          {!failure && today && totals && view !== 'business' ? (
+            wide ? (
+              <div className="oa-today-side">
+                <TodaySide today={today} tenant={tenant} />
+              </div>
             ) : (
-              <>
-                {decision}
-                {assignedOpen ? null : <WaitingRegion today={today} tenant={tenant} />}
-              </>
-            );
-          })()
-        )}
-        {start}
+              // On a narrow page the side column is one closed row, so the page stays within two screens.
+              <DeskFold
+                title="Routes, coming up and waiting"
+                summary="Route map, meetings, on-time missions"
+              >
+                <div className="oa-today-side">
+                  <TodaySide today={today} tenant={tenant} />
+                </div>
+              </DeskFold>
+            )
+          ) : null}
+        </div>
       </section>
     );
   }

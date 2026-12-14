@@ -42,13 +42,18 @@ describe('the closed list of section addresses', () => {
     const folders = readdirSync(resolve('apps/web/app/operator'), { withFileTypes: true })
       .filter((entry) => entry.isDirectory())
       .map((entry) => entry.name);
-    // Every reserved word is a real page now: the Delegations overview has shipped, so no word is held without one.
-    for (const reserved of reservedOperatorSegments) {
+    // Every reserved word is a real page, except the three ADR-099 retired: their addresses stay reserved so a section
+    // word can never take them, and the proxy redirects them (tests/integration/retired-addresses.test.ts).
+    const retired = ['view-as', 'all-tools', 'business'];
+    for (const reserved of reservedOperatorSegments.filter((word) => !retired.includes(word))) {
       expect(folders).toContain(reserved);
       expect(existsSync(resolve(`apps/web/app/operator/${reserved}`))).toBe(true);
     }
-    for (const word of ['all-tools', 'delegations'])
+    for (const word of retired) {
       expect(reservedOperatorSegments).toContain(word);
+      expect(folders).not.toContain(word);
+    }
+    expect(reservedOperatorSegments).toContain('delegations');
     expect(existsSync(resolve('apps/web/app/operator/delegations/page.tsx'))).toBe(true);
     expect(folders).toContain('[section]');
     // Every other folder under /operator is also off limits for a section word.
@@ -310,22 +315,14 @@ describe('every switch-off path', () => {
     );
     expect(workspace).toContain('initialSection = ');
   });
-  it('the view-as samples show only with the switch on, and are inside the inert stage', () => {
-    const page = read('apps/web/app/operator/view-as/[role]/page.tsx');
-    expect(page).toContain("const urls = uxSwitchOn('CORRIDRA_UX_OPERATOR_URLS');");
-    expect(page).toContain('{urls && <SampleScreens />}');
-    expect(page.indexOf('<SampleScreens />')).toBeGreaterThan(
-      page.indexOf('className="view-as-content" inert'),
-    );
-    expect(page.indexOf('<SampleScreens />')).toBeLessThan(page.indexOf('</main>'));
-    const samples = read('apps/web/app/operator/view-as/[role]/sample-screens.tsx');
-    // A plain server component with fixed invented data: the preview folder holds no client code.
-    expect(samples).not.toMatch(/['"]use (client|server)['"]/);
-    expect(samples).not.toMatch(/fetch\(|XMLHttpRequest|sendBeacon|localStorage|cookie/);
-    // The protected preview rule: nothing that can act, so no link, no button and no form, and no
-    // reading of this browser (the real Your Move screen has links and a "forget" button, so it is not used).
-    expect(samples).not.toMatch(/<(Link|a|button|form|input)\b|href=|MoveView/);
-    expect(samples).toContain('<MoveCard');
+  it('the customer preview (view-as) is retired: no page, no samples, no method gate and no owner switch row', () => {
+    expect(existsSync(resolve('apps/web/app/operator/view-as'))).toBe(false);
+    expect(existsSync(resolve('apps/web/lib/view-as-gate.ts'))).toBe(false);
+    expect(read('apps/web/proxy.ts')).not.toContain('viewAsMethodRefusal');
+    expect(read('apps/web/next.config.ts')).not.toContain('/operator/view-as');
+    expect(read('apps/web/lib/owner-switches.ts')).not.toContain('CORRIDRA_VIEW_AS_ENABLED');
+    // The audit history stays: the database function and its migration folder are installed on live databases.
+    expect(existsSync(resolve('packages/db/view-as-migrations/0001_view_as_audit.sql'))).toBe(true);
   });
   it('the Operations panel loads from the section it is shown for, so a section address loads it as a # part does', () => {
     const operations = read('apps/web/app/operator/operations.tsx');

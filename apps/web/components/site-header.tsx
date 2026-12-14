@@ -9,7 +9,7 @@ import { CornerDock } from './corner-dock';
 import { CorridraIcon } from './corridra-icon';
 import { TopBarTools } from './ux/top-bar';
 import { useLanguage } from './language-provider';
-import { isQuiet, useSignedIn } from './use-signed-in';
+import { useSignedIn } from './use-signed-in';
 import { useSignOut } from './use-sign-out';
 import { defaultLocale } from '../lib/i18n/locales';
 import { translate, type MessageKey } from '../lib/i18n/messages';
@@ -201,7 +201,7 @@ export function SiteHeader({
     locale !== defaultLocale && t(key) === translate(defaultLocale, key) ? 'en' : undefined;
   const current = (href: string) => (pathname === href ? 'page' : undefined);
   const account = who === 'staff' ? '/operator' : '/account';
-  const solutions = homeV43 && pathname !== '/plan' && !isQuiet(pathname);
+  const solutions = homeV43 && pathname !== '/plan';
 
   function close() {
     setOpen(false);

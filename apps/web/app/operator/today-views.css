@@ -1,7 +1,7 @@
 /* Operator v3, Today (lane B1): the view pills and the Business Overview money block. Tokens only; no motion.
-   The pills are the Today views' own list of links (they are not the page's place strip), drawn in the same quiet
-   track with a raised current pill as the team segments: 44 px high, the current one told by weight, a raised
-   surface and aria-current (not colour alone), a row that scrolls sideways when it is narrower than its words. */
+   The pills are the Today views' own list of links (they are not the page's place strip), drawn on the grey pill track
+   of the operator account look (ADR-099) with a raised white current pill: 44 px high, the current one told by weight,
+   a raised surface and aria-current (not colour alone). */
 .ux-operator-home .ux-today41 {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -17,9 +17,9 @@
   max-width: 100%;
   margin: 0;
   padding: var(--space-1);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
+  border: 0;
+  border-radius: 999px;
+  background: var(--cv-seg);
   list-style: none;
 }
 .ux-operator-home .ux-today-views li {
@@ -32,22 +32,20 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  padding: 0 var(--space-4);
-  border-radius: calc(var(--radius-sm) - 2px);
-  color: var(--text-2);
+  padding: 0 var(--space-5);
+  border-radius: 999px;
+  color: var(--cv-ink-2);
   font: 500 var(--text-base) var(--font-ui);
   text-decoration: none;
   white-space: nowrap;
 }
 .ux-operator-home .ux-today-views-link:hover {
-  background: color-mix(in srgb, var(--surface-1) 60%, transparent);
+  background: color-mix(in srgb, var(--cv-white) 60%, transparent);
   color: var(--ink);
 }
 .ux-operator-home .ux-today-views-link[aria-current='page'] {
-  background: var(--surface-1);
-  box-shadow:
-    var(--shadow-1),
-    inset 0 -2px 0 var(--selected);
+  background: var(--cv-white);
+  box-shadow: var(--shadow-1);
   color: var(--ink);
   font-weight: 600;
 }
@@ -55,12 +53,23 @@
   outline: 3px solid var(--focus);
   outline-offset: -3px;
 }
+/* On a phone the three pills share the track: tighter words and the track as wide as the page, so none is clipped. */
 @media (max-width: 39.99rem) {
+  .ux-operator-home .ux-today-views,
+  .ux-operator-home .ux-today-views ul {
+    width: 100%;
+  }
+  .ux-operator-home .ux-today-views li {
+    flex: 1 1 auto;
+  }
   .ux-operator-home .ux-today-views-link {
-    padding-inline: var(--space-3);
+    justify-content: center;
+    width: 100%;
+    padding-inline: var(--space-2);
   }
 }
-@media (max-width: 29.99rem) {
+/* Only a very narrow window scrolls the row sideways; the view in use is brought into sight. */
+@media (max-width: 23.99rem) {
   .ux-operator-home .ux-today-views ul {
     flex-wrap: nowrap;
     overflow-x: auto;

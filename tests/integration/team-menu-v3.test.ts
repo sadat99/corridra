@@ -5,7 +5,6 @@ import { operatorSlugs } from '../../apps/web/lib/operator-urls';
 import { uxSwitchNames, uxSwitchOn } from '../../apps/web/lib/ux-switches';
 import { switchRegistry } from '../../apps/web/lib/owner-switches';
 import {
-  allToolsFor,
   menuEntriesFor,
   menuEntryForAddress,
   menuEntryHref,
@@ -46,7 +45,7 @@ describe('five rows in order, each with the pages under it', () => {
   test('the rows and their pages', () => {
     expect(staffMap.map((row) => [row.key, row.label])).toEqual([
       ['today', 'Today'],
-      ['commercial', 'Commercial Work'],
+      ['commercial', 'Work'],
       ['delegations', 'Delegations'],
       ['network', 'Network'],
       ['business', 'Business'],
@@ -56,11 +55,17 @@ describe('five rows in order, each with the pages under it', () => {
       ['Missions', 'Meetings', 'Inbox'],
       ['Programmes'],
       ['Companies', 'Supply', 'Helpers'],
-      ['Money', 'Reports', 'Routes and Settings', 'Team and Access', 'System Status', 'All Tools'],
+      ['Money', 'Reports', 'Routes and Settings', 'Team and Access', 'System Status'],
     ]);
   });
   test('every row has an owned icon from the existing set', () => {
-    expect(staffMap.map((row) => row.icon)).toEqual(['home', 'mission', 'trip', 'network', 'work']);
+    expect(staffMap.map((row) => row.icon)).toEqual([
+      'home',
+      'work',
+      'trip',
+      'network',
+      'progress',
+    ]);
   });
   test('each role sees only the pages it may open', () => {
     expect(pageKeys('owner')).toEqual([
@@ -75,7 +80,6 @@ describe('five rows in order, each with the pages under it', () => {
       'settings',
       'team',
       'status',
-      'allTools',
     ]);
     expect(pageKeys('admin')).toEqual(pageKeys('owner'));
     expect(pageKeys('operator')).toEqual([
@@ -87,7 +91,6 @@ describe('five rows in order, each with the pages under it', () => {
       'money',
       'reports',
       'status',
-      'allTools',
     ]);
     expect(pageKeys('reviewer')).toEqual([
       'today',
@@ -97,7 +100,6 @@ describe('five rows in order, each with the pages under it', () => {
       'helpers',
       'money',
       'reports',
-      'allTools',
     ]);
     expect(pageKeys('viewer')).toEqual([
       'today',
@@ -106,7 +108,6 @@ describe('five rows in order, each with the pages under it', () => {
       'companies',
       'money',
       'reports',
-      'allTools',
     ]);
     for (const role of roles)
       for (const row of menuEntriesFor(role, { supply: true, programmeApplications: true }))
@@ -154,14 +155,15 @@ describe('five rows in order, each with the pages under it', () => {
       expect(pageKeys(role)).not.toContain('settings');
       expect(pageKeys(role)).not.toContain('team');
     }
-    // Assistance is open to an operator, who reaches it through All Tools (and Ctrl K).
-    const assistance = allToolsFor('operator').flatMap((section) => section.items);
-    expect(assistance.some((row) => row.id === 'workspace-ai')).toBe(true);
+    // Assistance is open to an operator, who reaches it through Ctrl K.
+    expect(
+      menuPaletteLinks('operator', true, '', {}).some((link) => link.id === 'workspace-ai'),
+    ).toBe(true);
   });
 });
 
 describe('addresses are the ones every earlier link used, with the chosen workspace kept', () => {
-  test('every row leads to its first allowed page; Business to its landing; Delegations to the overview', () => {
+  test('every row leads to its first allowed page; Business to Money; Delegations to the overview', () => {
     for (const urls of [true, false]) {
       expect(menuEntryHref(entry('today'), 'owner', urls, workspace)).toBe(
         `/operator?workspace=${workspace}`,
@@ -183,7 +185,10 @@ describe('addresses are the ones every earlier link used, with the chosen worksp
       );
     }
     expect(menuEntryHref(entry('business'), 'viewer', true, workspace)).toBe(
-      `/operator/business?workspace=${workspace}`,
+      `/operator/commercial?workspace=${workspace}`,
+    );
+    expect(menuEntryHref(entry('business'), 'owner', false, '')).toBe(
+      placeHref('workspace-commercial', false, ''),
     );
     expect(menuPageHref(page('inbox'), 'owner', true, workspace)).toBe(inboxHref(workspace));
     // Guardian G78, option B: the row opens the Delegations overview (its Applications view links to the list).
@@ -193,9 +198,6 @@ describe('addresses are the ones every earlier link used, with the chosen worksp
     expect(menuEntryHref(entry('delegations'), 'owner', false, '')).toBe('/operator/delegations');
     expect(menuPageHref(page('supply'), 'owner', true, workspace)).toBe(
       `/operator/supply?workspace=${workspace}`,
-    );
-    expect(menuPageHref(page('allTools'), 'viewer', true, workspace)).toBe(
-      `/operator/all-tools?workspace=${workspace}`,
     );
   });
   test('without the Inbox page, Inbox and Programmes open the Settings tabs that hold the lists', () => {
@@ -248,18 +250,16 @@ describe('which row is lit for each address', () => {
     for (const [place, key] of Object.entries(expected))
       expect(lit('owner', '/operator', place as TeamPlaceId), place).toBe(key);
   });
-  test('a mission page is inside Commercial Work; the Authenticator and Problem Reports light nothing', () => {
+  test('a mission page is inside Work; the Authenticator and Problem Reports light nothing', () => {
     expect(lit('owner', '/operator/missions/abc', 'workspace-missions')).toBe('commercial');
     expect(lit('owner', '/operator/authenticator', 'workspace-authenticator')).toBe('none');
     expect(lit('owner', '/operator/problem-reports')).toBe('none');
     expect(lit('owner', '/operator/problem-reports/team')).toBe('none');
   });
-  test('Business, Invoice Issuer and All Tools light Business; Today lights Today', () => {
-    expect(lit('owner', '/operator/business')).toBe('business');
-    expect(lit('viewer', '/operator/business')).toBe('business');
+  test('Money and the Invoice Issuer light Business; Today lights Today', () => {
+    expect(lit('owner', '/operator/commercial', 'workspace-commercial')).toBe('business');
+    expect(lit('viewer', '/operator/commercial', 'workspace-commercial')).toBe('business');
     expect(lit('owner', '/operator/invoice-issuer')).toBe('business');
-    expect(lit('owner', '/operator/all-tools')).toBe('business');
-    expect(lit('viewer', '/operator/all-tools')).toBe('business');
     expect(lit('owner', '/operator')).toBe('today');
   });
   test('Supply pages light Network, never Today or Missions', () => {
@@ -271,7 +271,7 @@ describe('which row is lit for each address', () => {
       expect(lit('owner', path)).toBe('network');
     expect(lit('owner', '/operator/supply', 'home', {}, { supply: false } as never)).toBe('none');
   });
-  test('the Inbox page lights Commercial Work, on every tab including applications', () => {
+  test('the Inbox page lights Work, on every tab including applications', () => {
     expect(lit('owner', '/operator/inbox')).toBe('commercial');
     expect(lit('admin', '/operator/inbox', 'home', { search: '?tab=reports' })).toBe('commercial');
     expect(lit('admin', '/operator/inbox', 'home', { search: '?tab=applications' })).toBe(
@@ -315,11 +315,12 @@ describe('which row is lit for each address', () => {
     expect(own('/operator/research', 'workspace-research', 'network')).toBe(true);
     expect(own('/operator/sources', 'workspace-sources', 'network')).toBe(false);
     expect(own('/operator/supply', 'home', 'network')).toBe(false);
-    expect(own('/operator/business', 'home', 'business')).toBe(true);
-    expect(own('/operator/commercial', 'workspace-commercial', 'business')).toBe(false);
+    expect(own('/operator/commercial', 'workspace-commercial', 'business')).toBe(true);
+    expect(own('/operator/delivery', 'workspace-delivery', 'business')).toBe(false);
+    expect(own('/operator/invoice-issuer', 'home', 'business')).toBe(false);
     expect(own('/operator', 'home', 'today')).toBe(true);
   });
-  test('no other address lights differently: Inbox, Supply, All Tools and the workspace sections', () => {
+  test('no other address lights differently: Inbox, Supply and the workspace sections', () => {
     const allOn = { supply: true, programmeApplications: true, ownerPage: true };
     const rows: [string | null, string, TeamPlaceId, { search?: string; hash?: string }, string][] =
       [
@@ -330,7 +331,7 @@ describe('which row is lit for each address', () => {
         ['owner', '/operator/supply', 'home', {}, 'network'],
         ['operator', '/operator/supply/do-not-contact', 'home', {}, 'network'],
         ['viewer', '/operator/supply/missions/m1', 'home', {}, 'network'],
-        ['owner', '/operator/all-tools', 'home', {}, 'business'],
+        ['owner', '/operator/invoice-issuer', 'home', {}, 'business'],
         ['owner', '/operator', 'home', {}, 'today'],
         ['owner', '/operator/missions', 'workspace-missions', {}, 'commercial'],
         ['viewer', '/operator/meetings', 'workspace-meetings', {}, 'commercial'],
@@ -363,13 +364,13 @@ describe('which row is lit for each address', () => {
         `${role} ${pathname} ${JSON.stringify(extra)}`,
       ).toBe(key);
   });
-  test('the Inbox tabs for paid services and company link requests light Commercial Work', () => {
+  test('the Inbox tabs for paid services and company link requests light Work', () => {
     expect(inboxTabIds).toContain('services');
     expect(inboxTabIds).toContain('links');
     for (const tab of ['services', 'links'])
       expect(lit('owner', '/operator/inbox', 'home', { search: `?tab=${tab}` })).toBe('commercial');
   });
-  test('Settings on an old queue tab lights Commercial Work (the Inbox), other tabs Business', () => {
+  test('Settings on an old queue tab lights Work (the Inbox), other tabs Business', () => {
     const inSettings = (search: string, hash = '') =>
       lit('owner', '/operator/settings', 'workspace-settings', { search, hash });
     expect(inSettings('?tab=settings-erasure')).toBe('commercial');
@@ -441,9 +442,8 @@ describe('the search palette lists the places of the staff map', () => {
     ...staffMap.map((row) => row.label),
     ...pages.map((item) => item.label),
     ...pages.flatMap((item) => item.places.map((place) => place.label)),
-    ...allToolsFor('owner', { supply: true, ownerPage: true, invoiceIssuer: true }).flatMap(
-      (section) => section.items.map((row) => row.label),
-    ),
+    'Do Not Contact',
+    'Invoice Issuer',
   ]);
   test('a page is found by the word the menu shows, under the row or page that holds it', () => {
     for (const role of roles) {
@@ -466,12 +466,10 @@ describe('the search palette lists the places of the staff map', () => {
       label: 'Health',
       detail: 'System Status',
     });
-    expect(owner.find((link) => link.id === 'allTools')?.href).toBe(
-      `/operator/all-tools?workspace=${workspace}`,
-    );
-    expect(owner.find((link) => link.id === 'workspace-missions')?.detail).toBe('Commercial Work');
+    expect(owner.some((link) => link.label === 'All Tools')).toBe(false);
+    expect(owner.find((link) => link.id === 'workspace-missions')?.detail).toBe('Work');
   });
-  test('Ctrl K reaches Assistance for an operator, who has no Settings page (through All Tools)', () => {
+  test('Ctrl K reaches Assistance for an operator, who has no Settings page', () => {
     const links = menuPaletteLinks('operator', true, '', {});
     expect(links.find((link) => link.id === 'workspace-ai')).toMatchObject({
       label: 'Assistance',
@@ -543,7 +541,7 @@ describe('the workspace switch (work-log follow-up, KI-65 cause)', () => {
   test('a choice on a page that does not mount the workspace opens that page for the chosen workspace', () => {
     const to = (path: string) => teamPageForWorkspace(path, workspace);
     expect(to('/operator/inbox')).toBe(`/operator/inbox?workspace=${workspace}`);
-    expect(to('/operator/all-tools')).toBe(`/operator/all-tools?workspace=${workspace}`);
+    expect(to('/operator/invoice-issuer')).toBe(`/operator/invoice-issuer?workspace=${workspace}`);
     expect(to('/operator/supply')).toBe(`/operator/supply?workspace=${workspace}`);
     expect(to('/operator/missions/abc')).toBe(`/operator/missions?workspace=${workspace}`);
     expect(to('/operator/supply/missions/abc')).toBe(`/operator/supply?workspace=${workspace}`);

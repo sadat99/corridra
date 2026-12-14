@@ -561,6 +561,15 @@ test('invited operator enrolls MFA, records provenance, manages flags and signs 
   await page.getByLabel('Current authenticator code').fill(totp(secret));
   await page.getByRole('button', { name: 'Verify Again', exact: true }).click();
   await expect(page.getByRole('status', { name: 'Workspace status' })).toHaveText('Saved.');
+  // The result is said in the pop-up, and closing the pop-up ends it: an old "accepted at" line is not shown again after
+  // the five minutes it speaks of.
+  const authenticatorDialog = page.getByRole('dialog', { name: 'Authenticator' });
+  await expect(authenticatorDialog.getByText('Code accepted at')).toBeVisible();
+  await authenticatorDialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(authenticatorDialog).toBeHidden();
+  await openSection(page, 'workspace-authenticator');
+  await expect(authenticatorDialog.getByText('Code accepted at')).toHaveCount(0);
+  await expect(authenticatorDialog.getByLabel('Current authenticator code')).toHaveValue('');
   await openSection(page, 'workspace-controls');
   await openTools(page);
   await page.getByRole('button', { name: 'Enable evidence verification', exact: true }).click();
@@ -731,7 +740,15 @@ test('all 18 operator destinations render with scoped audit, working policy jump
   for (const section of workspaceSections) {
     await openSection(page, section.id);
     const panel = page.locator('#' + section.id);
-    await expect(panel.getByRole('heading').first()).toBeVisible();
+    // The Authenticator is a pop-up (ADR-099): its heading is the dialog's title, over the page it opened from.
+    await expect(
+      (section.id === 'workspace-authenticator'
+        ? page.getByRole('dialog', { name: 'Authenticator' })
+        : panel
+      )
+        .getByRole('heading')
+        .first(),
+    ).toBeVisible();
     for (const width of [1440, 1024, 768, 390]) {
       await page.setViewportSize({ width, height: 1000 });
       expect(

@@ -34,9 +34,9 @@ export const queueFilters = z
   })
   .strict();
 export const digest = (v: string) => createHash('sha256').update(v).digest('hex');
-// Latest reviewed route of a mission as plain text ("BD to ES"), or null while it has none (D15, CQ-09).
+// Latest reviewed route of a mission as plain text ("BD to ES") and its route id (the Missions route filter takes it), or null while it has none (D15, CQ-09).
 const routeLabel = (alias: string) =>
-  `SELECT r.origin_market||' to '||r.destination_market AS route_label FROM app.mission_route_assignment a
+  `SELECT r.origin_market||' to '||r.destination_market AS route_label,r.id AS route_id FROM app.mission_route_assignment a
    JOIN app.corridor_pack_version pv ON pv.tenant_id=a.tenant_id AND pv.id=a.pack_id
    JOIN app.corridor_route r ON r.tenant_id=pv.tenant_id AND r.id=pv.route_id
    WHERE a.tenant_id=${alias}.tenant_id AND a.mission_id=${alias}.id AND a.status='ASSIGNED'
@@ -275,7 +275,7 @@ export class MissionService {
         FROM app.target_profile tp WHERE tp.tenant_id=$1 AND tp.mission_id IN (SELECT id FROM page)
         ORDER BY tp.mission_id,tp.version DESC
       )
-      SELECT p.*,tp.description AS target_profile,ra.route_label FROM page p LEFT JOIN profiles tp ON tp.mission_id=p.id
+      SELECT p.*,tp.description AS target_profile,ra.route_label,ra.route_id FROM page p LEFT JOIN profiles tp ON tp.mission_id=p.id
       LEFT JOIN LATERAL (${routeLabel('p')}) ra ON true
       ORDER BY CASE WHEN p.status IN ('CANCELLED','CLOSED') THEN 1 ELSE 0 END,p.due_at,p.id`,
           [...args, offset],
@@ -314,7 +314,7 @@ export class MissionService {
         await db.query(
           `SELECT m.*,i.brief,i.notice_version,i.acknowledged_at,i.source_kind,i.claim_status,i.retention_until,mk.country_code,
             (SELECT tp.description FROM app.target_profile tp WHERE tp.tenant_id=m.tenant_id AND tp.mission_id=m.id ORDER BY tp.version DESC LIMIT 1) AS target_profile,
-            ra.route_label
+            ra.route_label,ra.route_id
           FROM app.mission m JOIN app.mission_intake i ON i.tenant_id=m.tenant_id AND i.id=m.id
           JOIN app.mission_market mk ON mk.tenant_id=m.tenant_id AND mk.mission_id=m.id
           LEFT JOIN LATERAL (${routeLabel('m')}) ra ON true

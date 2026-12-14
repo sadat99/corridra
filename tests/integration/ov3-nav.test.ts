@@ -4,20 +4,17 @@ import { resolve } from 'node:path';
 import { describe, expect, test, vi } from 'vitest';
 import { translate } from '../../apps/web/lib/i18n/messages';
 import {
-  businessRowsFor,
   menuEntriesFor,
+  menuEntryHref,
   menuFamilyFor,
+  menuPagesFor,
   staffMap,
   teamBreadcrumbFor,
   type TeamPlaceId,
 } from '../../apps/web/lib/ux/team-map';
 import { deskSegmentsFor } from '../../apps/web/lib/ux/page-pattern';
-import {
-  allToolsBack,
-  businessBack,
-  teamAccessBack,
-  teamBackForPlace,
-} from '../../apps/web/lib/ux/team-parent';
+import * as teamParent from '../../apps/web/lib/ux/team-parent';
+import { moneyBack, settingsBack } from '../../apps/web/lib/ux/team-parent';
 
 // Operator v3, lane A: the staff shell (OV3-01 to OV3-04, OV3-06, OV3-08). Each case id is in the test name. The
 // (keep) cases are in ov3-nav-keep.test.ts, which passes on main before this change as well. The browser side
@@ -96,7 +93,7 @@ describe('OV3-01 the staff menu shows exactly five rows, in order, and no other 
   test('OV3-01 the map is five rows, in this order, with no foot group', () => {
     expect(staffMap.map((row) => row.label)).toEqual([
       'Today',
-      'Commercial Work',
+      'Work',
       'Delegations',
       'Network',
       'Business',
@@ -106,17 +103,11 @@ describe('OV3-01 the staff menu shows exactly five rows, in order, and no other 
   test('OV3-01 owner and admin see five rows; operator, reviewer and viewer see four (no Delegations)', async () => {
     for (const role of ['owner', 'admin']) {
       const { sidebar } = await render(role, '/operator', { programmeApplications: true });
-      expect(names(sidebar), role).toEqual([
-        'Today',
-        'Commercial Work',
-        'Delegations',
-        'Network',
-        'Business',
-      ]);
+      expect(names(sidebar), role).toEqual(['Today', 'Work', 'Delegations', 'Network', 'Business']);
     }
     for (const role of ['operator', 'reviewer', 'viewer']) {
       const { sidebar } = await render(role, '/operator', { programmeApplications: true });
-      expect(names(sidebar), role).toEqual(['Today', 'Commercial Work', 'Network', 'Business']);
+      expect(names(sidebar), role).toEqual(['Today', 'Work', 'Network', 'Business']);
     }
   });
   test('OV3-01 no row is drawn at the foot and no heading, group or rule is in the menu', async () => {
@@ -151,6 +142,11 @@ describe('OV3-02 no workspace selector or workspace line anywhere in the staff s
       expect(sidebar).not.toContain('role="status"');
     }
   });
+  test('the Delegations page names itself in the breadcrumb even where its menu row is not shown', () => {
+    expect(
+      teamBreadcrumbFor({ place: 'home', pathname: '/operator/delegations' }, 'owner', {}),
+    ).toEqual({ parts: ['Delegations'], own: true });
+  });
   test('OV3-02 the breadcrumb names no workspace', () => {
     for (const [place, pathName] of [
       ['workspace-missions', '/operator/missions'],
@@ -173,12 +169,12 @@ describe('OV3-02 no workspace selector or workspace line anywhere in the staff s
   });
 });
 
-describe('OV3-03 Commercial Work and Network open a family row of tabs', () => {
+describe('OV3-03 Work and Network open a family row of tabs', () => {
   const tabs = (place: string, role: string | null, options: Record<string, boolean> = all) =>
     menuFamilyFor(place, role, { ...options, urls: true, workspace }).segments;
-  test('OV3-03 Commercial Work: Missions, Meetings, Inbox, named "Commercial Work pages", the open page current', () => {
+  test('OV3-03 Work: Missions, Meetings, Inbox, named "Work pages", the open page current', () => {
     const row = menuFamilyFor('inbox', 'owner', { ...all, urls: true, workspace });
-    expect(row.label).toBe('Commercial Work pages');
+    expect(row.label).toBe('Work pages');
     expect(row.segments.map((tab) => tab.label)).toEqual(['Missions', 'Meetings', 'Inbox']);
     expect(row.segments.map((tab) => tab.current)).toEqual([undefined, undefined, 'page']);
     for (const place of ['workspace-missions', 'workspace-meetings'])
@@ -249,7 +245,7 @@ describe('OV3-03 Commercial Work and Network open a family row of tabs', () => {
     expect(top.second.indexOf('Network pages')).toBeLessThan(top.second.indexOf('Companies pages'));
     expect(top.second).toMatch(/<a href="\/operator\/research" aria-current="true">Companies<\/a>/);
     const mission = await render('owner', '/operator/missions/abc');
-    expect(mission.second).not.toContain('Commercial Work pages');
+    expect(mission.second).not.toContain('Work pages');
   });
   test('OV3-03 the Inbox page draws the family row before its queue tabs', () => {
     const source = read('app/operator/inbox/page.tsx');
@@ -258,130 +254,91 @@ describe('OV3-03 Commercial Work and Network open a family row of tabs', () => {
   });
 });
 
-describe('OV3-04 Business opens a landing list, and each page under it has one back link to Business', () => {
+describe('OV3-04 (ADR-099) Business opens its first page, Money, and its pages carry no back link', () => {
+  const business = staffMap.find((row) => row.key === 'business')!;
   const titles = (role: string | null, options: Record<string, boolean> = all) =>
-    businessRowsFor(role, { ...options, workspace }).map((row) => row.label);
-  test('OV3-04 the landing rows per role, in order', () => {
-    const six = [
-      'Money',
-      'Reports',
-      'Routes and Settings',
-      'Team and Access',
-      'System Status',
-      'All Tools',
-    ];
-    expect(titles('owner')).toEqual(six);
-    expect(titles('admin')).toEqual(six);
-    expect(titles('operator')).toEqual(['Money', 'Reports', 'System Status', 'All Tools']);
-    expect(titles('reviewer')).toEqual(['Money', 'Reports', 'All Tools']);
-    expect(titles('viewer')).toEqual(['Money', 'Reports', 'All Tools']);
-    expect(titles(null)).toEqual(['Money', 'Reports', 'All Tools']);
+    menuPagesFor(business, role, options).map((page) => page.label);
+  test('OV3-04 the pages under Business per role, in order, with no All Tools page', () => {
+    const five = ['Money', 'Reports', 'Routes and Settings', 'Team and Access', 'System Status'];
+    expect(titles('owner')).toEqual(five);
+    expect(titles('admin')).toEqual(five);
+    expect(titles('operator')).toEqual(['Money', 'Reports', 'System Status']);
+    expect(titles('reviewer')).toEqual(['Money', 'Reports']);
+    expect(titles('viewer')).toEqual(['Money', 'Reports']);
+    expect(titles(null)).toEqual(['Money', 'Reports']);
   });
-  test('OV3-04 each row has an icon, a plain line that is not its title, and an address that opens a page under Business', () => {
-    for (const row of businessRowsFor('owner', { ...all, workspace })) {
-      expect(row.line.length, row.label).toBeGreaterThan(10);
-      expect(row.line).not.toContain(row.label + ':');
-      expect(row.line).not.toMatch(/[–—]/);
-      expect(row.icon).toMatch(/^[a-z]+$/);
-      expect(row.href).toMatch(/^\/operator\/[a-z-]+\?workspace=/);
+  test('OV3-04 the Business row opens Money for every role, with the chosen workspace kept', () => {
+    for (const role of ['owner', 'admin', 'operator', 'reviewer', 'viewer', null]) {
+      expect(menuEntryHref(business, role, true, workspace, all), String(role)).toBe(
+        `/operator/commercial?workspace=${workspace}`,
+      );
+      expect(menuEntryHref(business, role, false, '', all), String(role)).toBe(
+        '/operator#workspace-commercial',
+      );
     }
-    expect(businessRowsFor('owner', { ...all, workspace }).map((row) => row.href)).toEqual([
-      `/operator/commercial?workspace=${workspace}`,
+  });
+  test('OV3-04 a role with no Money page is led to the first page it may open', () => {
+    const noMoney = { ...business, pages: business.pages.filter((page) => page.key !== 'money') };
+    expect(menuEntryHref(noMoney, 'owner', true, workspace, all)).toBe(
       `/operator/delivery?workspace=${workspace}`,
-      `/operator/settings?workspace=${workspace}`,
-      `/operator/controls?workspace=${workspace}`,
-      `/operator/operations?workspace=${workspace}`,
-      `/operator/all-tools?workspace=${workspace}`,
-    ]);
+    );
+    expect(menuEntryHref({ ...noMoney, pages: noMoney.pages.slice(-1) }, 'operator', true)).toBe(
+      '/operator/operations',
+    );
   });
-  test('OV3-04 a list always has at least two rows, for every role and option', () => {
-    for (const role of ['owner', 'admin', 'operator', 'reviewer', 'viewer', null])
-      expect(titles(role, {}).length, String(role)).toBeGreaterThanOrEqual(2);
+  test('OV3-04 the Business list and All Tools are not pages any more, and no page file is left for them', () => {
+    expect(() => read('app/operator/business/page.tsx')).toThrow();
+    expect(() => read('app/operator/all-tools/page.tsx')).toThrow();
+    expect(() => read('app/operator/view-as/[role]/page.tsx')).toThrow();
+    expect(staffMap.flatMap((row) => row.pages).map((page) => page.label)).not.toContain(
+      'All Tools',
+    );
   });
-  test('OV3-04 the Business pages go back to Business, with the chosen workspace kept', () => {
-    for (const place of [
-      'workspace-commercial',
-      'workspace-delivery',
-      'workspace-settings',
-      'workspace-ai',
-      'ops-center',
-      'owner',
-      'workspace-controls',
-      'workspace-audit',
-      'workspace-operations',
-      'ops-dashboard',
-      'ops-health',
-      'ops-gates',
-      'all-tools',
-    ])
-      expect(teamBackForPlace(place, workspace), place).toEqual({
-        label: 'Back to Business',
-        href: `/operator/business?workspace=${workspace}`,
-      });
-    for (const place of [
-      'home',
-      'workspace-missions',
-      'workspace-research',
-      'workspace-network',
-      'inbox',
-      'delegations',
-      'business',
-    ])
-      expect(teamBackForPlace(place, workspace), place).toBeNull();
-  });
-  test('OV3-04 the landing is a server page on the Delegations session, with no heading "Business" inside it', () => {
-    const page = read('app/operator/business/page.tsx');
-    expect(page).toContain('delegationsSession(businessPath');
-    expect(page).toContain('businessRowsFor(');
-    const list = read('app/operator/business/business-list.tsx');
-    expect(list).toContain('aria-label="Business pages"');
-    expect(list).not.toMatch(/<h2/);
+  test('OV3-04 the five Business pages are top pages with no back link; the owner page and the Invoice Issuer go to Routes and Settings', () => {
+    expect(Object.keys(teamParent).sort()).toEqual(['moneyBack', 'settingsBack']);
+    expect(read('app/operator/operator-entry.tsx')).not.toContain('TeamSectionBack');
   });
 });
 
 describe('OV3-06 every screen more than one level deep has exactly one back link to its parent', () => {
-  test('OV3-06 the Invoice Issuer goes back to All Tools and the customer preview to Team and Access', () => {
-    expect(allToolsBack(workspace)).toEqual({
-      label: 'Back to All Tools',
-      href: `/operator/all-tools?workspace=${workspace}`,
+  test('OV3-06 the owner page and the Invoice Issuer go back to Routes and Settings', () => {
+    expect(settingsBack(true, workspace)).toEqual({
+      label: 'Back to Routes and Settings',
+      href: `/operator/settings?workspace=${workspace}`,
     });
-    expect(teamAccessBack(true, workspace)).toEqual({
-      label: 'Back to Team and Access',
-      href: `/operator/controls?workspace=${workspace}`,
+    expect(settingsBack(false)).toEqual({
+      label: 'Back to Routes and Settings',
+      href: '/operator#workspace-settings',
     });
-    expect(teamAccessBack(false)).toEqual({
-      label: 'Back to Team and Access',
-      href: '/operator#workspace-controls',
+  });
+  test('OV3-06 a refused owner page or Invoice Issuer goes back to Money, never to Settings that the role cannot open', () => {
+    expect(moneyBack(true, workspace)).toEqual({
+      label: 'Back to Money',
+      href: `/operator/commercial?workspace=${workspace}`,
     });
-    expect(businessBack()).toEqual({ label: 'Back to Business', href: '/operator/business' });
+    expect(read('app/operator/owner/page.tsx')).toContain('moneyBack(');
+    expect(read('app/operator/invoice-issuer/page.tsx')).toContain('moneyBack(');
   });
   test('OV3-06 the back link is one anchor above the title, a text link, with a decorative chevron', async () => {
     const { back } = await render('owner');
-    const html = back('Back to Business', '/operator/business');
+    const html = back('Back to Routes and Settings', '/operator/settings');
     expect([...html.matchAll(/<a\b/g)]).toHaveLength(1);
     expect(html).toContain('class="text-link ux-back"');
-    expect(html).toContain('href="/operator/business"');
-    expect(html).toContain('<span>Back to Business</span>');
+    expect(html).toContain('href="/operator/settings"');
+    expect(html).toContain('<span>Back to Routes and Settings</span>');
     expect(html).toContain('aria-hidden="true"');
   });
-  const pages: [string, string, string][] = [
-    ['all-tools', 'app/operator/all-tools/page.tsx', 'businessBack('],
-    ['owner', 'app/operator/owner/page.tsx', 'businessBack('],
-    ['invoice-issuer', 'app/operator/invoice-issuer/page.tsx', 'allToolsBack('],
-    ['view-as', 'app/operator/view-as/[role]/page.tsx', 'teamAccessBack('],
+  const pages: [string, string][] = [
+    ['owner', 'app/operator/owner/page.tsx'],
+    ['invoice-issuer', 'app/operator/invoice-issuer/page.tsx'],
   ];
-  for (const [name, file, builder] of pages)
+  for (const [name, file] of pages)
     test(`OV3-06 ${name}: the old "Back to your workspace" links are gone and the page draws the back link`, () => {
       const source = read(file);
       expect(source).not.toMatch(/Back to [Yy]our [Ww]orkspace/);
       expect(source).toContain('<TeamBackLink');
-      expect(source).toContain(builder);
+      expect(source).toContain('settingsBack(');
     });
-  test('OV3-06 the workspace sections under Business get their back link from the place in view', () => {
-    expect(read('app/operator/operator-entry.tsx')).toContain(
-      'above={shellsV2 ? <TeamSectionBack /> : undefined}',
-    );
-  });
   test('OV3-06 the breadcrumb is plain text, so it adds no second link to the parent', () => {
     expect(read('components/ux/team-breadcrumb.tsx')).not.toMatch(/<a\b|<Link\b/);
   });

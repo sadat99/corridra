@@ -5,8 +5,9 @@ import { translate } from '../../apps/web/lib/i18n/messages';
 import { operatorSlugs, sectionForSlug } from '../../apps/web/lib/operator-urls';
 import { workspaceSections } from '../../apps/web/lib/workspace-navigation';
 import {
-  allToolsFor,
-  businessRowsFor,
+  menuPaletteLinks,
+  menuPagesFor,
+  staffMap,
   menuEntriesFor,
   menuEntryForAddress,
   menuEntryHref,
@@ -100,20 +101,20 @@ const render = async (
 const hrefs = (html: string) => [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]!);
 const roles = ['owner', 'admin', 'operator', 'reviewer', 'viewer'];
 
-describe('NAV-04 the sidebar holds five rows, and Business leads to the pages under it (OV3-01)', () => {
+describe('NAV-04 the sidebar holds five rows, and Business opens Money (OV3-01, ADR-099)', () => {
   test('the words in order, with no group heading, no foot and no workspace words', async () => {
     const { sidebar } = await render('owner', '/operator', 'en', true, {
       sidebar: { programmeApplications: true },
     });
     const words = [...sidebar.matchAll(/<span>([^<]+)<\/span>/g)].map((m) => m[1]!);
-    expect(words).toEqual(['Today', 'Commercial Work', 'Delegations', 'Network', 'Business']);
+    expect(words).toEqual(['Today', 'Work', 'Delegations', 'Network', 'Business']);
     expect(sidebar).not.toContain('ux-team-menu-heading');
     expect(sidebar).not.toContain('role="group"');
     expect(sidebar).not.toContain('Workspace');
     expect(sidebar).toContain('data-menu="staff"');
     expect(sidebar).not.toContain('<details');
   });
-  test('every role sees Business and Missions; the pages under Business are on its landing, by role', async () => {
+  test('every role sees Business and Missions; Business opens Money and the pages under it are by role', async () => {
     for (const role of ['owner', 'admin', 'operator', 'reviewer', 'viewer', null]) {
       const { sidebar } = await render(role);
       expect(sidebar, String(role)).not.toContain('Routes and Settings');
@@ -122,14 +123,15 @@ describe('NAV-04 the sidebar holds five rows, and Business leads to the pages un
         '/operator',
         '/operator/missions',
         '/operator/research',
-        '/operator/business',
+        '/operator/commercial',
       ]);
     }
-    const titles = (role: string) => businessRowsFor(role, {}).map((row) => row.label);
+    const business = staffMap.find((row) => row.key === 'business')!;
+    const titles = (role: string) => menuPagesFor(business, role, {}).map((page) => page.label);
     expect(titles('admin')).toContain('Routes and Settings');
     expect(titles('admin')).toContain('Team and Access');
-    expect(titles('operator')).toEqual(['Money', 'Reports', 'System Status', 'All Tools']);
-    expect(titles('viewer')).toEqual(['Money', 'Reports', 'All Tools']);
+    expect(titles('operator')).toEqual(['Money', 'Reports', 'System Status']);
+    expect(titles('viewer')).toEqual(['Money', 'Reports']);
   });
 });
 
@@ -154,7 +156,7 @@ describe('NAV-05 every address and hash marks its row current, for every role th
         const { sidebar, account } = await render(role, '/operator/' + slug);
         if (lit === 'none') {
           // The Authenticator is reached from the account menu: no sidebar row claims the page, and the menu's
-          // own link is the current page. Assistance for an operator or reviewer is reached from All Tools.
+          // own link is the current page. Assistance for an operator or reviewer is reached from the search palette.
           expect(sidebar, `${role} ${slug} no row current`).not.toContain('aria-current');
           if (id === 'workspace-authenticator') {
             expect(account, `${role} ${slug} in the account menu`).toContain(
@@ -187,30 +189,36 @@ describe('NAV-05 every address and hash marks its row current, for every role th
       }
     });
   }
-  test('a mission address belongs to Commercial Work, and the owner page to Business', async () => {
+  test('a mission address belongs to Work, and the owner page to Business', async () => {
     const mission = markedLinks((await render('operator', '/operator/missions/abc')).sidebar);
     expect(mission).toHaveLength(1);
     expect(mission[0]).toMatchObject({ kind: 'true', href: '/operator/missions' });
     const owner = markedLinks((await render('owner', '/operator/owner')).sidebar);
     expect(owner).toHaveLength(1);
-    expect(owner[0]).toMatchObject({ kind: 'true', href: '/operator/business' });
+    expect(owner[0]).toMatchObject({ kind: 'true', href: '/operator/commercial' });
   });
-  test('Business is current on its landing and lit under it (All Tools, Invoice Issuer); the Inbox lights Commercial Work', async () => {
-    const landing = markedLinks((await render('viewer', '/operator/business')).sidebar);
-    expect(landing).toEqual([
-      expect.objectContaining({ kind: 'page', href: '/operator/business' }),
+  test('Business is current on Money and lit under it (Reports, Invoice Issuer); the Inbox lights Work', async () => {
+    const money = markedLinks((await render('viewer', '/operator/commercial')).sidebar);
+    expect(money).toEqual([
+      expect.objectContaining({ kind: 'page', href: '/operator/commercial' }),
     ]);
-    const tools = markedLinks((await render('viewer', '/operator/all-tools')).sidebar);
-    expect(tools).toEqual([expect.objectContaining({ kind: 'true', href: '/operator/business' })]);
+    const reports = markedLinks((await render('viewer', '/operator/delivery')).sidebar);
+    expect(reports).toEqual([
+      expect.objectContaining({ kind: 'true', href: '/operator/commercial' }),
+    ]);
+    const issuer = markedLinks((await render('owner', '/operator/invoice-issuer')).sidebar);
+    expect(issuer).toEqual([
+      expect.objectContaining({ kind: 'true', href: '/operator/commercial' }),
+    ]);
     const inbox = markedLinks((await render('owner', '/operator/inbox')).sidebar);
     expect(inbox).toEqual([expect.objectContaining({ kind: 'true', href: '/operator/missions' })]);
   });
   test('a parent row says aria-current="true", the page itself says "page"', async () => {
     const { sidebar } = await render('owner', '/operator/health');
     expect(sidebar).toMatch(/<a [^>]*title="Business"[^>]*aria-current="true"/);
-    expect(sidebar).not.toMatch(/<a [^>]*title="Commercial Work"[^>]*aria-current/);
+    expect(sidebar).not.toMatch(/<a [^>]*title="Work"[^>]*aria-current/);
     const own = await render('owner', '/operator/missions');
-    expect(own.sidebar).toMatch(/<a [^>]*title="Commercial Work"[^>]*aria-current="page"/);
+    expect(own.sidebar).toMatch(/<a [^>]*title="Work"[^>]*aria-current="page"/);
   });
   test('every link has a tooltip, in the words shown', async () => {
     const { sidebar } = await render('owner', '/operator', 'bn');
@@ -248,13 +256,9 @@ describe('NAV-06 every role reaches every one of its sections by following links
       const { sidebar, second, account } = await render(role, path, 'en', true, { urls, hash });
       all += sidebar + second + account;
       const found = hrefs(sidebar + second + account);
-      // The Business landing is a page of links, built on the server from the same gates.
-      if (path === '/operator/business')
-        for (const row of businessRowsFor(role, { urls })) found.push(row.href);
-      // All Tools is a page of links, built on the server from the same gates.
-      if (path === '/operator/all-tools')
-        for (const section of allToolsFor(role, { urls, supply: false, problemReports: false }))
-          for (const row of section.items) found.push(row.href);
+      // Every page has the search palette (Ctrl K), built from the same gates: it replaced the All Tools page.
+      for (const link of menuPaletteLinks(role, urls, '', { supply: false, problemReports: false }))
+        found.push(link.href);
       for (const next of found) if (next.startsWith('/operator')) queue.push(next);
     }
     return { ids: new Set(seen.values()), html: all };
@@ -308,7 +312,7 @@ describe('NAV-06 every role reaches every one of its sections by following links
 describe('language: words with no text in the chosen language are marked English', () => {
   test('words without a translation carry lang="en"; translated words do not', async () => {
     const { sidebar } = await render('owner', '/operator', 'bn');
-    for (const word of ['Commercial Work', 'Business'])
+    for (const word of ['Work', 'Business'])
       expect(sidebar, word).toContain('<span lang="en">' + word + '</span>');
     expect(sidebar).toContain(translate('bn', 'wse.team.today'));
     expect(sidebar).toContain(translate('bn', 'wse.team.network'));

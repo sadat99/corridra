@@ -99,6 +99,7 @@ async function openToday(
   page: Page,
   options: {
     role?: string;
+    fold?: boolean;
     answer?: () => unknown;
     bulk?: (sent: Sent[], verified: boolean) => { status: number; json: unknown };
   } = {},
@@ -157,7 +158,13 @@ async function openToday(
     return route.fulfill({ status, json });
   });
   await page.goto(`${today.origin}/?v41=on&view=team&role=${role}`);
-  await expect(page.getByRole('list', { name: 'Team counts' })).toBeVisible();
+  // The counts and the exceptions sit in the closed fold "Team counts and lists" (ADR-099); open it unless asked not to.
+  if (options.fold !== false) {
+    await page.getByRole('button', { name: 'Show Team counts and lists' }).click();
+    await expect(page.getByRole('list', { name: 'Team counts' })).toBeVisible();
+  } else {
+    await expect(page.getByRole('button', { name: 'Show Team counts and lists' })).toBeVisible();
+  }
   return { sent, reads };
 }
 const defaultBulk = (sent: Sent[], verified: boolean) =>
@@ -314,7 +321,7 @@ test.describe('Team Operations with team assignment', () => {
     ).toBeVisible();
   });
 
-  test('Team Operations stays within one screen at 1440 and two on a phone with every count shown', async ({
+  test('Team Operations stays within one screen at 1440 and two on a phone as it opens, with the counts one click away', async ({
     page,
   }) => {
     for (const [width, height, limit] of [
@@ -323,7 +330,8 @@ test.describe('Team Operations with team assignment', () => {
     ] as const) {
       await page.unrouteAll();
       await page.setViewportSize({ width, height });
-      await openToday(page);
+      // As it opens, with the disclosures closed (docs/agents/ui-direction.md, page length).
+      await openToday(page, { fold: false });
       await page.evaluate(() => document.fonts.ready);
       const length = await page.evaluate(
         () =>

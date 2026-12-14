@@ -35,15 +35,15 @@ describe('team sidebar sections while the role is unknown', () => {
   test('lists only what every role may open, and none of the restricted sections', async () => {
     const TeamSidebar = await load();
     const html = renderToStaticMarkup(createElement(TeamSidebar, { urls: true, ownerPage: true }));
-    // Four rows: Today, Commercial Work (Missions), Network (Companies) and Business (its landing).
-    for (const word of ['missions', 'research', 'business'])
+    // Four rows: Today, Work (Missions), Network (Companies) and Business (which opens Money).
+    for (const word of ['missions', 'research', 'commercial'])
       expect(link(html, word), word).toBe(true);
     expect(html).not.toContain('Admin');
     // The Authenticator is in the avatar menu for every role, the unknown one included.
     expect(teamAccountLinks(null, true).map((l) => l.id)).toContain('workspace-authenticator');
     for (const word of [
       'meetings',
-      'commercial',
+      'business',
       'controls',
       'audit',
       'settings',
@@ -141,14 +141,14 @@ describe('team pages that do not mount the workspace publish the role from the s
       ) + renderToStaticMarkup(createElement(TeamSecondLevel, { urls: true, ownerPage: true }))
     );
   };
-  test('every role sees the Business row once the publisher ran; Delegations only for an owner or admin', async () => {
+  test('every role sees the Business row (it opens Money) once the publisher ran; Delegations only for an owner or admin', async () => {
     for (const role of ['owner', 'admin', 'operator', 'reviewer', 'viewer'])
-      expect(link(await withPublisher(role), 'business'), role).toBe(true);
+      expect(link(await withPublisher(role), 'commercial'), role).toBe(true);
     const offered = { programmeApplications: true };
     expect(link(await withPublisher('owner', '/operator', offered), 'delegations')).toBe(true);
     expect(link(await withPublisher('admin', '/operator', offered), 'delegations')).toBe(true);
     expect(link(await withPublisher('operator', '/operator', offered), 'delegations')).toBe(false);
-    // The pages under Business are not menu rows: they are on the landing, not in the sidebar.
+    // The other pages under Business are not menu rows.
     for (const word of ['controls', 'settings', 'operations'])
       expect(link(await withPublisher('owner'), word), word).toBe(false);
   });

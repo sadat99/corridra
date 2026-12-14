@@ -158,8 +158,9 @@ describe('Stronger Colours gives the sidebar scrollbar its white thumb and chang
   const comfortRules = rulesOf(read('apps/web/app/comfort.css'));
   const blocks = comfortRules.filter(
     (rule) =>
-      rule.selector === "html[data-contrast='more'] nav.ux-team-sidebar" ||
-      rule.selector === 'html:root nav.ux-team-sidebar',
+      rule.selector ===
+        "html[data-contrast='more'] nav.ux-team-sidebar:where(:not([data-menu='staff']))" ||
+      rule.selector === "html:root nav.ux-team-sidebar:where(:not([data-menu='staff']))",
   );
   test('both blocks (the chosen setting and the device setting) carry the thumb, the track and the white stripe colour', () => {
     expect(blocks).toHaveLength(2);
@@ -172,7 +173,9 @@ describe('Stronger Colours gives the sidebar scrollbar its white thumb and chang
   });
   test('the ring and the stripe rules are as W10 pinned them: no scrollbar declaration, no new box-shadow or outline', () => {
     const ringRules = comfortRules.filter((rule) =>
-      /nav\.ux-team-sidebar\)? :focus-visible/.test(rule.selector),
+      /nav\.ux-team-sidebar:where\(:not\(\[data-menu=.staff.\]\)\)\)? :focus-visible/.test(
+        rule.selector,
+      ),
     );
     expect(ringRules).toHaveLength(2);
     for (const rule of ringRules) {

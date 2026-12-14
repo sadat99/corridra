@@ -257,6 +257,7 @@ test('one owned icon family: Meridian line, no stray inline icons, no sparkle', 
     'components/corridor-map.tsx',
     'components/world-route-map.tsx',
     'components/home-v44-dotmap.tsx', // the world map of the home and the request page (a map, allowed by this rule)
+    'components/ux/today-route-map.tsx', // the route map card of Today (a map, allowed by this rule; ADR-099)
     'components/corridor.tsx',
     'app/operator/today.tsx', // decorative empty-state drawing; scheduled for the Signal reference package
   ]);

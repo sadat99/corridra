@@ -453,7 +453,6 @@ describe('main content keeps its own language', () => {
     'apps/web/components/public-shell.tsx',
     'apps/web/components/workspace-shell.tsx',
     'apps/web/app/mute/[requestId]/page.tsx',
-    'apps/web/app/operator/view-as/[role]/page.tsx',
     'apps/web/app/not-found.tsx',
   ];
   it.each(mains)('%s marks its main region lang="en" dir="ltr"', (file) => {

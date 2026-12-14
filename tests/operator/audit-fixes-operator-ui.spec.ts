@@ -433,7 +433,14 @@ test('fix run: the Missions list is one readable stacked row for each mission on
       // The row is short: one mission is not most of a screen.
       expect((await row.boundingBox())!.height, `row at ${width}`).toBeLessThanOrEqual(360);
     }
-    // The focus views: 44 px targets whose labels never wrap, at least 8 px apart.
+    // The focus views are a closed fold on a phone (a pill row from 640 px): opened, they are 44 px targets whose labels
+    // never wrap, at least 8 px apart.
+    const fold = page.locator('details.mission-focus');
+    if (width < 640) {
+      await expect(fold).not.toHaveAttribute('open', '');
+      await fold.locator('summary').click();
+    }
+    await expect(fold).toHaveAttribute('open', '');
     const lenses = page.getByRole('group', { name: 'Mission focus views' }).getByRole('button');
     await expect(lenses).toHaveCount(5);
     const boxes = await lenses.evaluateAll((nodes) =>

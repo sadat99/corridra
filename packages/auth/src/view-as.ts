@@ -12,9 +12,6 @@ export function viewAsAvailable(role: ViewAsRole) {
 /** Bumped when the preview's content or rules change, so an audit row says which preview was seen. */
 export const viewAsPreviewVersion = 1;
 
-export function viewAsEnabled(env: NodeJS.ProcessEnv = process.env) {
-  return env.CORRIDRA_VIEW_AS_ENABLED === 'true';
-}
 /** Exact match against the fixed list. Anything else is not a preview. */
 export function viewAsRole(value: unknown): ViewAsRole | null {
   return typeof value === 'string' && (viewAsRoles as readonly string[]).includes(value)
