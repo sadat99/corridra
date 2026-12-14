@@ -243,7 +243,7 @@ describe('a failed read is never a false all-clear', () => {
   test('Also waiting: a failed counts read hides only the counts, not the queues that were read', () => {
     const today = read('app/operator/today.tsx');
     const start = today.indexOf('function DeskAlsoWaiting');
-    const body = today.slice(start, today.indexOf('The first thing an operator sees'));
+    const body = today.slice(start, today.indexOf('Owner and admin read the paid-service counts'));
     // The failure message no longer replaces the list: it is followed by the tiles, drawn whenever any exist.
     expect(body).not.toMatch(/teamFailure \? \(\s*<PartFailure[^]*?\) : \(\s*<ul/);
     expect(body).toMatch(/\{hasTiles && \(\s*<ul/);
