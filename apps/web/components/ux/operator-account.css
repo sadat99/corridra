@@ -1282,7 +1282,7 @@
 /* The open page's own tabs are whole underlined tabs that wrap under the strip when the row is full (never a track). Below
    30 rem the desk frame keeps its one row that scrolls inside itself (sub-tabs.css); a page outside the desk frame wraps
    at every width, so no tab is ever pushed past the edge. Every tab starts at the row's left edge, so a tab that wraps
-   lines up with the first; the space between tabs is the row gap. The tabs inside a page (the owner page's Status,
+   lines up with the first; the space between tabs is a margin after each tab (a row gap would also give the edge cue room). The tabs inside a page (the owner page's Status,
    Blocked) wrap the same way. */
 @media (min-width: 30rem) {
   [data-skin='operator-account'] .ux-business-row .ux-desk-segments:not(.ux-team-family) ul {
@@ -1297,18 +1297,30 @@
   ul {
   flex-wrap: wrap;
 }
-[data-skin='operator-account'] .ux-business-row .ux-desk-segments:not(.ux-team-family) ul,
-[data-skin='operator-account'] .ux-subtabs > .ux-subtabs-list[role='tablist'] {
-  column-gap: var(--space-6);
+[data-skin='operator-account']
+  .ux-business-row
+  .ux-desk-segments:not(.ux-team-family)
+  li:not(:last-child),
+[data-skin='operator-account']
+  .ux-subtabs
+  > .ux-subtabs-list[role='tablist']
+  > .ux-subtabs-tab:not(:last-child) {
+  margin-inline-end: var(--space-6);
 }
 [data-skin='operator-account'] .ux-business-row .ux-desk-segments:not(.ux-team-family) a,
 [data-skin='operator-account'] .ux-subtabs > .ux-subtabs-list[role='tablist'] > .ux-subtabs-tab {
   padding-inline: 0;
 }
 @media (max-width: 39.99rem) {
-  [data-skin='operator-account'] .ux-business-row .ux-desk-segments:not(.ux-team-family) ul,
-  [data-skin='operator-account'] .ux-subtabs > .ux-subtabs-list[role='tablist'] {
-    column-gap: var(--space-5);
+  [data-skin='operator-account']
+    .ux-business-row
+    .ux-desk-segments:not(.ux-team-family)
+    li:not(:last-child),
+  [data-skin='operator-account']
+    .ux-subtabs
+    > .ux-subtabs-list[role='tablist']
+    > .ux-subtabs-tab:not(:last-child) {
+    margin-inline-end: var(--space-5);
   }
 }
 
