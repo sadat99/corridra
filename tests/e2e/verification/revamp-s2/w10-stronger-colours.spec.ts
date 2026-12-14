@@ -268,7 +268,7 @@ const sidebarReady = (page: Page) =>
   ).toBeAttached({ timeout: 30_000 });
 
 for (const way of ways) {
-  test(`with ${way} the focus ring on the navy Team sidebar reaches 3 to 1, and the selected stripe is white, at 1440 and 800`, async ({
+  test(`with ${way} the focus ring on the light Team sidebar reaches 3 to 1, and the selected row has a stripe and 7 to 1 text, at 1440 and 800`, async ({
     page,
   }) => {
     test.setTimeout(200_000);
@@ -286,12 +286,44 @@ for (const way of ways) {
       const { rings } = await measureColours(page, 'nav.ux-team-sidebar');
       expect(rings.length, `the sidebar has its rows at ${size.width}`).toBeGreaterThanOrEqual(4);
       expect(weakRings(rings), `at ${size.width}`).toEqual([]);
-      const stripe = await page.evaluate(() => {
+      // The selected row of the light sidebar has a stripe on its leading edge (not colour alone) that reaches 3 to 1 on
+      // the row, and its words reach the enhanced 7 to 1 on the row's fill.
+      const selected = await page.evaluate(() => {
         const current = document.querySelector('nav.ux-team-sidebar [aria-current]');
-        return current ? getComputedStyle(current).boxShadow : 'none found';
+        if (!current) return null;
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 1;
+        const context = canvas.getContext('2d', { willReadFrequently: true })!;
+        const pixel = (value: string) => {
+          context.clearRect(0, 0, 1, 1);
+          context.fillStyle = '#000';
+          context.fillStyle = value;
+          context.fillRect(0, 0, 1, 1);
+          return Array.from(context.getImageData(0, 0, 1, 1).data.slice(0, 3));
+        };
+        const lum = ([r, g, b]: number[]) => {
+          const lin = (c: number) =>
+            (c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+          return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+        };
+        const ratio = (a: number[], b: number[]) => {
+          const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+          return (hi + 0.05) / (lo + 0.05);
+        };
+        const style = getComputedStyle(current);
+        const stripe = style.boxShadow.match(/^(.+\))\s+(-?\d+)px 0px 0px 0px inset$/);
+        const fill = pixel(style.backgroundColor);
+        return {
+          shadow: style.boxShadow,
+          width: stripe ? Math.abs(Number(stripe[2])) : 0,
+          stripeRatio: stripe ? ratio(pixel(stripe[1]), fill) : 0,
+          textRatio: ratio(pixel(style.color), fill),
+        };
       });
-      // The selected row has a white stripe at both widths (cobalt on navy is 1.91 to 1, so the stripe carries it).
-      expect(stripe).toBe('rgb(255, 255, 255) 3px 0px 0px 0px inset');
+      expect(selected, `a selected row at ${size.width}`).not.toBeNull();
+      expect(selected!.width, selected!.shadow).toBe(3);
+      expect(selected!.stripeRatio).toBeGreaterThanOrEqual(3);
+      expect(selected!.textRatio).toBeGreaterThanOrEqual(7);
     }
     // Leave the sign-in rate limit as this test found it, for the specs that sign in after it.
     await page.waitForTimeout(61_000);

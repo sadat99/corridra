@@ -270,20 +270,18 @@ test('V-06 and D14: the Team shell has the sidebar, renders one section at a tim
   expect(contributorInbox.status()).toBe(200);
   expect(await contributorInbox.json()).toEqual([]);
   await evidence(page, `GAP-004-contributor-${info.project.name}`);
-  // Choosing the Authenticator from the Account menu switches the section from another section (Missions here), on the
-  // real router: the menu's link must change what is on screen, not only the address. The current place is marked.
+  // Choosing the Authenticator from the Account menu opens it as a pop-up over the section in view (ADR-099), on the
+  // real router: the section under it stays (Missions here), and closing the pop-up returns to the Account menu button.
   await page.goto(`/operator/missions?workspace=${seed.tenantId}`);
   await expect(page.locator('#workspace-missions')).toBeVisible();
   await header.getByRole('button', { name: 'Account menu' }).click();
   await page.getByRole('menuitem', { name: 'Authenticator', exact: true }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
   await expect(page.locator('#workspace-authenticator')).toBeVisible();
-  await expect(page.locator('#workspace-missions')).toHaveCount(0);
-  await header.getByRole('button', { name: 'Account menu' }).click();
-  await expect(page.getByRole('menuitem', { name: 'Authenticator', exact: true })).toHaveAttribute(
-    'aria-current',
-    'page',
-  );
+  await expect(page.locator('#workspace-missions')).toHaveCount(1);
   await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(header.getByRole('button', { name: 'Account menu' })).toBeFocused();
   // Sign Out from the avatar menu ends the session. The browser's own cookies are cleared by any sign-out, so the proof
   // that the server revoked the session is a replay: the cookies held before the click, sent from a fresh context
   // after it, must be refused. The same replay runs first as a control and must be accepted, so the refusal afterwards

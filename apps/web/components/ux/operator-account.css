@@ -1208,6 +1208,19 @@
     grid-row: 1 / span 2;
   }
 }
+/* From 24 rem the two links and the language pill share the first row and the copyright is the second, so the quiet line
+   is two short rows and not three. Narrower, the links stack beside the pill as above. */
+@media (min-width: 24rem) and (max-width: 39.99rem) {
+  .site-shell:has([data-skin='operator-account']) > .hv7-footer-quiet {
+    grid-template-columns: auto auto minmax(0, 1fr);
+    column-gap: var(--space-4);
+  }
+  .site-shell:has([data-skin='operator-account']) > .hv7-footer-quiet .lang-switcher {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+  }
+}
 
 /* From 1024 px the page column sits closer to the header and to the quiet footer (24 px above, 16 px below), so a page of
    one screen of content, such as Today or a mission with a full list, is not pushed into a second screen by the frame. */
