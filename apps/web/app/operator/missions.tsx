@@ -277,20 +277,28 @@ export function MissionFacts({
         <section aria-labelledby="mission-facts-request">
           <h4 id="mission-facts-request">Request</h4>
           <dl>
-            <dt>What they sell or need</dt>
-            <dd>{m.brief.offer}</dd>
+            {m.brief.offer ? (
+              <>
+                <dt>What they sell or need</dt>
+                <dd>{m.brief.offer}</dd>
+              </>
+            ) : null}
             <dt>Wanted outcomes</dt>
             <dd>{m.brief.outcomes?.length ? m.brief.outcomes.join(', ') : 'Not given'}</dd>
             <dt>Market</dt>
             <dd>
               <Flagged code={placeMark(m.brief.market)}>{m.brief.market}</Flagged>
             </dd>
-            <dt>Travelling</dt>
-            <dd>
-              {m.brief.attendance === 'Yes'
-                ? `Yes, ${m.brief.startDate} to ${m.brief.endDate} (${m.brief.timezone})`
-                : m.brief.attendance}
-            </dd>
+            {m.brief.attendance ? (
+              <>
+                <dt>Travelling</dt>
+                <dd>
+                  {m.brief.attendance === 'Yes'
+                    ? `Yes, ${m.brief.startDate} to ${m.brief.endDate} (${m.brief.timezone})`
+                    : m.brief.attendance}
+                </dd>
+              </>
+            ) : null}
             <dt>Contact</dt>
             <dd>{[m.brief.name, m.brief.email].filter(Boolean).join(' · ') || 'Not given'}</dd>
             {m.brief.website && (

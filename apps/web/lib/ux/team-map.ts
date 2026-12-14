@@ -458,9 +458,10 @@ export function teamBreadcrumbFor(
   options: MenuOptions = {},
 ): { parts: string[]; own: boolean } | null {
   const where = menuLocationForAddress(address, role, options);
-  if (!where) return null;
-  const parts: string[] = [where.entry.label];
   const first = /^\/operator\/([^/?#]+)/.exec(address.pathname)?.[1] ?? '';
+  // The Delegations page still names itself where its menu row is not shown (the row is behind its own switch).
+  if (!where) return first === 'delegations' ? { parts: ['Delegations'], own: true } : null;
+  const parts: string[] = [where.entry.label];
   const deeper = /^\/operator\/[^/]+\/[^/]+/.test(address.pathname);
   if (first === 'invoice-issuer') return { parts: [...parts, 'Invoice Issuer'], own: !deeper };
   if (first === 'delegations')

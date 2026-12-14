@@ -14,7 +14,7 @@ import {
 } from '../../apps/web/lib/ux/team-map';
 import { deskSegmentsFor } from '../../apps/web/lib/ux/page-pattern';
 import * as teamParent from '../../apps/web/lib/ux/team-parent';
-import { settingsBack } from '../../apps/web/lib/ux/team-parent';
+import { moneyBack, settingsBack } from '../../apps/web/lib/ux/team-parent';
 
 // Operator v3, lane A: the staff shell (OV3-01 to OV3-04, OV3-06, OV3-08). Each case id is in the test name. The
 // (keep) cases are in ov3-nav-keep.test.ts, which passes on main before this change as well. The browser side
@@ -141,6 +141,11 @@ describe('OV3-02 no workspace selector or workspace line anywhere in the staff s
       expect(sidebar).not.toMatch(/Workspace/);
       expect(sidebar).not.toContain('role="status"');
     }
+  });
+  test('the Delegations page names itself in the breadcrumb even where its menu row is not shown', () => {
+    expect(
+      teamBreadcrumbFor({ place: 'home', pathname: '/operator/delegations' }, 'owner', {}),
+    ).toEqual({ parts: ['Delegations'], own: true });
   });
   test('OV3-02 the breadcrumb names no workspace', () => {
     for (const [place, pathName] of [
@@ -290,7 +295,7 @@ describe('OV3-04 (ADR-099) Business opens its first page, Money, and its pages c
     );
   });
   test('OV3-04 the five Business pages are top pages with no back link; the owner page and the Invoice Issuer go to Routes and Settings', () => {
-    expect(Object.keys(teamParent).sort()).toEqual(['settingsBack']);
+    expect(Object.keys(teamParent).sort()).toEqual(['moneyBack', 'settingsBack']);
     expect(read('app/operator/operator-entry.tsx')).not.toContain('TeamSectionBack');
   });
 });
@@ -305,6 +310,14 @@ describe('OV3-06 every screen more than one level deep has exactly one back link
       label: 'Back to Routes and Settings',
       href: '/operator#workspace-settings',
     });
+  });
+  test('OV3-06 a refused owner page or Invoice Issuer goes back to Money, never to Settings that the role cannot open', () => {
+    expect(moneyBack(true, workspace)).toEqual({
+      label: 'Back to Money',
+      href: `/operator/commercial?workspace=${workspace}`,
+    });
+    expect(read('app/operator/owner/page.tsx')).toContain('moneyBack(');
+    expect(read('app/operator/invoice-issuer/page.tsx')).toContain('moneyBack(');
   });
   test('OV3-06 the back link is one anchor above the title, a text link, with a decorative chevron', async () => {
     const { back } = await render('owner');

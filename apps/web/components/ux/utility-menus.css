@@ -164,6 +164,40 @@
   }
 }
 
+/* The phone copy of the language and help menus: one closed row each, opening in place. The summary is a menu row with a
+   plus or minus at its end; the Sign Out row stays at the foot of the panel while the rest scrolls, so it is never
+   out of reach. */
+.ux-menu-fold > summary {
+  justify-content: space-between;
+  list-style: none;
+  cursor: pointer;
+}
+.ux-menu-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.ux-menu-fold > summary::after {
+  content: '+';
+  color: var(--ac-text-tertiary);
+  font-size: var(--text-lg);
+}
+.ux-menu-fold[open] > summary::after {
+  content: '\2212';
+}
+.ux-menu-subgroup + .ux-menu-subgroup {
+  margin-top: var(--space-1);
+  border-top: 1px solid var(--ac-border);
+  padding-top: var(--space-1);
+}
+.ux-menu-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin: var(--space-1) calc(-1 * var(--space-2)) calc(-1 * var(--space-2));
+  padding: var(--space-1) var(--space-2) var(--space-2);
+  border-top: 1px solid var(--ac-border);
+  background: inherit;
+}
+
 /* The Meetings page: the unbuilt combined list says so in plain text. */
 .ux-soon-line {
   display: flex;

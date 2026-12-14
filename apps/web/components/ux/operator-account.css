@@ -523,7 +523,7 @@
   position: absolute;
   width: 1px;
   height: 1px;
-  margin: -1px;
+  margin: 0;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
@@ -536,7 +536,7 @@
   position: absolute;
   width: 1px;
   height: 1px;
-  margin: -1px;
+  margin: 0;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
@@ -893,19 +893,6 @@
 [data-surface='operator-account'] .oa-folds .ux-desk-fold-head {
   min-height: 3rem;
 }
-/* Side by side, a fold keeps its head on one line: the summary shortens with an ellipsis rather than wrapping. */
-@media (min-width: 80rem) {
-  [data-surface='operator-account'] .oa-folds .ux-desk-fold-head {
-    flex-wrap: nowrap;
-  }
-  [data-surface='operator-account'] .oa-folds .ux-desk-fold-summary {
-    flex: 1 1 0;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-}
 /* Tighter lines in the Today rows and the first card keep the page within its length. */
 [data-surface='operator-account'] .oa-then .oa-row-title,
 [data-surface='operator-account'] .oa-then .oa-row-note,
@@ -928,7 +915,21 @@
 [data-surface='operator-account'] .oa-today .ux-desk-fold-body {
   padding-inline: var(--space-3);
 }
-/* Where the summary wraps under the title (below 80 rem) the head keeps room above and below its words. */
+/* Side by side, a fold keeps its head on one line: the summary shortens with an ellipsis rather than wrapping (a wrapped
+   summary costs the page 80 px at 1440, over its one-screen length). Where the summary wraps under the title (below
+   80 rem) the head keeps room above and below its words. */
+@media (min-width: 80rem) {
+  [data-surface='operator-account'] .oa-folds .ux-desk-fold-head {
+    flex-wrap: nowrap;
+  }
+  [data-surface='operator-account'] .oa-folds .ux-desk-fold-summary {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
 @media (max-width: 79.99rem) {
   [data-surface='operator-account'] .oa-folds .ux-desk-fold-head {
     padding-block: var(--space-2);
@@ -967,89 +968,123 @@
 }
 
 /* ---------------------------------------------------------------- Work, Delegations, Network (ADR-099, commit 4) ----- */
-/* Every tab row on a staff page is the one grey pill track: the family row (Missions, Meetings, Inbox), the segment rows of a
-   page, the tabs of a page (Delegations views, Money) and the Show filter. A track holds its pills on a phone by wrapping
-   whole pills onto a second line (never a sideways scroll), so its ends take the card corner instead of a full pill. */
-[data-surface='operator-account'] .ux-desk-frame .ux-desk-segments ul,
+/* One track style per level. The pages of a place (Missions, Meetings, Inbox; Companies, Helpers; Money, Reports, Team,
+   Settings, System) are the grey pill track. The tabs inside a page (Delegations views, Money and Reports tabs, the
+   pages of System Status or Companies under their pill row) are underlined tabs with no track, and the Show filter is
+   a row of separate chips, so no page ever shows two pill tracks, and a track is never mistaken for a filter. An
+   underlined row never wraps: it scrolls inside itself on a phone, the open tab brought into view by the shared row. */
+[data-surface='operator-account'] .ux-desk-frame .ux-desk-segments:not(.ux-team-family) ul,
 [data-surface='operator-account'] .ux-subtabs > .ux-subtabs-list[role='tablist'] {
+  display: flex;
+  flex-wrap: nowrap;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  gap: var(--space-1);
+  margin-block: 0 var(--space-4);
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--cv-line);
+  border-radius: 0;
+  background: transparent;
+}
+[data-surface='operator-account'] .ux-desk-frame .ux-desk-segments:not(.ux-team-family) ul {
+  margin-block: 0;
+}
+[data-surface='operator-account'] .ux-desk-frame .ux-desk-segments:not(.ux-team-family) li,
+[data-surface='operator-account'] .ux-subtabs > .ux-subtabs-list[role='tablist'] > .ux-subtabs-tab {
+  flex: none;
+}
+[data-surface='operator-account'] .ux-desk-frame .ux-desk-segments:not(.ux-team-family) a,
+[data-surface='operator-account'] .ux-subtabs > .ux-subtabs-list[role='tablist'] > .ux-subtabs-tab {
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--cv-ink-2);
+  font: 500 var(--text-base) var(--font-ui);
+  white-space: nowrap;
+  box-shadow: none;
+}
+/* The first tab starts on the page's left edge, as the title and the pill track above it do. */
+[data-surface='operator-account']
+  .ux-desk-frame
+  .ux-desk-segments:not(.ux-team-family)
+  li:first-child
+  a,
+[data-surface='operator-account']
+  .ux-subtabs
+  > .ux-subtabs-list[role='tablist']
+  > .ux-subtabs-tab:first-child {
+  padding-inline-start: 0;
+}
+[data-surface='operator-account'] .ux-desk-frame .ux-desk-segments:not(.ux-team-family) a:hover,
+[data-surface='operator-account']
+  .ux-subtabs
+  > .ux-subtabs-list[role='tablist']
+  > .ux-subtabs-tab:hover {
+  background: transparent;
+  color: var(--ink);
+  box-shadow: inset 0 -3px 0 var(--cv-line);
+}
+[data-surface='operator-account']
+  .ux-desk-frame
+  .ux-desk-segments:not(.ux-team-family)
+  a[aria-current='page'],
+[data-surface='operator-account']
+  .ux-subtabs
+  > .ux-subtabs-list[role='tablist']
+  > .ux-subtabs-tab[aria-selected='true'] {
+  background: transparent;
+  box-shadow: inset 0 -3px 0 var(--brand);
+  color: var(--brand);
+  font-weight: 600;
+}
+/* A pill track holds its pills on a phone by wrapping whole pills onto a second line (never a sideways scroll), so its ends
+   take the card corner instead of a full pill. */
+[data-surface='operator-account'] .ux-desk-frame .ux-team-family ul {
   display: inline-flex;
   flex-wrap: wrap;
   max-width: 100%;
   overflow: visible;
   gap: var(--space-1);
-  margin-block: 0 var(--space-4);
+  margin-block: 0;
   padding: var(--space-1);
   border: 0;
   border-radius: 999px;
   background: var(--cv-seg);
-}
-[data-surface='operator-account'] .ux-desk-frame .ux-desk-segments ul {
-  margin-block: 0;
-}
-[data-surface='operator-account'] .ux-subtabs > .ux-subtabs-list[role='tablist'] > .ux-subtabs-tab {
-  flex: 0 1 auto;
-  min-height: 44px;
-  padding: 0 var(--space-5);
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--cv-ink-2);
-  font: 500 var(--text-base) var(--font-ui);
-  white-space: normal;
-  overflow-wrap: anywhere;
-  box-shadow: none;
-}
-[data-surface='operator-account']
-  .ux-subtabs
-  > .ux-subtabs-list[role='tablist']
-  > .ux-subtabs-tab:hover {
-  background: color-mix(in srgb, var(--cv-white) 60%, transparent);
-  color: var(--ink);
-}
-[data-surface='operator-account']
-  .ux-subtabs
-  > .ux-subtabs-list[role='tablist']
-  > .ux-subtabs-tab[aria-selected='true'] {
-  background: var(--cv-white);
-  box-shadow: var(--shadow-1);
-  color: var(--ink);
-  font-weight: 600;
 }
 @media (max-width: 39.99rem) {
-  [data-surface='operator-account'] .ux-desk-frame .ux-desk-segments ul,
-  [data-surface='operator-account'] .ux-subtabs > .ux-subtabs-list[role='tablist'],
-  [data-surface='operator-account'] .ux-segments .ux-segments-row {
+  [data-surface='operator-account'] .ux-desk-frame .ux-team-family ul {
     border-radius: var(--radius-card-v18);
   }
-  [data-surface='operator-account']
-    .ux-subtabs
-    > .ux-subtabs-list[role='tablist']
-    > .ux-subtabs-tab {
-    padding-inline: var(--space-3);
-    font-size: var(--text-sm);
-  }
 }
-/* The Show filter keeps its track and its pills on a phone, where the shared phone rule would draw separate chips. */
+/* The Show filter is separate chips, not a track: an outline for each choice and a tint and brand outline for the chosen
+   one. The radio inputs, the legend and the arrow keys are the shared filter's. */
 [data-surface='operator-account'] .ux-segments .ux-segments-row {
-  gap: var(--space-1);
-  padding: var(--space-1);
+  gap: var(--space-2);
+  padding: 0;
   border: 0;
-  border-radius: 999px;
-  background: var(--cv-seg);
+  border-radius: 0;
+  background: transparent;
   overflow: visible;
 }
 [data-surface='operator-account'] .ux-segments .ux-segment,
 [data-surface='operator-account'] .ux-segments .ux-segment + .ux-segment {
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
+  border: 1px solid var(--cv-rule);
+  border-radius: var(--radius-sm);
+  background: var(--cv-white);
   color: var(--cv-ink-2);
   font-weight: 500;
 }
 [data-surface='operator-account'] .ux-segments .ux-segment:has(input:checked) {
-  background: var(--cv-white);
-  box-shadow: var(--shadow-1);
-  color: var(--ink);
+  border-color: var(--brand);
+  background: var(--cv-tint);
+  box-shadow: none;
+  color: var(--brand);
   font-weight: 600;
 }
 [data-surface='operator-account'] .ux-segments legend {
@@ -1100,6 +1135,53 @@
   font-size: var(--text-sm);
   font-weight: 500;
 }
+/* The footer and the header keep the page's own edges (ADR-099, owner rule on alignment): 24 px on a phone, 60 px on a
+   tablet (the shell's 40 px and the page's 20 px) and, beside the 264 px rail, 328 px to 64 px from the right edge
+   (rail, the frame's 32 px and the page's 32 px). The page column stops at 80 rem, so the footer stops with it. */
+@media (min-width: 40rem) and (max-width: 63.99rem) {
+  .site-shell:has([data-surface='operator-account']) {
+    --oa-page-inset: var(--space-5);
+    --oa-header-inset: 20px;
+  }
+  .site-shell:has([data-surface='operator-account']) > .hv7-footer-quiet {
+    margin-inline: var(--oa-page-inset);
+  }
+}
+@media (min-width: 53.13rem) and (max-width: 63.99rem) {
+  .site-shell:has([data-surface='operator-account']) {
+    --oa-page-inset: var(--space-8);
+    --oa-header-inset: 32px;
+  }
+}
+/* The header takes the page's edges from a tablet's 768 px up, where it has the room. Its insets are capped in px, as the
+   phone header's are (team-nav.css): they would double with the text size and push the tools off a 200% text row. Narrower
+   than 768 px the row is already full and keeps the shell's own edges. */
+@media (min-width: 48rem) and (max-width: 63.99rem) {
+  .site-shell:has([data-surface='operator-account']) > .ux-app-header {
+    margin-inline: min(var(--oa-page-inset), var(--oa-header-inset));
+  }
+  /* The menu word and the account circle sit on the edge: each button's own padding is given back. */
+  .site-shell:has([data-surface='operator-account']) > .ux-app-header > .ux-leftnav-opener {
+    margin-inline-start: calc(-1 * min(var(--space-3), 12px));
+  }
+  .site-shell:has([data-surface='operator-account']) > .ux-app-header .ux-app-tools {
+    margin-inline-end: calc(-1 * min(var(--space-2), 8px));
+  }
+}
+@media (min-width: 64rem) {
+  .site-shell:has([data-surface='operator-account']) > .hv7-footer-quiet {
+    margin-inline: calc(var(--frame-rail) + 2 * var(--space-8)) auto;
+    max-inline-size: calc(80rem - 2 * var(--space-8));
+    inline-size: calc(100% - var(--frame-rail) - 4 * var(--space-8));
+  }
+  /* The place name starts on the page's left edge and the account circle ends on its right edge. */
+  .site-shell:has([data-surface='operator-account']) > .ux-app-header > .ux-team-breadcrumb {
+    margin-inline-start: min(calc(var(--space-8) + var(--space-5)), 52px);
+  }
+  .site-shell:has([data-surface='operator-account']) > .ux-app-header {
+    padding-inline-end: min(calc(2 * var(--space-8) - var(--space-2)), 56px);
+  }
+}
 @media (max-width: 39.99rem) {
   .site-shell:has([data-surface='operator-account']) > .hv7-footer-quiet {
     display: grid;
@@ -1123,64 +1205,70 @@
 /* Money, Reports, Team, Settings and System are the grey pill track. The tabs of the open page (Audit, Health, Owner
    Controls) are quieter: underlined tabs with no track, on the same row where there is room and under it where there
    is not, so the two levels read as strip, then tabs, and the pair costs one row of page length, not two. */
+/* A page with no Business strip (Today) draws an empty row, which takes no room. */
+[data-surface='operator-account'] .ux-desk-frame .ux-business-row:empty {
+  display: none;
+}
 [data-surface='operator-account'] .ux-desk-frame .ux-business-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-6);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: var(--space-3);
   margin-block: var(--space-3) var(--space-5);
 }
 [data-surface='operator-account'] .ux-desk-frame .ux-business-row > nav.ux-desk-segments {
+  min-width: 0;
+  max-width: 100%;
   margin: 0;
+}
+[data-surface='operator-account']
+  .ux-desk-frame
+  .ux-business-row
+  > nav.ux-desk-segments:not(.ux-team-family) {
+  justify-self: stretch;
+  min-width: 0;
 }
 [data-surface='operator-account'] .ux-desk-frame .ux-business-strip a {
   padding-inline: var(--space-4);
 }
-[data-surface='operator-account'] .ux-desk-frame .ux-business-strip + .ux-desk-segments ul {
-  display: flex;
-  gap: var(--space-1);
-  padding: 0;
-  border-radius: 0;
-  background: transparent;
-}
-[data-surface='operator-account'] .ux-desk-frame .ux-business-strip + .ux-desk-segments a {
-  padding-inline: var(--space-3);
-  border-radius: 0;
-  border-bottom: 3px solid transparent;
-  background: transparent;
-}
-[data-surface='operator-account'] .ux-desk-frame .ux-business-strip + .ux-desk-segments a:hover {
-  background: transparent;
-  border-bottom-color: var(--cv-line);
-}
-[data-surface='operator-account']
-  .ux-desk-frame
-  .ux-business-strip
-  + .ux-desk-segments
-  a[aria-current='page'] {
-  border-bottom-color: var(--brand);
-  background: transparent;
-  box-shadow: none;
-  color: var(--brand);
-}
 
 /* The back link of the owner page and the Invoice Issuer sits in the same column as every other page (x = 328 at 1440):
    these two pages are not in the workspace body, so they take the column's side padding here. */
-[data-surface='operator-account'] .operator-page.ux-workspace:is(.ux-owner, .ux-invoice-issuer) {
+[data-surface='operator-account']
+  .operator-page.ux-workspace:is(
+    .ux-owner,
+    .ux-invoice-issuer,
+    .ux-desk-frame:not(.ux-operator-home)
+  ) {
   padding-inline: var(--space-8);
 }
 @media (max-width: 850px) {
-  [data-surface='operator-account'] .operator-page.ux-workspace:is(.ux-owner, .ux-invoice-issuer) {
+  [data-surface='operator-account']
+    .operator-page.ux-workspace:is(
+      .ux-owner,
+      .ux-invoice-issuer,
+      .ux-desk-frame:not(.ux-operator-home)
+    ) {
     padding-inline: var(--space-5);
   }
 }
 @media (max-width: 560px) {
-  [data-surface='operator-account'] .operator-page.ux-workspace:is(.ux-owner, .ux-invoice-issuer) {
+  [data-surface='operator-account']
+    .operator-page.ux-workspace:is(
+      .ux-owner,
+      .ux-invoice-issuer,
+      .ux-desk-frame:not(.ux-operator-home)
+    ) {
     padding-inline: var(--space-4);
   }
 }
 @media (max-width: 39.99rem) {
-  [data-surface='operator-account'] .operator-page.ux-workspace:is(.ux-owner, .ux-invoice-issuer) {
+  [data-surface='operator-account']
+    .operator-page.ux-workspace:is(
+      .ux-owner,
+      .ux-invoice-issuer,
+      .ux-desk-frame:not(.ux-operator-home)
+    ) {
     padding-inline: 0;
   }
 }
@@ -1295,4 +1383,165 @@
   > div {
   padding: 0;
   background: transparent;
+}
+
+/* ---------------------------------------------------------------- Page panels (owner alignment rule) ---------------- */
+/* The panel of a workspace page is not a card: its words, buttons and closed rows start on the page's own left edge (the
+   title's, 328 px beside the rail), as Money, Network and Missions already do. A card inside it (a state, a list, a closed
+   row) keeps its own frame, so no card sits inside another card and every row has one inset. */
+[data-surface='operator-account'] .ux-workspace-body > .workspace-panel,
+[data-surface='operator-account'] .ux-workspace-body > .ux-panel > .workspace-panel {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* A jump to a block of the same page (Money's Plans, Invoices and Payments) is a plain text link, never an outlined pill that
+   reads as a tab: the pill shape belongs to the pill track. It keeps its 44 px target. */
+[data-surface='operator-account']
+  .ux-operator-home
+  .ux-workspace-body
+  .ux-operator-workbench
+  > div
+  > button.text-link {
+  min-height: 44px;
+  margin: 0;
+  padding-inline: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--brand);
+  font-weight: 600;
+}
+
+/* ---------------------------------------------------------------- Targets (owner rule: 44 px) ------------------------ */
+/* Every button on a workspace page is a 44 px target at every width. The laptop density rule of operator-overview.css kept
+   buttons at 36 px; the owner's rule is the 44 px of the UI direction, so buttons take it back. A link that stands alone on
+   its row (the Control Center's capability links) is one below 1024 px. A link inside a sentence is not a row of its own
+   and keeps the line it is in (WCAG 2.5.8, inline). */
+[data-surface='operator-account']
+  .ux-operator-home
+  .ux-workspace-body
+  .workspace-panel
+  :is(button, select, input:not([type='checkbox'], [type='radio'])) {
+  min-height: 44px;
+}
+@media (max-width: 63.99rem) {
+  [data-surface='operator-account'] .ux-operator-home .ux-workspace-body summary {
+    min-height: 44px;
+  }
+  [data-surface='operator-account'] .ux-operator-home .ux-workspace-body dd > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+/* ---------------------------------------------------------------- Section titles (UI/UX.v4 scale) -------------------- */
+/* A section title is Newsreader at the section step (--text-h2, 22 px on a phone and 24 px from about 730 px), whichever page
+   draws it; a card or row title is Geist 600 at --text-lg. The laptop density rules had drawn some section titles at the
+   card step, small and serif, in line with their lead sentence; they take the section step and their own line. */
+[data-surface='operator-account']
+  .ux-operator-home
+  .ux-workspace-body
+  :is(.section-heading, .ux-panel-heading, .detail-card, .ux-operations-panel)
+  > :is(h2, h3):not(.sr-only) {
+  font-family: var(--serif);
+  font-size: var(--text-h2);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+[data-surface='operator-account'] .ux-operator-home .ux-workspace-body .section-heading {
+  display: block;
+}
+[data-surface='operator-account'] .ux-operator-home .ux-workspace-body .section-heading > p {
+  margin-top: var(--space-1);
+}
+
+/* Routes and Settings: four closed sections are two by two, not three and one, and the sentence under them has room. */
+@media (min-width: 64rem) {
+  [data-surface='operator-account']
+    .ux-operator-home
+    .ux-workspace-body
+    .ux-settings-sections:has(> details:nth-child(4):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+[data-surface='operator-account'] .ux-operator-home .ux-workspace-body .ux-settings-sections + p {
+  margin-top: var(--space-4);
+}
+
+/* Closed rows in a stack are one gap apart: the grid's gap is the only space between them (each also carried its own
+   12 px of margin, which made 36 px). */
+[data-surface='operator-account'] .ux-desk-frame .ux-desk-sections > details.ux-desk-section {
+  margin-block: 0;
+}
+
+/* Companies: the sections of the page are one 12 px apart (the density rules had left 4 px between the pager and the closed
+   rows), and Previous and Next are two buttons of one height and one line each. */
+[data-surface='operator-account']
+  .ux-operator-home
+  .ux-workspace-body
+  .research-workspace.research-v41[data-operator-workbench] {
+  row-gap: var(--space-3);
+}
+[data-surface='operator-account'] .ux-operator-home .ux-workspace-body .operator-toolbar > button {
+  flex: 1 1 auto;
+  white-space: nowrap;
+}
+@media (min-width: 40rem) {
+  [data-surface='operator-account']
+    .ux-operator-home
+    .ux-workspace-body
+    .operator-toolbar
+    > button {
+    flex: 0 0 auto;
+  }
+}
+
+/* The link that closes the Team and Access note stands at the end of its sentence as the way forward: a 44 px target. */
+[data-surface='operator-account'] .ux-controls-boundary p > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* The jump row has no inset of its own, so its link starts on the page's left edge. */
+[data-surface='operator-account'] .ux-operator-home .ux-workspace-body .ux-operator-workbench {
+  padding: 0;
+}
+[data-surface='operator-account']
+  .ux-operator-home
+  .ux-workspace-body
+  .ux-operator-workbench
+  > div {
+  padding: 0;
+}
+
+/* A labelled select beside its button (Money's report mission) keeps its label above it, so a long label never wraps in a
+   narrow column beside the field. */
+[data-surface='operator-account'] .ux-operator-home .ux-workspace-body .hero-actions {
+  align-items: end;
+}
+[data-surface='operator-account'] .ux-operator-home .ux-workspace-body .hero-actions > .field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+}
+
+/* Reports: the page's one section is not a second card inside the page (it sat 12 px in from the title and the tabs). */
+[data-surface='operator-account']
+  .ux-operator-home
+  .ux-workspace-body
+  .workspace-panel
+  > section.delivery-ops.detail-card {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }

@@ -406,7 +406,9 @@ export function Counterparties({
       }
       aria-labelledby="research-heading"
     >
-      <h2 id="research-heading">{desk ? 'Companies' : 'Counterparty research'}</h2>
+      <h2 id="research-heading" className={desk ? 'sr-only' : undefined}>
+        {desk ? 'Companies' : 'Counterparty research'}
+      </h2>
       <OperatorWorkbench
         label="Research sections"
         sections={[

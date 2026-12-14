@@ -169,6 +169,15 @@
   max-width: 100%;
   white-space: normal;
 }
+/* The status that opens the facts line is a word with its dot, on the line's own edge and baseline: with the chip's
+   padding and fill (the same tone as the page) it stood 12 px in from the lines above and below it. */
+.mission-page-summary p > .ux-kit-chip:first-child {
+  min-height: 0;
+  padding-inline-start: 0;
+  background: transparent;
+  line-height: inherit;
+  vertical-align: baseline;
+}
 .mission-tabs {
   display: flex;
   flex-wrap: wrap;
