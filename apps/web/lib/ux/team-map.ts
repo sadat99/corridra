@@ -524,6 +524,47 @@ export function menuFamilyFor(
   };
 }
 
+/** The short word of each Business page in the strip under the page title (ADR-099: Money, Reports, Team, Settings, System). */
+const businessStripWords: Partial<Record<MenuPageKey, string>> = {
+  money: 'Money',
+  reports: 'Reports',
+  team: 'Team',
+  settings: 'Settings',
+  status: 'System',
+};
+
+/**
+ * The Business strip (ADR-099): the five Business pages the role may open (Money, Reports, Team, Settings, System) as
+ * links under the page title of every Business page, the page in view marked "page". Links only: it grants nothing, a
+ * segment is listed for a role that may open its page, and the server still decides. The tabs inside a page (Audit,
+ * Assistance, Health and the rest) are that page's own segment row, drawn under this one. Nothing for a place outside
+ * Business, and nothing when fewer than two pages remain.
+ */
+export function businessStripFor(
+  role: string | null,
+  options: MenuOptions & { place: string; urls?: boolean; workspace?: string },
+): { label: string; segments: FamilyTab[] } {
+  const none = { label: '', segments: [] };
+  const entry = staffMap.find((candidate) => candidate.key === 'business')!;
+  const order = Object.keys(businessStripWords);
+  const pages = menuPagesFor(entry, role, options)
+    .filter((page) => businessStripWords[page.key])
+    .sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
+  if (!pages.some((page) => pageHoldsPlace(page, options.place))) return none;
+  if (pages.length < 2) return none;
+  const urls = options.urls ?? true;
+  const workspace = options.workspace ?? '';
+  return {
+    label: `${entry.label} pages`,
+    segments: pages.map((page) => ({
+      id: page.key,
+      label: businessStripWords[page.key]!,
+      href: menuPageHref(page, role, urls, workspace, options),
+      current: pageHoldsPlace(page, options.place) ? 'page' : undefined,
+    })),
+  };
+}
+
 /**
  * Every place the menu reaches for a role, for the search palette: the same pages, words and addresses as the rows
  * and their pages, so a search finds a page by the word the menu shows. A place that is the page itself is described

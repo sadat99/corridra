@@ -9,7 +9,15 @@ import './team-family-tabs.css';
 import { useEffect, useRef } from 'react';
 import type { FamilyTab } from '../../lib/ux/team-map';
 
-export function TeamFamilyTabs({ label, tabs }: { label: string; tabs: readonly FamilyTab[] }) {
+export function TeamFamilyTabs({
+  label,
+  tabs,
+  className = '',
+}: {
+  label: string;
+  tabs: readonly FamilyTab[];
+  className?: string;
+}) {
   const row = useRef<HTMLUListElement>(null);
   const lit = tabs.find((tab) => tab.current)?.id ?? '';
   // Below 30 rem the row scrolls sideways inside itself; the lit tab is brought into view when it is first known.
@@ -24,7 +32,11 @@ export function TeamFamilyTabs({ label, tabs }: { label: string; tabs: readonly 
   }, [lit]);
   if (tabs.length < 2) return null;
   return (
-    <nav className="ux-desk-segments ux-team-family" aria-label={label} lang="en">
+    <nav
+      className={`ux-desk-segments ux-team-family${className ? ' ' + className : ''}`}
+      aria-label={label}
+      lang="en"
+    >
       <ul ref={row}>
         {tabs.map((tab) => (
           <li key={tab.id}>

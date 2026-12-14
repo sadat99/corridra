@@ -1118,3 +1118,181 @@
     grid-row: 1 / span 2;
   }
 }
+
+/* ---------------------------------------------------------------- Business strip (ADR-099, commit 5) -------------- */
+/* Money, Reports, Team, Settings and System are the grey pill track. The tabs of the open page (Audit, Health, Owner
+   Controls) are quieter: underlined tabs with no track, on the same row where there is room and under it where there
+   is not, so the two levels read as strip, then tabs, and the pair costs one row of page length, not two. */
+[data-surface='operator-account'] .ux-desk-frame .ux-business-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-6);
+  margin-block: var(--space-3) var(--space-5);
+}
+[data-surface='operator-account'] .ux-desk-frame .ux-business-row > nav.ux-desk-segments {
+  margin: 0;
+}
+[data-surface='operator-account'] .ux-desk-frame .ux-business-strip a {
+  padding-inline: var(--space-4);
+}
+[data-surface='operator-account'] .ux-desk-frame .ux-business-strip + .ux-desk-segments ul {
+  display: flex;
+  gap: var(--space-1);
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+}
+[data-surface='operator-account'] .ux-desk-frame .ux-business-strip + .ux-desk-segments a {
+  padding-inline: var(--space-3);
+  border-radius: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+}
+[data-surface='operator-account'] .ux-desk-frame .ux-business-strip + .ux-desk-segments a:hover {
+  background: transparent;
+  border-bottom-color: var(--cv-line);
+}
+[data-surface='operator-account']
+  .ux-desk-frame
+  .ux-business-strip
+  + .ux-desk-segments
+  a[aria-current='page'] {
+  border-bottom-color: var(--brand);
+  background: transparent;
+  box-shadow: none;
+  color: var(--brand);
+}
+
+/* The back link of the owner page and the Invoice Issuer sits in the same column as every other page (x = 328 at 1440):
+   these two pages are not in the workspace body, so they take the column's side padding here. */
+[data-surface='operator-account'] .operator-page.ux-workspace:is(.ux-owner, .ux-invoice-issuer) {
+  padding-inline: var(--space-8);
+}
+@media (max-width: 850px) {
+  [data-surface='operator-account'] .operator-page.ux-workspace:is(.ux-owner, .ux-invoice-issuer) {
+    padding-inline: var(--space-5);
+  }
+}
+@media (max-width: 560px) {
+  [data-surface='operator-account'] .operator-page.ux-workspace:is(.ux-owner, .ux-invoice-issuer) {
+    padding-inline: var(--space-4);
+  }
+}
+@media (max-width: 39.99rem) {
+  [data-surface='operator-account'] .operator-page.ux-workspace:is(.ux-owner, .ux-invoice-issuer) {
+    padding-inline: 0;
+  }
+}
+
+/* Operations: the six headline counts take one row across the page, not two rows of three in the left half (page length). */
+@media (min-width: 64rem) {
+  [data-surface='operator-account']
+    .ux-operator-home
+    .ux-workspace-body
+    .ux-operations-panel
+    .ops-summary-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-surface='operator-account']
+    .ux-operator-home
+    .ux-workspace-body
+    .ux-operations-panel
+    .ops-summary-grid
+    .operations-metrics {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+/* Owner page: each "Waiting on the Corridra team" card puts its count on the label's row, so a card is two short lines
+   and the three cards are one low row (page length); the sections take a tighter gap. The words, counts and order are
+   unchanged. */
+@media (min-width: 64rem) {
+  [data-surface='operator-account'] .ux-owner .owner-waiting > li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'label figure'
+      'line line';
+    align-items: baseline;
+    column-gap: var(--space-4);
+    padding: var(--space-3) var(--space-4);
+  }
+  [data-surface='operator-account'] .ux-owner .owner-waiting .owner-label {
+    grid-area: label;
+  }
+  [data-surface='operator-account'] .ux-owner .owner-waiting .owner-line {
+    grid-area: line;
+    margin: 0;
+  }
+  [data-surface='operator-account'] .ux-owner .owner-waiting .owner-figure {
+    grid-area: figure;
+    font-size: var(--text-xl);
+    line-height: 1.2;
+  }
+  [data-surface='operator-account'] .ux-owner .owner-section.owner-section-tight {
+    margin-block-start: var(--space-4);
+  }
+  [data-surface='operator-account'] .ux-owner .owner-board {
+    gap: var(--space-2);
+  }
+}
+
+/* Control Center: the sample explorer link and its note sit side by side instead of one under the other (page length). */
+@media (min-width: 64rem) {
+  [data-surface='operator-account']
+    .ux-operations-panel
+    section[aria-labelledby='founder-overview-title'] {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: var(--space-4);
+  }
+  [data-surface='operator-account']
+    .ux-operations-panel
+    section[aria-labelledby='founder-overview-title']
+    > :is(h4, p:first-of-type, details) {
+    grid-column: 1 / -1;
+  }
+  [data-surface='operator-account']
+    .ux-operations-panel
+    section[aria-labelledby='founder-overview-title']
+    > a {
+    grid-column: 1;
+  }
+  [data-surface='operator-account']
+    .ux-operations-panel
+    section[aria-labelledby='founder-overview-title']
+    > p:last-of-type {
+    grid-column: 2;
+    margin: 0;
+  }
+}
+
+/* Readiness: the Risk column of the deferred controls is the wide one, so a row reads in about three lines, not six
+   (page length). */
+@media (min-width: 64rem) {
+  [data-surface='operator-account']
+    #ops-gates
+    .operations-table.ops-deferred
+    :is(th, td):nth-child(4) {
+    width: 20rem;
+  }
+}
+
+/* Money: the single "Plans, Invoices and Payments" jump is a pill button on the page, not a grey bar across it, so the
+   row reads as one control with the page's own gap under it. */
+[data-surface='operator-account'] .ux-operator-home .ux-workspace-body .ux-operator-workbench {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  margin-block-end: var(--space-3);
+}
+[data-surface='operator-account']
+  .ux-operator-home
+  .ux-workspace-body
+  .ux-operator-workbench
+  > div {
+  padding: 0;
+  background: transparent;
+}

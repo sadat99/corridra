@@ -1754,32 +1754,36 @@ export function Operations({
         <h3 className={deskV41 ? 'sr-only' : undefined} data-page-title="ops-health">
           Recovery and health
         </h3>
-        <p lang="en">{wsLane4En['wsl4.status.healthNote']}</p>
-        <p lang="en">{wsLane4En['wsl4.status.deferred']}</p>
-        {deskV41 ? (
-          // Team desk v4.1: the rule in plain words first; the engineering note stays, behind one fold.
-          <>
-            <p>
-              A step that fails is tried again three times, a few seconds apart. After three
-              failures a team member decides what happens next. Trying again never sends the same
-              thing twice.
-            </p>
-            <details className="ops-technical">
-              <summary>Technical details</summary>
+        {/* Page length (L21): the notes that explain how to read Health sit in one closed fold; every word is kept. */}
+        <PhoneFold summary="How to read this page" className="ops-health-notes" fold="always">
+          <p lang="en">{wsLane4En['wsl4.status.healthNote']}</p>
+          <p lang="en">{wsLane4En['wsl4.status.deferred']}</p>
+          {deskV41 ? (
+            // Team desk v4.1: the rule in plain words first; the engineering note stays, behind one fold.
+            <>
               <p>
-                PostgreSQL events and receipts remain authoritative. Leases expire after 30 seconds;
-                transient attempts back off by 5, 10 and 20 seconds. Three failed attempts need an
-                accountable operator decision. Replaying a received effect does not send it again.
+                A step that fails is tried again three times, a few seconds apart. After three
+                failures a team member decides what happens next. Trying again never sends the same
+                thing twice.
               </p>
-            </details>
-          </>
-        ) : (
-          <p>
-            PostgreSQL events and receipts remain authoritative. Leases expire after 30 seconds;
-            transient attempts back off by 5, 10 and 20 seconds. Three failed attempts need an
-            accountable operator decision. Replaying a received effect does not send it again.
-          </p>
-        )}
+              <details className="ops-technical">
+                <summary>Technical details</summary>
+                <p>
+                  PostgreSQL events and receipts remain authoritative. Leases expire after 30
+                  seconds; transient attempts back off by 5, 10 and 20 seconds. Three failed
+                  attempts need an accountable operator decision. Replaying a received effect does
+                  not send it again.
+                </p>
+              </details>
+            </>
+          ) : (
+            <p>
+              PostgreSQL events and receipts remain authoritative. Leases expire after 30 seconds;
+              transient attempts back off by 5, 10 and 20 seconds. Three failed attempts need an
+              accountable operator decision. Replaying a received effect does not send it again.
+            </p>
+          )}
+        </PhoneFold>
         {health && (
           <>
             <p>

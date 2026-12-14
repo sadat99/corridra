@@ -27,3 +27,8 @@
   flex: none;
   transform: scaleX(-1);
 }
+/* The chevron has its own size: an unsized icon fills the line (it must be one text line tall, as the words are). */
+.ux-workspace .ux-frame-above > .text-link.ux-back .operator-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+}

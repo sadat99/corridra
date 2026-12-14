@@ -30,9 +30,10 @@ import {
   readTeamNavOptions,
   subscribeTeamNavOptions,
 } from '../../lib/ux/team-nav-options';
-import { menuFamilyFor } from '../../lib/ux/team-map';
+import { businessStripFor, menuFamilyFor } from '../../lib/ux/team-map';
 import { PageFrameLead } from './page-frame';
 import { SegmentLinks } from './sub-tabs';
+import { BusinessStrip } from './business-strip';
 import { TeamFamilyTabs } from './team-family-tabs';
 
 /** The place in view. `place` is what the server rendered; the address is read once the page is in the browser. */
@@ -113,10 +114,22 @@ export function TeamPageSegments({
   const family = /^\/operator\/[^/]+\/[^/]+/.test(pathname)
     ? null
     : menuFamilyFor(current, role, { ...navOptions, urls, workspace: tenant });
+  // The Business pages draw the Business strip (ADR-099); a page inside one (a deeper address) does not.
+  const business = /^\/operator\/[^/]+\/[^/]+/.test(pathname)
+    ? null
+    : businessStripFor(role, { ...navOptions, place: current, urls, workspace: tenant });
   return (
     <>
       {family ? <TeamFamilyTabs label={family.label} tabs={family.segments} /> : null}
-      <SegmentLinks label={label} segments={segments} />
+      {business ? (
+        // The strip and the open page's own tabs share one row where there is room, and stack where there is not.
+        <div className="ux-business-row">
+          <BusinessStrip label={business.label} tabs={business.segments} />
+          <SegmentLinks label={label} segments={segments} />
+        </div>
+      ) : (
+        <SegmentLinks label={label} segments={segments} />
+      )}
     </>
   );
 }

@@ -276,6 +276,68 @@ test.describe('OV3-04 (ADR-099) Business opens Money and its pages have no back 
   });
 });
 
+test.describe('OV3-04 (ADR-099) the Business strip links the five Business pages and grants nothing', () => {
+  const strip = (page: Page) => main(page).getByRole('navigation', { name: 'Business pages' });
+  for (const [role, labels] of [
+    ['owner', ['Money', 'Reports', 'Team', 'Settings', 'System']],
+    ['admin', ['Money', 'Reports', 'Team', 'Settings', 'System']],
+    ['operator', ['Money', 'Reports', 'System']],
+    ['reviewer', ['Money', 'Reports']],
+    ['viewer', ['Money', 'Reports']],
+  ] as const)
+    test(`OV3-04 ${role} sees the strip with ${labels.length} segments, the open page marked, at every width`, async ({
+      page,
+    }) => {
+      for (const width of [390, 768, 1440]) {
+        await open(page, `${all}&role=${role}`, '/operator/delivery', { width, height: 900 });
+        await expect(strip(page).getByRole('link')).toHaveText([...labels]);
+        await expect(strip(page).locator('[aria-current="page"]')).toHaveText('Reports');
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          ),
+          `${width}`,
+        ).toBeLessThanOrEqual(0);
+        // The strip is drawn once, and the page has one h1 and no back link.
+        await expect(page.getByRole('navigation', { name: 'Business pages' })).toHaveCount(1);
+        await expect(main(page).getByRole('heading', { level: 1 })).toHaveCount(1);
+        await expect(page.locator('.ux-back')).toHaveCount(0);
+      }
+    });
+  test('OV3-04 every segment is an address the role may open: Money, Reports, Team, Settings and System each lead somewhere', async ({
+    page,
+  }) => {
+    await open(page, `${all}&role=owner`, '/operator/commercial');
+    const links = await strip(page)
+      .getByRole('link')
+      .evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+    expect(links).toEqual([
+      `/operator/commercial${w}`,
+      `/operator/delivery${w}`,
+      `/operator/controls${w}`,
+      `/operator/settings${w}`,
+      `/operator/operations${w}`,
+    ]);
+  });
+  test('OV3-04 the strip is not drawn outside Business', async ({ page }) => {
+    await open(page, `${all}&role=owner`, '/operator/missions');
+    await expect(page.getByRole('navigation', { name: 'Business pages' })).toHaveCount(0);
+  });
+  test('OV3-04 the strip and the page tabs share the column of the page title', async ({
+    page,
+  }) => {
+    await open(page, `${all}&role=owner`, '/operator/health');
+    const left = (selector: string) =>
+      page
+        .locator(selector)
+        .first()
+        .evaluate((el) => Math.round(el.getBoundingClientRect().left));
+    expect(await left('main#main h1')).toBe(
+      await left('main#main nav[aria-label="Business pages"]'),
+    );
+  });
+});
+
 test.describe('OV3-08 phone drawer', () => {
   for (const [width, height] of [
     [390, 844],
