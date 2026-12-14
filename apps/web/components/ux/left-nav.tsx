@@ -103,7 +103,7 @@ export function LeftNavFrame({
   narrow?: 'drawer' | 'tabs';
   /** With `narrow="tabs"`: the shell's own bottom tabs, drawn after the page; their stylesheet shows them below 1024 px only. */
   bar?: ReactNode;
-  /** A style marker for the whole frame (data-surface). The staff shell sets "operator-account" (operator-account.css). */
+  /** A style marker for the whole frame (data-skin). The staff shell sets "operator-account" (operator-account.css). */
   surface?: string;
   children: ReactNode;
 }) {
@@ -170,7 +170,7 @@ export function LeftNavFrame({
       className="ux-leftnav-frame"
       data-collapsed={wide && collapsed ? 'true' : 'false'}
       data-narrow={narrow}
-      {...(surface ? { 'data-surface': surface } : {})}
+      {...(surface ? { 'data-skin': surface } : {})}
       lang={lang}
       dir={dir}
     >

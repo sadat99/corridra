@@ -15,14 +15,17 @@ const block = (source: string, selector: string) => {
 };
 
 describe('team sidebar look', () => {
-  test('the current item is the cobalt fill with a white stripe and the hover the lighter navy', () => {
+  test('the current item is the pale tint with brand words and the hover the quiet surface (light staff menu, ADR-099)', () => {
     const staff = "nav.ux-team-sidebar[data-menu='staff']";
-    expect(block(teamNav, `\n${staff} a[aria-current] {`)).toContain('background: var(--selected)');
-    expect(block(teamNav, `\n${staff} a[aria-current] {`)).toContain(
-      'box-shadow: inset 3px 0 0 var(--ac-paper)',
-    );
-    expect(block(teamNav, `\n${staff} a:hover {`)).toContain(
-      'background: var(--ac-surface-navy-hover)',
+    const current = block(teamNav, `\n${staff} a[aria-current] {`);
+    expect(current).toContain('background: var(--cv-tint)');
+    expect(current).toContain('color: var(--brand)');
+    expect(current).toContain('font-weight: 600');
+    expect(block(teamNav, `\n${staff} a:hover {`)).toContain('background: var(--surface-2)');
+    expect(block(teamNav, `\n${staff} a:hover {`)).toContain('color: var(--ink)');
+    // Forced colours keep the current row visible without a fill.
+    expect(teamNav).toMatch(
+      /forced-colors: active\) \{\s*nav\.ux-team-sidebar\[data-menu='staff'\] a\[aria-current\] \{\s*outline: 2px solid Highlight/,
     );
   });
   test('no sidebar row goes below the 44 px target', () => {

@@ -200,14 +200,8 @@ html[data-contrast='more'] :is(.tr-hero, .tr-navy, .tr-reaction, .tr-result) .pr
     box-shadow: 0 0 0 2px var(--surface-1);
   }
   /* On the navy regions the ring is white with a navy edge: cobalt on navy is only 2.41 to 1. */
-  html:root
-    :is(
-      .guide-footer,
-      .guide-band,
-      .ac1-player,
-      nav.ux-team-sidebar:where(:not([data-menu='staff']))
-    )
-    :focus-visible {
+  /* prettier-ignore */
+  html:root :is(.guide-footer, .guide-band, .ac1-player, nav.ux-team-sidebar:where(:not([data-menu='staff']))) :focus-visible {
     outline-color: var(--on-brand);
     box-shadow: 0 0 0 2px var(--brand-deep);
   }
