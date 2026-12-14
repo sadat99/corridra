@@ -33,7 +33,7 @@ import {
 import { gapSignal, ownerGaps } from '../../../lib/owner-gaps';
 import { describeSwitches, installOnlyModules } from '../../../lib/owner-switches';
 import { waitingOnTeam } from '../../../lib/owner-waiting';
-import { settingsBack } from '../../../lib/ux/team-parent';
+import { moneyBack, settingsBack } from '../../../lib/ux/team-parent';
 import { uxSwitchOn } from '../../../lib/ux-switches';
 
 export const dynamic = 'force-dynamic';
@@ -50,9 +50,9 @@ function Denied({
   /** The protected workspace is not set up here: no one is refused a role, and there is nothing to open. */
   notConfigured?: boolean;
 }) {
-  // Operator v3: a refused page keeps its words and the one back link to Routes and Settings (the menu is the other way around).
+  // Operator v3: a refused page keeps its words and the one back link, to Money for a role that cannot open Settings (the menu is the other way around).
   // Team desk v4.1: no label above the title. Off, the page is as it was.
-  const back = <TeamBackLink back={settingsBack(uxSwitchOn('CORRIDRA_UX_OPERATOR_URLS'))} />;
+  const back = <TeamBackLink back={moneyBack(uxSwitchOn('CORRIDRA_UX_OPERATOR_URLS'))} />;
   if (deskOn())
     return (
       <WorkspaceShell

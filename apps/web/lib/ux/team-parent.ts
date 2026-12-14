@@ -11,3 +11,9 @@ export const settingsBack = (urls: boolean, workspace = ''): TeamBack => ({
   label: 'Back to Routes and Settings',
   href: teamSectionHref('workspace-settings', urls, workspace),
 });
+
+/** A refused owner page or Invoice Issuer goes to Money, which every role that sees Business can open (Settings is owner and admin only). */
+export const moneyBack = (urls: boolean, workspace = ''): TeamBack => ({
+  label: 'Back to Money',
+  href: teamSectionHref('workspace-commercial', urls, workspace),
+});

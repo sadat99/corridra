@@ -86,9 +86,10 @@ describe('the proxy', () => {
       'https://corridra.test/operator#workspace-commercial',
     );
   });
-  test('a POST to the old preview path is no longer refused with 405: it redirects like a GET', async () => {
+  test('a POST to the old preview path is no longer refused with 405: it is sent to the page by a GET (303)', async () => {
     const response = await run('https://corridra.test/operator/view-as/customer', 'POST');
-    expect(response.status).toBe(307);
+    expect(response.status).toBe(303);
+    expect(response.headers.get('location')).toContain('/operator');
     expect(response.headers.get('allow')).toBeNull();
   });
   test('a page that is still a page passes through', async () => {

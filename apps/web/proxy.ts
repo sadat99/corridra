@@ -12,7 +12,9 @@ export function proxy(request: NextRequest) {
     uxSwitchOn('CORRIDRA_UX_OPERATOR_URLS'),
   );
   if (retired) {
-    const moved = NextResponse.redirect(new URL(retired, request.url));
+    // A page address moves with 307; a stale form post is answered with 303, so the person lands on the page by a GET.
+    const readOnly = request.method === 'GET' || request.method === 'HEAD';
+    const moved = NextResponse.redirect(new URL(retired, request.url), readOnly ? 307 : 303);
     moved.headers.set('Cache-Control', 'no-store');
     moved.headers.set('Referrer-Policy', 'no-referrer');
     return moved;

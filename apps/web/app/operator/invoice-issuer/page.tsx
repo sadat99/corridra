@@ -5,7 +5,7 @@ import { AccessState } from '../../../components/access-state';
 import { TeamBackLink } from '../../../components/ux/team-back-link';
 import { WorkspaceShell } from '../../../components/workspace-shell';
 import { foundations } from '../../../lib/foundations';
-import { settingsBack } from '../../../lib/ux/team-parent';
+import { moneyBack, settingsBack } from '../../../lib/ux/team-parent';
 import { uxSwitchOn } from '../../../lib/ux-switches';
 import { InvoiceIssuerForm } from './invoice-issuer-form';
 import { chooseIssuerTenant } from './issuer-access';
@@ -14,7 +14,7 @@ export const dynamic = 'force-dynamic';
 // With the switch off the page does not exist, so not even its name is sent in the 404 answer.
 export function generateMetadata() {
   return {
-    ...(invoiceIssuerEnabled() ? { title: 'Invoice issuer | Corridra' } : {}),
+    ...(invoiceIssuerEnabled() ? { title: 'Invoice Issuer | Corridra' } : {}),
     robots: { index: false, follow: false },
   };
 }
@@ -23,10 +23,8 @@ function Denied({ children, workspace }: { children: string; workspace?: string 
   return (
     <WorkspaceShell
       eyebrow="OWNER ONLY"
-      title="Invoice issuer"
-      above={
-        <TeamBackLink back={settingsBack(uxSwitchOn('CORRIDRA_UX_OPERATOR_URLS'), workspace)} />
-      }
+      title="Invoice Issuer"
+      above={<TeamBackLink back={moneyBack(uxSwitchOn('CORRIDRA_UX_OPERATOR_URLS'), workspace)} />}
     >
       <AccessState kind="denied">
         <p>{children}</p>
@@ -67,7 +65,7 @@ export default async function Page({
   return (
     <WorkspaceShell
       eyebrow="OWNER ONLY"
-      title="Invoice issuer"
+      title="Invoice Issuer"
       above={
         <TeamBackLink back={settingsBack(uxSwitchOn('CORRIDRA_UX_OPERATOR_URLS'), tenant.id)} />
       }

@@ -1,6 +1,6 @@
 'use client';
 // The family row of a staff page (operator v3, OV3-03): the pages of one menu row as links under the page title,
-// "Commercial Work pages" (Missions, Meetings, Inbox) and "Network pages" (Companies, Supply, Helpers). It is the same
+// "Work pages" (Missions, Meetings, Inbox) and "Network pages" (Companies, Supply, Helpers). It is the same
 // strip as the segment links of a group (SegmentLinks), with one more state: the tab of a page that holds the open
 // page (Companies while Sources is open) is aria-current="true" and drawn lit, and the open page itself is "page".
 // Each tab is a full page link, so the workspace always reads the address again. Presentation only.

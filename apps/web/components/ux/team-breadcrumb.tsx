@@ -1,6 +1,6 @@
 'use client';
 // The breadcrumb of the staff header (operator v3): plain text that names where the person is, such as
-// "Commercial Work / Missions" or "Business / System Status". It is text, not links: the menu is the one path to a
+// "Work / Missions" or "Business / System Status". It is text, not links: the menu is the one path to a
 // place (no repeated links), and the page title carries the rest. No workspace name leads it (every staff member has
 // one workspace). It shows from 640 px (shells.css).
 // Its name is "You are in" (an English word for now: no translation key exists and the native review is pending), so
