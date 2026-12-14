@@ -10,6 +10,10 @@ export type TodayMission = {
   brief: { company: string; objective: string; market: string };
   /** The short request reference (RQ-000001), only when the mission read itself carries one. */
   reference?: unknown;
+  /** The mission's latest reviewed route as the read writes it ("BD to CN"), or null while it has none. */
+  route_label?: string | null;
+  /** That route's id: the Missions route filter takes it. Missing on a read that does not carry it. */
+  route_id?: string | null;
 };
 /** One page of a mission read: the rows returned and the server's total for the same filter. */
 export type MissionPage = { missions: TodayMission[]; total: number };

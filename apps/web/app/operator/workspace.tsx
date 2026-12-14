@@ -110,6 +110,7 @@ export function Workspace({
   problemReports = false,
   programmeApplications = false,
   turnedAway = false,
+  firstName,
 }: {
   tenants: Tenant[];
   initialTenant: string;
@@ -133,6 +134,8 @@ export function Workspace({
   programmeApplications?: boolean;
   /** The server turned this person away from a section address they may not open: Today says so, in the open. */
   turnedAway?: boolean;
+  /** The first word of the signed-in name, from the session, for the Today greeting. */
+  firstName?: string;
 }) {
   const router = useRouter();
   const [tenant, setTenant] = useState(initialTenant);
@@ -158,6 +161,7 @@ export function Workspace({
       problemReports={problemReports}
       programmeApplications={programmeApplications}
       turnedAway={turnedAway}
+      firstName={firstName}
     />
   );
 }
@@ -173,6 +177,7 @@ function TenantWorkspace({
   problemReports,
   programmeApplications,
   turnedAway,
+  firstName,
 }: {
   tenants: Tenant[];
   tenant: string;
@@ -185,6 +190,7 @@ function TenantWorkspace({
   problemReports: boolean;
   programmeApplications: boolean;
   turnedAway: boolean;
+  firstName?: string;
 }) {
   const router = useRouter();
   const { supplySources, teamDeskV41: deskV41 } = useOperatorFlags();
@@ -647,6 +653,7 @@ function TenantWorkspace({
                 role={data.role}
                 problemReports={problemReports}
                 desk={desk}
+                firstName={firstName}
                 start={
                   deskV41 ? (
                     // Team desk v4.1: the Start card is one closed row. The shortcuts, the administration links and

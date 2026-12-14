@@ -32,13 +32,15 @@ type Row = {
   company: string;
   dueAt: string;
   reference?: string;
+  route?: { id: string; label: string };
 };
-const mission = ({ id: missionId, status, company, dueAt, reference }: Row) => ({
+const mission = ({ id: missionId, status, company, dueAt, reference, route }: Row) => ({
   id: missionId,
   status,
   due_at: dueAt,
   brief: { company, objective: 'Source suppliers', market: 'China' },
   ...(reference ? { reference } : {}),
+  ...(route ? { route_id: route.id, route_label: route.label } : {}),
 });
 
 type Scenario = {
@@ -205,10 +207,10 @@ async function open(page: Page, scenario: Scenario, query = '/?v41=on&view=my') 
   await expect(page.getByRole('heading', { name: /^Start with a mission\.?$/ })).toBeVisible();
 }
 const decide = (page: Page) => page.getByRole('region', { name: 'Needs your decision' });
-const waiting = (page: Page) => page.getByRole('region', { name: 'Waiting on others' });
-/** "Waiting on others" is a closed row; this opens it. */
-const showWaiting = (page: Page) =>
-  waiting(page).getByRole('button', { name: 'Show Waiting on others' }).click();
+const waiting = (page: Page) => page.getByRole('region', { name: 'Waiting On Others' });
+const coming = (page: Page) => page.getByRole('region', { name: 'Coming Up' });
+/** Do This First and the Then rows, in order: the item to open first and the rest of the list. */
+const listed = (page: Page) => decide(page).locator('.oa-hero, .oa-then > li');
 const headline = (page: Page) => page.locator('.ux-today41 .ux-desk-sentence');
 async function axe(page: Page) {
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -241,7 +243,7 @@ test('switch on: Today has the two regions, the headline says what to do, and ea
   await expect(page.getByRole('heading', { name: 'Needs you now' })).toHaveCount(0);
 
   // Needs your decision: most days late first, each with its pill; the new request has the plain New pill.
-  const rows = decide(page).locator('tbody tr');
+  const rows = listed(page);
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(0)).toContainText('Sample Machinery Co');
   await expect(rows.nth(0).locator('.ux-desk-chip[data-tone="late"]')).toHaveText('Late, 36 days');
@@ -257,8 +259,8 @@ test('switch on: Today has the two regions, the headline says what to do, and ea
     'href',
     `/operator/missions/${id(2)}?workspace=${tenant}`,
   );
-  await expect(rows.nth(1).locator('a.text-link')).toHaveText('Review');
-  await expect(rows.nth(2).locator('a.text-link')).toHaveText('Review');
+  await expect(rows.nth(1).locator('a.button-secondary')).toHaveText('Review');
+  await expect(rows.nth(2).locator('a.button-secondary')).toHaveText('Review');
   // The other queues that need a decision keep their numbers and their addresses; a zero is not listed.
   const queues = decide(page).getByRole('list', { name: 'Also needs your decision' });
   await expect(queues.getByRole('link', { name: '2 replies to review' })).toHaveAttribute(
@@ -277,38 +279,82 @@ test('switch on: Today has the two regions, the headline says what to do, and ea
   await expect(queues.locator('a[href="#workspace-meetings"]')).toHaveCount(1);
   await expect(queues.getByText('accepted quote')).toHaveCount(0);
 
-  // Waiting on others is a closed row that says how many are on time. Open: the coming meeting and the open missions
-  // that are on time, soonest first, none of the three above, each with the quiet Open link.
-  await expect(waiting(page)).toContainText('3 on time');
-  await expect(waiting(page).locator('tbody tr').first()).toBeHidden();
-  await showWaiting(page);
-  const others = waiting(page).locator('tbody tr');
-  await expect(others).toHaveCount(3);
-  await expect(others.nth(0)).toContainText('Sample buyer introduction');
-  await expect(others.nth(0)).toContainText('Sample meeting room');
-  await expect(others.nth(0).locator('.ux-desk-chip')).toHaveCount(0);
-  await expect(others.nth(1)).toContainText('Sample Ceramics Co');
-  await expect(others.nth(2)).toContainText('Sample Leather Co');
-  // A meeting has no address of its own, so its row carries no link (Meetings is in the menu).
-  await expect(others.nth(0).getByRole('link')).toHaveCount(0);
-  await expect(others.nth(1).getByRole('link')).toHaveAccessibleName(
-    'Open Source suppliers · China, Sample Ceramics Co',
-  );
-  await expect(others.nth(1).locator('a.text-link')).toHaveText('Open');
-  await expect(others.nth(1).locator('a.text-link')).toHaveAttribute(
+  // Coming Up lists the meetings of the next 7 days (a meeting has no address of its own, so its row has no link).
+  await expect(coming(page)).toContainText('Sample buyer introduction');
+  await expect(coming(page)).toContainText('Sample meeting room');
+  await expect(coming(page).getByRole('link')).toHaveCount(0);
+  // Waiting On Others lists the open missions that are on time, soonest first, none of the three above.
+  await waiting(page).getByRole('button', { name: 'See All 2' }).click();
+  const others = waiting(page).locator('a');
+  await expect(others).toHaveCount(2);
+  await expect(others.nth(0)).toContainText('Sample Ceramics Co');
+  await expect(others.nth(0)).toHaveAttribute(
     'href',
     `/operator/missions/${id(11)}?workspace=${tenant}`,
   );
+  await expect(others.nth(1)).toContainText('Sample Leather Co');
   // The Missions menu place is not repeated in the page; the count stays as words.
   await expect(
     page.locator('.ux-today41').getByRole('link', { name: 'Open Missions' }),
   ).toHaveCount(0);
   await expect(waiting(page).getByText('5 open in total')).toBeVisible();
+  // The route map lists each route the loaded missions carry. These reads carry none, so none is invented.
+  await expect(page.getByRole('region', { name: 'Routes' })).toContainText('No route is recorded');
   // One cobalt button on the whole page: Review in the first row that needs a decision.
   await expect(page.locator('.ux-today41 a.primary-link')).toHaveCount(1);
   // No reference is invented: these reads carry none, so none is shown.
   await expect(page.locator('.ux-today41-reference')).toHaveCount(0);
   await expect(page.locator('.ux-today')).not.toContainText(/at least/i);
+});
+
+test('switch on: the route map lists each route the loaded missions carry, with marks, and opens Missions on that route', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const toChina = { id: id(901), label: 'Bangladesh to China' };
+  const toSpain = { id: id(902), label: 'BD to ES' };
+  const toKorea = { id: id(903), label: 'Bangladesh to Korea' };
+  await open(
+    page,
+    {
+      ...busy,
+      fresh: [{ ...fresh, route: toKorea }],
+      overdue: [
+        { ...late36, route: toChina },
+        { ...late3, route: toSpain },
+      ],
+      open: [
+        { ...fresh, route: toKorea },
+        { ...late36, route: toChina },
+        { ...late3, route: toSpain },
+        ...onTime,
+      ],
+    },
+    '/?v41=on&sections=on&view=my',
+  );
+  const map = page.getByRole('region', { name: 'Routes' });
+  const rows = map.locator('li');
+  // Three routes with one decision each: ordered by their label, the first two are shown and the third waits behind See All.
+  await expect(rows.nth(0)).toContainText('Bangladesh to Spain');
+  await expect(rows.nth(0)).toContainText('1 needs you');
+  await expect(rows.nth(0).locator('a')).toHaveAttribute(
+    'href',
+    `/operator/missions?workspace=${tenant}&route=${id(902)}`,
+  );
+  await expect(rows.nth(0).locator('img[data-flag="bd"]')).toHaveCount(1);
+  await expect(rows.nth(0).locator('img[data-flag="es"]')).toHaveCount(1);
+  await expect(rows.nth(1)).toContainText('Bangladesh to China');
+  await expect(rows.nth(1).locator('a')).toHaveAttribute(
+    'href',
+    `/operator/missions?workspace=${tenant}&route=${id(901)}`,
+  );
+  await expect(rows.nth(1).locator('img[data-flag="cn"]')).toHaveCount(1);
+  await expect(rows.nth(2)).toBeHidden();
+  // A place outside the nine shows its name and no mark; it is never guessed.
+  await map.getByRole('button', { name: 'See All 3' }).click();
+  await expect(rows.nth(2)).toContainText('Bangladesh to Korea');
+  await expect(rows.nth(2).locator('img')).toHaveCount(1);
+  await expect(rows.nth(2).locator('img[data-flag="bd"]')).toHaveCount(1);
 });
 
 test('switch on: a short reference shows only on the row whose read carried one', async ({
@@ -322,7 +368,7 @@ test('switch on: a short reference shows only on the row whose read carried one'
       { ...late3, reference: id(3) },
     ],
   });
-  const rows = decide(page).locator('tbody tr');
+  const rows = listed(page);
   await expect(rows.nth(0).locator('.ux-today41-reference')).toHaveText('RQ-000012');
   await expect(rows.nth(0).getByRole('link')).toHaveAccessibleName(
     'Review RQ-000012, Source suppliers · China, Sample Machinery Co',
@@ -342,8 +388,8 @@ test('switch on: a count that rests on an unfinished read is never said as "at l
   await expect(page.locator('.ux-today')).not.toContainText(/at least/i);
   await decide(page).getByRole('radio', { name: 'New 1' }).check();
   await expect(page).toHaveURL(/[?&]needs=new/);
-  await expect(decide(page).locator('tbody tr')).toHaveCount(1);
-  await expect(decide(page).locator('tbody tr a.primary-link')).toHaveCount(1);
+  await expect(listed(page)).toHaveCount(1);
+  await expect(decide(page).locator('a.primary-link')).toHaveCount(1);
 });
 
 test('switch on: with nothing waiting the page says so, and a failed read is named with Try Again, never a zero', async ({
@@ -352,11 +398,14 @@ test('switch on: with nothing waiting the page says so, and a failed read is nam
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page, quiet);
   await expect(headline(page)).toHaveText('Nothing needs your decision now.');
+  // Every read was whole and nothing waits: the card says so, and only then.
+  await expect(decide(page).getByRole('heading', { name: 'You are up to date' })).toBeVisible();
   await expect(
-    decide(page).getByText('No new requests and nothing past its due date.'),
+    decide(page).getByText(
+      'Nothing is waiting for your decision. New items appear here as they arrive.',
+    ),
   ).toBeVisible();
-  await expect(waiting(page)).toContainText('0 on time');
-  await showWaiting(page);
+  await expect(coming(page).getByText('No meetings in the next 7 days.')).toBeVisible();
   await expect(waiting(page).getByText('Nothing is waiting on anyone else.')).toBeVisible();
   await expect(page.locator('.ux-today41 a.primary-link')).toHaveCount(0);
   expect(await axe(page)).toEqual([]);
@@ -510,7 +559,8 @@ test('fix run: the Today heading of the panel stays in the outline and only one 
   await expect(panelHeading).toHaveText('Today');
   await expect(page.locator('.ux-today41')).toHaveAttribute('aria-labelledby', 'today-title');
   await expect(page.getByRole('region', { name: 'Today', exact: true })).toBeVisible();
-  // Shown once: the page title. The panel heading is a 1 px box, so the word is not on screen twice.
+  // The greeting is the one visible title (ADR-099): the page heading and the panel heading are 1 px boxes for
+  // assistive technology, so the word Today is never on screen twice and the page still has exactly one h1.
   const boxes = await page
     .getByRole('heading', { name: 'Today', exact: true })
     .evaluateAll((headings) =>
@@ -520,14 +570,16 @@ test('fix run: the Today heading of the panel stays in the outline and only one 
       }),
     );
   expect(boxes).toHaveLength(2);
-  expect(boxes.filter((box) => box.width > 1 || box.height > 1)).toHaveLength(1);
-  expect(boxes.find((box) => box.id === 'today-title')).toEqual({
-    id: 'today-title',
-    width: 1,
-    height: 1,
-  });
-  // Show and Hide are 44 px targets in both directions.
-  const show = waiting(page).getByRole('button', { name: 'Show Waiting on others' });
+  // The page heading is hidden as a whole: its 1 px frame holds the h1, so it has no size on screen.
+  expect(boxes.filter((box) => box.id !== 'today-title' && box.width > 1)).toHaveLength(1);
+  const frame = await page
+    .locator('h1')
+    .evaluate((h1) => h1.closest('.ux-page-heading')!.getBoundingClientRect().width);
+  expect(Math.round(frame)).toBe(1);
+  await expect(page.locator('h1')).toHaveCount(1);
+  await expect(page.locator('.oa-greeting')).toBeVisible();
+  // The folds' Show buttons are 44 px targets.
+  const show = page.getByRole('button', { name: 'Show Start with a mission' });
   const box = (await show.boundingBox())!;
   expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
 });
@@ -562,7 +614,7 @@ test('switch on: a capped read is a lower bound: only its own tile carries the p
     }),
   ).toBeVisible();
   await expect(decide(page).getByText('Follow-ups cover the 50 earliest.')).toBeVisible();
-  await expect(waiting(page)).toContainText('1 on time');
+  await expect(coming(page)).toContainText('Sample buyer introduction');
   await page.unrouteAll();
 
   // Only the meetings read stopped, and it returned no coming meeting: Waiting on others gives no number and
@@ -579,12 +631,11 @@ test('switch on: a capped read is a lower bound: only its own tile carries the p
   await expect(
     decide(page).getByText('Meetings that need a new time cover the 50 earliest.'),
   ).toBeVisible();
-  await expect(waiting(page)).not.toContainText('0 on time');
-  await showWaiting(page);
-  await expect(waiting(page).getByText('Nothing is waiting on anyone else.')).toHaveCount(0);
+  // Coming Up never says there are no meetings when the read stopped at one page: it says what it covers.
+  await expect(coming(page).getByText('No meetings in the next 7 days.')).toHaveCount(0);
   await expect(
-    waiting(page).getByText(
-      'Meetings here cover the 50 earliest by date. The meetings section lists them all.',
+    coming(page).getByText(
+      'Meetings here cover the earliest by date. The meetings section lists them all.',
     ),
   ).toBeVisible();
 });
@@ -622,10 +673,10 @@ test('switch on: the problem report and erasure tiles keep their detail words', 
     queues.getByRole('link', { name: /2 erasure requests open, 1 overdue, nearest due/ }),
   ).toHaveAttribute('href', '#workspace-settings');
   // The overdue request is also a row of the table, with the words in sentence case.
-  await expect(decide(page).locator('tbody tr')).toHaveCount(1);
-  await expect(decide(page).locator('tbody tr')).toContainText('Erasure requests');
+  await expect(listed(page)).toHaveCount(1);
+  await expect(listed(page)).toContainText('Erasure requests');
   // An erasure request has no address of its own: its row has no link, the tile is the one link to the queue.
-  await expect(decide(page).locator('tbody tr').getByRole('link')).toHaveCount(0);
+  await expect(listed(page).getByRole('link')).toHaveCount(0);
   await expect(page.locator('main a[href="#workspace-settings"]')).toHaveCount(1);
 });
 
@@ -658,8 +709,7 @@ test('switch on: no address is linked twice in the page body, and no menu place 
     },
     '/?v41=on&reports=on&view=my',
   );
-  await expect(decide(page).locator('tbody tr')).toHaveCount(5);
-  await showWaiting(page);
+  await expect(listed(page)).toHaveCount(5);
   await page.getByRole('button', { name: 'Show Start with a mission' }).click();
   const addresses = await page.evaluate(() =>
     Array.from(document.querySelectorAll('main a[href]')).map((link) => link.getAttribute('href')!),
@@ -737,18 +787,24 @@ test('switch off and on at 320, 390, 768, 1024, 1440 and 1920: off is unchanged,
     await page.unrouteAll();
 
     await open(page, busy);
-    await expect(decide(page).locator('tbody tr')).toHaveCount(3);
+    await expect(listed(page)).toHaveCount(3);
     await page.evaluate(() => document.fonts.ready);
     const sideways = () =>
       page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    // As it opens: Waiting on others closed.
+    // As it opens: the side column is one closed row below 80 rem and open beside the list from there.
     expect(await sideways(), `sideways scroll at ${width}`).toBeLessThanOrEqual(0);
     expect(await smallTargets(page), `small targets at ${width}`).toEqual([]);
     expect(await axe(page), `axe at ${width}`).toEqual([]);
     await page.screenshot({ path: `${shots}/on-${width}.png`, fullPage: true });
-    // And with Waiting on others open.
-    await showWaiting(page);
-    await expect(waiting(page).locator('tbody tr')).toHaveCount(3);
+    // And with the side column open.
+    if (width < 1280)
+      await page.getByRole('button', { name: 'Show Routes, coming up and waiting' }).click();
+    // Each side card shows its first row; See All opens the rest.
+    await expect(waiting(page).locator('a')).toHaveCount(2);
+    await expect(waiting(page).getByRole('link').first()).toBeVisible();
+    await expect(waiting(page).getByRole('link').nth(1)).toBeHidden();
+    await waiting(page).getByRole('button', { name: 'See All 2' }).click();
+    await expect(waiting(page).getByRole('link').nth(1)).toBeVisible();
     expect(await sideways(), `sideways scroll at ${width}, open`).toBeLessThanOrEqual(0);
     expect(await smallTargets(page), `small targets at ${width}, open`).toEqual([]);
     expect(await axe(page), `axe at ${width}, open`).toEqual([]);
@@ -762,11 +818,13 @@ test('switch off and on at 320, 390, 768, 1024, 1440 and 1920: off is unchanged,
       const wide = await page.evaluate(() =>
         Array.from(
           document.querySelectorAll(
-            '.ux-desk-sentence, :is(.ux-today41-region, .ux-today41 .ux-desk-fold) *',
+            '.ux-desk-sentence, :is(.oa-decide, .oa-today-side, .ux-today41 .ux-desk-fold) *',
           ),
         )
           // The column headings are hidden from view on a phone (kept for screen readers), so they take no room.
           .filter((element) => !element.closest('thead'))
+          // The map's land outline is a decorative drawing clipped by its own frame, not text or a control.
+          .filter((element) => !element.closest('svg'))
           .filter((element) => (element as HTMLElement).offsetParent !== null)
           .filter((element) => element.getBoundingClientRect().right > window.innerWidth + 1)
           .map((element) => `${element.tagName}.${element.getAttribute('class') ?? ''}`),
@@ -789,7 +847,7 @@ test('switch on: page length as it opens, in screens (docs/agents/ui-direction.m
   ] as const) {
     await page.setViewportSize({ width, height });
     await open(page, busy);
-    await expect(decide(page).locator('tbody tr')).toHaveCount(3);
+    await expect(listed(page)).toHaveCount(3);
     await page.evaluate(() => document.fonts.ready);
     lengths[`${width}x${height}`] =
       Math.round(

@@ -126,6 +126,7 @@ export async function OperatorEntry({
           moveRecords={customerMovesEnabled()}
           shellsV2={shellsV2}
           desk={shellsV2 && uxSwitchOn('CORRIDRA_UX_OPERATOR_DESK')}
+          firstName={identity.name?.trim().split(/\s+/)[0] || undefined}
           problemReports={await problemReportsOffered()}
           programmeApplications={await programmeApplicationsOffered()}
         />

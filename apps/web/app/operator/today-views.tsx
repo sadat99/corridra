@@ -40,6 +40,13 @@ const fill = (key: Lane2Key, parts: Record<string, string | number>) =>
 
 const VIEW_PARAM = 'view';
 const views: TodayView[] = ['my', 'team', 'business'];
+/** The pills read Everyone, Mine and Business Overview (ADR-099): Everyone is Team Operations, Mine is My Work. */
+const pillOrder: TodayView[] = ['team', 'my', 'business'];
+const pillWords: Record<TodayView, string> = {
+  team: w('ws2.today.scope.all'),
+  my: w('ws2.today.scope.mine'),
+  business: w('ws2.today.view.business'),
+};
 
 /** The view named in the address, or null. */
 export function viewFromAddress(): TodayView | null {
@@ -74,7 +81,7 @@ export function TodayViewSwitch({
       <TodayViewLinks
         label={w('ws2.today.views')}
         current={view}
-        views={views.map((v) => ({ view: v, label: w(`ws2.today.view.${v}` as Lane2Key) }))}
+        views={pillOrder.map((v) => ({ view: v, label: pillWords[v] }))}
         onSelect={(next) => {
           showViewInAddress(next);
           onChange(next);
@@ -318,7 +325,7 @@ function AssignmentExceptions({
   );
 }
 
-function withQuery(link: string, params: Record<string, string>) {
+export function withQuery(link: string, params: Record<string, string>) {
   // A hash address (the old one) cannot carry a filter; the section address can.
   if (link.startsWith('#')) return link;
   const [path, hash = ''] = link.split('#');
@@ -484,12 +491,15 @@ export function TodayViewBody({
   revision,
   sectionLink,
   role,
+  onFailed,
 }: {
   tenant: string;
   view: TodayView;
   revision: number;
   sectionLink: (id: string, hash?: string) => string;
   role?: string;
+  /** Told when the read fails or recovers, so a closed fold around this body can open to show the Try Again. */
+  onFailed?: (failed: boolean) => void;
 }) {
   const [scope, setScope] = useState<'mine' | 'all'>('mine');
   const [answer, setAnswer] = useState<TodayAnswer | null>(null);
@@ -497,6 +507,7 @@ export function TodayViewBody({
   const [attempt, setAttempt] = useState(0);
   const [more, setMore] = useState<TodayGroups | null>(null);
   const [busy, setBusy] = useState(false);
+  useEffect(() => onFailed?.(failed), [failed, onFailed]);
   const read = useCallback(
     async (after: string | null, signal?: AbortSignal) => {
       const query = new URLSearchParams({ tenant, view, scope });

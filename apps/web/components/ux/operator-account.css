@@ -385,11 +385,13 @@
 [data-surface='operator-account'] .oa-pill[data-tone='ok']::before {
   background: var(--cv-green);
 }
-[data-surface='operator-account'] .oa-pill[data-tone='now'] {
+[data-surface='operator-account'] .oa-pill[data-tone='now'],
+[data-surface='operator-account'] .oa-pill[data-tone='new'] {
   background: var(--cv-chip);
   color: var(--cv-brand);
 }
-[data-surface='operator-account'] .oa-pill[data-tone='now']::before {
+[data-surface='operator-account'] .oa-pill[data-tone='now']::before,
+[data-surface='operator-account'] .oa-pill[data-tone='new']::before {
   background: var(--cv-brand);
 }
 [data-surface='operator-account'] .oa-pill[data-tone='warn'] {
@@ -456,7 +458,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-height: 56px;
+  min-height: 44px;
   padding-inline: var(--space-5);
   border-top: 1px solid var(--cv-hair);
   color: var(--ink);
@@ -513,4 +515,453 @@
   background: var(--cv-white);
   color: var(--ink);
   font: 500 var(--text-base) var(--font-ui);
+}
+
+/* ---------------------------------------------------------------- Today (ADR-099, commit 3) ------------------------- */
+/* The page title is the greeting: the page head stays for assistive technology (one h1) and is not drawn twice. */
+[data-surface='operator-account'] .ux-operator-home:has(.oa-today) > .ux-page-heading {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+[data-surface='operator-account'] .oa-today {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+[data-surface='operator-account'] .oa-today .operator-today-heading h2#today-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* Greeting and one sentence on the left, the Everyone and Mine pills on the right (under them on a narrow page). */
+[data-surface='operator-account'] .oa-today-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-6);
+}
+[data-surface='operator-account'] .oa-today-lead {
+  flex: 1 1 22rem;
+  min-width: 0;
+}
+[data-surface='operator-account'] .oa-greeting {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: var(--text-h1);
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+[data-surface='operator-account'] .oa-today p.ux-desk-sentence {
+  margin: var(--space-2) 0 0;
+  color: var(--cv-ink-2);
+  font: 400 var(--text-lead) / 1.45 var(--font-ui);
+}
+[data-surface='operator-account'] .oa-today-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+@media (min-width: 80rem) {
+  [data-surface='operator-account'] .oa-today-grid[data-side] {
+    grid-template-columns: minmax(0, 1fr) 21rem;
+    gap: var(--space-8);
+  }
+}
+[data-surface='operator-account'] .oa-today-main,
+[data-surface='operator-account'] .oa-today-side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  min-width: 0;
+}
+[data-surface='operator-account'] .oa-decide {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  min-width: 0;
+  container-type: inline-size;
+}
+/* Do This First: the one card of the page. A tint with the 1 px rail line, the 24 px corner and one primary button. */
+[data-surface='operator-account'] .oa-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3) var(--space-6);
+  border-color: var(--cv-rail);
+  background: var(--cv-tint);
+}
+[data-surface='operator-account'] .oa-hero[data-tone='ok'] {
+  border-color: var(--cv-green);
+  background: var(--cv-green-bg);
+}
+[data-surface='operator-account'] .oa-today .oa-hero h3,
+[data-surface='operator-account'] .oa-today .oa-hero p {
+  margin: 0;
+}
+[data-surface='operator-account'] .oa-today .oa-eyebrow {
+  color: var(--cv-ink-2);
+  font: 600 var(--text-sm) / 1.3 var(--font-ui);
+}
+[data-surface='operator-account'] .oa-hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+[data-surface='operator-account'] .oa-hero-position {
+  color: var(--cv-ink-2);
+  font-size: var(--text-sm);
+}
+[data-surface='operator-account'] .oa-today .oa-hero-title {
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: var(--text-h2);
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+[data-surface='operator-account'] .oa-hero-note,
+[data-surface='operator-account'] .oa-hero-why {
+  color: var(--cv-ink-2);
+  font-size: var(--text-base);
+}
+[data-surface='operator-account'] .oa-hero-action {
+  margin-top: var(--space-3);
+}
+/* Then: a heading row (the name, See All) over a list card of rows. */
+[data-surface='operator-account'] .oa-then-block {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+[data-surface='operator-account'] .oa-then-head,
+[data-surface='operator-account'] .oa-side-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+[data-surface='operator-account'] .oa-today .oa-then-head h3 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: var(--text-title);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+[data-surface='operator-account'] .oa-today .oa-side-head h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: var(--text-lead);
+  font-weight: 500;
+  line-height: 1.3;
+}
+[data-surface='operator-account'] .oa-then {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+[data-surface='operator-account'] .oa-row[hidden],
+[data-surface='operator-account'] .oa-minis > li[hidden] {
+  display: none;
+}
+[data-surface='operator-account'] .oa-then .oa-row-action {
+  flex: none;
+  width: auto;
+}
+/* The row pill keeps its place at the row's end beside the button; the row title may wrap, the pill and button never do. */
+[data-surface='operator-account'] .oa-then .oa-pill {
+  flex: none;
+}
+[data-surface='operator-account'] .oa-pill .operator-icon {
+  display: none;
+}
+/* The side column: cards with mini rows (hairline between rows, a 44 px target when a row is a link). */
+[data-surface='operator-account'] .oa-side-card {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5);
+}
+[data-surface='operator-account'] .oa-minis {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+[data-surface='operator-account'] .oa-minis > li + li {
+  border-top: 1px solid var(--cv-hair);
+}
+[data-surface='operator-account'] .oa-minis .oa-mini {
+  border-top: 0;
+}
+[data-surface='operator-account'] a.oa-mini {
+  min-height: 44px;
+  color: var(--ink);
+  text-decoration: none;
+}
+[data-surface='operator-account'] a.oa-mini:hover {
+  background: var(--cv-page);
+}
+[data-surface='operator-account'] .oa-mini-when {
+  color: var(--cv-brand);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+[data-surface='operator-account'] .oa-mini-title {
+  font-size: var(--text-base);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+[data-surface='operator-account'] .oa-mini-note {
+  margin: 0;
+  color: var(--cv-ink-3);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+[data-surface='operator-account'] .oa-side-note {
+  padding-inline: var(--space-2);
+}
+/* The route map card: the world outline on the tint, dashed arcs, one pin per place, then a row for each route. */
+[data-surface='operator-account'] .oa-map-land {
+  fill: var(--cv-land);
+  stroke: var(--cv-white);
+  stroke-width: 0.5;
+  stroke-linejoin: round;
+}
+[data-surface='operator-account'] .oa-map-arc {
+  fill: none;
+  stroke: var(--cv-brand);
+  stroke-width: 1.6;
+  stroke-dasharray: 4 3;
+  stroke-linecap: round;
+}
+[data-surface='operator-account'] .oa-map-pin {
+  fill: var(--cv-brand);
+  stroke: var(--cv-white);
+  stroke-width: 1.5;
+}
+[data-surface='operator-account'] .oa-map-routes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+[data-surface='operator-account'] .oa-route-dot {
+  inline-size: var(--space-2);
+  block-size: var(--space-2);
+  flex: none;
+  border-radius: 50%;
+  background: var(--cv-green);
+}
+[data-surface='operator-account'] .oa-route-dot[data-needs='true'] {
+  background: var(--cv-gold);
+}
+[data-surface='operator-account'] .oa-map-note,
+[data-surface='operator-account'] .oa-map-empty {
+  margin: 0;
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--cv-hair);
+  color: var(--cv-ink-3);
+  font-size: var(--text-sm);
+}
+[data-surface='operator-account'] .oa-today-more {
+  display: flex;
+}
+/* The Team Operations tiles keep whole words at every width: a tile is never narrower than its longest word. */
+[data-surface='operator-account'] .ux-today-view .ux-today-tiles li {
+  min-width: 6.5rem;
+}
+[data-surface='operator-account'] .ux-today-view .ux-today-tiles span {
+  overflow-wrap: normal;
+  hyphens: manual;
+}
+/* The filter legend is the group's name for assistive technology; the pills are the label on screen. */
+[data-surface='operator-account'] .oa-decide .ux-segments legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* The queue tiles under the list: the card corner of the rest of the page. */
+[data-surface='operator-account'] .oa-decide ul.ux-today-tiles.ux-today41-queues {
+  border: 1px solid var(--cv-line);
+  border-radius: var(--radius-card-v18);
+  background: var(--cv-line);
+  overflow: hidden;
+}
+[data-surface='operator-account'] .oa-decide ul.ux-today-tiles.ux-today41-queues li {
+  box-shadow: none;
+}
+/* The Then heading row: the name, the filter pills and See All share one row, wrapping on a narrow page. */
+[data-surface='operator-account'] .oa-then-head .ux-segments {
+  padding: 0;
+}
+[data-surface='operator-account'] .oa-today .oa-then-head h3 {
+  margin-inline-end: auto;
+}
+/* The closed rows under the list (team counts and lists, Start with a mission) sit side by side on a wide page. */
+[data-surface='operator-account'] .oa-folds {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+@media (min-width: 80rem) {
+  [data-surface='operator-account'] .oa-folds {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* The queue tiles share a row when the column holds four, and wrap to fewer when it does not. */
+[data-surface='operator-account'] .oa-decide ul.ux-today-tiles.ux-today41-queues li {
+  flex: 1 1 9rem;
+}
+/* Do This First on a wide column: the words on the left, the one button on the right, so the card stays short. */
+@container (min-width: 36rem) {
+  [data-surface='operator-account'] .oa-hero {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-6);
+  }
+  [data-surface='operator-account'] .oa-hero > :not(.oa-hero-action) {
+    grid-column: 1;
+  }
+  [data-surface='operator-account'] .oa-hero .oa-hero-action {
+    grid-column: 2;
+    grid-row: 1 / span 4;
+    align-self: center;
+    margin-top: 0;
+  }
+}
+[data-surface='operator-account'] .oa-then .oa-row {
+  padding-block: var(--space-3);
+}
+[data-surface='operator-account'] .oa-minis .oa-mini {
+  padding-block: var(--space-2);
+}
+/* Do This First: the label, the pill and the position share one line. */
+[data-surface='operator-account'] .oa-hero-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+[data-surface='operator-account'] .oa-map-routes li[hidden] {
+  display: none;
+}
+[data-surface='operator-account'] .oa-map-more {
+  padding: var(--space-2) var(--space-5) var(--space-3);
+  border-top: 1px solid var(--cv-hair);
+}
+[data-surface='operator-account'] .oa-decide ul.ux-today-tiles.ux-today41-queues strong {
+  font-size: var(--text-lg);
+}
+[data-surface='operator-account'] .oa-then .oa-row {
+  padding-block: var(--space-2);
+}
+[data-surface='operator-account'] .oa-then-block {
+  gap: var(--space-2);
+}
+[data-surface='operator-account'] .oa-hero > * {
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+[data-surface='operator-account'] .oa-hero .oa-pill {
+  max-width: 100%;
+  white-space: normal;
+}
+/* A fold that is open takes the full row, so its tiles and lists keep their width. */
+[data-surface='operator-account']
+  .oa-folds
+  > .ux-desk-fold:has(.ux-desk-toggle[aria-expanded='true']) {
+  grid-column: 1 / -1;
+}
+[data-surface='operator-account'] .oa-folds .ux-desk-fold-head {
+  min-height: 3rem;
+}
+/* Side by side, a fold keeps its head on one line: the summary shortens with an ellipsis rather than wrapping. */
+@media (min-width: 80rem) {
+  [data-surface='operator-account'] .oa-folds .ux-desk-fold-head {
+    flex-wrap: nowrap;
+  }
+  [data-surface='operator-account'] .oa-folds .ux-desk-fold-summary {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+/* Tighter lines in the Today rows and the first card keep the page within its length. */
+[data-surface='operator-account'] .oa-then .oa-row-title,
+[data-surface='operator-account'] .oa-then .oa-row-note,
+[data-surface='operator-account'] .oa-today .oa-hero-note {
+  line-height: 1.35;
+}
+[data-surface='operator-account'] .oa-today .oa-hero-title {
+  line-height: 1.25;
+}
+[data-surface='operator-account'] .oa-today .oa-decide .ux-desk-part-failure {
+  padding: 0;
+}
+/* A fold body is one shrinkable column, so what is inside never pushes the page wider than the window. */
+[data-surface='operator-account'] .oa-today .ux-desk-fold-body {
+  grid-template-columns: minmax(0, 1fr);
+}
+[data-surface='operator-account'] .oa-today .ux-desk-fold-body > * {
+  min-width: 0;
+}
+[data-surface='operator-account'] .oa-today .ux-desk-fold-body {
+  padding-inline: var(--space-3);
+}
+/* Where the summary wraps under the title (below 80 rem) the head keeps room above and below its words. */
+@media (max-width: 79.99rem) {
+  [data-surface='operator-account'] .oa-folds .ux-desk-fold-head {
+    padding-block: var(--space-2);
+  }
+}
+/* A route row keeps its count on one line; the route's places wrap as whole places, never mid-name. */
+[data-surface='operator-account'] .oa-route-count {
+  white-space: nowrap;
+}
+[data-surface='operator-account'] .oa-route .ux-route-line {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-2);
+}
+[data-surface='operator-account'] .oa-route .ux-route-place {
+  white-space: nowrap;
+}
+/* A route row: the dot, then the route on one line with its count under it. */
+[data-surface='operator-account'] .oa-route {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--space-3);
+  row-gap: 0;
+  padding-block: var(--space-2);
+}
+[data-surface='operator-account'] .oa-route .oa-route-dot {
+  grid-row: 1 / span 2;
+}
+[data-surface='operator-account'] .oa-route .oa-route-count {
+  margin-inline-start: 0;
+}
+[data-surface='operator-account'] .oa-route .ux-route-line {
+  flex-wrap: nowrap;
+  white-space: nowrap;
 }

@@ -142,7 +142,8 @@
   padding-block: var(--space-5) var(--space-4);
 }
 .ux-leftnav-page .ux-operator-home:has(.ux-overview:not([hidden])) {
-  padding: 0;
+  /* The sides keep the page padding every other staff page has, so Today starts on the same left edge (ADR-099). */
+  padding-block: 0;
 }
 .ux-operator-home:has(.ux-overview:not([hidden])) .ux-page-heading {
   margin-bottom: var(--space-3);
@@ -239,7 +240,7 @@
 }
 .ux-operator-home .ux-today {
   display: grid;
-  gap: var(--space-2) var(--space-3);
+  gap: var(--space-1) var(--space-3);
   margin: 0;
   padding: 0;
   border: 0;
