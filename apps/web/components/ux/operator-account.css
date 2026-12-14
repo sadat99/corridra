@@ -983,7 +983,7 @@
   overscroll-behavior-x: contain;
   scrollbar-width: thin;
   gap: var(--space-1);
-  margin-block: 0 var(--space-4);
+  margin-block: 0 var(--space-3);
   padding: 0;
   border: 0;
   border-bottom: 1px solid var(--cv-line);
@@ -1123,7 +1123,7 @@
 .site-shell:has([data-surface='operator-account']) > .hv7-footer-quiet {
   justify-content: space-between;
   gap: var(--space-1) var(--space-5);
-  padding-block: var(--space-3);
+  padding-block: var(--space-2);
 }
 .site-shell:has([data-surface='operator-account']) > .hv7-footer-quiet .lang-switcher > summary {
   min-height: 44px;
@@ -1214,7 +1214,7 @@
   grid-template-columns: minmax(0, 1fr);
   justify-items: start;
   gap: var(--space-3);
-  margin-block: var(--space-3) var(--space-5);
+  margin-block: var(--space-2);
 }
 [data-surface='operator-account'] .ux-desk-frame .ux-business-row > nav.ux-desk-segments {
   min-width: 0;
@@ -1390,6 +1390,7 @@
    title's, 328 px beside the rail), as Money, Network and Missions already do. A card inside it (a state, a list, a closed
    row) keeps its own frame, so no card sits inside another card and every row has one inset. */
 [data-surface='operator-account'] .ux-workspace-body > .workspace-panel,
+[data-surface='operator-account'] .ux-operator-home .ux-workspace-body > .workspace-panel.ux-panel,
 [data-surface='operator-account'] .ux-workspace-body > .ux-panel > .workspace-panel {
   padding: 0;
   border: 0;
@@ -1544,4 +1545,14 @@
   border-radius: 0;
   background: transparent;
   box-shadow: none;
+}
+
+/* A labelled select beside its button (Money's report mission) keeps its label above it on a phone and a tablet, so a long
+   label never wraps in a narrow column beside the field. From 1024 px it is one row (the page is one screen long). */
+@media (max-width: 63.99rem) {
+  [data-surface='operator-account'] .ux-operator-home .ux-workspace-body .hero-actions > .field {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
 }

@@ -176,12 +176,12 @@
   display: none;
 }
 .ux-menu-fold > summary::after {
-  content: '+';
+  content: '+' / '';
   color: var(--ac-text-tertiary);
   font-size: var(--text-lg);
 }
 .ux-menu-fold[open] > summary::after {
-  content: '\2212';
+  content: '\2212' / '';
 }
 .ux-menu-subgroup + .ux-menu-subgroup {
   margin-top: var(--space-1);

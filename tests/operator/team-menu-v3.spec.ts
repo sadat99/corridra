@@ -494,6 +494,29 @@ test('OV3-02 switch on, workspace mounted: no toolbar and no workspace control a
   expect(results.violations.map((v) => v.id)).toEqual([]);
 });
 
+test('ADR-099: the phone account menu keeps Language and Help behind one row each, Sign Out in reach and no customer Start a Request', async ({
+  page,
+}) => {
+  await answerWorkspace(page);
+  await open(page, 'v41=on&mount=on', { width: 390, height: 844 }, '/operator/missions');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Account menu' }).click();
+  const menu = page.getByRole('menu', { name: 'Account menu' });
+  await expect(menu).toBeVisible();
+  // Short enough that Sign Out is in view without scrolling the menu, with Help closed.
+  const signOut = menu.getByRole('menuitem', { name: 'Sign Out' });
+  await expect(signOut).toBeInViewport();
+  await expect(menu.getByRole('menuitem', { name: 'Authenticator' })).toBeInViewport();
+  const help = menu.getByRole('menuitem', { name: 'Help', exact: true });
+  await expect(help).toBeVisible();
+  await expect(menu.getByRole('menuitem', { name: 'Chat on WhatsApp' })).toBeHidden();
+  // Opening Help shows its groups in place; the customer's Start a Request is not one of them.
+  await help.click();
+  await expect(menu.getByRole('menuitem', { name: 'See How It Works' })).toBeVisible();
+  await expect(menu.getByRole('menuitem', { name: 'Start a Request' })).toHaveCount(0);
+  await expect(menu.getByRole('menuitem', { name: 'Sign Out' })).toBeInViewport();
+});
+
 test('OV3-02 no menu jump on load: the menu keeps its place before and after the workspace publishes the role', async ({
   page,
 }) => {
