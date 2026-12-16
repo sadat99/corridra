@@ -15,3 +15,6 @@ apps/web/next-env.d.ts
 
 work/
 .claude/worktrees/
+
+# Local code-structure graph, rebuilt by scripts/graphify-bootstrap.mjs
+graphify-out/

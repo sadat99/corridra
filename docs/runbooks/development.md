@@ -15,6 +15,10 @@ The Next.js app is `apps/web`; root scripts select it. `pnpm build` followed by 
 
 On this managed cloud machine, writable caches can live under `/workspace/.cache` or `/tmp`. Preserve inherited proxy/CA settings and never disable TLS verification. Normal developer machines can use normal caches. Do not redefine a system home variable or dump environment/credential files.
 
+## Code graph (graphify)
+
+Every Claude Code session runs `scripts/graphify-bootstrap.mjs` from `.claude/settings.json`. It installs the pinned `graphify` tool when missing (needs `uv` or `pipx`), builds `graphify-out/` in the background from the code only (no LLM, no key; about 40 seconds cold, seconds after) and tells the session to try `graphify def|callers|callees|importers|tests|outline|affected|chain|query` before searching files. Output is local and git-ignored; `.graphifyignore` leaves out `docs/` and fixtures. Codex and humans run the same commands after `node scripts/graphify-bootstrap.mjs`. Opt out with `CORRIDRA_GRAPHIFY=off`. The graph shows code structure only; the ledger, ADRs and V3 contract stay the authority.
+
 ## Services and credentials
 
 The public shell runs without application secrets. Persistent mission/research/commercial/delivery/governance features use PostgreSQL. Staff authentication uses the separate restricted auth role and actual TOTP. Customer identity uses an isolated Managed Neon Auth provider and signing configuration. Evidence tests use local ClamAV. AI/network production activation and outreach/payment/payout transports remain closed; fixtures are synthetic test transports.
