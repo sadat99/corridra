@@ -6474,3 +6474,14 @@ Checks at f236a8f0, all exit 0:
 - Preserved: CSS only, no migration, auth, RLS, money or event change; closed real-operation gates unchanged.
 
 **Next action.** Push 08636c2f when asked, open the PR, CI green on exact head, merge, verify deployment. Tested head 08636c2f; not pushed.
+
+## 2026-12-16, Claude Code, Shared code graph for every session (branch claude/dazzling-feynman-w4jftc)
+
+- Request: make graphify benefit every team member automatically, with no per-person setup, the way agents already read the shared documents.
+- What changed: added `.claude/settings.json` (SessionStart hook), `scripts/graphify-bootstrap.mjs`, `.graphifyignore`, a `.gitignore` line for `graphify-out/`, one runbook section and a small test (no ledger line: the always-read guides sit 15 bytes under their 36 KiB cap). The hook installs the pinned `graphifyy[sql]==0.9.130` once per machine through uv or pipx, builds the code-only graph in the background and injects a short usage note. CLAUDE.md is untouched (it is at its 2000 byte cap).
+- Decisions: the graph is not committed (31 MB `graph.json`, merge conflicts across parallel sessions, stale on every branch); each session builds its own. Docs are left out of the graph; `scripts/v3-context.mjs` stays the document path. No MCP server, no vendored skill, no git hooks, to stay lean.
+- Verification: cold build 37 s, 24,717 nodes, 71,347 edges (SQL migrations included); incremental run and lock release checked; opt-out and no-tool paths exit 0 with no or one-line output; prettier on the new files. Not run: full `pnpm lint`, `typecheck`, `test:docs` and CI (see PR).
+- Preserved: no application, auth, RLS, money, event, migration or gate change; authority stays in the ledger, ADRs and contract.
+- Risks: first session on a machine without uv or pipx gets a one-line hint and falls back to rg; Windows path of the hook is not tested; the hook installs a third-party PyPI package, so the version is pinned and the owner should review it.
+
+**Next action.** Owner reviews the draft PR; after merge, each teammate's next session builds the graph by itself.

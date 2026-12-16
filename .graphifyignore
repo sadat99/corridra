@@ -1,0 +1,11 @@
+# Code-structure graph only. Documents are read through scripts/v3-context.mjs
+# and the ledger; keep them out so the graph stays small and fast to rebuild.
+docs/
+work/
+**/fixtures/
+**/__snapshots__/
+test-results/
+playwright-report/
+.next/
+.vercel/
+*.min.js
