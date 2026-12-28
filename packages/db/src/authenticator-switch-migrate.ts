@@ -1,10 +1,15 @@
 import { createHash } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
 import type { DatabasePool } from './index';
+import { migrateOnce } from './migration-run';
 
 // ADR-100. Explicit optional installation of the staff authenticator switch. Installing changes no behaviour: the switch
 // starts as "required". Changing it is a database owner call to identity.set_authenticator_required(boolean,text).
-export async function migrateAuthenticatorSwitch(pool: DatabasePool) {
+export function migrateAuthenticatorSwitch(pool: DatabasePool) {
+  return migrateOnce(pool, 'migrateAuthenticatorSwitch', () => migrateAuthenticatorSwitchRun(pool));
+}
+
+async function migrateAuthenticatorSwitchRun(pool: DatabasePool) {
   const directory = new URL('../authenticator-switch-migrations/', import.meta.url);
   const names = (await readdir(directory)).filter((name) => name.endsWith('.sql')).sort();
   const db = await pool.connect();
