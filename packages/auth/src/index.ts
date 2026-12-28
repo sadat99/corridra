@@ -21,14 +21,16 @@ export function createIdentity(options: {
   if (options.secret.length < 32)
     throw new Error('Identity secret must contain at least 32 characters');
   const db = drizzle(options.pool, { schema });
-  const authenticatorRequired = async () => {
+  // `whenUnread` is the answer for a switch that exists but cannot be read just now. Each caller picks its safe side.
+  // A database without the module has no function (42883): the code is required, as before the module existed.
+  const authenticatorRequired = async (whenUnread = true) => {
     try {
       const result = await options.pool.query<{ required: boolean }>(
         'SELECT identity.authenticator_required() AS required',
       );
       return result.rows[0]?.required !== false;
-    } catch {
-      return true;
+    } catch (error) {
+      return (error as { code?: string }).code === '42883' || whenUnread;
     }
   };
   // ADR-100: the database switch decides whether a password sign-in is followed by the authenticator code. The second
@@ -110,11 +112,12 @@ export function createIdentity(options: {
             '/two-factor/get-totp-uri',
             '/two-factor/generate-backup-codes',
           ];
-          if (!guarded.includes(ctx.path) || (await authenticatorRequired())) return;
-          if (ctx.path === '/two-factor/enable') {
-            const session = await getSessionFromCtx(ctx);
-            if (!session || session.user.twoFactorEnabled !== true) return;
-          }
+          if (!guarded.includes(ctx.path)) return;
+          // Signed out gets the endpoint's own answer, so the setting is not readable from outside.
+          const session = await getSessionFromCtx(ctx);
+          if (!session) return;
+          if (ctx.path === '/two-factor/enable' && session.user.twoFactorEnabled !== true) return;
+          if (await authenticatorRequired(false)) return;
           throw new APIError('FORBIDDEN', {
             message: 'The authenticator cannot be changed while it is switched off',
           });

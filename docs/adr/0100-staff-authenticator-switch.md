@@ -17,6 +17,8 @@ While it is off, an enrolled authenticator cannot be read, replaced or removed. 
 enrols once. The module is installed by an owner-run database step, not by the installer workflow; a database without it
 keeps the code required.
 
+Run the switch call on its own, not inside an open transaction: team sign-ins wait until the change commits.
+
 ## Not changed
 
 Roles, row rules, tenant isolation, session expiry, disabled accounts, customer sign-in, money and event records.

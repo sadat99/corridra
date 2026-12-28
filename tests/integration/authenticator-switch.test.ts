@@ -151,6 +151,16 @@ describe('the staff authenticator switch', () => {
     expect(methods.rows).toEqual([{ method: 'waived' }]);
     for (const path of ['get-totp-uri', 'disable', 'generate-backup-codes', 'enable'])
       expect((await post(`/two-factor/${path}`, { password })).status, path).toBe(403);
+    // A switch that cannot be read refuses too.
+    const grant = 'EXECUTE ON FUNCTION identity.authenticator_required()';
+    await f.owner.query(`REVOKE ${grant} FROM corridra_auth`);
+    expect((await post('/two-factor/get-totp-uri', { password })).status).toBe(403);
+    await f.owner.query(`GRANT ${grant} TO corridra_auth`);
+    // Signed out, the answer is the same whether the switch is on or off.
+    const signedIn = cookie;
+    cookie = '';
+    expect((await post('/two-factor/disable', { password })).status).toBe(401);
+    cookie = signedIn;
     await set(true);
   });
 
