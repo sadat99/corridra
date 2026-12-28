@@ -18,7 +18,7 @@ describe('the staff authenticator switch', () => {
     await waitForNoBackends('corridra_integration');
   });
 
-  async function passwordOnlySession() {
+  async function unverifiedSession() {
     const token = randomBytes(32).toString('hex');
     await f.auth.query(
       'INSERT INTO identity.session(id,"userId",token,"expiresAt") VALUES($1,$2,$3,now()+interval \'1 hour\')',
@@ -49,13 +49,13 @@ describe('the staff authenticator switch', () => {
 
   it('stays required after installing, so a password alone is not enough', async () => {
     expect((await f.auth.query('SELECT identity.authenticator_required() r')).rows[0].r).toBe(true);
-    expect(await checks(await passwordOnlySession())).toEqual({ actor: null, fresh: false });
+    expect(await checks(await unverifiedSession())).toEqual({ actor: null, fresh: false });
   });
 
   it('off covers open and new sessions; on again ends them', async () => {
-    const before = await passwordOnlySession();
+    const before = await unverifiedSession();
     await set(false);
-    const after = await passwordOnlySession();
+    const after = await unverifiedSession();
     for (const token of [before, after])
       expect(await checks(token)).toEqual({ actor: f.users.owner!.id, fresh: true });
     await set(true);
@@ -64,7 +64,7 @@ describe('the staff authenticator switch', () => {
     // A session that was open while it was off ends too, even one first verified with a code: sign in again.
     expect((await checks(f.users.owner!.token)).actor).toBeNull();
     // And once on again, a new password-only session is refused as before.
-    expect((await checks(await passwordOnlySession())).actor).toBeNull();
+    expect((await checks(await unverifiedSession())).actor).toBeNull();
   });
 
   it('cannot be changed by the application roles', async () => {
