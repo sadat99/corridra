@@ -21,6 +21,20 @@ export function OperatorSignin({ returnTo = '/operator' }: { returnTo?: string }
   const [setup, setSetup] = useState<{ totpURI: string; backupCodes: string[] } | null>(null);
   const [message, setMessage] = useState(''),
     [busy, setBusy] = useState(false);
+  // ADR-100: asked of the server, and "required" unless it clearly says otherwise.
+  const [codeRequired, setCodeRequired] = useState(true);
+  const askForCode = async () => {
+    try {
+      const response = await fetch('/api/operator-auth/authenticator', { cache: 'no-store' });
+      const body = (await response.json()) as { required?: boolean };
+      return !response.ok || body.required !== false;
+    } catch {
+      return true;
+    }
+  };
+  useEffect(() => {
+    void askForCode().then(setCodeRequired);
+  }, []);
   useEffect(() => {
     if (message) errorMessage.current?.focus();
   }, [message]);
@@ -29,6 +43,7 @@ export function OperatorSignin({ returnTo = '/operator' }: { returnTo?: string }
     if (inFlight.current) return;
     inFlight.current = true;
     let leaving = false;
+    let signedIn = false;
     setBusy(true);
     setMessage('');
     try {
@@ -38,6 +53,8 @@ export function OperatorSignin({ returnTo = '/operator' }: { returnTo?: string }
         if ('twoFactorRedirect' in r.data && r.data.twoFactorRedirect) {
           setPassword('');
           setStage('verify');
+        } else if (!(await askForCode())) {
+          signedIn = true;
         } else {
           const session = await identityClient.getSession();
           setStage(session.data?.user.twoFactorEnabled ? 'verify' : 'enrol');
@@ -54,8 +71,11 @@ export function OperatorSignin({ returnTo = '/operator' }: { returnTo?: string }
         if (r.error) throw new Error('That code could not be verified. Try a current code.');
         setSetup(null);
         setCode('');
+        signedIn = true;
+      }
+      if (signedIn) {
         // Browsers can retain a fragment through the initial protected-page redirect.
-        // Validate it again and keep only registered destinations after MFA.
+        // Validate it again and keep only registered destinations.
         const destination =
           returnTo.startsWith('/operator') && !returnTo.includes('#')
             ? operatorReturnTo(returnTo + window.location.hash)
@@ -92,8 +112,9 @@ export function OperatorSignin({ returnTo = '/operator' }: { returnTo?: string }
             : 'Verify your authenticator'}
       </h2>
       <p>
-        Access is limited to invited work accounts. Use your separate work password and
-        authenticator. Your customer account does not grant staff or assigned-task access.
+        Access is limited to invited work accounts. Use your separate work password
+        {codeRequired ? ' and authenticator' : ''}. Your customer account does not grant staff or
+        assigned-task access.
       </p>
       {stage === 'password' && (
         <label className="field">

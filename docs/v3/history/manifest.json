@@ -739,6 +739,14 @@
       "bytes": 10081,
       "sha256": "9d3b92b24a386ae84be0412002e3d13210cb77d42dd89a02d670256b88bab067",
       "meaning": "Exact active ledger at 65954c97 (last commit that changed it), before the 13 Dec 2026 records for the ADR-099 operator account branch replaced the Resume lead and shortened the customer redesign, install-state, decisions-board and 1 Dec owner lines to keep the always-read guides within 36 KiB. Historical evidence and recovery references remain preserved; not current acceptance."
+    },
+    {
+      "sourcePath": "docs/V3_LEDGER.md",
+      "sourceCommit": "6b2144368",
+      "archive": "docs/v3/history/ledger-before-adr100-records-2026-12-28.md",
+      "bytes": 10157,
+      "sha256": "086124d033fd0a977912dc5d5568ee51180f67ccf00a3414892660bc2c099a8b",
+      "meaning": "Exact active ledger at 6b2144368, before the 28 Dec 2026 ADR-100 record shortened the PR 758 line to keep the always-read guides within 36 KiB. Historical evidence and recovery references remain preserved; not current acceptance."
     }
   ],
   "productVision": "docs/product/corridra-product-vision-v2.1.md",

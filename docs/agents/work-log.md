@@ -6485,3 +6485,12 @@ Checks at f236a8f0, all exit 0:
 - Risks: first session on a machine without uv or pipx gets a one-line hint and falls back to rg; Windows path of the hook is not tested; the hook installs a third-party PyPI package, so the version is pinned and the owner should review it.
 
 **Next action.** Owner reviews the draft PR; after merge, each teammate's next session builds the graph by itself.
+
+## 2026-12-28, Claude Code, Staff authenticator switch (branch claude/gallant-archimedes-rlgzkm)
+
+- Request: a switch for the team authenticator.
+- Code: ADR-100, `packages/db/authenticator-switch-migrations/0001`, its installer, sign-in follows the switch. Installing changes nothing.
+- Verification: switch, contributor sign-in, team control, operator URL and helper page tests 87/87 on local PostgreSQL 16; typecheck, lint, prettier, `pnpm test:docs` 141/141. `foundations.test.ts` backup test not run here (needs Docker). Full integration, browser suites and build: CI.
+- Preserved: roles, RLS, tenant isolation, session expiry, customer sign-in, money records.
+
+**Next action.** CI green on the exact head, merge, verify the deployment.
