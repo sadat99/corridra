@@ -29,6 +29,7 @@ export function OperatorSignin({ returnTo = '/operator' }: { returnTo?: string }
     if (inFlight.current) return;
     inFlight.current = true;
     let leaving = false;
+    let signedIn = false;
     setBusy(true);
     setMessage('');
     try {
@@ -39,8 +40,10 @@ export function OperatorSignin({ returnTo = '/operator' }: { returnTo?: string }
           setPassword('');
           setStage('verify');
         } else {
+          // ADR-100: no code was asked for. An enrolled account is in; anyone else still enrols once.
           const session = await identityClient.getSession();
-          setStage(session.data?.user.twoFactorEnabled ? 'verify' : 'enrol');
+          if (session.data?.user.twoFactorEnabled) signedIn = true;
+          else setStage('enrol');
         }
       } else if (stage === 'enrol') {
         const r = await identityClient.twoFactor.enable({ password });
@@ -54,8 +57,11 @@ export function OperatorSignin({ returnTo = '/operator' }: { returnTo?: string }
         if (r.error) throw new Error('That code could not be verified. Try a current code.');
         setSetup(null);
         setCode('');
+        signedIn = true;
+      }
+      if (signedIn) {
         // Browsers can retain a fragment through the initial protected-page redirect.
-        // Validate it again and keep only registered destinations after MFA.
+        // Validate it again and keep only registered destinations.
         const destination =
           returnTo.startsWith('/operator') && !returnTo.includes('#')
             ? operatorReturnTo(returnTo + window.location.hash)
@@ -92,8 +98,9 @@ export function OperatorSignin({ returnTo = '/operator' }: { returnTo?: string }
             : 'Verify your authenticator'}
       </h2>
       <p>
-        Access is limited to invited work accounts. Use your separate work password and
-        authenticator. Your customer account does not grant staff or assigned-task access.
+        Access is limited to invited work accounts. Use your separate work password; you may also be
+        asked for your authenticator. Your customer account does not grant staff or assigned-task
+        access.
       </p>
       {stage === 'password' && (
         <label className="field">
