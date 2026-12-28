@@ -1,5 +1,5 @@
 import { betterAuth } from 'better-auth';
-import { createAuthMiddleware } from 'better-auth/api';
+import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
 import { twoFactor } from 'better-auth/plugins';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { drizzle } from 'drizzle-orm/node-postgres';
@@ -21,6 +21,16 @@ export function createIdentity(options: {
   if (options.secret.length < 32)
     throw new Error('Identity secret must contain at least 32 characters');
   const db = drizzle(options.pool, { schema });
+  const authenticatorRequired = async () => {
+    try {
+      const result = await options.pool.query<{ required: boolean }>(
+        'SELECT identity.authenticator_required() AS required',
+      );
+      return result.rows[0]?.required !== false;
+    } catch {
+      return true;
+    }
+  };
   // ADR-100: the database switch decides whether a password sign-in is followed by the authenticator code. The second
   // instance differs only by not asking for it. A database without the switch, or one that cannot be read, keeps asking.
   const build = (askForCode: boolean) =>
@@ -90,6 +100,25 @@ export function createIdentity(options: {
           ]
         : [],
       hooks: {
+        // ADR-100: while the code is not asked for, a password alone must not be able to read, replace or remove an
+        // authenticator that is already enrolled, or it would still work after the switch is turned back on.
+        // First enrolment stays possible.
+        before: createAuthMiddleware(async (ctx) => {
+          const guarded = [
+            '/two-factor/enable',
+            '/two-factor/disable',
+            '/two-factor/get-totp-uri',
+            '/two-factor/generate-backup-codes',
+          ];
+          if (!guarded.includes(ctx.path) || (await authenticatorRequired())) return;
+          if (ctx.path === '/two-factor/enable') {
+            const session = await getSessionFromCtx(ctx);
+            if (!session || session.user.twoFactorEnabled !== true) return;
+          }
+          throw new APIError('FORBIDDEN', {
+            message: 'The authenticator cannot be changed while it is switched off',
+          });
+        }),
         after: createAuthMiddleware(async (ctx) => {
           if (ctx.path !== '/two-factor/verify-totp') return;
           const result = z
@@ -102,7 +131,8 @@ export function createIdentity(options: {
     SELECT s.id,now(),'totp' FROM identity.session s JOIN identity."user" u ON u.id=s."userId"
     JOIN identity."twoFactor" t ON t."userId"=u.id
     WHERE s.token=$1 AND u.id=$2 AND u."twoFactorEnabled"=true AND t.verified=true AND s."expiresAt">now()
-    ON CONFLICT(session_id) DO UPDATE SET verified_at=EXCLUDED.verified_at,method=EXCLUDED.method`,
+    ON CONFLICT(session_id) DO UPDATE SET verified_at=EXCLUDED.verified_at,method=EXCLUDED.method
+    WHERE identity.assurance.method<>'waived'`,
             [token, result.data.user.id],
           );
         }),
@@ -110,16 +140,6 @@ export function createIdentity(options: {
     });
   const auth = build(true);
   const passwordOnly = build(false);
-  const authenticatorRequired = async () => {
-    try {
-      const result = await options.pool.query<{ required: boolean }>(
-        'SELECT identity.authenticator_required() AS required',
-      );
-      return result.rows[0]?.required !== false;
-    } catch {
-      return true;
-    }
-  };
   const provider: IdentityProvider = {
     async getSession(headers) {
       const s = await auth.api.getSession({ headers });
@@ -159,8 +179,6 @@ export function createIdentity(options: {
         );
     }
     const base = options.basePath ?? '/api/auth';
-    if (request.method === 'GET' && path === base + '/authenticator')
-      return Response.json({ required: await authenticatorRequired() });
     if (path === base + '/sign-in/email' && !(await authenticatorRequired()))
       return passwordOnly.handler(request);
     return auth.handler(request);

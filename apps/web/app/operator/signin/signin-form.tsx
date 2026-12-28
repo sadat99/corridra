@@ -21,20 +21,6 @@ export function OperatorSignin({ returnTo = '/operator' }: { returnTo?: string }
   const [setup, setSetup] = useState<{ totpURI: string; backupCodes: string[] } | null>(null);
   const [message, setMessage] = useState(''),
     [busy, setBusy] = useState(false);
-  // ADR-100: asked of the server, and "required" unless it clearly says otherwise.
-  const [codeRequired, setCodeRequired] = useState(true);
-  const askForCode = async () => {
-    try {
-      const response = await fetch('/api/operator-auth/authenticator', { cache: 'no-store' });
-      const body = (await response.json()) as { required?: boolean };
-      return !response.ok || body.required !== false;
-    } catch {
-      return true;
-    }
-  };
-  useEffect(() => {
-    void askForCode().then(setCodeRequired);
-  }, []);
   useEffect(() => {
     if (message) errorMessage.current?.focus();
   }, [message]);
@@ -53,11 +39,11 @@ export function OperatorSignin({ returnTo = '/operator' }: { returnTo?: string }
         if ('twoFactorRedirect' in r.data && r.data.twoFactorRedirect) {
           setPassword('');
           setStage('verify');
-        } else if (!(await askForCode())) {
-          signedIn = true;
         } else {
+          // ADR-100: no code was asked for. An enrolled account is in; anyone else still enrols once.
           const session = await identityClient.getSession();
-          setStage(session.data?.user.twoFactorEnabled ? 'verify' : 'enrol');
+          if (session.data?.user.twoFactorEnabled) signedIn = true;
+          else setStage('enrol');
         }
       } else if (stage === 'enrol') {
         const r = await identityClient.twoFactor.enable({ password });
@@ -112,9 +98,9 @@ export function OperatorSignin({ returnTo = '/operator' }: { returnTo?: string }
             : 'Verify your authenticator'}
       </h2>
       <p>
-        Access is limited to invited work accounts. Use your separate work password
-        {codeRequired ? ' and authenticator' : ''}. Your customer account does not grant staff or
-        assigned-task access.
+        Access is limited to invited work accounts. Use your separate work password; you may also be
+        asked for your authenticator. Your customer account does not grant staff or assigned-task
+        access.
       </p>
       {stage === 'password' && (
         <label className="field">

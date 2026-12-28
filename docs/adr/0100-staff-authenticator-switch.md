@@ -13,6 +13,10 @@ Status: Accepted, 28 December 2026. Owner decision.
 
 Amends ADR-020 (authenticator step-up) only while the switch is off.
 
+While it is off, an enrolled authenticator cannot be read, replaced or removed. Someone with no authenticator yet still
+enrols once. The module is installed by an owner-run database step, not by the installer workflow; a database without it
+keeps the code required.
+
 ## Not changed
 
 Roles, row rules, tenant isolation, session expiry, disabled accounts, customer sign-in, money and event records.
